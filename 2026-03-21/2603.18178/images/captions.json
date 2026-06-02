@@ -1,0 +1,50 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1 : Sliding Window Chunking."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2 : System Diagram."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3 : Data Pipeline Examples."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure A.1 : Prompt used to generate understanding VQA from LLaMA3.1-70B for enhancing generic event understanding capability, given programmatically generated structured-captions as input."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure A.2 : Prompt used to generate reasoning VQA from DeepSeek-R1 for enhancing generic reasoning capability, given programmatically generated structured-captions and VLM generated scene description as inputs."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-06.png"
+    ],
+    "caption": "Figure A.3 : Prompt used to generate thinking traces from DeepSeek-R1, given programmatically generated structured-captions, VLM generated scene description and MCQ as inputs."
+  }
+]

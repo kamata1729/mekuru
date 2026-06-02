@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Grounding World Simulation Models in a Real-World Metropolis</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.15583 | Computer Vision | 2026-03-16</div>
+    <h1>Grounding World Simulation Models in a Real-World Metropolis</h1>
+    <div class="subtitle">
+      <span class="ja-only">実在する都市・ソウルを舞台に、ストリートビュー検索で長距離動画生成を現実に根ざす世界モデル</span>
+      <span class="en-only">Seoul World Model grounds autoregressive video generation in a real city via retrieval-augmented street-view conditioning</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Junyoung Seo*, Hyunwook Choi*, Minkyung Kwon, Jinhyeok Choi, Siyoon Jin, Gayoung Lee, Junho Kim, JoungBin Lee, Geonmo Gu, Dongyoon Han, Sangdoo Yun, Seungryong Kim†, Jin-Hwa Kim† (KAIST AI / NAVER AI Lab / SNU AIIS)</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Video World Model</span>
+      <span class="tag">Street-View Retrieval</span>
+      <span class="tag">Long-Horizon Generation</span>
+      <span class="tag">Urban AI</span>
+      <span class="tag">Diffusion Transformer</span>
+    </div>
+  </div>
+</div>
+
+<!-- 概要 -->
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.15583</span>
+      <div class="paper-info-text">
+        <h3>Grounding World Simulation Models in a Real-World Metropolis</h3>
+        <p>KAIST AI / NAVER AI Lab / SNU AIIS | cs.CV | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">440K</div>
+        <div class="stat-label"><span class="ja-only">ソウル学習画像数</span><span class="en-only">Seoul training images</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">1km+</div>
+        <div class="stat-label"><span class="ja-only">長距離安定生成</span><span class="en-only">Stable generation range</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">15.2fps</div>
+        <div class="stat-label"><span class="ja-only">生成速度（H100×1）</span><span class="en-only">Generation speed (H100×1)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">3都市</div>
+        <div class="stat-label"><span class="ja-only">ゼロショット汎化</span><span class="en-only">Zero-shot city generalization</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>ワールドモデルは環境の内部表現を学習し、将来の状態を予測するモデルである。近年の動画生成技術の進歩により、画像・テキスト・行動から条件付けされたビデオシミュレーションが実現しているが、これらのモデルはすべて「想像上の」環境を生成する。スタート画像から先の場面——道路の幾何構造、遠方のビル——はモデルが想像する。</p>
+      <p>本論文では <strong>Seoul World Model (SWM)</strong> を提案する。SWMは現実に存在するソウルに根ざした都市スケールのワールドモデルである。地理座標、カメラ行動、テキストプロンプトを入力として、地理インデックスされたデータベースから近傍のストリートビュー画像を検索し、それを条件として動画を自己回帰的に生成する。実在する場所の幾何構造と外観に根ざした動画が得られる。</p>
+      <p>SWMはソウル・釜山・アンアーバーの3都市で評価され、既存の動画ワールドモデルを視覚品質・カメラ追従精度・時系列一貫性・3D忠実度のすべてにおいて上回る。学習データに含まれない釜山とアンアーバーでのゼロショット汎化も実証した。</p>
+    </div>
+    <div class="en-only">
+      <p>World models learn internal representations of environments to predict future states. Recent video generation advances have enabled video world simulation conditioned on images, text prompts, and user actions — yet all these models operate entirely within imagined worlds: everything beyond the starting image is fabricated by the model.</p>
+      <p>We present <strong>Seoul World Model (SWM)</strong>, a city-scale world model grounded in the real city of Seoul. Given geographic coordinates, camera actions, and text prompts, SWM retrieves nearby street-view images from a geo-indexed database and uses them as conditions for autoregressive video generation, anchoring each generated chunk to the real geometric layout and appearance of the location.</p>
+      <p>Evaluated across Seoul, Busan, and Ann Arbor, SWM outperforms existing video world models in visual quality, camera adherence, temporal coherence, and 3D structural fidelity. Zero-shot generalization is demonstrated for Busan and Ann Arbor, which are absent from the training data.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">既存のワールドモデルはすべて「想像上の」世界を生成する。SWM は実在するソウルのストリートビュー画像を検索・参照することで、カメラ軌跡に沿って現実の都市を忠実に描写する長距離動画を生成する初のモデルである。</span>
+      <span class="en-only">Existing world models synthesize imagined environments. Seoul World Model (SWM) is the first to generate long-horizon videos faithfully grounded in a physically existing city by retrieving nearby real street-view images as conditions.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="Seoul World Model が地図上の軌跡から1km以上の動画を生成する例">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 1.</strong> SWMはソウルの地図上に置かれたカメラ軌跡から、実際の街並みを連続動画として生成する。テキストプロンプト（「車に火をつける」「ゴジラを出現させる」）でシーンを改変することも可能。</span>
+        <span class="en-only"><strong>Figure 1.</strong> SWM generates continuous dynamic videos over a kilometer grounded in a real city from a camera trajectory placed on a map. Users can reshape the scene through text prompts.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- 問題設定 -->
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定：現実世界への根拠づけ</span><span class="en-only">Problem: Real-World Grounding</span></h2>
+
+    <div class="ja-only"><p>実世界に根ざした動画ワールドシミュレーションを実現するには、3つの主要な課題がある。</p></div>
+    <div class="en-only"><p>Grounding a world simulation model in the real world introduces three key challenges.</p></div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">時間的不一致</span><span class="en-only">Temporal Misalignment</span></h4>
+        <p><span class="ja-only">ストリートビュー画像は特定の時刻に撮影されており、動的な物体（車・歩行者）が生成対象シーンと食い違う。</span><span class="en-only">Street-view images capture a specific moment; dynamic objects (cars, pedestrians) may be inconsistent with the target scene.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">軌跡多様性の不足</span><span class="en-only">Limited Trajectory Coverage</span></h4>
+        <p><span class="ja-only">車載カメラによる撮影は間隔が粗く、歩行者視点などの多様な軌跡をカバーしない。連続映像としてのデータも欠如する。</span><span class="en-only">Vehicle-mounted captures at sparse intervals restrict trajectory diversity and temporal continuity.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">長距離誤差蓄積</span><span class="en-only">Long-Horizon Error Accumulation</span></h4>
+        <p><span class="ja-only">自己回帰的な生成では、チャンクを重ねるにつれてドリフトが蓄積し、空間的な根拠が失われる。</span><span class="en-only">Autoregressive generation compounds drift across chunks, weakening spatial grounding over long trajectories.</span></p>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 既存手法の限界</span><span class="en-only">💡 Limitations of Prior Work</span></div>
+      <span class="ja-only">既存のワールドモデル（Cosmos, Aether, Yume, HY-World など）は想像上の環境を生成するのみで、特定の実在地点に根ざす機能を持たない。大規模3D再構成システム（CityGaussian など）は静的であり、生成的シミュレーション能力を欠く。</span>
+      <span class="en-only">Existing world models (Cosmos, Aether, Yume, HY-World, etc.) generate imagined environments without grounding in specific real locations. Large-scale 3D reconstruction systems are fundamentally static and lack generative simulation capabilities.</span>
+    </div>
+  </section>
+</div>
+
+<!-- 主な貢献 -->
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Main Contributions</span></h2>
+
+    <div class="ja-only"><p>SWMは4つの技術的コンポーネントで上記の課題に対処する。</p></div>
+    <div class="en-only"><p>SWM addresses these challenges with four technical components.</p></div>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">クロス時系列ペアリング (Cross-Temporal Pairing)</span><span class="en-only">Cross-Temporal Pairing</span></strong>
+          <p><span class="ja-only">参照画像とターゲット動画を<em>異なる時刻</em>に撮影されたペアで学習する。異時ペアにより一時的なオブジェクトを無視して持続的な構造のみに注目するよう学習でき、動的物体の混入を抑制する。</span><span class="en-only">References and target videos are paired from <em>different timestamps</em>, forcing the model to focus on persistent spatial structure while ignoring transient objects (cars, pedestrians) that differ between reference and target.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">間欠フリーズフレーム補間 (Intermittent Freeze-Frame)</span><span class="en-only">Intermittent Freeze-Frame Interpolation</span></strong>
+          <p><span class="ja-only">5〜20m 間隔のスパースなストリートビューキーフレームから連続動画を生成する補間パイプライン。キーフレームを4回繰り返して3D VAEの時間圧縮（4フレーム→1潜在）に整合させることで、単純なチャンネル結合より大幅にキーフレーム忠実度が向上する。</span><span class="en-only">Synthesizes temporally continuous videos from sparse keyframes (5–20 m intervals) by repeating each keyframe 4 times to align with the 3D VAE's temporal stride, dramatically improving keyframe adherence over naive channel concatenation.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">仮想ルックアヘッドシンク (Virtual Lookahead Sink)</span><span class="en-only">Virtual Lookahead Sink</span></strong>
+          <p><span class="ja-only">各生成チャンクにおいて、現在の末端位置の先にある近傍ストリートビュー画像を「仮想の未来目的地」として動的に挿入する。従来の静的アテンションシンク（最初のフレームを固定）と異なり、チャンクごとに更新されるため長距離でも空間的根拠が維持される。</span><span class="en-only">Dynamically inserts the nearest street-view image beyond each chunk's endpoint as a virtual future destination. Unlike static first-frame attention sinks, the VL Sink is refreshed per chunk, keeping spatial grounding relevant throughout long trajectories.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">幾何参照 + 意味参照 (Geometric &amp; Semantic Referencing)</span><span class="en-only">Geometric &amp; Semantic Referencing</span></strong>
+          <p><span class="ja-only">2つの相補的な条件付け経路を採用する。<strong>幾何参照</strong>は深度ベースの前方スプラッティングでリファレンスをターゲット視点にリプロジェクションし、空間レイアウトを提供する。<strong>意味参照</strong>はリファレンス画像をTransformerの潜在列に直接挿入し、外観の詳細を保持する。</span><span class="en-only"><strong>Geometric referencing</strong> reprojects references into the target viewpoint via depth-based forward splatting for spatial layout cues. <strong>Semantic referencing</strong> injects original references into the transformer's latent sequence for fine appearance details.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<!-- 提案手法 -->
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="SWMのモデル概要図">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 4.</strong> SWMのモデル概要。開始地点とテキストプロンプト・カメラ軌跡が与えられると、地理インデックスデータベースからストリートビューを検索し、Virtual Lookahead Sink・幾何参照・意味参照として利用して自己回帰的に動画を生成する。</span>
+        <span class="en-only"><strong>Figure 4.</strong> Model overview. Given a start location, SWM autoregressively generates video using retrieved street-view images as Virtual Lookahead Sink, geometric reference, and semantic reference conditioned on the target trajectory and text prompt.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">モデルアーキテクチャ</span><span class="en-only">Model Architecture</span></h3>
+    <div class="ja-only">
+      <p>SWM は Cosmos-Predict2.5-2B（2Bパラメータ Diffusion Transformer, 28ブロック）をファインチューニングする。モデルは3D VAE（時間4×、空間8×圧縮）の16チャンネル潜在空間で動作する。</p>
+      <p>各チャンクは77フレームからなり、自己回帰的に生成される。$i$番目のチャンクは、テキストプロンプト $P^{(i)}$、カメラ軌跡 $\mathbf{C}^{(i)}$、前チャンクの末尾5潜在（履歴）を受け取り、ノイズ入力から対象潜在を出力する。</p>
+      <p>入力する潜在列の構成：</p>
+    </div>
+    <div class="en-only">
+      <p>SWM fine-tunes Cosmos-Predict2.5-2B (2B-parameter DiT, 28 blocks) operating in the 16-channel latent space of a 3D VAE (4× temporal, 8× spatial compression).</p>
+      <p>Each 77-frame chunk is generated autoregressively. The $i$-th chunk receives text prompt $P^{(i)}$, camera trajectory $\mathbf{C}^{(i)}$, and 5 tail latents from the preceding chunk as history.</p>
+      <p>The composed latent sequence:</p>
+    </div>
+
+    <div class="math-block">
+      $$\mathbf{Z}^{(i)}_{\mathrm{seq}}=\Bigl[\mathbf{Z}^{(i)}_{\mathrm{hist}};\;\mathbf{Z}^{(i)};\;z^{(i)}_{\mathrm{VL}}\Bigr]$$
+    </div>
+
+    <div class="ja-only">
+      <p>RoPE 時間位置エンコーディングにより、Virtual Lookahead Sink $z^{(i)}_{\mathrm{VL}}$ は現在のチャンク末端より $\Delta_{\mathrm{VL}}$ だけ先の未来位置に配置される。カメラ姿勢はPlückerレイエンベディングで符号化し、各潜在トークンへの残差として加算する。</p>
+    </div>
+    <div class="en-only">
+      <p>Via RoPE temporal position embeddings, the VL sink $z^{(i)}_{\mathrm{VL}}$ is placed $\Delta_{\mathrm{VL}}$ positions beyond the current chunk. Camera poses are encoded as Plücker ray embeddings and added as residuals to all latent tokens.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="Virtual Lookahead Sink の仕組み">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 5.</strong> Virtual Lookahead Sink の比較。(a) 従来の静的アテンションシンク（最初のフレームを固定アンカーとする）はカメラが遠ざかると無関係になる。(b) VL Sink は各チャンクで近傍ストリートビューを動的に取得し、未来の目的地として配置する。</span>
+        <span class="en-only"><strong>Figure 5.</strong> Comparison of attention sinks. (a) Vanilla attention sink anchors to the initial frame, whose relevance weakens as the camera moves away. (b) Our VL Sink dynamically retrieves the nearest street-view as a virtual future destination per chunk.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">データ構築</span><span class="en-only">Data Construction</span></h3>
+    <div class="ja-only">
+      <p>学習データは3種類のソースを混合する：</p>
+      <ul>
+        <li><strong>ソウルのストリートビュー（40%）</strong>：NAVERマップから収集した120万枚のパノラマ画像から440Kを選択。Qwen2.5-VL-72Bでテキストキャプションを生成。Depth Anything V3でデプスマップと相対カメラ姿勢を推定、GPSメタデータで実世界スケールにアライン。</li>
+        <li><strong>CARLAシミュレータ合成データ（40%）</strong>：Unreal Engineベースの都市シミュレータで12,700本の動画を生成。歩行者・車両・フリーカメラの3種軌跡を含む。</li>
+        <li><strong>Waymo公開データ（20%）</strong>：シーン多様性のために追加。</li>
+      </ul>
+    </div>
+    <div class="en-only">
+      <p>Training data mixes three sources:</p>
+      <ul>
+        <li><strong>Seoul street-view (40%)</strong>: 440K images selected from 1.2M panoramas collected from NAVER Map. Text captions generated by Qwen2.5-VL-72B. Depth maps and camera poses estimated by Depth Anything V3, scaled to real-world metric via GPS alignment.</li>
+        <li><strong>CARLA synthetic data (40%)</strong>: 12,700 videos rendered from an Unreal Engine-based simulator across 3 trajectory types: pedestrian, vehicle, and free-camera.</li>
+        <li><strong>Waymo open dataset (20%)</strong>: For additional scenario diversity.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<!-- 実験結果 -->
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-07.png" alt="SWMの定性的結果">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 7.</strong> SWMの定性的結果。(a) テキストプロンプト（「津波」「夕焼け」）による多様なシナリオ生成、(b) 歩行者視点を含む多様なカメラ軌跡への対応、(c) 2.48kmにわたる長距離安定生成。</span>
+        <span class="en-only"><strong>Figure 7.</strong> Qualitative results. (a) Diverse scenarios from text prompts (tsunami, golden-hour sunset), (b) diverse camera trajectories including pedestrian-style, (c) stable long-horizon generation over 2.48 km.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">定量評価</span><span class="en-only">Quantitative Comparison</span></h3>
+    <div class="ja-only">
+      <p>Busan-City-Bench と Ann-Arbor-City-Bench（各30シーケンス、約100m/シーケンス）で評価する。評価指標はFID・FVD（視覚品質）、RotErr・TransErr（カメラ追従精度）、マスクPSNR・LPIPS（3D忠実度）の7項目。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluated on Busan-City-Bench and Ann-Arbor-City-Bench (30 sequences each, ~100 m per sequence). Metrics: FID/FVD (visual quality), RotErr/TransErr (camera accuracy), masked PSNR/LPIPS (3D fidelity).</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th>FID↓</th>
+            <th>FVD↓</th>
+            <th>Img.Q.↑</th>
+            <th>RotErr↓</th>
+            <th>TransErr↓</th>
+            <th>mPSNR↑</th>
+            <th>mLPIPS↓</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Aether</td>
+            <td>141.24 / 132.77</td>
+            <td>1096.50 / 1214.84</td>
+            <td>0.55 / 0.51</td>
+            <td>0.030 / 0.078</td>
+            <td>0.083 / 0.192</td>
+            <td>11.10 / 13.03</td>
+            <td>0.671 / 0.635</td>
+          </tr>
+          <tr>
+            <td>DeepVerse</td>
+            <td>130.32 / 182.95</td>
+            <td>892.63 / 1524.97</td>
+            <td>0.53 / 0.46</td>
+            <td>0.062 / 0.251</td>
+            <td>0.103 / 0.469</td>
+            <td>12.20 / 13.43</td>
+            <td>0.679 / 0.727</td>
+          </tr>
+          <tr>
+            <td>Yume1.5</td>
+            <td>54.82 / 85.62</td>
+            <td>425.24 / 993.62</td>
+            <td>0.73 / 0.61</td>
+            <td>0.153 / 0.326</td>
+            <td>0.104 / 0.271</td>
+            <td>12.09 / 14.15</td>
+            <td>0.667 / 0.623</td>
+          </tr>
+          <tr>
+            <td>HY-World1.5</td>
+            <td>49.63 / 67.02</td>
+            <td>544.04 / 864.76</td>
+            <td>0.78 / 0.54</td>
+            <td>0.044 / 0.193</td>
+            <td>0.079 / 0.221</td>
+            <td>11.87 / 14.26</td>
+            <td>0.588 / 0.575</td>
+          </tr>
+          <tr>
+            <td>FantasyWorld</td>
+            <td>83.51 / 67.72</td>
+            <td>783.11 / 917.57</td>
+            <td>0.63 / 0.49</td>
+            <td>0.056 / 0.215</td>
+            <td>0.141 / 0.302</td>
+            <td>10.01 / 11.97</td>
+            <td>0.654 / 0.592</td>
+          </tr>
+          <tr>
+            <td>Lingbot</td>
+            <td>62.14 / 57.99</td>
+            <td>717.44 / 1039.50</td>
+            <td>0.75 / 0.60</td>
+            <td>0.081 / 0.269</td>
+            <td>0.073 / 0.239</td>
+            <td>10.48 / 12.51</td>
+            <td>0.645 / 0.641</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>SWM (TF)</strong></td>
+            <td><strong>28.43 / 56.61</strong></td>
+            <td><strong>301.76 / 640.17</strong></td>
+            <td><strong>0.78 / 0.66</strong></td>
+            <td><strong>0.020 / 0.055</strong></td>
+            <td><strong>0.015 / 0.154</strong></td>
+            <td><strong>14.56 / 15.18</strong></td>
+            <td><strong>0.392 / 0.481</strong></td>
+          </tr>
+          <tr>
+            <td>SWM (SF)</td>
+            <td>32.50 / 43.97</td>
+            <td>325.87 / 779.94</td>
+            <td>0.77 / 0.57</td>
+            <td>0.028 / 0.217</td>
+            <td>0.033 / 0.208</td>
+            <td>13.52 / 14.20</td>
+            <td>0.478 / 0.573</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="ja-only"><p><small>Busan-City-Bench / Ann-Arbor-City-Bench の値。SF = Self-Forcing（リアルタイム生成対応）。</small></p></div>
+    <div class="en-only"><p><small>Values reported as Busan-City-Bench / Ann-Arbor-City-Bench. SF = Self-Forcing (real-time capable).</small></p></div>
+
+    <div class="figure">
+      <img src="images/fig-08.png" alt="他手法との定性比較">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 8.</strong> 他手法との定性比較。SWMは実在する都市構造とカメラ運動に整合した動画を生成する。他のワールドモデルは長距離安定性やシーン一貫性で劣る傾向がある。</span>
+        <span class="en-only"><strong>Figure 8.</strong> Qualitative comparison. SWM produces physically grounded videos consistent with real urban structure. Other models struggle with scene coherence, trajectory alignment, or long-horizon stability.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">アブレーション実験</span><span class="en-only">Ablation Study</span></h3>
+    <div class="ja-only">
+      <p>主要コンポーネントの効果を Busan-City-Bench で検証した。</p>
+      <ul>
+        <li><strong>クロス時系列ペアリングの除去</strong>：最も大きな性能低下（FID: 28.43→44.74）。動的物体の混入を抑制できなくなる。</li>
+        <li><strong>合成データの除去</strong>：カメラ追従精度と3D忠実度が低下。多様な軌跡の学習が不可能になる。</li>
+        <li><strong>幾何参照の除去</strong>：カメラアライメントと静的構造一貫性が低下。</li>
+        <li><strong>意味参照の除去</strong>：外観の詳細が失われる。</li>
+        <li><strong>VL Sinkの除去・代替</strong>：Static な first-frame sink では長距離でドリフトが蓄積する。VL Sink が最低スライディングウィンドウFIDを達成。</li>
+      </ul>
+    </div>
+    <div class="en-only">
+      <p>Key ablations on Busan-City-Bench:</p>
+      <ul>
+        <li><strong>Without cross-temporal pairing</strong>: Largest degradation (FID: 28.43→44.74); model cannot suppress dynamic object contamination from references.</li>
+        <li><strong>Without synthetic data</strong>: Camera-following accuracy and 3D adherence substantially degrade; model loses diverse trajectory coverage.</li>
+        <li><strong>Without geometric referencing</strong>: Camera alignment and static structural consistency degrade.</li>
+        <li><strong>Without semantic referencing</strong>: Fine appearance details are lost.</li>
+        <li><strong>VL Sink vs. alternatives</strong>: Static first-frame sink allows drift to accumulate at long range; VL Sink achieves the lowest sliding-window FID.</li>
+      </ul>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-09.png" alt="アブレーション定性結果">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 9.</strong> アブレーション定性比較。(a) フルモデル、(b) VL Sink なし（長距離でドリフト発生）、(c) 意味参照なし（外観の詳細が消失）。</span>
+        <span class="en-only"><strong>Figure 9.</strong> Qualitative ablation. (a) Full model, (b) without VL sink (drift accumulates), (c) without semantic referencing (appearance details lost).</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- まとめ -->
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 成果</span><span class="en-only">✅ Summary</span></div>
+      <span class="ja-only">SWMは、実在する都市（ソウル）に根ざした動画ワールドシミュレーションを初めて実現した。クロス時系列ペアリング・合成都市データ・Virtual Lookahead Sink・幾何/意味参照の4コンポーネントが、都市スケールグラウンディングの時間的・空間的・長距離の課題に対処する。釜山・アンアーバーへのゼロショット汎化も実証された。</span>
+      <span class="en-only">SWM is the first video world model grounded in a physically existing city at city scale. Four components — cross-temporal pairing, synthetic urban data, Virtual Lookahead Sink, and geometric/semantic referencing — collectively address the temporal, spatial, and long-horizon challenges. Zero-shot generalization to Busan and Ann Arbor is demonstrated.</span>
+    </div>
+
+    <div class="ja-only">
+      <p>本研究は、世界シミュレーションが想像上の環境を超えて実際の物理世界で機能できることを示す。これにより、自律走行シナリオ生成、都市計画可視化、位置ベースの探索体験など多様な応用が開かれる。</p>
+      <p><strong>限界</strong>：データに時間的に不整合なストリートビュー列が含まれる場合、車両が唐突に出現・消失するアーティファクトが発生することがある（Figure 15参照）。また、スタイル変更（昼→夜など）はストリートビューデータへのファインチューニングにより、基盤モデルより忠実度が低い場合がある。</p>
+    </div>
+    <div class="en-only">
+      <p>This work demonstrates that world simulation can be faithfully grounded in real physical environments, enabling applications such as autonomous driving scenario generation, urban planning visualization, and location-based exploration.</p>
+      <p><strong>Limitations:</strong> Temporally inconsistent street-view sequences in training data can cause vehicles to appear or disappear abruptly (see Figure 15). Global style prompts (e.g., day-to-night) may be less faithfully followed after fine-tuning on street-view data.</p>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+\clearpage
+\setcounter{page}{1}
+
+\vspace{-0.5cm}
+
+\begin{figure*}[ht!]
+    \centering
+    \includegraphics[width=0.93\linewidth]{assets/figures/dataset_overview.pdf}
+    % \vspace{-0.3cm}
+    \captionof{figure}{\textbf{Qualitative Results.} As illustrated, \modelnamegradient enables high-quality part-aware 3D generation with no explicit structural guidance (\eg bounding boxes).}
+    \label{fig:qualitative_r2}
+    \vspace{-0.3cm}
+\end{figure*}
+
+
+\section{Implementation Details}
+We train \modelnamegradient in two stages using the \datasetname dataset introduced in Sec.~\ref{subsec:dataset}. In the first stage, we optimize the part latent with semantic synchronization under the DPL-RSL interaction framework. The diffusion backbone adopts a Transformer-based DiT architecture with cross-attention layers that enable joint reasoning across modalities and parts. To enhance the part-level representation, we fine-tune the VAE using PartVerse \cite{dong2025one} and PartNet \cite{mo2019partnet}. In the second stage, we fine-tune the full model jointly, including both part-level and object-level synchronization, with persistent relational semantic latents providing structural conditions throughout denoising. The training objective employs an SNR-weighted curriculum that gradually shifts the emphasis from low-level denoising toward high-level semantic alignment, progressively strengthening relational and structural coherence across parts. We use AdamW with a learning rate of $1\times10^{-4}$, cosine decay, and gradient clipping at 1.0. All experiments are conducted on four NVIDIA L40 GPUs. 
+To ensure fair comparison, all models are evaluated on the same test split of the selected datasets. Baseline methods are evaluated using their official publicly available implementations, following the protocols recommended in their repositories.  All reported metrics are computed under the same evaluation pipeline.\looseness-1
+
+
+
+
+\section{\datasetname Dataset}
+\noindent\textbf{Canonicalization.}  
+When available, functional metadata is directly converted into triplets; otherwise, relations are generated using a pretrained VLM~\cite{bai2025qwen2} prompted with rendered views and part captions. Free-form relational phrases from captions or VLM outputs are normalized into $\mathcal{V}_{\text{spatial}}$ through a two-step process:  
+(i) \emph{Parsing}, where relational clauses are extracted from text (\eg ``the seat is positioned right above the legs''), and  
+(ii) \emph{Mapping}, where the phrase is aligned to the nearest canonical predicate (\eg ``positioned right above'' $\rightarrow$ \texttt{above}, ``touches the body at the side'' $\rightarrow$ \texttt{attached-to}). Entities $i$ and $j$ are resolved to part indices using the PartVerse vocabulary or its synonyms. Ambiguities such as plural forms (``legs'') are resolved by mapping to all relevant slots, while singular references select a single part instance. Each triplet is interpreted as an assembly-level constraint that specifies how two parts are arranged.  
+For example, 
+(\texttt{handle}, \texttt{body}, \texttt{attached-to}) encodes a functional attachment,  
+(\texttt{wings}, \texttt{wings}, \texttt{symmetric-with}) enforces bilateral symmetry, and (\texttt{seat}, \texttt{legs}, \texttt{above}) indicates the seat is  supported by the legs.
+
+\noindent\textbf{Validation.} To validate the generated functional and spatial relations in \datasetname, we adopt a two-stage protocol.  First, we perform \emph{geometric checks} on spatial triplets using the ground-truth part geometry. Each part mesh is loaded into Open3D, and its axis-aligned bounding box is computed directly from vertex coordinates. Predicate-specific inequalities are then applied to filter inconsistent or contradictory relations; triplets violating these constraints are flagged and removed. Second, we conduct a \emph{human audit} on the remaining triplets. In each run, we uniformly sample 200 triplets from the full dataset and manually verify their correctness using rendered multi-view images and part masks. We repeat this process 20 times to obtain a stable estimate of annotation quality across predicates and object types. Across all runs, spatial and functional triplets achieve an average correctness of 92\% and 88\%, respectively. During training, triplets are treated as \emph{relational signals}: they are embedded as relational semantic latents and aggregated through attention, allowing the model to down-weight inconsistent or noisy triplets.\looseness-1
+
+
+\section{Additional Experiments}\label{app:more_results}
+
+\input{assets/tables/quant-perceptual}
+\input{assets/tables/quant_input_setting}
+
+\noindent\textbf{Qualitative Examples.} Figure~\ref{fig:qualitative_r2} illustrates the overall generation process, showing each stage of our framework from textual input to final 3D assembly. 
+Given a textual input with optional image input, they are then enriched through articulated \textit{functional} and \textit{spatial triplets} (FT \& ST). Leveraging these structured representations, the model synthesizes high-quality parts and semantically coherent objects. As shown in the last two columns, \modelname successfully captures both individual parts and their global arrangement, enabling controllable and interpretable 3D generation without explicit geometric supervision or bounding-box guidance.
+
+
+
+
+
+\noindent\textbf{Perceptual Evaluation.} We report render-FID/KID and P-FID/P-KID separately in the \Cref{tab:quant-r4}. As shown, our model achieves the best perceptual performance across all four datasets, with HoloPart and PartCrafter alternating as the strongest baselines depending on the metric. These results mirror the trends observed in the geometric evaluations, further confirming the advantages of our relational-aware generative framework.\looseness-1
+
+
+ 
+\noindent\textbf{Condition-wise Analysis.} Table~\ref{tab:quant-r1} reports quantitative results under different conditioning setups. 
+Among single-condition variants, spatial triplets (ST) deliver the largest improvement over text- or image-only baselines, achieving comparable or even better scores than the \texttt{Text+Image} setting. This confirms that language-grounded spatial relations provide strong geometric priors that guide assembly and alignment without requiring explicit 3D bounding-box supervision. In contrast, functional triplets (FT) alone perform less effectively, as their high-level semantics (\eg \emph{support}, \emph{attach}, \emph{hinge}) are linguistically abstract and do not directly constrain geometry. 
+However, FT plays a complementary role by bridging the gap between textual intent and geometric structure. When combined with ST, it improves functional coherence across parts and stabilizes relational learning. Remarkably, the combined \texttt{Text+FT+ST} setting achieves performance that is competitive with, and in several metrics nearly matches, the full \texttt{Text+Image+FT+ST} configuration despite using no image input at all. The results show that our relational triplets can supply supervision, demonstrating that structured linguistic relationships (functional + spatial) can encode much of the geometric and compositional information typically learned from visual cues. Finally, adding image guidance (\texttt{Text+Image+FT+ST}) produces the strongest performance overall, confirming that visual evidence and relational reasoning are synergistic.
+
+
+\input{assets/tables/ablate_vlm}
+\noindent \textbf{Robustness to Relation Parsing.}
+\label{subsec:vlm_robustness}
+A key question is whether our model depends on a particular relational parser at inference time to supplement FT and ST, or whether the model has already internalized the relational structure knowledge. To study this, we evaluate three inference settings: (i) \textbf{VLM-parsed relations}, with two parser variants: the same VLM used for dataset construction (Qwen2.5-VL) and a stronger external parser (ChatGPT-5). (ii) \textbf{prompt-only conditioning} without explicit relation parsing, and (iii) \textbf{oracle relations} using ground-truth triplets. As shown in \Cref{tab:vlm_reliance}, prompt-only inference remains competitive, indicating that the model internalizes substantial part-level and assembly priors during training. The small gap between Qwen2.5-VL and ChatGPT-5 further suggests that the gains come from the RSL mechanism rather than parser-specific artifacts.
+
+\input{assets/tables/quant_part}
+
+\noindent\textbf{Part-Level Generation.}
+\Cref{tab:quant_part_level} complements our object-level evaluation by measuring reconstruction fidelity on individual generated parts (CD, EMD, and F-score). 
+We additionally report the F-score at threshold 0.005 by computing precision/recall between sampled points from the generated and ground-truth part surfaces. Across part-annotated datasets, \modelnamegradient consistently achieves the best per-part geometry quality, indicating that its gains are not only due to improved global assembly but also stronger generation of each component. In particular, the improvements in F-score show that \modelnamegradient recovers more accurate part surfaces rather than merely reducing average distance metrics, confirming that the proposed DPL-RSL synchronization benefits fine-grained part geometry generation in addition to overall object coherence.
+
+
+
+
+
+
+\input{assets/tables/ablate_rsl_k}
+\noindent\textbf{Number of Local RSL Tokens.}
+RSLs act as semantic controllers, and their count $K_m$ reflects the number of meaningful part-level attributes or relations. In \datasetname, most objects contain roughly 10--30 such cues, so the token budget naturally remains small. We therefore evaluate $K_m\!\in\!\{8,16,32,64\}$, a range that covers typical semantic density while keeping diffusion attention efficient.  As shown in Table \ref{tab:rsl_k}, performance stabilizes once $K_m \ge 16$, indicating that only a modest number of semantic tokens is needed for strong guidance. We set $K_m\!=\!16$ as the default in all experiments.
+
+
+\input{assets/tables/quant_clean_part}
+
+\noindent\textbf{Generalization Beyond Clean Part Decompositions.}
+\label{subsec:novel_parts}
+A key concern for part-based generators is reliance on clean, taxonomy-consistent part decompositions. To quantify robustness beyond the most common training configurations, we construct two out-of-distribution (OOD) evaluation splits that probe novel part and novel relation generalization.
+(i) \textbf{OOD-parts (rare-part split):} we compute the training-set frequency of each part label (object-level occurrence) and define \emph{rare} parts as those in the tail of this distribution, with a minimum-count filter (at least 2) to avoid noisy labels; the OOD-parts split includes all test objects that contain at least one rare part label.
+(ii) \textbf{OOD-rel (novel-relation split):} we hold out a subset of relation predicates during training by removing all triplets whose predicate $\rho$ belongs to a held-out set, and evaluate on test samples that include at least one held-out predicate.
+We report the same fidelity, alignment, and structure metrics as in the main evaluation (Render-FID, CD, ULIP-T, and IoU as a part-independence measure).
+
+As shown in \Cref{tab:novel_parts}, all methods degrade under OOD shifts, but \modelnamegradient exhibits smaller performance drops than prior part-based baselines: for example, under OOD-rel, PartCrafter increases from 11.134 to 12.583 in Render-FID ($\Delta$ 1.449), while \modelname increases from 9.783 to 10.631 ($\Delta$ 0.848). Moreover, \modelname maintains strong text-shape alignment under both splits (ULIP-T drops by only $\Delta$ 0.012-0.014), indicating that the learned relational priors generalize beyond the dominant training taxonomy and support coherent assembly even when parts or relations are less common.
+
+
+
+\input{assets/tables/ablate_inference_time} 
+
+\noindent\textbf{Inference Efficiency.} We compare per-sample inference latency across representative 3D generation methods in \Cref{tab:inference_time_only}. Since these methods target different settings (object-level, part-level, and scene-level), we group comparisons by task type and interpret timings within each row. For \modelnamegradient, we report the \emph{prompt-only} setting to isolate the cost of the generative backbone; optional external VLM parsing is not required and is excluded from timing. The results show that \modelnamegradient remains efficient despite its semantic synchronization design.
+
+
+\section{Applications}
+\label{app:applications}
+\subsection{Mini-scene Generation}
+In this task, \modelname generates a coherent multi-object arrangement (a small scene) directly from a text prompt that describes several semantically related objects and their spatial relations. During generation, we treat each object as a macro-part, represented by its aggregated DPLs $(\mathbf{L}^{\text{3D}}_i, \mathbf{L}^{\text{2D}}_i)$ and a relational graph derived from scene-level captions. These scene graphs are constructed using the same canonicalization procedure, producing inter-object triplets $(o_i, o_j, \rho)$ that describe spatial and functional relations. The resulting scene-level semantic tokens $\mathbf{S}^{\text{scene}}$ guide object placement through cross-object attention, ensuring spatial consistency while preserving each object’s internal structure. To synthesize a complete scene, objects are first sampled independently and then jointly refined by re-synchronizing their DPLs under $\mathbf{S}^{\text{scene}}$. Quantitatively, \Cref{tab:scene_gen} shows that \modelname improves both geometric fidelity and compositional consistency over prior methods, achieving lower CD and higher F-score. \Cref{fig:more_miniscene} further demonstrates that this process yields diverse, coherent mini-scenes.\looseness-1
+\input{assets/tables/quant_scene}
+
+\subsection{Articulated Object Generation}
+To model articulation, we first construct paired configurations of the same object representing opposite canonical poses. Following~\cite{gao2024partgs,yu2025part}, we estimate per-part transformations $\mathcal{T}_i\!=\!(\mathbf{R}_i, \mathbf{t}_i)$ by aligning the corresponding parts across the two states. Each part is first identified through fixed part embeddings $e_i$, and the transformation parameters are derived via rigid motion fitting between the part’s geometry in the two poses. This yields a compact articulation field $\{\mathcal{T}_i\}_{i=1}^N$ describing how each part moves relative to its canonical configuration.
+Once transformations are obtained, we reconstruct articulated motion by applying $\mathcal{T}_i$ to the canonical part meshes and reassembling the original objects. The resulting articulated objects maintain structural integrity across states and preserve semantic consistency through the persistent part embeddings. This setup allows us to visualize or simulate motion between poses without any re-optimization or diffusion-based retraining. As illustrated in \Cref{fig:more_arti}, our relationally grounded model naturally produces articulated 3D assets that preserve structural consistency across different motion states. 
+
+
+
+\subsection{Part Editing}
+To edit a specific part, we isolate its DPLs using the part identifier and freeze all non-target slots, keeping the global relational context $\mathbf{S}^{\text{glb}}$ fixed. We then perform localized re-denoising via partial DDIM inversion: the object is inverted to an intermediate noise level $\tau$, and only the target part’s 3D and 2D latents are optimized. Afterward, the updated DPLs are decoded and briefly re-synchronized with the rest of the object to ensure structural coherence. More results on part editing are available in \Cref{fig:more_part_editing}.
+\begin{figure}[t!]
+\setcounter{figure}{9}
+    \centering
+    \includegraphics[width=0.99\linewidth]{assets/figures/qual_results_more_miniscene.pdf}
+    % \vspace{-0.3cm}
+    \caption{\textbf{Mini-scene Generation Results.}}
+    \label{fig:more_miniscene}
+\end{figure}
+
+
+\section{Broader Impacts}
+The ability to generate, compose, and edit 3D objects at the part level has broad implications across robotics, simulation, virtual content creation, and digital twin systems. \modelnamenc contributes to this space by offering a semantically grounded framework that produces structurally coherent, fine-grained 3D assets directly from language. This capability can enhance how embodied agents reason about objects, support richer interaction models in simulation, and accelerate the creation of editable assets for entertainment, industrial design, and education. In practical settings, such compositional generation can reduce the cost and expertise barrier for producing accurate and customizable 3D models, benefiting designers, animators, and researchers who rely on physically meaningful structures. 
+
+At the same time, generative systems of this kind carry risks, including potential privacy concerns when reconstructing real-world objects, intellectual property considerations when producing stylized assets, and misuse in synthetic media pipelines. Although \modelnamenc is intended for research and educational use, we encourage responsible deployment practices that respect consent, attribution, and content integrity. Its modular and transparent design does not eliminate the need for careful governance. Deployment should still follow best practices around provenance, data consent, and domain-specific usage guidelines. Overall, we believe the benefits of controllable, semantically structured 3D generation outweigh the risks when accompanied by appropriate oversight and ethical use.
+\clearpage
+\newpage
+
+
+
+\begin{figure}[p]
+    \centering
+    \includegraphics[height=0.9\textheight,keepaspectratio]{assets/figures/qual_results_more_arti.pdf}
+    \caption{\textbf{Part Articulation Results.} Our relationally grounded \modelnamegradient model naturally produces articulated 3D assets that preserve structural consistency across different motion states.}
+    \label{fig:more_arti}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \includegraphics[height=0.9\textheight,keepaspectratio]{assets/figures/qual_results_more_pedit.pdf}
+    \caption{\textbf{Additional Part Editing Results.} \modelnamegradient allows diverse yet consistent part-level 3D asset generation.}
+    \label{fig:more_part_editing}
+\end{figure}

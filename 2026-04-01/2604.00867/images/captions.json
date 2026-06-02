@@ -1,0 +1,26 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1: Given a monocular 2D video sequence, our method creates a tracked semantic 4D representation and provides spatiotemporal information as tools to a 2D MLLM Agent. Upon receiving a query, the agent iteratively requests and interprets spatiotemporal information from our 4D representation to inform its response."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2: Example result and partial reasoning trace on a spatial query. Despite not having access to a specific gallbladder semantic instance, the agent understands that the connective tissue class is the desired connection between gallbladder and liver and localizes the interaction correctly."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3: Temporal example showing 2D video, 4D from two perspectives, and the derived model decisions"
+  }
+]

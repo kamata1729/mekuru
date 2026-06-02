@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: B³-Seg: Camera-Free, Training-Free 3DGS Segmentation | arXiv解説</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<!-- 言語切替 -->
+<!-- Hero Section -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2602.17134 | cs.CV | 2026年2月19日</div>
+    <h1>B<sup>3</sup>-Seg: Camera-Free, Training-Free 3DGS Segmentation via Analytic EIG and Beta–Bernoulli Bayesian Updates</h1>
+    <div class="subtitle">
+      <span class="ja-only">解析的EIGとベータ–ベルヌーイベイズ更新による、カメラ不要・学習不要な3Dガウシアンスプラッティングセグメンテーション</span>
+      <span class="en-only">Analytic EIG-driven active view selection with Beta–Bernoulli Bayesian label updates — 3DGS segmentation requiring no camera poses and no retraining</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Hiromichi Kamata（Sony Group）</span>
+      <span>👤 Samuel Arthur Munro（Pixomondo）</span>
+      <span>👤 Fuminori Homma（Sony Group）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">3D Gaussian Splatting</span>
+      <span class="tag">セグメンテーション</span>
+      <span class="tag">ベイズ推論</span>
+      <span class="tag">能動学習</span>
+      <span class="tag">Camera-Free</span>
+      <span class="tag">Training-Free</span>
+    </div>
+  </div>
+</div>
+
+<!-- Abstract -->
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="icon">📋</span>概要（Abstract）</h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2602.17134</span>
+      <div class="paper-info-text">
+        <h3>B³-Seg: Camera-Free, Training-Free 3DGS Segmentation via Analytic EIG and Beta–Bernoulli Bayesian Updates</h3>
+        <p>Sony Group Corporation, Pixomondo | cs.CV | 2026年2月</p>
+      </div>
+    </div>
+
+    <p>
+      映画・ゲーム制作の現場では、<strong>3D Gaussian Splatting（3DGS）</strong>で再構成されたシーンに対して、
+      オブジェクトを選択・編集・削除するインタラクティブな操作が必要とされています。
+      しかし既存の手法は、あらかじめ定義されたカメラ位置情報、グラウンドトゥルースラベル、
+      またはコストのかかる再学習を必要とするため、低レイテンシな実用には不向きでした。
+    </p>
+
+    <div class="callout key">
+      <div class="callout-title">📌 本論文のポイント</div>
+      本論文では <strong>B³-Seg（Beta–Bernoulli Bayesian Segmentation for 3DGS）</strong> を提案。
+      <strong>カメラ不要・学習不要・オープンボキャブラリー</strong>条件下で、わずか<strong>数秒</strong>で
+      3DGSセグメンテーションを実現する、高速かつ理論的に根拠のある手法です。
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">12秒</div>
+        <div class="stat-label">エンドツーエンドの処理時間</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">84.5%</div>
+        <div class="stat-label">mIoU（LERF-Mask）</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">20</div>
+        <div class="stat-label">ビュー更新回数</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">1-1/e</div>
+        <div class="stat-label">理論的近似保証</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Problem -->
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="icon">🔍</span>どんな問題を解いているのか</h2>
+
+    <p>
+      3DGSは映画・ゲーム業界で急速に普及している3D表現技術です。
+      チーム間で3DGSアセットが共有されるシナリオが増えており、
+      アセット上で直接オブジェクトを選択・編集・削除する機能が求められています。
+    </p>
+
+    <h3>従来手法の問題点</h3>
+    <div class="problem-grid">
+      <div class="problem-card">
+        <div class="icon">📷</div>
+        <h4>カメラ位置が必要</h4>
+        <p>再構成時のカメラ視点データへのアクセスを前提とした手法が多い</p>
+      </div>
+      <div class="problem-card">
+        <div class="icon">🏷️</div>
+        <h4>ラベルが必要</h4>
+        <p>グラウンドトゥルースのセマンティックマスクを必要とする</p>
+      </div>
+      <div class="problem-card">
+        <div class="icon">⏱️</div>
+        <h4>時間がかかる</h4>
+        <p>大規模な事前学習ベースで数十分〜1時間かかるものが多い</p>
+      </div>
+    </div>
+
+    <div class="compare-table">
+      <div class="compare-col bad">
+        <h4>❌ 既存手法の制約</h4>
+        <ul>
+          <li>再構成時のカメラ軌跡が必要</li>
+          <li>GT セマンティックマスクが必要</li>
+          <li>大規模事前学習が必要</li>
+          <li>処理に数十分かかる</li>
+          <li>スタンドアロンアセットで使えない</li>
+        </ul>
+      </div>
+      <div class="compare-col good">
+        <h4>✅ B³-Seg の特徴</h4>
+        <ul>
+          <li><strong>カメラ情報不要</strong>（Camera-Free）</li>
+          <li><strong>GT ラベル不要</strong>（Training-Free）</li>
+          <li>テキストプロンプトで任意オブジェクト指定</li>
+          <li><strong>わずか12秒</strong>で完了</li>
+          <li>スタンドアロン 3DGS で動作</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-001-000.jpg" alt="B³-Seg の概要図：球面上の候補視点とEIGスコア、SAM2によるマスク更新">
+      <div class="figure-caption">
+        <strong>図1.</strong> B³-Seg は球面上の候補視点にそれぞれ EIG スコアを計算し（最高スコアの視点を赤で選択）、
+        SAM2 で取得したマスクで Beta 分布を更新する。事前定義のカメラ視点も GT セマンティックラベルも不要。
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Contributions -->
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="icon">🏆</span>主な貢献（Contributions）</h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div class="contrib-content">
+          <strong>カメラ不要・学習不要・数秒でのセグメンテーション</strong>
+          <p>カメラ位置、GT ラベル、再学習なしで、オープンボキャブラリーな 3DGS セグメンテーションを数秒で実現。</p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div class="contrib-content">
+          <strong>ベイズ再定式化</strong>
+          <p>3DGS セグメンテーションを逐次 Beta–Bernoulli ベイズ更新として再定式化。統一された確率的モデルを提供。</p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div class="contrib-content">
+          <strong>解析的 EIG による能動視点選択</strong>
+          <p>1回のレンダリングから各ガウシアンの擬似カウントを推定し、解析的 EIG で次の最善視点を選択。</p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div class="contrib-content">
+          <strong>理論的保証</strong>
+          <p>EIG の非負性・収穫逓減性・適応単調性・適応劣モジュラー性を証明し、貪欲法の (1-1/e) 近似を導出。</p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">5</div>
+        <div class="contrib-content">
+          <strong>競争力のある精度</strong>
+          <p>複数データセットで、GT ラベルや再構成ビューを使う高コストな手法と同等の精度を達成。</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<!-- Method -->
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="icon">⚙️</span>提案手法の詳細</h2>
+
+    <p>
+      B³-Seg は大きく2つのコンポーネントで構成されます：
+      <strong>（i）Beta–Bernoulli ベイズ更新による 3DGS セグメンテーション</strong>と
+      <strong>（ii）Beta 分布の EIG に基づく能動視点選択</strong>です。
+    </p>
+
+    <div class="figure">
+      <img src="images/fig-003-002.jpg" alt="B³-Seg パイプライン概要：候補カメラサンプリング、EIGによる最良視点選択、Beta分布更新の3ステップ">
+      <div class="figure-caption">
+        <strong>図2.</strong> B³-Seg のパイプライン概要。
+        <strong>(1)</strong> オブジェクト中心周りの球面上に N<sub>cand</sub> 個の候補視点をサンプリング。
+        <strong>(2)</strong> 各候補をレンダリングして EIG を計算し、最良視点 v*（赤枠）を選択。
+        <strong>(3)</strong> v* で Grounded SAM2 + CLIP リランキングによりマスクを取得し、Beta 分布パラメータを更新。20ステップ繰り返す。
+      </div>
+    </div>
+
+    <h3>3.1 準備：3DGS の基礎</h3>
+    <p>
+      3DGS はシーンを $N$ 個のガウシアン $\mathcal{G}=\{g_i\}_{i=1}^N$ の集合として表現します。
+      各ガウシアン $g_i$ は平均 $\mu_i$、共分散 $\Sigma_i$、不透明度 $\alpha_i$、色 $c_i$ を持ちます。
+      カメラ視点 $v$ からのレンダリングは以下で表されます：
+    </p>
+    <div class="math-block">
+      $$I(v) = \sum_i c_i \alpha_i T_i \tag{1}$$
+      ここで $T_i = \prod_{j=1}^{i-1}(1 - \alpha_j)$ は視線上の透過率
+    </div>
+
+    <h3>3.2 ベイズ再定式化</h3>
+    <p>
+      各ガウシアン $g_i$ が対象オブジェクトに属するかを示す $y_i \in \{0,1\}$ を推定します。
+      確率 $p_i = \Pr(y_i{=}1)$ に Beta–Bernoulli の事前分布を置きます：
+    </p>
+    <div class="math-block">
+      $$y_i \mid p_i \sim \mathrm{Bernoulli}(p_i), \qquad p_i \sim \mathrm{Beta}(a_i,\, b_i) \tag{4}$$
+    </div>
+
+    <p>
+      レンダリング画像 $I(v)$ とオブジェクトマスク $M(v)$ から、
+      ガウシアンごとの成功カウント $e_{i,1}(v)$ と失敗カウント $e_{i,0}(v)$ を計算：
+    </p>
+    <div class="math-block">
+      $$e_{i,1}(v) = \sum_{(j,k)\in I(v)} \alpha_i T_i \,\mathbb{1}[M_{j,k}(v)=1] \tag{5}$$
+      $$e_{i,0}(v) = \sum_{(j,k)\in I(v)} \alpha_i T_i \,\mathbb{1}[M_{j,k}(v)=0]$$
+    </div>
+
+    <p>Beta–Bernoulli 共役性より、事後分布の更新は：</p>
+    <div class="math-block">
+      $$\mathrm{Beta}(a_i, b_i) \leftarrow \mathrm{Beta}\!\left(a_i + e_{i,1}(v),\; b_i + e_{i,0}(v)\right) \tag{6}$$
+    </div>
+
+    <div class="callout insight">
+      <div class="callout-title">💡 重要なポイント</div>
+      ベイズ最適ラベルは「蓄積された擬似カウントが大きい方のクラス」を選ぶことに帰着し、
+      これは従来の FlashSplat の決定則と一致します。つまり既存手法をベイズ的に統一します。
+    </div>
+
+    <h3>3.3 EIG に基づく能動カメラサンプリング</h3>
+    <p>
+      全候補視点でマスク推論するのは非効率なため、<strong>期待情報利得（Expected Information Gain, EIG）</strong>を使います。
+      Beta 分布の平均 $m_i = a_i/(a_i+b_i)$ を使って擬似カウントを近似：
+    </p>
+    <div class="math-block">
+      $$\tilde{e}_{i,1} = m_i \tau_i, \qquad \tilde{e}_{i,0} = (1-m_i)\tau_i \tag{10}$$
+      $$\mathrm{EIG}(v) = \sum_i \Bigl\{ H\!\left(\mathrm{Beta}(a_i,b_i)\right) - H\!\left(\mathrm{Beta}(a_i+\tilde{e}_{i,1},\; b_i+\tilde{e}_{i,0})\right) \Bigr\} \tag{11}$$
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-004-004.jpg" alt="IG（情報利得）とEIG（期待情報利得）の計算方法の比較図">
+      <div class="figure-caption">
+        <strong>図3.</strong> IG と EIG の計算方法の比較。
+        <strong>(a) IG</strong>: 実際にレンダリングして SAM2 でマスク M(v) を取得し、(e<sub>i,1</sub>, e<sub>i,0</sub>) を計算して Beta 事後分布を更新する正確な計算（全候補で SAM2 が必要で重い）。
+        <strong>(b) EIG</strong>: Beta 分布の事前平均 m<sub>i</sub> を使って擬似カウント (ẽ<sub>i,1</sub>, ẽ<sub>i,0</sub>) を近似するため、SAM2 推論なしで効率よく各候補を評価できる。
+      </div>
+    </div>
+
+    <h3>3.4 オープンボキャブラリーマスク推論</h3>
+    <p>各選択視点の2Dセマンティックマスクは3段階で取得します：</p>
+
+    <div class="pipeline">
+      <div class="pipeline-step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <h4>テキスト条件付き領域提案（Grounding DINO）</h4>
+          <p>ユーザーのテキストプロンプトから候補バウンディングボックス {B<sub>k</sub>} を生成。</p>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <h4>事前情報付きマスク予測（SAM2）</h4>
+          <p>各候補ボックスに対して SAM2 でセグメンテーションマスクを予測。Beta 事後平均 m<sub>i</sub> からレンダリングした事前画像 R(v*) を SAM2 のマスク入力として使用し、時間的一貫性を確保。</p>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <h4>CLIP によるセマンティックランキング</h4>
+          <p>各候補マスクの領域切り抜きを CLIP でテキストプロンプトに対してスコアリングし、最高スコアのマスクを選択。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-014-014.jpg" alt="CLIP リランキングの例：Grounding DINOのバウンディングボックス候補からSAM2でマスクを生成し、CLIPスコアで最良マスクを選択">
+      <div class="figure-caption">
+        <strong>CLIP リランキングの例。</strong> プロンプト "cookies on a plate" に対して Grounding DINO が2つのバウンディングボックスを提案。
+        SAM2 でそれぞれマスクを生成し、CLIP スコアで比較すると、クッキーそのもの（スコア 0.76）がプレート全体（スコア 0.24）より高スコアとなり、正しいマスクが選択される。
+      </div>
+    </div>
+
+    <h3>3.5 全体パイプライン</h3>
+
+    <div class="algorithm">
+      <div class="algorithm-title">Algorithm 1: B³-Seg パイプライン</div>
+      <ul class="algorithm-steps">
+        <li>1. 全ガウシアンを (a<sub>init</sub>, b<sub>init</sub>) で初期化</li>
+        <li>2. 正準ビューから初期マスクを取得し Beta を更新</li>
+        <li>3. a<sub>i</sub> > b<sub>i</sub> のガウシアンからオブジェクト中心 c<sub>obj</sub> と半径 r<sub>obj</sub> を推定</li>
+        <li>4. <strong>for t = 1 ... T (20イテレーション) do:</strong></li>
+        <li style="--indent:1">5. c<sub>obj</sub> 中心の球面上に N<sub>cand</sub>=20 の候補視点をサンプリング</li>
+        <li style="--indent:1">6. 各候補 v について：1回レンダリングして τ<sub>i</sub> を計算し EIG(v) を算出</li>
+        <li style="--indent:1">7. v* = argmax EIG(v) を選択</li>
+        <li style="--indent:1">8. v* を RGB レンダリングし Grounded SAM2 + CLIP でマスク M(v*) を取得</li>
+        <li style="--indent:1">9. Beta 更新: Beta(a<sub>i</sub>, b<sub>i</sub>) ← Beta(a<sub>i</sub>+e<sub>i,1</sub>, b<sub>i</sub>+e<sub>i,0</sub>)</li>
+        <li style="--indent:1">10. c<sub>obj</sub>, r<sub>obj</sub> を更新</li>
+        <li>11. 最終3Dマスク: a<sub>i</sub> > b<sub>i</sub> のガウシアンを返す</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<!-- Theory -->
+<div class="container">
+  <section class="section" id="theory">
+    <h2><span class="icon">📐</span>理論的保証</h2>
+
+    <p>
+      本手法の EIG ベースの貪欲選択が最適ビュー選択方策に対して
+      (1-1/e) 近似を達成することを理論的に証明します。
+    </p>
+
+    <div class="callout key">
+      <div class="callout-title">定理1：適応単調性（Adaptive Monotonicity）</div>
+      $\mathrm{EIG}(v \mid S)$ は適応単調、すなわち $\mathbb{E}[\mathrm{EIG}(v \mid S)] \geq 0$（任意の選択済みビュー集合 $S$ と候補ビュー $v$ について）。
+      <br><br>
+      <em>証明の概要：</em> Beta エントロピーは $\kappa_i = a_i + b_i \geq 2$ において単調非増加。
+      各候補ビューは非負の擬似カウント $\tau_i(v) \geq 0$ を加えるため、
+      事後エントロピーは期待値で減少する。追加ビューは常に不確かさを減らす。
+    </div>
+
+    <div class="callout insight">
+      <div class="callout-title">定理2：適応劣モジュラー性（Adaptive Submodularity）</div>
+      $\mathrm{EIG}(v \mid S)$ は適応劣モジュラー、すなわち $\mathbb{E}[\mathrm{EIG}(v \mid S)] \geq \mathbb{E}[\mathrm{EIG}(v \mid S')]$（任意の $S' \supseteq S$ について）。
+      <br><br>
+      <em>証明の概要：</em> ビューを多く観測するほど $\kappa_i$ が大きくなり、Beta エントロピーの減少が小さくなる（収穫逓減）。
+    </div>
+
+    <div class="callout result">
+      <div class="callout-title">定理3：貪欲法 $(1-1/e)$ 近似保証</div>
+      EIG ベースの貪欲選択は最適適応方策に対して $(1-1/e)$ 近似を達成：
+      $$\mathbb{E}\!\left[\mathrm{EIG}(S_k^{\mathrm{greedy}})\right] \;\geq\; \left(1 - \frac{1}{e}\right) \max_\pi\, \mathbb{E}\!\left[\mathrm{EIG}(S_k^{\pi})\right] \tag{13}$$
+    </div>
+  </section>
+</div>
+
+<!-- Experiments -->
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="icon">📊</span>実験結果</h2>
+
+    <h3>実験設定</h3>
+    <p>
+      2つのデータセット：<strong>LERF-Mask</strong>（figurines, ramen, teatime の3シーン）と
+      <strong>3D-OVS</strong>（Bed, Bench, Sofa, Lawn の4シーン）で評価。
+      GPU: RTX A6000、T=20 イテレーション、N<sub>cand</sub>=20 候補視点。
+    </p>
+
+    <h3>5.1 定量的結果（LERF-Mask）</h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>手法</th>
+            <th>figurines</th>
+            <th>ramen</th>
+            <th>teatime</th>
+            <th>平均 mIoU</th>
+            <th>視点</th>
+            <th>処理時間</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="table-section-header">
+            <td colspan="7">再構成ビュー・ラベルを使う手法（直接比較不可）</td>
+          </tr>
+          <tr>
+            <td>LERF</td>
+            <td>33.5</td>
+            <td>28.3</td>
+            <td>49.7</td>
+            <td>37.2</td>
+            <td>GT</td>
+            <td>45分</td>
+          </tr>
+          <tr>
+            <td>LangSplat</td>
+            <td>52.8</td>
+            <td>50.4</td>
+            <td>69.5</td>
+            <td>57.6</td>
+            <td>GT</td>
+            <td>19分</td>
+          </tr>
+          <tr>
+            <td>Gaussian Grouping</td>
+            <td>69.7</td>
+            <td>77.0</td>
+            <td>71.7</td>
+            <td>72.8</td>
+            <td>GT</td>
+            <td>37分</td>
+          </tr>
+          <tr>
+            <td>ObjectGS</td>
+            <td>88.2</td>
+            <td>88.0</td>
+            <td>88.9</td>
+            <td>88.4</td>
+            <td>GT</td>
+            <td>〜50分</td>
+          </tr>
+          <tr class="table-section-header">
+            <td colspan="7">サンプリングベース・再学習なし（直接比較可能）</td>
+          </tr>
+          <tr>
+            <td>FlashSplat (Uniform-Sphere)</td>
+            <td>60.2</td>
+            <td>68.4</td>
+            <td>80.4</td>
+            <td>69.6</td>
+            <td>Sample</td>
+            <td>10.2秒</td>
+          </tr>
+          <tr>
+            <td>FlashSplat (Recon-Cam)</td>
+            <td>71.6</td>
+            <td>71.4</td>
+            <td>86.6</td>
+            <td>76.5</td>
+            <td>Sample</td>
+            <td>10.1秒</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>B³-Seg (Ours)</strong></td>
+            <td><strong>88.3</strong></td>
+            <td><strong>75.3</strong></td>
+            <td><strong>89.8</strong></td>
+            <td><strong>84.5</strong></td>
+            <td>Sample</td>
+            <td>12.1秒</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout result">
+      <div class="callout-title">✅ 結果のポイント</div>
+      B³-Seg はカメラ情報・GT ラベルなしで、GT ベースの高コスト手法（数十分）と<strong>同等以上の精度</strong>を
+      <strong>わずか12秒</strong>で達成！FlashSplat (Uniform-Sphere) に比べて +14.9% mIoU 向上。
+    </div>
+
+    <h3>5.2 定性的結果</h3>
+
+    <div class="figure">
+      <img src="images/fig-006-006.jpg" alt="定性的比較：Gaussian Grouping・Unified-Lift・B³-Seg（提案手法）・Ground Truth の比較。LERF-Maskの「green toy chair」「stuffed bear」、3D-OVSの「banana」「Gundam」を含む">
+      <div class="figure-caption">
+        <strong>図4.</strong> テキスト誘導 3D セグメンテーションの定性的比較（左から: 入力シーン / Gaussian Grouping / Unified-Lift / <strong>B³-Seg（提案手法）</strong> / Ground Truth）。
+        LERF-Mask の "green toy chair" や "stuffed bear"、3D-OVS の "banana" "Gundam" など、B³-Seg は散乱したシーンでも他手法を上回る整合性の高いマスクを生成する。
+      </div>
+    </div>
+
+    <h3>5.3 EIG による視点選択の可視化</h3>
+
+    <div class="figure">
+      <img src="images/fig-006-007.jpg" alt="候補視点のEIGスコア可視化：LERF-Mask Teatimeシーンで「stuffed bear」プロンプト。ベアが大きく写る視点ほどEIGスコアが高い">
+      <div class="figure-caption">
+        <strong>図5.</strong> LERF-Mask Teatime シーンにおける候補視点の EIG スコア（プロンプト: "stuffed bear"）。
+        各パネルが候補レンダリング、右下インセットが現在の確信度マップ（Beta 事後平均）。
+        ベアが大きく・遮蔽なく映る視点ほど EIG スコアが高く、提案手法が不確かさを効率的に減らす視点を選んでいることが分かる。
+      </div>
+    </div>
+
+    <h3>5.4 EIG の精度検証</h3>
+
+    <div class="figure">
+      <img src="images/fig-008-009.jpg" alt="予測EIG（横軸）と実際の情報利得IG（縦軸）の散布図。ピアソン相関r=0.964の強い相関">
+      <div class="figure-caption">
+        <strong>図6.</strong> 予測 EIG と実際の情報利得 IG の相関散布図（ピアソン相関 r = 0.964）。
+        点線が理想的な y=x 直線。強い正の相関が得られており、EIG が IG の信頼できる代替指標として機能することを示す。
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-008-011.jpg" alt="イテレーションごとの事後エントロピー推移グラフ。EIGベース選択（オレンジ）がFlashSplat系（グレー・青）より急速にエントロピーを減少させる">
+      <div class="figure-caption">
+        <strong>図7.</strong> LERF-Mask Teatime シーンでの 3 戦略の事後エントロピー推移。
+        EIG ベース選択（オレンジ）は FlashSplat (Uniform-Sphere)（グレー）・FlashSplat (Recon-Cam)（青）より一貫して急速にエントロピーを減少させ、より早く収束する。
+      </div>
+    </div>
+
+    <h3>5.4 ランタイム内訳</h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>処理ステップ</th>
+            <th>マスク推論</th>
+            <th>視点選択</th>
+            <th>Beta 更新</th>
+            <th>その他</th>
+            <th>合計</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="highlight-row">
+            <td>時間 (秒)</td>
+            <td>9.76</td>
+            <td>2.11</td>
+            <td>0.12</td>
+            <td>0.12</td>
+            <td><strong>12.1秒</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      マスク推論が支配的なコスト（9.76秒 / 12.11秒）。
+      EIG ベースの視点選択は軽量なレンダリングとエントロピー評価のみで、
+      全候補でマスク推論を行わないため高速。
+    </p>
+
+    <h3>5.5 アブレーション研究</h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>設定</th>
+            <th>mIoU (%)</th>
+            <th>mBIoU (%)</th>
+            <th>∆ mIoU</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>ベースライン（なし）</td>
+            <td>74.9</td>
+            <td>70.2</td>
+            <td>–</td>
+          </tr>
+          <tr>
+            <td>+ CLIP リランキング</td>
+            <td>81.5</td>
+            <td>76.6</td>
+            <td>+6.6</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>+ CLIP リランキング + SAM2 マスク入力</td>
+            <td><strong>84.5</strong></td>
+            <td><strong>81.0</strong></td>
+            <td><strong>+9.6</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warning">
+      <div class="callout-title">初期条件への感度</div>
+      オブジェクト中心 c<sub>obj</sub> を r<sub>obj</sub> の 50% ずらしてもわずか -1.6% mIoU の低下。
+      EIG ベースの能動視点選択が不適切な初期条件を素早く補正する。
+    </div>
+  </section>
+</div>
+
+<!-- Conclusion -->
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="icon">🎯</span>まとめと今後の展望</h2>
+
+    <p>
+      本論文では、<strong>B³-Seg</strong>を提案しました。
+      カメラ不要・学習不要・オープンボキャブラリーな 3DGS セグメンテーションフレームワークで、
+      逐次 Beta–Bernoulli 更新と解析的 EIG による能動視点選択を組み合わせることで、
+      <strong>12秒以内</strong>に高精度なセグメンテーションを実現します。
+    </p>
+
+    <div class="solution-grid">
+      <div class="solution-card">
+        <div class="icon">🔬</div>
+        <h4>理論的根拠</h4>
+        <p>適応単調性・適応劣モジュラー性の証明と (1-1/e) 近似保証</p>
+      </div>
+      <div class="solution-card">
+        <div class="icon">⚡</div>
+        <h4>高速</h4>
+        <p>GTラベルや再構成ビューを使う手法に匹敵しつつ12秒で完了</p>
+      </div>
+      <div class="solution-card">
+        <div class="icon">🌐</div>
+        <h4>実用的</h4>
+        <p>スタンドアロン3DGSアセットだけで動作。現場での即時編集が可能</p>
+      </div>
+    </div>
+
+    <h3>今後の課題</h3>
+    <ul style="padding-left:20px; margin-top:12px;">
+      <li style="margin-bottom:8px">
+        <strong>大規模環境への対応：</strong>広い屋内空間や屋外スキャンでは、RRT ベースのカメラサンプリングや
+        マルチスケール候補生成などの拡張が必要
+      </li>
+      <li style="margin-bottom:8px">
+        <strong>マルチクラスセグメンテーション：</strong>現在の二値モデルを
+        Dirichlet–Categorical モデルに拡張することで複数オブジェクトの同時セグメンテーションが可能
+      </li>
+    </ul>
+
+    <div class="callout key">
+      <div class="callout-title">📎 論文リンク</div>
+      arXiv: <strong>2602.17134</strong> | Hiromichi Kamata, Samuel Arthur Munro, Fuminori Homma
+      <br>Sony Group Corporation, Pixomondo | cs.CV | 2026年2月19日
+    </div>
+  </section>
+</div>
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

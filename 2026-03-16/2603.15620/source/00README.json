@@ -1,0 +1,53 @@
+{
+   "sources" : [
+      {
+         "usage" : "toplevel",
+         "filename" : "main.tex"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "eccv_style/LICENSE"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "eccv_style/eccv.sty"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "eccv_style/eccvabbrv.sty"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "eccv_style/llncs.cls"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "eccv_style/llncsdoc.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "eccv_style/lncs_history.txt"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "eccv_style/lncs_readme.txt"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "eccv_style/splncs04.bst"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "main.bbl"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "main.bib"
+      }
+   ],
+   "spec_version" : 1,
+   "texlive_version" : "2025",
+   "process" : {
+      "compiler" : "pdflatex"
+   }
+}

@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: FlashSplat: 2D to 3D Gaussian Splatting Segmentation Solved Optimally</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    :root {
+      --primary: #059669;
+      --primary-dark: #047857;
+      --accent: #f59e0b;
+      --hero-from: #064e3b;
+      --hero-mid: #065f46;
+      --hero-to: #1e3a5f;
+    }
+  </style>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<!-- 言語切替 -->
+<!-- ヒーローセクション -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2409.08270 | Computer Vision | Sep 2024</div>
+    <h1>FlashSplat: 2D to 3D Gaussian Splatting Segmentation Solved Optimally</h1>
+    <div class="subtitle">
+      <span class="ja-only">線形計画法で1ステップ・26秒・大域最適な3D-GS セグメンテーションを実現</span>
+      <span class="en-only">Globally optimal 3DGS segmentation via linear programming — single-step, ~26 seconds, 50× faster than gradient-based methods</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Qiuhong Shen</span>
+      <span>👤 Xingyi Yang</span>
+      <span>👤 Xinchao Wang（National University of Singapore）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">3D Gaussian Splatting</span>
+      <span class="tag">3D Segmentation</span>
+      <span class="tag">Linear Programming</span>
+      <span class="tag">Object Removal</span>
+      <span class="tag">Inpainting</span>
+    </div>
+  </div>
+</div>
+
+<!-- 目次 -->
+<div class="container">
+  </div>
+
+<!-- 概要セクション -->
+<div class="container">
+  <section class="section" id="overview">
+    <h2>概要</h2>
+
+    <div class="paper-info">
+      <div class="paper-badge">arXiv:2409.08270</div>
+      <div class="paper-title">FlashSplat: 2D to 3D Gaussian Splatting Segmentation Solved Optimally</div>
+      <div class="paper-authors">Qiuhong Shen, Xingyi Yang, Xinchao Wang — National University of Singapore</div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">26秒</div>
+        <div class="stat-label">最適化時間（従来手法：18〜37分）</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">50×</div>
+        <div class="stat-label">既存手法比の高速化倍率</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">91.8%</div>
+        <div class="stat-label">mIOU（NVOS benchmark、SOTA）</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">8GB</div>
+        <div class="stat-label">ピークGPUメモリ（SAGA比1/2）</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">1step</div>
+        <div class="stat-label">最適化ステップ数（従来：30,000）</div>
+      </div>
+    </div>
+
+    <div class="callout key">
+      <strong>一言で言うと：</strong>
+      3D Gaussian Splattingの描画はガウシアンのラベルに対して線形であることを利用し、
+      2D→3Dセグメンテーションを閉じた形の整数線形計画問題として解く。
+      追加学習不要・大域最適・50倍高速を同時に達成。
+    </div>
+  </section>
+</div>
+
+<!-- 問題設定セクション -->
+<div class="container">
+  <section class="section" id="problem">
+    <h2>問題設定</h2>
+
+    <p>
+      3D Gaussian Splatting（3D-GS）は3Dシーンをガウシアン点群で表現し、リアルタイムに高品質な新視点合成が可能な手法です。
+      しかし「2D画像上のセグメンテーションマスクを3Dガウシアンに持ち上げる（lift）」タスクは依然として困難でした。
+      既存手法は勾配降下法による反復最適化に依存しており、速度・品質・コストの面で大きな課題がありました。
+    </p>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <div class="problem-icon">🐢</div>
+        <h3>極端に遅い最適化</h3>
+        <p>
+          既存手法（SAGA、Gaussian Grouping）は30,000ステップの勾配降下で特徴量を蒸留するため、
+          1シーンあたり18〜37分もの追加学習が必要。
+        </p>
+      </div>
+      <div class="problem-card">
+        <div class="problem-icon">⚠️</div>
+        <h3>局所解への収束</h3>
+        <p>
+          反復勾配降下法は局所最適解に陥りやすく、大域的な最適なラベル割り当てが保証されない。
+          ノイズのある2Dマスクに対して特に脆弱。
+        </p>
+      </div>
+      <div class="problem-card">
+        <div class="problem-icon">💾</div>
+        <h3>追加学習コスト</h3>
+        <p>
+          既存手法は3Dガウシアンに新たな特徴量を付与するための追加学習が必要であり、
+          GPU メモリを15〜34 GB消費する。再利用性も低い。
+        </p>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>観点</th>
+            <th>既存手法（SAGA / Gaussian Grouping）</th>
+            <th>FlashSplat（提案手法）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>最適化方針</td>
+            <td>反復勾配降下（30,000 ステップ）</td>
+            <td class="highlight-row">閉じた形の線形計画（1 ステップ）</td>
+          </tr>
+          <tr>
+            <td>追加学習</td>
+            <td>必要（特徴量蒸留）</td>
+            <td class="highlight-row">不要</td>
+          </tr>
+          <tr>
+            <td>最適性保証</td>
+            <td>なし（局所解）</td>
+            <td class="highlight-row">大域最適</td>
+          </tr>
+          <tr>
+            <td>所要時間</td>
+            <td>18〜37 分</td>
+            <td class="highlight-row">約 26 秒</td>
+          </tr>
+          <tr>
+            <td>GPU メモリ</td>
+            <td>15〜34 GB</td>
+            <td class="highlight-row">約 8 GB</td>
+          </tr>
+          <tr>
+            <td>ノイズ耐性</td>
+            <td>低い</td>
+            <td class="highlight-row">高い（background bias）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- 主な貢献セクション -->
+<div class="container">
+  <section class="section" id="contributions">
+    <h2>主な貢献</h2>
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong>大域最適ソルバーの提案</strong><br>
+          3D-GSセグメンテーションに対して初めて大域最適性を保証するソルバーを提案。
+          2D→3Dマスクのリフトを単一ステップで完了する。
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong>線形化による整数線形計画への定式化</strong><br>
+          3D-GS描画の線形性を利用し、バイナリセグメンテーションとシーンセグメンテーションの双方に適用可能なILP定式化を実現。
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong>Background Bias によるノイズ耐性</strong><br>
+          最適割り当てにバックグラウンドバイアス $\gamma$ を導入し、ノイズのある2Dマスクに対して柔軟に3Dセグメンテーションを改善。
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong>圧倒的な速度：約50倍高速化</strong><br>
+          30秒以内に最適化が完了し、既存手法比で約50倍の高速化を達成しながら大域最適性を保持。
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">5</div>
+        <div>
+          <strong>下流タスクへの有効性実証</strong><br>
+          物体除去・インペインティングなどの下流タスクでも既存手法を上回る性能を示す。
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<!-- 提案手法セクション -->
+<div class="container">
+  <section class="section" id="method">
+    <h2>提案手法</h2>
+
+    <h3>3.1 3DGS のラスタライゼーション（前提知識）</h3>
+    <p>
+      3DGSはシーンを3Dガウシアン集合 $\{G_i\}$ で表現する。各ガウシアン $G_i = \{m_i, q_i, s_i, o_i, c_i\}$
+      は位置・回転・スケール・不透明度・色で構成される。レンダリング時はアルファブレンディングで色を合成する：
+    </p>
+    <div class="math-block">
+      $$X = \sum_{i \in \{G_i\}_B} x_i \alpha_i \prod_{j=1}^{i-1}(1 - \alpha_j) = \sum_{i \in \{G_i\}_B} x_i \alpha_i T_i \tag{1}$$
+    </div>
+    <p>
+      ここで $\alpha_i$ は画素のアルファ値、$T_i = \prod_{j=1}^{i-1}(1-\alpha_j)$ は透過率である。
+    </p>
+
+    <div class="figure">
+      <img src="images/page-04.jpg" alt="3DGSのラスタライゼーション：投影された2Dガウシアンとタイルベースのレンダリングのイラスト">
+      <div class="figure-caption"><strong>図1.</strong> 3DGS のラスタライゼーション。各タイルは16×16ピクセルのブロックで、複数のガウシアンをタイル間で共有する。色ブロックは異なるオブジェクトに属するガウシアンを示す。</div>
+    </div>
+
+    <h3>3.2 バイナリセグメンテーションの整数線形計画定式化</h3>
+    <p>
+      再構成済みの3DGSシーンでは、 $\alpha_i$ と $T_i$ は定数となる。
+      したがって、マスクのレンダリングは各ガウシアンのラベル $P_i \in \{0,1\}$ に対して<strong>線形</strong>になる。
+      これが本手法の核心的洞察であり、最適ラベル割り当てを以下のILPとして定式化できる：
+    </p>
+    <div class="math-block">
+      $$\min_{\{P_i\}} \mathcal{F} = \sum_v \left| \mathcal{R}(\{G_i\}, \{P_i\}) - M^v \right| = \sum_{v \in L} \sum_{M_{jk}^v \in M^v} \left| \sum_i P_i \alpha_i T_i - M_{jk}^v \right| \tag{2}$$
+    </div>
+    <p>subject to $P_i \in \{0, 1\}$</p>
+
+    <p>
+      <strong>Lemma 1</strong>: $0 \leq \sum P_i \alpha_i T_i \leq \sum \alpha_i T_i \leq 1$
+    </p>
+
+    <p>
+      このLemmaを利用してEq. 2を整理すると、最適割り当ては<strong>加重多数決</strong>として解ける：
+    </p>
+    <div class="math-block">
+      $$P_i = \arg\max_n A_n, \quad n \in \{0, 1\}, \qquad A_n = \sum_{v,j,k} \alpha_i T_i \, \mathbb{I}(M_{jk}^v, n) \tag{7}$$
+    </div>
+    <p>
+      $A_0$（背景への寄与の重み和）と $A_1$（前景への寄与の重み和）を比較するだけで、
+      閉じた形で大域最適解が得られる。
+    </p>
+
+    <h3>3.3 Background Bias によるノイズ耐性</h3>
+    <p>
+      実際の2Dマスク（SAMの出力）はノイズを含むことが多い。
+      そこでL1正規化 $\bar{A}_e = A_e / \sum_t A_t$ を施した上で、
+      バックグラウンドバイアス $\gamma \in [-1, 1]$ を導入する：
+    </p>
+    <div class="math-block">
+      $$\hat{A}_0 = \bar{A}_0 + \gamma, \quad P_i = \arg\max_n \{\hat{A}_0, \bar{A}_1\}$$
+    </div>
+    <p>
+      $\gamma &gt; 0$ にすると前景ノイズを除去し、$\gamma &lt; 0$ にすると背景をより積極的に除去できる。
+      この調整は $\{A_e\}$ の計算後に1msで完了するため、インタラクティブに調整可能。
+    </p>
+
+    <div class="figure">
+      <img src="images/page-07.jpg" alt="バックグラウンドバイアスγの効果：クマの像の3Dセグメンテーション（γ=0, 0.6, -0.6）">
+      <div class="figure-caption"><strong>図2.</strong> バックグラウンドバイアス $\gamma$ の効果。左から順に $\gamma=0$（ノイズあり）、$\gamma=0.6$（前景ノイズを除去）、$\gamma=-0.6$（背景ノイズを除去）。下流タスクに応じて柔軟に調整できる。</div>
+    </div>
+
+    <h3>3.4 シーンセグメンテーションへの拡張</h3>
+    <p>
+      複数物体が存在するシーンでは、各物体 $t$ に対してバイナリ問題を次のように拡張する：
+    </p>
+    <div class="math-block">
+      $$P_i = \arg\max_n A_n, \quad n \in \{0, t\}, \qquad A_t = \sum_{v,j,k} \alpha_i T_i \, \mathbb{I}(M_{jk}^v, t), \quad A_0 = \sum_{e \neq t} \sum_{v,j,k} \alpha_i T_i \, \mathbb{I}(M_{jk}^v, e) \tag{8}$$
+    </div>
+    <p>
+      寄与セット $\{A_e\}$ を一度集計すれば、動的計画法と $\arg\max$ で全オブジェクトのラベルを同時に決定できる。
+    </p>
+
+    <h3>3.5 深度ガイドによる新視点マスクレンダリング</h3>
+    <p>
+      バイナリセグメンテーションでは前景ガウシアン（$P_i=1$）のみをレンダリングし、
+      累積アルファ値 $\rho_{jk}$ を閾値 $\tau$ で量子化して2Dマスクを生成する：
+      $\hat{M}_{jk}^v = Q(\rho_{jk}, \tau)$。
+      シーンセグメンテーションでは複数物体が重なる場合に深度情報で最前面の物体を選択する。
+    </p>
+
+    <div class="figure">
+      <img src="images/page-09.jpg" alt="新視点でのマスクレンダリング：レンダリングビュー、バイナリマスク、深度なし、深度ありの比較">
+      <div class="figure-caption"><strong>図3.</strong> 新視点マスクレンダリング。バイナリセグメンテーションでは単純なアルファ量子化で一貫したマスクが生成される。シーンセグメンテーションでは深度ガイダンスにより曖昧さを解消できる。</div>
+    </div>
+  </section>
+</div>
+
+<!-- 実験結果セクション -->
+<div class="container">
+  <section class="section" id="experiments">
+    <h2>実験結果</h2>
+
+    <h3>4.1 定性評価</h3>
+    <p>
+      MIP-360・T&amp;T・LLFF・Instruct-NeRF2NeRF・LERFデータセットから収集した3Dシーンで評価。
+      SAMで2Dマスクを生成し、提案手法で3Dセグメンテーションを実行した。
+    </p>
+
+    <div class="figure">
+      <img src="images/page-11.jpg" alt="FlashSplatの定性評価：複数シーンでのシーンセグメンテーションとバイナリセグメンテーション">
+      <div class="figure-caption"><strong>図4.</strong> FlashSplatの定性評価。シーンセグメンテーション（Figurines, Counter）とバイナリセグメンテーション（Horns, Truck, Kitchen）の結果。いずれも30秒以内に完了し、3D物体を精度良くセグメンテーション・除去できている。</div>
+    </div>
+
+    <h3>4.2 物体除去とインペインティング</h3>
+    <p>
+      3Dセグメンテーション結果を利用して物体を除去し、空いた領域をインペインティングで補完する。
+      除去後にGrounding-DINOでアーティファクト領域を検出し、2Dインペインティングモデルで修正。
+      修正された2Dビューでガウシアンパラメータをファインチューニング（200K新規ガウシアンを追加）する。
+    </p>
+
+    <div class="figure">
+      <img src="images/page-13.jpg" alt="物体除去後のインペインティング結果（キッチンシーン・クマシーン）とノイズ除去の3Dセグメンテーション効果">
+      <div class="figure-caption"><strong>図5 &amp; 6.</strong> 上：物体除去後のインペインティング（キッチン・クマシーン）。除去後のアーティファクトがインペインティングにより補完されている。下：SAMのノイズマスクが3Dセグメンテーションにより修正される例。壊れた2Dマスクの欠損部分が3D空間で補完されている。</div>
+    </div>
+
+    <h3>4.3 定量評価（NVOS ベンチマーク）</h3>
+    <p>
+      NVOSデータセット（LLFF由来の8シーン）を用いた定量比較。
+      参照ビューからポイントプロンプトをサンプリングし、他ビューに伝搬してSAMでマスク生成後、
+      バイナリセグメンテーションを適用し、新視点マスクを $\tau=0.1$ でレンダリングして評価。
+    </p>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>手法</th>
+            <th>mIOU (%) ↑</th>
+            <th>mAcc (%) ↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>NVOS</td>
+            <td>39.4</td>
+            <td>73.6</td>
+          </tr>
+          <tr>
+            <td>ISRF</td>
+            <td>70.1</td>
+            <td>92.0</td>
+          </tr>
+          <tr>
+            <td>SGISRF</td>
+            <td>83.8</td>
+            <td>96.4</td>
+          </tr>
+          <tr>
+            <td>SA3D</td>
+            <td>90.3</td>
+            <td>98.2</td>
+          </tr>
+          <tr>
+            <td>SAGA</td>
+            <td>90.9</td>
+            <td>98.3</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>FlashSplat（提案手法）</strong></td>
+            <td><strong>91.8</strong></td>
+            <td><strong>98.6</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4.4 計算コスト比較</h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>手法</th>
+            <th>追加学習時間</th>
+            <th>最適化ステップ数</th>
+            <th>セグメンテーション時間</th>
+            <th>ピークメモリ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>SAGA</td>
+            <td>18分</td>
+            <td>30,000</td>
+            <td>0.5秒</td>
+            <td>15GB</td>
+          </tr>
+          <tr>
+            <td>Gaussian Grouping</td>
+            <td>37分</td>
+            <td>30,000</td>
+            <td>0.3秒</td>
+            <td>34GB</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>FlashSplat（提案手法）</strong></td>
+            <td><strong>26秒</strong></td>
+            <td><strong>1</strong></td>
+            <td><strong>0.4ms</strong></td>
+            <td><strong>8GB</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4.5 アブレーション：少ないマスク数でのセグメンテーション</h3>
+    <p>
+      提案手法は勾配降下に依存しないため、全ビューの1/4、1/8、1/16、1/32のマスクのみで評価した。
+      1/8程度（全体の約10%）でも十分な品質が得られることを確認。
+    </p>
+
+    <div class="figure">
+      <img src="images/page-14.jpg" alt="ビュー数を減らした場合の3Dセグメンテーション結果（クマと大型トラック）">
+      <div class="figure-caption"><strong>図7.</strong> 少ないマスク数での3Dセグメンテーション。1/8のビュー（全体の約10%）でも良好な結果が得られる。1/16・1/32ではアーティファクトが増加する。</div>
+    </div>
+
+    <div class="callout result">
+      <strong>実験の要点：</strong>
+      FlashSplatはNVOSベンチマークでSOTA（mIOU 91.8%）を達成しつつ、既存手法の50倍高速・GPU使用量半減を実現。
+      さらにSAMのノイズのあるマスクに対しても高いロバスト性を示し、
+      少数ビューマスク（全体の10%）でも実用的な品質を維持する。
+    </div>
+  </section>
+</div>
+
+<!-- まとめセクション -->
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2>まとめ</h2>
+
+    <div class="solution-grid">
+      <div class="solution-card">
+        <div class="solution-icon">⚡</div>
+        <h3>圧倒的な速度</h3>
+        <p>26秒（従来18〜37分）の1ステップ最適化で実用的なリアルタイム性を実現。インタラクティブな $\gamma$ 調整も可能。</p>
+      </div>
+      <div class="solution-card">
+        <div class="solution-icon">🎯</div>
+        <h3>大域最適性</h3>
+        <p>整数線形計画の閉じた形の解は局所解に陥ることがなく、理論的に大域最適なラベル割り当てを保証。</p>
+      </div>
+      <div class="solution-card">
+        <div class="solution-icon">🛡️</div>
+        <h3>ノイズ耐性</h3>
+        <p>バックグラウンドバイアス $\gamma$ により、SAM等のノイズのある2Dマスクに対しても頑健な3Dセグメンテーションを実現。</p>
+      </div>
+      <div class="solution-card">
+        <div class="solution-icon">🔧</div>
+        <h3>追加学習不要</h3>
+        <p>既存の再構成済み3DGSに対して直接適用可能。GPU使用量も従来比で半分以下（8GB）で動作。</p>
+      </div>
+    </div>
+
+    <h3>今後の課題</h3>
+    <ul>
+      <li>大型オブジェクト除去後の背景補完（現状ではホール・ノイズが残る場合あり）</li>
+      <li>前向き視点（facing-forward views）のみのシーンでのインペインティング品質向上</li>
+      <li>複数オブジェクトが重なる場合のシーンセグメンテーション精度改善</li>
+      <li>動的3DGSシーンへの拡張</li>
+    </ul>
+
+    <div class="callout key">
+      <strong>論文・コード：</strong>
+      arXiv: <a href="https://arxiv.org/abs/2409.08270" target="_blank">2409.08270</a> |
+      GitHub: <a href="https://github.com/florinshen/FlashSplat" target="_blank">florinshen/FlashSplat</a><br>
+      <span class="ja-only">著者: </span><span class="en-only">Authors: </span>
+      Qiuhong Shen, Xingyi Yang, Xinchao Wang (National University of Singapore)
+    </div>
+
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

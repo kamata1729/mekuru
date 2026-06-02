@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: A 4D Representation for Training-Free Agentic Reasoning from Monocular Laparoscopic Video</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2604.00867 | Surgical AI / Computer Vision | 2026-04-01</div>
+    <h1>A 4D Representation for Training-Free Agentic Reasoning from Monocular Laparoscopic Video</h1>
+    <div class="subtitle">
+      <span class="ja-only">単眼腹腔鏡動画から4D表現を構築し、追加学習なしで手術シーンの時空間推論を実現するエージェントフレームワーク</span>
+      <span class="en-only">A framework that builds 4D spatiotemporal representations from monocular laparoscopic video, enabling training-free agentic reasoning over surgical scenes</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Maximilian Fehrentz, Nicolas Stellwag, Robert Wiebe, Nicole Thorisch, Fabian Grob, Patrick Remerscheid, Ken-Joel Simmoteit, Benjamin D. Killeen, Christian Heiliger, Nassir Navab（TU Munich / LMU Munich）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Surgical AI</span>
+      <span class="tag">4D Representation</span>
+      <span class="tag">Agentic Reasoning</span>
+      <span class="tag">Laparoscopy</span>
+      <span class="tag">Spatiotemporal</span>
+      <span class="tag">MLLM</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2604.00867</span>
+      <div class="paper-info-text">
+        <h3>A 4D Representation for Training-Free Agentic Reasoning from Monocular Laparoscopic Video</h3>
+        <p>TU Munich / LMU Munich / Munich Center for Machine Learning | Surgical AI | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">50%</div>
+        <div class="stat-label"><span class="ja-only">空間クエリ誤差削減</span><span class="en-only">Spatial Error Reduction</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">79%</div>
+        <div class="stat-label"><span class="ja-only">方向推論誤差削減</span><span class="en-only">Directional Error Reduction</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">134</div>
+        <div class="stat-label"><span class="ja-only">臨床クエリ数</span><span class="en-only">Clinical Queries</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0</div>
+        <div class="stat-label"><span class="ja-only">追加学習コスト</span><span class="en-only">Extra Training Required</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>手術AIにとって時空間推論は欠かせない能力だが、既存の手法は2D画像空間での推論にとどまってきた。本研究では、単眼腹腔鏡動画から明示的な4D（3D空間+時間）表現を構築し、それを土台としてMLLMエージェントが時空間ツールを呼び出しながら推論するフレームワークを提案する。</p>
+      <p>Depth Anything 3による深度推定、Cotracker 3による2Dトラッキング、SASViによるセマンティックセグメンテーションを組み合わせ、時空間的に一貫したトラッキング付きセマンティック4D点群を生成する。エージェントはこの表現に対して「最小距離」「3D重複スコア」「相対運動」「4Dトラジェクトリ」などのツールを呼び出すことで、追加学習なしで自然言語クエリに応答できる。</p>
+      <p>Cholec80データセットの25クリップから作成した134の臨床関連クエリ（空間46件・時間47件・方向41件）で評価した結果、2Dベースラインに対して空間クエリで約50%、方向クエリで79%の誤差削減を達成した。</p>
+    </div>
+    <div class="en-only">
+      <p>Spatiotemporal reasoning is fundamental for AI in soft tissue surgery, yet existing approaches remain confined to 2D image space. This work proposes a framework that constructs an explicit 4D representation from monocular laparoscopic video and exposes it as spatiotemporal tools for MLLM agents to reason over — without any fine-tuning.</p>
+      <p>The pipeline combines Depth Anything 3 for depth and camera estimation, Cotracker 3 for 2D point tracking, and SASVi for semantic segmentation, yielding a spatiotemporally consistent tracked semantic 4D point cloud. An MLLM agent interacts with this representation via tools that compute minimum distances, 3D overlap scores, relative motion, and per-instance 4D trajectories.</p>
+      <p>Evaluated on 134 clinically relevant queries across 25 short clips from Cholec80 (46 spatial, 47 temporal, 41 directional), the method reduces spatial localization error by ~50% and directional error by 79% compared to 2D baselines.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">4D点群と時空間ツールの組み合わせにより、MLLMへの追加学習なしで3D手術シーン理解を実現。Depth Anything 3・Cotracker 3・SASViという既存モデルを組み合わせるだけで、単眼動画から信頼性ある4D表現を構築できることを示した。</span>
+      <span class="en-only">By combining a 4D point cloud with spatiotemporal tools, the framework enables 3D surgical scene understanding without any additional training of the MLLM backbone — demonstrating that spatiotemporal intelligence can be assembled from off-the-shelf 2D and 3D models.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>ロボット支援手術において、AIが術式を理解し支援するには3D空間と時間にわたる推論が必要になる。しかし現状のアプローチにはいくつかの根本的な制約がある。</p>
+    </div>
+    <div class="en-only">
+      <p>For AI to assist in robot-assisted surgery, reasoning must span 3D space and time. Current approaches face several fundamental limitations.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">2D推論の限界</span><span class="en-only">Limitation of 2D Reasoning</span></h4>
+        <p><span class="ja-only">外科医の認知プロセスは解剖学的剥離面の3D的な把握に依存しているが、既存の手術AIは2D画像空間でのシーングラフやアクショントリプレット検出にとどまっている。</span><span class="en-only">Surgeons rely on 3D spatial understanding to identify dissection planes, but existing surgical AI is largely confined to 2D scene graphs and action triplet detection.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">単眼動画からの4D復元の難しさ</span><span class="en-only">Difficulty of 4D Reconstruction from Monocular Video</span></h4>
+        <p><span class="ja-only">腹腔鏡映像はスペキュラハイライト・カメラ動作の少なさ・柔軟な組織変形など、4D復元を困難にする視覚的課題を含む。既存のMLLMはこれらの3D情報を明示的に持てない。</span><span class="en-only">Laparoscopic video presents adverse features — specular highlights, limited camera motion, deformable tissue — that make reliable 4D reconstruction challenging. MLLMs lack an explicit 3D coordinate system.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">時空間アノテーション不足</span><span class="en-only">Lack of Spatiotemporal Benchmarks</span></h4>
+        <p><span class="ja-only">3Dの把持点や操作方向を問う臨床的クエリに特化した手術AIベンチマークが存在しない。既存データセットはアクション分類や2D検出が中心。</span><span class="en-only">No surgical AI benchmarks specifically target 3D grasping points or tissue manipulation directions. Existing datasets focus on action classification or 2D detection.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">インスタンスの時間的同定</span><span class="en-only">Temporal Instance Re-identification</span></h4>
+        <p><span class="ja-only">深度モデルは各フレームで独立した点群を生成し、セグメンテーションモデルは時間をまたいだインスタンスの同定を行わない。これを統合する仕組みが必要だった。</span><span class="en-only">Depth models generate unrelated point clouds per frame, while segmentation models do not re-identify instances over time. Integrating these consistently is non-trivial.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contribution">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Key Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">追跡付きセマンティック4D点群の構築</span><span class="en-only">Tracked Semantic 4D Point Cloud Construction</span></strong>
+          <p><span class="ja-only">Depth Anything 3・Cotracker 3・SASViを組み合わせ、空間・時間的に一貫したセマンティック付き4D点群 $\mathcal{P}_{\text{semantic}}$ を構築するパイプラインを提案。ジャンプフィルタリング・深度維持・深度勾配フィルタリングなど品質向上のための機構も導入した。</span><span class="en-only">A pipeline combining Depth Anything 3, Cotracker 3, and SASVi to build a spatiotemporally consistent semantic 4D point cloud $\mathcal{P}_{\text{semantic}}$, with quality mechanisms including jump filtering, depth maintenance, and depth gradient filtering.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">エージェント向け時空間ツールキット</span><span class="en-only">Spatiotemporal Toolkit for Agents</span></strong>
+          <p><span class="ja-only">4D表現をエージェントが利用できるツール群（最小距離・3D重複スコア・相対運動・4Dトラジェクトリ・フレーム取得）としてパッケージ化。MLLMのファインチューニングなしに任意のバックボーンと組み合わせられる。</span><span class="en-only">The 4D representation is packaged as tools — minimum distance, 3D overlap score, relative motion, 4D trajectory, and frame fetching — compatible with any MLLM backbone without fine-tuning.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">4Dグラウンディングベンチマーク</span><span class="en-only">4D Grounding Benchmark</span></strong>
+          <p><span class="ja-only">外科専門医が注釈を付けた134件の臨床的クエリ（空間・時間・方向）を含む新しい評価データセットを構築。Cholec80の25クリップを対象とし、単一時点の3D定位から時間区間、操作方向まで幅広い推論タスクをカバーする。</span><span class="en-only">A new evaluation dataset of 134 clinically relevant queries (spatial, temporal, directional) annotated by a board-certified surgeon across 25 clips from Cholec80, covering 3D localization, temporal interval, and direction tasks.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Proposed Method</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="Overview of the 4D representation framework">
+      <div class="figure-caption">
+        <span class="ja-only">図1: 単眼2D動画を入力として、追跡付きセマンティック4D表現を生成し、MLLMエージェントへの時空間ツールとして提供するシステム概要。エージェントはクエリを受け取ると、4D表現から必要な時空間情報を反復的に取得しながら回答を生成する。</span>
+        <span class="en-only">Figure 1: Given a monocular 2D video sequence, the method creates a tracked semantic 4D representation and provides spatiotemporal information as tools to a 2D MLLM Agent. The agent iteratively requests and interprets spatiotemporal information to form its response.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">2.1 セマンティック追跡付き4D点群の構築</span><span class="en-only">2.1 Semantic Tracked 4D from Monocular Video</span></h3>
+
+    <div class="ja-only">
+      <p>単眼腹腔鏡動画が入力される。まず Depth Anything 3（DA3）で深度とカメラパラメータを推定し、SASViでセマンティックセグメンテーションマスクを取得する。次に Cotracker 3 で2Dトラッキングを行い、追跡された2D点を深度とカメラパラメータを使って3Dに持ち上げることで、まばらな追跡制御点群 $\mathcal{P}_{\text{control}}$ を得る。</p>
+      <p>高解像度が必要なため、各ピクセルをK近傍の制御点に対応付けて補間することで密な点群 $\mathcal{P}_{\text{dense}}$ を生成する。さらにセグメンテーション情報を付加するため、フレームごとのセマンティックセグメンテーションを接続成分によってインスタンスセグメンテーションに変換する。</p>
+      <p>初期フレームのインスタンスラベルを3Dに持ち上げ、参照時刻 $t_{\text{ref}}$ に追跡する。$t_{\text{ref}}$ で異なる初期フレームかつ同一クラスのインスタンスのペアについて、3D包含スコアが閾値を超えるペアをUnion-Find操作でマージし、時間的に持続するインスタンス集合 $\mathcal{P}_{\text{semantic}}$ を得る。</p>
+    </div>
+    <div class="en-only">
+      <p>Given a monocular laparoscopic video, depth and camera parameters are estimated with Depth Anything 3 (DA3) and semantic segmentation masks are obtained with SASVi. 2D tracking from Cotracker 3 is then lifted using depth and camera parameters to yield a sparse tracked control point cloud $\mathcal{P}_{\text{control}}$.</p>
+      <p>For higher resolution, pixels are associated with their K-nearest control points and assigned 4D positions by interpolation, yielding the dense point cloud $\mathcal{P}_{\text{dense}}$. Frame-wise semantic segmentations are converted to instance segmentations via connected components.</p>
+      <p>Instance labels from initial frames are lifted to 3D and tracked to a reference timestep $t_{\text{ref}}$. Pairs of instances with the same semantic class from different initial frames are merged if their 3D containment score exceeds a threshold; a Union-Find operation yields the final time-persistent semantic point cloud $\mathcal{P}_{\text{semantic}}$.</p>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">品質向上メカニズム</span><span class="en-only">Quality Enhancement Mechanisms</span></div>
+      <div class="ja-only">
+        <ul>
+          <li><strong>3D制御点割り当て</strong>：ピクセルを2Dではなく3Dに逆投影してから最近傍制御点を割り当てることで、前景・背景の混合を防ぐ。</li>
+          <li><strong>ジャンプフィルタリング</strong>：Z軸方向に急激な変化を示す点（前景・背景間を行き来するトラッキングエラー）を除去。</li>
+          <li><strong>深度維持</strong>：オクルージョンや視野外になった点は最後に観測された深度を維持（前向き補完）し、幾何的継続性を保つ。</li>
+          <li><strong>前後方向トラッキング</strong>：クリップの中間フレームを初期化点として前後両方向にトラッキングし、関連性の高い点を取得。</li>
+          <li><strong>深度勾配フィルタリング</strong>：DA3が生成する過度に平滑なエッジ（ツール境界がぼやける問題）を改善し、クリーンな物体境界を得る。</li>
+        </ul>
+      </div>
+      <div class="en-only">
+        <ul>
+          <li><strong>Control Point Assignment in 3D</strong>: Pixels are unprojected to 3D before nearest-neighbor assignment, avoiding foreground/background mixing.</li>
+          <li><strong>Jump Filtering</strong>: Points with abrupt large depth changes (foreground-background tracking errors) are removed.</li>
+          <li><strong>Depth Maintenance</strong>: Occluded or out-of-view points retain their last observed depth via forward filling, preserving geometric continuity.</li>
+          <li><strong>Forward/Backward Tracking</strong>: Tracking is initialized from the middle frame of a clip for both directions, capturing the most relevant points.</li>
+          <li><strong>Depth Gradient Filtering</strong>: Addresses overly smooth edges produced by DA3, yielding cleaner object boundaries.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">2.2 エージェント推論と時空間ツール</span><span class="en-only">2.2 Agentic Reasoning & Spatiotemporal Tools</span></h3>
+
+    <div class="ja-only">
+      <p>4D表現はエージェントツールキットとしてパッケージ化される。エージェントはまずセマンティッククラスと大まかな幾何情報（重心）を含むノードリストを受け取り、そこから必要に応じてツールを呼び出す。利用可能なツールは：</p>
+      <ul>
+        <li>セマンティックインスタンス間の<strong>最小距離</strong>計算</li>
+        <li><strong>3D重複スコア</strong>と重複位置の取得</li>
+        <li>インスタンス間の<strong>相対運動</strong>の計算</li>
+        <li>インスタンスごとの<strong>4Dトラジェクトリ</strong>の取得</li>
+        <li>指定時刻の<strong>フレーム取得</strong>（動画フレームの視覚的確認）</li>
+      </ul>
+      <p>Qwen3-VL-32B-Thinking-FP8 をバックボーンとして使用し、ファインチューニングは一切行わない。</p>
+    </div>
+    <div class="en-only">
+      <p>The 4D representation is packaged as an agentic toolkit. The agent receives nodes with semantic classes and coarse geometric information (means), then iteratively calls tools as needed:</p>
+      <ul>
+        <li><strong>Minimum distance</strong> between semantic instances</li>
+        <li><strong>3D overlap score</strong> and overlap positions</li>
+        <li><strong>Relative motion</strong> between instances over time</li>
+        <li><strong>4D trajectories</strong> per instance</li>
+        <li><strong>Frame fetching</strong> at individual timesteps (for visual disambiguation)</li>
+      </ul>
+      <p>Qwen3-VL-32B-Thinking-FP8 serves as the MLLM backbone, used without any fine-tuning.</p>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments & Results</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="Spatial query reasoning example">
+      <div class="figure-caption">
+        <span class="ja-only">図2: 空間クエリの推論トレース例。胆嚢の専用インスタンスがないにもかかわらず、エージェントは「結合組織クラスが胆嚢と肝臓をつなぐ」と理解し、正しくインタラクション位置を特定している。</span>
+        <span class="en-only">Figure 2: Spatial query example. Despite no dedicated gallbladder instance, the agent identifies connective tissue as the link between gallbladder and liver, correctly localizing the interaction.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">評価設定</span><span class="en-only">Evaluation Setup</span></h3>
+
+    <div class="ja-only">
+      <p>Cholec80から取得した25の短クリップ（3〜4秒、25fps、フレームストライド4でアノテーション）に対し、外科専門医が134件のクエリを付与した。クエリは3カテゴリに分類される：</p>
+      <ul>
+        <li><strong>空間クエリ</strong>（46件）：単一時刻における3D位置の特定</li>
+        <li><strong>時間クエリ</strong>（47件）：イベントの発生時刻（点）または時間区間の特定</li>
+        <li><strong>方向クエリ</strong>（41件）：インタラクションの主要3D方向の特定</li>
+      </ul>
+      <p>比較対象は同一のMLLMに画像・動画を直接入力した2Dベースライン（通常・Set-of-Mark付き）。実験はNVIDIA H200単枚で実施。</p>
+    </div>
+    <div class="en-only">
+      <p>A board-certified surgeon annotated 134 queries across 25 short clips (3–4s, 25fps, stride-4 annotation) from Cholec80, divided into:</p>
+      <ul>
+        <li><strong>Spatial</strong> (46): 3D localization at a single timestep</li>
+        <li><strong>Temporal</strong> (47): point-in-time (PIT) or interval localization</li>
+        <li><strong>Directional</strong> (41): dominant 3D direction of interaction over time</li>
+      </ul>
+      <p>Baselines use the same MLLM with image/video input (plain and Set-of-Mark). All experiments run on a single NVIDIA H200.</p>
+    </div>
+
+    <h3><span class="ja-only">定量結果</span><span class="en-only">Quantitative Results</span></h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">モデル</span><span class="en-only">Model</span></th>
+            <th><span class="ja-only">空間 L2 (px) ↓</span><span class="en-only">Spatial L2 (px) ↓</span></th>
+            <th><span class="ja-only">時間 PIT (steps) ↓</span><span class="en-only">Temp. PIT (steps) ↓</span></th>
+            <th><span class="ja-only">時間 IoU ↑</span><span class="en-only">Temp. IoU ↑</span></th>
+            <th><span class="ja-only">方向 L1 ↓</span><span class="en-only">Directional L1 ↓</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>MLLM (Baseline)</td>
+            <td>90.76</td>
+            <td>6.56</td>
+            <td><strong>0.51</strong></td>
+            <td>1.15</td>
+          </tr>
+          <tr>
+            <td>MLLM w/ SoM</td>
+            <td>142.77</td>
+            <td>5.12</td>
+            <td><strong>0.51</strong></td>
+            <td>0.83</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>Agent (Ours)</strong></td>
+            <td><strong>46.54</strong></td>
+            <td><strong>3.62</strong></td>
+            <td>0.39</td>
+            <td>0.18</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>Agent w/ Frame Fetching</strong></td>
+            <td>50.87</td>
+            <td>4.12</td>
+            <td>0.39</td>
+            <td><strong>0.17</strong></td>
+          </tr>
+          <tr>
+            <td>Ablation: No Jump Filter</td>
+            <td>63.37</td>
+            <td>5.19</td>
+            <td>0.36</td>
+            <td>0.22</td>
+          </tr>
+          <tr>
+            <td>Ablation: No Depth Maintenance</td>
+            <td>48.34</td>
+            <td>8.19</td>
+            <td>0.32</td>
+            <td>0.25</td>
+          </tr>
+          <tr>
+            <td>Ablation: Multi-frame Tracking</td>
+            <td>49.35</td>
+            <td>7.50</td>
+            <td>0.34</td>
+            <td>0.28</td>
+          </tr>
+          <tr>
+            <td>Qwen3-VL-8B-Thinking</td>
+            <td>61.89</td>
+            <td>6.25</td>
+            <td>0.28</td>
+            <td>0.85</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>空間クエリでは、提案手法がベスト2Dベースラインの約50%の誤差を達成した。セグメンテーション情報（SoM）をベースラインに加えると逆に性能が落ちるという結果は、セマンティック情報がグラウンディング能力と干渉する可能性を示唆する。</p>
+      <p>時間的な点時刻クエリでは提案手法が優位に立つ一方、時間区間クエリでは2Dベースラインの方が優れる。組織の変形といった視覚的手がかりは2Dモデルに有利に働くが、4D表現はノイズを含む場合があり、これが区間推定を誤らせることがある。</p>
+      <p>方向クエリでは、4Dトラジェクトリツールの恩恵により、提案手法がベスト2Dベースライン比で79%の誤差削減を達成した。</p>
+    </div>
+    <div class="en-only">
+      <p>For spatial queries, the proposed method achieves ~50% of the best 2D baseline's error. Counterintuitively, adding Set-of-Mark semantics to the baseline degrades spatial performance, suggesting that semantic information may interfere with grounding.</p>
+      <p>For temporal PIT queries, the agent outperforms baselines, but 2D baselines are better at interval estimation — visual cues from deforming tissue help 2D models, while noisy monocular reconstructions can mislead the 4D agent.</p>
+      <p>Directional queries see a 79% error reduction thanks to 4D trajectory tools, with frame fetching providing marginal additional benefit.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="Temporal query example">
+      <div class="figure-caption">
+        <span class="ja-only">図3: 時間クエリの例。2D動画、2つの視点からの4D表現、モデルの判断結果を示す。</span>
+        <span class="en-only">Figure 3: Temporal query example showing 2D video, 4D from two perspectives, and the derived model decisions.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">アブレーション分析</span><span class="en-only">Ablation Analysis</span></h3>
+
+    <div class="ja-only">
+      <p>各品質向上メカニズムの効果をアブレーションで確認した。ジャンプフィルタリングを除くと時間的推論が特に劣化する（前後景の動きがトラッキングノイズを増幅するため）。深度維持を除くと全タスクで性能が落ちる（オクルージョン時に背景点が前景に投影され、時間的に意味的不整合が生じるため）。マルチフレームトラッキングは直感に反して性能を落とす（独立した点群がノイズを蓄積させるため）。</p>
+      <p>モデルサイズの比較では、Qwen3-VL 8Bは32Bに対して大幅に性能が落ちる。ツール呼び出しの応答解析や応答フォーマットへの準拠に困難を示すことが主因。</p>
+    </div>
+    <div class="en-only">
+      <p>Ablations confirm the value of each mechanism. Removing jump filtering particularly harms temporal tasks, as foreground-background motion amplifies tracking noise. Removing depth maintenance hurts all tasks — occluded background points project into the foreground, preserving per-frame geometry but introducing semantic inconsistencies over time. Multi-frame tracking counterintuitively degrades performance, as independently tracked point clouds accumulate errors during interpolation.</p>
+      <p>Qwen3-VL 8B is significantly worse than 32B, primarily due to difficulty parsing tool responses and adhering to response formatting.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">注目ポイント：セマンティック情報の逆効果</span><span class="en-only">Notable Finding: SoM Hurts Spatial Grounding</span></div>
+      <span class="ja-only">2DベースラインにSet-of-Mark形式でセグメンテーション情報を付与すると、空間クエリの誤差が90.76から142.77に増加した。セマンティック情報がツール応答と競合し、モデルの視覚的グラウンディング能力を阻害する可能性がある。提案手法のエージェントは時空間ツールのみに依拠して推論することで最低誤差を達成しており、ビジョンエンコーダへの入力は明示的な4Dツールと競合している可能性がある。</span>
+      <span class="en-only">Providing segmentation via Set-of-Mark to the 2D baseline increased spatial error from 90.76 to 142.77. Semantic information appears to interfere with the model's visual grounding. The proposed agent achieves its lowest error when reasoning exclusively on spatiotemporal tools, suggesting the vision encoder input may conflict with tool responses.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>本研究は、単眼腹腔鏡動画から明示的な4D点群表現を構築し、MLLMエージェントが時空間ツールを通じてそれを利用するフレームワークを提案した。追加学習なしに、空間位置特定で50%・方向推論で79%の誤差削減を達成した。</p>
+      <p>3Dや4Dの明示的表現が必要かどうかはまだ議論の余地がある。深度やトラッキング情報を受け取る「2Dモデル」が内部的に同等の表現を構築できる可能性もある。しかし、明示的4D表現は解釈可能性と術前画像との統合という実用的利点を持つ。</p>
+      <p>現在は短いクリップを対象としたオフライン処理だが、使用するモデル（DA3・Cotracker 3・SASVi）はいずれもオンライン動作の可能性を持ち、将来的な術中リアルタイム利用への道が開かれている。4Dアノテーションの整備、より細粒度なタスク設計、他の手術用MLLMとの比較検証が今後の課題として挙げられる。</p>
+    </div>
+    <div class="en-only">
+      <p>This work presents a framework for constructing explicit 4D point cloud representations from monocular laparoscopic video and exposing them as spatiotemporal tools for MLLM agents. Without any additional training, the approach achieves ~50% reduction in spatial localization error and 79% in directional error.</p>
+      <p>Whether explicit 3D/4D representations are strictly necessary remains open — a 2D model given depth and tracking could in principle build equivalent internal representations. The advantage of the explicit approach lies in interpretability and potential integration with preoperative imaging.</p>
+      <p>Current offline processing on short clips leaves room for future work on online intraoperative use, metric 4D ground truth annotation, finer-grained tasks, and evaluation with other surgical MLLM backbones.</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">結論</span><span class="en-only">Takeaway</span></div>
+      <span class="ja-only">「2D MLLMと3Dコンピュータビジョンモデルを組み合わせるだけで時空間的知性を構築できる」という命題を、単眼腹腔鏡動画という困難な条件下で実証した。ファインチューニング不要・既存モデルの流用という特性は、臨床応用への障壁を下げる上で意義がある。</span>
+      <span class="en-only">The paper demonstrates that spatiotemporal intelligence can be assembled from 2D MLLMs and 3D computer vision models without additional training — even under the challenging conditions of monocular laparoscopic video. This training-free approach lowers barriers to clinical deployment.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

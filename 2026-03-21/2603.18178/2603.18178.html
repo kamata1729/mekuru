@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: VLM-AutoDrive: Post-Training Vision-Language Models for Safety-Critical Autonomous Driving Events</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.18178 | cs.CV | 2026-03-21</div>
+    <h1>VLM-AutoDrive: Post-Training Vision-Language Models for Safety-Critical Autonomous Driving Events</h1>
+    <div class="subtitle">
+      <span class="ja-only">ドライブレコーダー映像の衝突検出に汎用VLMをファインチューンする実用的フレームワーク（NVIDIA）</span>
+      <span class="en-only">A practical post-training framework to adapt general-purpose VLMs for collision detection in dashcam footage (NVIDIA)</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Mohammad Qazim Bhat, Yufan Huang, Niket Agarwal, Hao Wang et al.（NVIDIA）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Autonomous Driving</span>
+      <span class="tag">VLM Fine-tuning</span>
+      <span class="tag">Anomaly Detection</span>
+      <span class="tag">Dashcam</span>
+      <span class="tag">Safety-Critical</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.18178</span>
+      <div class="paper-info-text">
+        <h3>VLM-AutoDrive: Post-Training Vision-Language Models for Safety-Critical Autonomous Driving Events</h3>
+        <p>NVIDIA | cs.CV | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">0.69</div>
+        <div class="stat-label"><span class="ja-only">衝突F1（CR1 ファインチューン後）</span><span class="en-only">Collision F1 (CR1 fine-tuned)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">77.3%</div>
+        <div class="stat-label"><span class="ja-only">全体精度（CR1、ゼロショット35.4%→）</span><span class="en-only">Overall accuracy (CR1, up from 35.4%)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0.786</div>
+        <div class="stat-label"><span class="ja-only">衝突F1（NVILA ファインチューン後）</span><span class="en-only">Collision F1 (NVILA fine-tuned)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">349K</div>
+        <div class="stat-label"><span class="ja-only">生成アノテーション総数</span><span class="en-only">Total generated annotations</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>ドライブレコーダーの映像から衝突・ニアミスを自動検出する需要は高いが、VLMをゼロショットで使うと全く機能しない。NVIDIA Cosmos-Reason1（CR1）7Bはゼロショットで衝突クラスのRecallがほぼ0%で、ほぼすべてのクリップを「普通の運転」と誤分類する。</p>
+      <p>VLM-AutoDriveはこの問題を「ポストトレーニング」で解決する。新しいモデル構造は提案せず、既存の高性能VLMにドメイン特化のデータを当てることで、スケーラブルに性能を引き出す実用的なレシピを提供する。</p>
+    </div>
+    <div class="en-only">
+      <p>Detecting collisions and near-collisions in ego-centric dashcam footage is valuable for insurance, safety, and AV validation—but general VLMs completely fail in zero-shot settings. NVIDIA's Cosmos-Reason1 (CR1) achieves near-zero collision recall, misclassifying almost every clip as Normal Driving.</p>
+      <p>VLM-AutoDrive solves this not with a new architecture, but with a data-centric post-training recipe: expose pretrained VLMs to domain-aligned multimodal supervision, and their driving anomaly detection dramatically improves.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">CR1のCollision F1はゼロショットで0.00→ファインチューン後0.69、全体精度は35.4%→77.3%に改善。NVILAはCollision F1 0.786、全体86.4%を達成。ゼロから訓練するのではなく、既存の汎用VLMに約34.9万件のドメインデータを当てるだけで達成した。</span>
+      <span class="en-only">CR1 Collision F1 goes from 0.00 to 0.69; overall accuracy from 35.4% to 77.3%. NVILA reaches Collision F1 0.786, overall 86.4%. Achieved by fine-tuning pretrained VLMs on ~349K domain-aligned annotations—no new architecture required.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>タスクは4〜6秒の自我視点動画クリップを「普通の運転」「ニアミス」「衝突」の3クラスに分類すること。40秒の元動画をスライディングウィンドウで切り出し、約5万3千件のクリップを作る。</p>
+    </div>
+    <div class="en-only">
+      <p>The task is 3-class classification of 4–6 second ego-centric dashcam clips: Normal Driving, Near-Collision, Collision. 40-second source videos are sliced with a sliding window into ~53K clips.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">超短時間のイベント</span><span class="en-only">Sub-second events</span></h4>
+        <p><span class="ja-only">衝突は0.5秒未満で終わる。30FPS以上での高時間解像度処理が必要で、フレームレートが低いと検出できない。</span><span class="en-only">Collisions are often visible in fewer than 0.5 seconds. Detection requires 30 FPS or higher; low frame rates miss the event entirely.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">深刻なクラス不均衡</span><span class="en-only">Severe class imbalance</span></h4>
+        <p><span class="ja-only">実データの内訳は普通の運転43,000件、ニアミス9,000件、衝突1,000件。衝突はデータの2%未満で、ゼロショットVLMは「普通の運転」だけを予測する。</span><span class="en-only">Real data: 43K Normal, 9K Near-Collision, 1K Collision. Zero-shot VLMs default to Normal Driving, yielding 0% collision recall.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">ドメインギャップ</span><span class="en-only">Domain gap</span></h4>
+        <p><span class="ja-only">汎用VLMは物理的な衝突ダイナミクスや自我視点特有の時間的変化に対する事前訓練データが不足している。単純なSFTだけでは既存の推論能力を壊すリスクがある。</span><span class="en-only">General VLMs lack pre-training on collision physics and ego-motion cues. Naive SFT risks catastrophic forgetting of existing reasoning capabilities.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">スケーラブルなマルチモーダルアノテーションパイプライン</span><span class="en-only">Scalable multimodal annotation pipeline</span></strong>
+          <p><span class="ja-only">メタデータ駆動キャプション・VQAペア（LLaMA-3.1-70B生成）・Chain-of-Thought推論トレース（DeepSeek-R1生成）を組み合わせ、計約34.9万件のアノテーションを自動生成する。</span><span class="en-only">Combines metadata-derived captions, ~140K VQA pairs (LLaMA-3.1-70B), and ~24K chain-of-thought reasoning traces (DeepSeek-R1) for a total of ~349K annotations—generated without additional human labeling.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">スライディングウィンドウチャンキング</span><span class="en-only">Sliding-window chunking with CVC</span></strong>
+          <p><span class="ja-only">40秒の動画をNVIDIA Cosmos Video Curator（CVC）で4〜6秒のオーバーラップ付きクリップに分割し、有効フレームレートを上げながらデータ量を7倍（10K→53K）に増やす。</span><span class="en-only">NVIDIA's Cosmos Video Curator segments 40-second videos into 4–6 second overlapping clips, increasing effective frame rate and expanding the dataset 7× (10K → 53K clips).</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">クラスバランシングと推論トレースによるカタストロフィックフォーゲット防止</span><span class="en-only">Class balancing + reasoning trace to prevent catastrophic forgetting</span></strong>
+          <p><span class="ja-only">衝突を15倍、ニアミスを2倍にアップサンプリングしてバランスを調整。DeepSeek-R1生成のCoT推論データを混合することで、ファインチューン後も推論能力が維持される。</span><span class="en-only">Collision samples upsampled 15×, Near-Collision 2×. Mixing DeepSeek-R1 chain-of-thought reasoning traces into SFT data prevents catastrophic forgetting of pre-trained reasoning.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">モジュール型の拡張性</span><span class="en-only">Modular extensibility</span></strong>
+          <p><span class="ja-only">新しい異常クラス（急ブレーキ・信号無視など）をメタデータパーサーとキャプションテンプレートを更新するだけで追加できる設計。最小限の再訓練で対応クラスを増やせる。</span><span class="en-only">New anomaly types (sudden braking, red-light violations, etc.) can be added by updating the metadata parser and caption templates, with minimal retraining effort.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="VLM-AutoDriveシステム全体図">
+      <div class="figure-caption">
+        <span class="ja-only">図2. システム全体図。Nexarの生動画→CVC でチャンク分割→多段階アノテーション生成→SFT（+オプションのRL）という流れ。</span>
+        <span class="en-only">Figure 2. System diagram: raw Nexar dashcam videos → CVC chunking → multi-stage annotation generation → SFT (optionally + RL).</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="スライディングウィンドウチャンキング">
+      <div class="figure-caption">
+        <span class="ja-only">図1. スライディングウィンドウチャンキング。40秒の動画を4〜6秒のオーバーラップ付きクリップに分割する。衝突が含まれるクリップは1〜2件で、残りはすべて普通の運転ラベルになる。</span>
+        <span class="en-only">Figure 1. Sliding window chunking splits 40-second videos into 4–6 second clips. Typically only 1–2 chunks contain the anomalous event; the rest are labeled Normal Driving.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">アノテーションパイプライン</span><span class="en-only">Annotation Pipeline</span></h3>
+    <div class="ja-only">
+      <p>データ生成は5段階で行う。まずNexar動画のメタデータ（車両役割・衝突方向・天候・責任判定など）を構造化テキストに変換する。次にGemini-2.5とNVILAで視覚キャプションを生成する（計約5万件）。LLaMA-3.1-70Bが空間・環境・因果関係に関するVQAペアを約14万件生成する。DeepSeek-R1-Distill-LLaMA-70BがCoTのMCQ（約1.2万件）とオープンエンドの推論QA（約1万件）を生成する。CR1のSFT段階のAV推論データ約1.2万件も追加する。</p>
+    </div>
+    <div class="en-only">
+      <p>Five annotation stages: (1) Nexar metadata → structured captions (event details, motion, blame, weather); (2) Gemini-2.5 + NVILA visual captions (~50K); (3) LLaMA-3.1-70B VQA pairs covering spatial, causal, environmental aspects (~140K); (4) DeepSeek-R1 chain-of-thought MCQs (~12K) and open-ended reasoning QA (~10K); (5) CR1's original AV reasoning SFT data (~12K). Total: ~349K annotations.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="データパイプライン例">
+      <div class="figure-caption">
+        <span class="ja-only">図3. データパイプライン例。生動画クリップがMCQ・詳細キャプション・VQA・推論トレースへと多段階で変換される様子。</span>
+        <span class="en-only">Figure 3. Pipeline examples showing how raw clips are transformed into MCQ, detailed captions, VQA pairs, and reasoning traces.</span>
+      </div>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 訓練の主要設定</span><span class="en-only">🔧 Training Setup</span></h4></div>
+      <span class="ja-only">30FPS・180フレーム入力。AdamW、学習率 $1\times10^{-5}$、バッチサイズ8、重み減衰0.01、1エポック。BF16混合精度+勾配チェックポイント+DeepSpeed ZeRO-3で32台のH100 GPUを使用。</span>
+      <span class="en-only">30 FPS at 180 frames per video. AdamW with lr $1\times10^{-5}$, batch size 8, weight decay 0.01, 1 epoch. BF16 mixed precision + gradient checkpointing + DeepSpeed ZeRO-3 on 32 NVIDIA H100 GPUs.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <div class="ja-only">
+      <p>テストセットはCollision・Near-Collision・Normal Drivingの各クラスから66件ずつ、計198件をランダムサンプリングした。</p>
+    </div>
+    <div class="en-only">
+      <p>Test set: 66 samples per class (198 total), randomly sampled from held-out clips.</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ ファインチューン前後の比較</span><span class="en-only">✅ Before / After Fine-tuning</span></div>
+      <span class="ja-only">
+        CR1ゼロショット：Collision F1 0.00、全体精度35.4%（ほぼすべてNormal Drivingと誤分類）<br>
+        CR1ファインチューン：Collision F1 0.69、全体精度77.3%<br>
+        NVILAゼロショット：Collision F1 0.00、全体精度38.9%<br>
+        NVILAファインチューン：Collision F1 0.786、全体精度86.4%
+      </span>
+      <span class="en-only">
+        CR1 zero-shot: Collision F1 0.00, overall 35.4% (nearly all predicted as Normal Driving)<br>
+        CR1 fine-tuned: Collision F1 0.69, overall 77.3%<br>
+        NVILA zero-shot: Collision F1 0.00, overall 38.9%<br>
+        NVILA fine-tuned: Collision F1 0.786, overall 86.4%
+      </span>
+    </div>
+
+    <h3><span class="ja-only">アブレーション：成功の鍵となった要因</span><span class="en-only">Ablations: Key Success Factors</span></h3>
+    <div class="ja-only">
+      <p>アブレーション実験から以下の4つが特に重要と判明した。MCQ・キャプション・VQAの組み合わせによる多様な監視信号（データ多様性）。衝突15倍アップサンプリングによるクラスバランス調整。30FPS・高解像度での高時間精度処理。DeepSeek-R1の推論トレース混合による壊滅的忘却の防止。</p>
+    </div>
+    <div class="en-only">
+      <p>Ablations identified four critical factors: (1) diverse supervision (MCQ + captions + VQA combined); (2) class balancing (Collision ×15 upsampling); (3) high temporal fidelity (30 FPS); (4) reasoning-enriched data (DeepSeek-R1 think traces preventing catastrophic forgetting).</p>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>VLM-AutoDriveは、ダッシュカム映像の安全クリティカルイベント検出に汎用VLMを適応させるポストトレーニングフレームワークだ。新しいアーキテクチャを提案するのではなく、スケーラブルなデータ生成パイプライン（MCQ・キャプション・VQA・CoT推論トレース）でドメインギャップを埋めることに注力した。CR1ではCollision F1を0.00→0.69に、全体精度を35.4%→77.3%に改善した。</p>
+      <p>このフレームワークはNVIDIAのCosmos Video Curatorと統合予定で、急ブレーキ・信号無視などへの拡張も設計上容易だ。ただし論文は新しいアルゴリズムの提案を意図しておらず、実践的な再現可能なパイプラインの提供を目的としている点は明記されている。</p>
+    </div>
+    <div class="en-only">
+      <p>VLM-AutoDrive adapts general VLMs to dashcam anomaly detection through data-centric post-training rather than architectural innovation. Its scalable annotation pipeline (MCQ + captions + VQA + CoT reasoning traces) bridges the domain gap, lifting CR1's Collision F1 from 0.00 to 0.69 and overall accuracy from 35.4% to 77.3%.</p>
+      <p>The framework is designed for integration with NVIDIA's Cosmos Video Curator and is extensible to new anomaly classes. The authors explicitly frame this as a practical, reproducible pipeline rather than an algorithmic contribution.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 データとベースモデルの制約</span><span class="en-only">💡 Data and Baseline Constraints</span></div>
+      <span class="ja-only">テストセットは各クラス66件・計198件と小規模で、結果の統計的頑健性には注意が必要。またNexarのデータセットは非公開で再現性の確認が難しい。フレームワークの汎用性は別のデータセットでの検証が残る課題だ。</span>
+      <span class="en-only">The test set is only 198 samples (66 per class), limiting statistical robustness. The Nexar dataset is proprietary, making external reproducibility difficult. Generalization to other dashcam datasets remains an open question.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

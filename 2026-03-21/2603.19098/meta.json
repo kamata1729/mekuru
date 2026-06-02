@@ -1,0 +1,18 @@
+{
+  "id": "2603.19098",
+  "title": "TAU-R1: Visual Language Model for Traffic Anomaly Understanding",
+  "subtitle_ja": "ラウンドアバウト監視映像で交通異常を分類・記述するVLMフレームワーク",
+  "subtitle_en": "A two-layer VLM framework for classifying and describing traffic anomalies in roundabout surveillance video",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "images/fig-01.jpg",
+  "tags": ["VLM", "Traffic Anomaly", "GRPO", "Video Understanding", "Edge Deployment", "Roundabout", "Benchmark", "Surveillance", "ITS", "Qwen3-VL"],
+  "card_tags": [
+    {"label": "VLM"},
+    {"label": "Traffic Anomaly", "type": "alt"},
+    {"label": "GRPO", "type": "neutral"},
+    {"label": "Edge Deploy", "type": "neutral"}
+  ],
+  "search_extra": "交通異常理解 映像解析 路側カメラ ラウンドアバウト 強化学習 視覚言語モデル traffic anomaly video language model roundabout surveillance GRPO reward"
+}

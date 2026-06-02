@@ -1,0 +1,17 @@
+{
+  "id": "2604.21915",
+  "title": "Vista4D: Video Reshooting with 4D Point Clouds",
+  "subtitle_ja": "4Dポイントクラウドで動画を別カメラ視点から撮り直す映像再撮影フレームワーク",
+  "subtitle_en": "A robust video reshooting framework grounded in 4D point clouds for camera-controlled dynamic scene synthesis",
+  "date": "2026-04-23",
+  "date_ja": "2026年4月23日",
+  "date_en": "Apr 23, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Video Reshooting", "4D Reconstruction", "Novel View Synthesis", "Video Diffusion", "Point Cloud", "Camera Control"],
+  "card_tags": [
+    {"label": "映像再撮影"},
+    {"label": "4D点群", "type": "alt"},
+    {"label": "新視点合成", "type": "neutral"}
+  ],
+  "search_extra": "Vista4D video reshooting point cloud 4D reconstruction novel view synthesis camera control dynamic scene Wan2.1 STream3R TrajectoryCrafter GEN3C EX-4D ReCamMaster Eyeline Labs Netflix diffusion model"
+}

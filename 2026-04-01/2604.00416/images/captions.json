@@ -1,0 +1,66 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1: EgoNav learns a navigation prior from human walking data: given past trajectory (purple) and a 360° visual context of the scene, a diffusion model generates a distribution of plausible future paths (red ribbons), with ribbon width indicating likelihood. The learned prior transfers directly to a Unitree G1 humanoid with zero robot data."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2: Overview of the proposed method: A rolling buffer of 32 segmented RGB frames and cleaned depth frames are combined to construct a single visual memory (VM). The VM is encoded into a 64-dimensional embedding, fused with DINOv3 video features, and concatenated with 6D pose as input to the diffusion model. Then the future trajectories are denoised. All input and output of the prediction module are in the egocentric frame."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3: Dataset: The dataset has a mix of weather, road, lighting, and traffic."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 4: Comparing depth frame with visual memory: A raw depth frame has only ∼ \\sim 90° of FOV and misses important scene information. The depth frame sees only the open space ahead and does not capture the stairs, the right turn path, or the wall to the left. Black regions are areas not yet observed."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 5: Channels in Visual Memory: The visual memory integrates past frames into a single panorama. It consists of a depth, color, and intensity-encoded 8-class semantic channel. 4 out of 8 channels are shown in the figure."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-06.png"
+    ],
+    "caption": "Figure 6: Metrics overview: Collision-free score (CFS) uses selected semantics. All subsequent trajectories will be marked as collided; higher CFS and Smoothness are better, lower Best of N is better."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-07.png"
+    ],
+    "caption": "Figure 7: Hybrid generation step search: BoN, Collision, Smoothness score for different DDIM/DDPM step combinations. The optimal configuration is 5 DDIM + 5 DDPM. All sweeps are performed on the same checkpoint. Combination 0+0 is pure noise therefore omitted."
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-08.png"
+    ],
+    "caption": "Figure 8: Real-world deployment on Unitree G1. The humanoid navigates diverse unseen environments using EgoNav with zero robot training data. Insets show predicted trajectory distributions overlaid on the semantic point cloud. (A,B) Static indoor scenes with different clutter levels. (C) T-junction with multi-modal trajectory predictions. (D) The robot waits at a closed door and proceeds when it opens, demonstrating semantic understanding. (E) Navigating through a gap between pedestrians. (F) Avoiding a glass wall invisible to depth sensors, enabled by DINOv3 video features."
+  }
+]

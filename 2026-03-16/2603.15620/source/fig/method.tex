@@ -1,0 +1,10 @@
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.9\textwidth]{./static/method.pdf}
+    \vspace{-5pt}
+    \caption{
+    \dymethod processes historical motion flows, current observations, and instructions to encode scene-centric historical dynamics. It employs a dual-query mechanism where Action Queries decode continuous action chunks and World Queries aggregate dynamic representations. During training, world queries are supervised via a similarity loss against future features extracted by DINO to predict object-centric dynamics.
+    }
+    \vspace*{-1.5em}
+    \label{fig:method}
+\end{figure}

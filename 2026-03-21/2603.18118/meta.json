@@ -1,0 +1,18 @@
+{
+  "id": "2603.18118",
+  "title": "Insight-V++: Towards Advanced Long-Chain Visual Reasoning with Multimodal Large Language Models",
+  "subtitle_ja": "推論・要約エージェントが自己進化するマルチモーダル視覚推論フレームワーク",
+  "subtitle_en": "Self-evolving multi-agent framework for advanced visual reasoning in images and videos",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "images/fig-03.png",
+  "tags": ["Multimodal LLM", "Visual Reasoning", "Multi-Agent", "Reinforcement Learning", "Video Understanding", "GRPO"],
+  "card_tags": [
+    {"label": "Visual Reasoning"},
+    {"label": "Multi-Agent", "type": "alt"},
+    {"label": "Self-Evolving", "type": "neutral"},
+    {"label": "Video+Image", "type": "neutral"}
+  ],
+  "search_extra": "MLLM 視覚推論 マルチエージェント 強化学習 自己進化 Insight-V ST-GRPO J-GRPO Qwen2.5-VL LLaVA-NeXT chain-of-thought video reasoning"
+}

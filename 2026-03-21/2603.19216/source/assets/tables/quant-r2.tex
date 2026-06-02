@@ -1,0 +1,30 @@
+
+
+
+\begin{table}[t]
+\centering
+% \vspace{-0.4cm}
+\caption{\textbf{Text-shape alignment comparison.} Quantitative comparison on Partverse. \colorbox{CustomLightPurple}{Best} and \colorbox{CustomLightLightPurple}{second-best} are highlighted.}
+\label{tab:quant-r2}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{c c c c c}
+    \toprule
+    {\textbf{Scope}} & \textbf{Method} & CLIP(N-T)$\uparrow$ & CLIP(I-T)$\uparrow$ & ULIP-T$\uparrow$ \\
+    \midrule
+    \multirow{5}{*}{\rotatebox{90}{\textbf{Object-level}}} 
+    & Trellis      & 0.192 & 0.214 & 0.164 \\
+    & CLAY         & \cellcolor{CustomLightLightPurple}0.194 & \cellcolor{CustomLightLightPurple}0.216 & 0.156 \\
+    & HoloPart     & 0.186 & 0.206 & 0.155 \\
+    & PartCrafter  & 0.187 & 0.207 & \cellcolor{CustomLightLightPurple}0.162 \\
+    & \modelnamegradient & \cellcolor{CustomLightPurple}0.235 & \cellcolor{CustomLightPurple}0.264 & \cellcolor{CustomLightPurple}0.197 \\
+    \midrule
+     \multirow{5}{*}{\rotatebox{90}{\textbf{Part-level}}}  
+    & Trellis      & 0.106 & 0.122 & 0.091 \\
+    & CLAY         & 0.112 & 0.128 & \cellcolor{CustomLightLightPurple}0.096 \\
+    & HoloPart     & 0.130 & \cellcolor{CustomLightLightPurple}0.141 & 0.113 \\
+    & PartCrafter  & \cellcolor{CustomLightLightPurple}0.125 & 0.145 & 0.109 \\
+    & \modelnamegradient & \cellcolor{CustomLightPurple}0.179 & \cellcolor{CustomLightPurple}0.200 & \cellcolor{CustomLightPurple}0.153 \\
+    \bottomrule
+\end{tabular}%
+}
+\end{table}

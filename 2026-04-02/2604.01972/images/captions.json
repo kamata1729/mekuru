@@ -1,0 +1,42 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1. Short descriptions condense semantics, making 3D indoor scene generation challenging in terms of physical plausibility and detail preservation.\nTo address this, SDesc3D leverages object coherence priors and functionality-based spatial anchoring, achieving superior performance under such a challenging condition."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2. Overview of our SDesc3D Framework. Given a short user descriptions, SDesc3D first performs Multi-view Scene Prior Augmentation to retrieve scene priors for sparse semantic completion. Next, Functionality-aware Layout Grounding leverages regional functionality implications to reason about a hierarchical layout in a coarse-fine manner. Finally, Iterative reflection-rectification is adopted to iteratively suppress residual physical and structural errors."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3. Qualitive comparison on the scenes generated on five different short descriptions. Our method achieves better overall scene quality than the compared approaches in terms of physical plausibility and detail richness."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 4. Qualitative comparison of HSM, Reason3D, and our method under the long-text setting."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 5. Examples of scene editing results of object addition, deletion and relocation by SDesc3D. Without additional treatments, SDesc3D handles these editing actions with plausible results."
+  }
+]

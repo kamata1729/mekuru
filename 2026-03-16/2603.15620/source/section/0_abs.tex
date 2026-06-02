@@ -1,0 +1,9 @@
+\begin{abstract}
+    Vision-Language-Action (VLA) models excel in static manipulation but struggle in dynamic environments with moving targets. 
+    This performance gap primarily stems from a scarcity of dynamic manipulation datasets and the reliance of mainstream VLAs on single-frame observations, restricting their spatiotemporal reasoning capabilities. To address this, we introduce \textbf{\dybench}, a large-scale dataset and benchmark for generalizable dynamic manipulation, featuring 35 tasks with hierarchical complexities, over 110K expert trajectories, and a multi-dimensional evaluation suite. 
+    Through comprehensive experiments, we systematically evaluate existing VLAs on dynamic tasks, explore effective training strategies for dynamic awareness, and validate the generalizability of dynamic data. 
+    Furthermore, we propose \textbf{\dymethod}, a dynamics-aware VLA architecture. By integrating scene-centric historical optical flow and specialized world queries to implicitly forecast object-centric future states, \dymethod couples history-aware perception with short-horizon prediction. Results demonstrate that \dymethod achieves state-of-the-art performance, yielding a 6.3\% absolute improvement in success rate over baselines. 
+    Moreover, we show that training on dynamic data fosters robust spatiotemporal representations that transfer to static tasks.
+    All code and data are available at \url{https://github.com/H-EmbodVis/DOMINO}.
+    \keywords{Dynamic Manipulation \and Vision-Language-Action Model \and Embodied AI}
+\end{abstract}

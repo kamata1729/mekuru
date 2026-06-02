@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: TopoCL: Topological Contrastive Learning for Medical Imaging</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[
+      {left:'$$',right:'$$',display:true},
+      {left:'$',right:'$',display:false}
+    ]})"></script>
+</head>
+<body>
+
+<!-- ヒーローセクション -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-meta">
+      <span class="tag">Medical Imaging</span>
+      <span class="tag">Contrastive Learning</span>
+      <span class="tag">Topological Data Analysis</span>
+    </div>
+    <h1 class="hero-title">
+      <span class="ja-only">TopoCL：医用画像のための位相的対照学習フレームワーク</span>
+      <span class="en-only">TopoCL: Topological Contrastive Learning for Medical Imaging</span>
+    </h1>
+    <p class="hero-subtitle">
+      <span class="ja-only">持続ホモロジーと混合エキスパートモジュールを組み合わせ、視覚的特徴では見落とされがちな構造的位相情報を自己教師あり学習に統合する</span>
+      <span class="en-only">Integrating persistent homology and Mixture-of-Experts fusion into self-supervised contrastive learning to capture topological structures overlooked by visual-only methods</span>
+    </p>
+    <div class="hero-authors">
+      <span class="ja-only">Guangyu Meng, Pengfei Gu, Peixian Liang, John P. Lalor, Erin Wolf Chambers, Danny Z. Chen（Notre Dame大学 / UT Rio Grande Valley）</span>
+      <span class="en-only">Guangyu Meng, Pengfei Gu, Peixian Liang, John P. Lalor, Erin Wolf Chambers, Danny Z. Chen (University of Notre Dame / UTRGV)</span>
+    </div>
+    <div class="hero-links">
+      <a href="https://arxiv.org/abs/2603.14647" class="btn btn-primary" target="_blank">arXiv</a>
+      <a href="https://github.com/gm3g11/TopoCL" class="btn btn-secondary" target="_blank">GitHub</a>
+    </div>
+  </div>
+</div>
+
+<!-- stat-bar（4枚） -->
+<section class="stats-bar">
+  <div class="stat-card">
+    <div class="stat-num">+3.26%</div>
+    <div class="stat-label">
+      <span class="ja-only">平均精度向上（線形プローブ）</span>
+      <span class="en-only">Avg. ACC gain (linear probe)</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">5 × 5</div>
+    <div class="stat-label">
+      <span class="ja-only">手法 × データセットで一貫した改善</span>
+      <span class="en-only">Consistent gains across 5 CL methods × 5 datasets</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">86%</div>
+    <div class="stat-label">
+      <span class="ja-only">統計的有意な改善（p &lt; 0.05）</span>
+      <span class="en-only">Statistically significant improvements (p &lt; 0.05)</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">+13%</div>
+    <div class="stat-label">
+      <span class="ja-only">平均学習時間オーバーヘッド</span>
+      <span class="en-only">Average training time overhead</span>
+    </div>
+  </div>
+</section>
+
+<!-- callout -->
+<div class="callout callout-info">
+  <strong>
+    <span class="ja-only">論文のポイント</span>
+    <span class="en-only">Key Insight</span>
+  </strong>
+  <p>
+    <span class="ja-only">既存の対照学習は画素レベルの視覚特徴のみを学習し、連結性・境界形状・空洞形成などの<strong>位相的構造</strong>を無視している。TopoCL はパーシステント・ホモロジーを活用して、この欠落した情報を自己教師あり学習に明示的に組み込む。</span>
+    <span class="en-only">Existing contrastive learning methods learn only pixel-level visual features, neglecting <strong>topological structures</strong> such as connectivity, boundary configurations, and cavity formations. TopoCL explicitly incorporates this missing information into self-supervised learning via persistent homology.</span>
+  </p>
+</div>
+
+<!-- 概要 -->
+<div class="container">
+<section class="section" id="abstract">
+  <h2>
+    <span class="ja-only">概要</span>
+    <span class="en-only">Abstract</span>
+  </h2>
+  <p>
+    <span class="ja-only">対照学習（CL）は、ラベルなし画像から表現を学習する強力なアプローチとして広く採用されている。しかし既存の CL 手法は視覚的外観特徴に重点を置き、連結性パターン・境界構成・空洞形成などの<strong>位相的特徴</strong>を軽視している。これらの位相的特徴は医用画像解析において重要な手がかりを提供する。</span>
+    <span class="en-only">Contrastive learning (CL) has become a powerful approach for learning representations from unlabeled images. However, existing CL methods focus predominantly on visual appearance features while neglecting <strong>topological characteristics</strong> such as connectivity patterns, boundary configurations, and cavity formations that provide valuable cues for medical image analysis.</span>
+  </p>
+  <p>
+    <span class="ja-only">本論文では、医用画像向けの新しい位相的 CL フレームワーク <strong>TopoCL</strong> を提案する。TopoCL は次の 3 つの主要コンポーネントから構成される：（1）持続ダイアグラム間の相対的ボトルネック距離を用いた<strong>位相対応オーグメンテーション</strong>、（2）自己注意と交差注意により位相特徴を階層的に捉える<strong>Hierarchical Topology Encoder</strong>、（3）視覚特徴と位相特徴を動的に統合する<strong>適応的 Mixture-of-Experts（MoE）モジュール</strong>。</span>
+    <span class="en-only">We propose <strong>TopoCL</strong>, a new topological CL framework consisting of: (1) <strong>topology-aware augmentations</strong> using relative bottleneck distance between persistence diagrams, (2) a <strong>Hierarchical Topology Encoder</strong> capturing topological features via self-attention and cross-attention, and (3) an <strong>adaptive Mixture-of-Experts (MoE) module</strong> dynamically integrating visual and topological representations.</span>
+  </p>
+  <p>
+    <span class="ja-only">5 種類の CL 手法（SimCLR、MoCo-v3、BYOL、DINO、Barlow Twins）と 5 種類の医用画像分類データセットで評価した結果、線形プローブ精度において平均 <strong>+3.26%</strong> の一貫した改善を達成し、その有効性を強い統計的有意性のもとで実証した。</span>
+    <span class="en-only">Evaluations on five CL methods (SimCLR, MoCo-v3, BYOL, DINO, Barlow Twins) and five medical image classification datasets demonstrate consistent average improvements of <strong>+3.26%</strong> in linear probe classification accuracy with strong statistical significance.</span>
+  </p>
+</section>
+</div>
+
+<!-- 問題設定 -->
+<div class="container">
+<section class="section" id="problem">
+  <h2>
+    <span class="ja-only">問題設定：視覚的外観だけでは不十分</span>
+    <span class="en-only">Problem: Visual Appearance Alone Is Insufficient</span>
+  </h2>
+  <p>
+    <span class="ja-only">医用画像のアノテーションは専門的な知識を要する資源集約的プロセスであり、ラベル不足と観察者間変動が慢性的な課題となっている。CL はラベルなしデータから豊富な視覚表現を学習することでこの問題に対処してきた。</span>
+    <span class="en-only">Medical image annotation is resource-intensive, requiring specialized domain expertise. This leads to chronic label scarcity and inter-observer variability. CL addresses this by learning rich visual representations from abundant unlabeled data.</span>
+  </p>
+  <p>
+    <span class="ja-only">しかし SimCLR、MoCo-v3、BYOL、DINO、Barlow Twins などの代表的な CL 手法はいずれも<strong>画素レベルの意味論</strong>に基づいて動作しており、次のような位相的パターンを明示的に符号化しない：</span>
+    <span class="en-only">However, representative CL methods — SimCLR, MoCo-v3, BYOL, DINO, and Barlow Twins — fundamentally operate on <strong>pixel-level semantics</strong> and do not explicitly encode topological patterns such as:</span>
+  </p>
+  <ul>
+    <li>
+      <span class="ja-only"><strong>連結性（H₀）</strong>：組織領域や病変の連結成分</span>
+      <span class="en-only"><strong>Connectivity (H₀)</strong>: connected components of tissue regions or lesions</span>
+    </li>
+    <li>
+      <span class="ja-only"><strong>穴・空洞（H₁）</strong>：腺腔、空洞、ループ構造</span>
+      <span class="en-only"><strong>Holes / cavities (H₁)</strong>: glandular lumens, voids, loop structures</span>
+    </li>
+    <li>
+      <span class="ja-only"><strong>境界形状</strong>：病変の輪郭パターンや境界構成</span>
+      <span class="en-only"><strong>Boundary configurations</strong>: lesion contour patterns and border configurations</span>
+    </li>
+  </ul>
+
+  <!-- 図1：失敗事例の可視化 -->
+  <div class="figure">
+    <img src="images/fig-01.png" alt="TopoCL による誤分類修正の可視化">
+    <div class="figure-caption">
+      <span class="ja-only"><strong>図1：</strong> ISIC2019 における TopoCL による誤分類修正の可視化。ベースライン MoCo-v3 が皮膚線維腫（DF）を誤って正角化角化症（AK、上段）および母斑細胞性母斑（NV、下段）と分類した 2 事例を示す。MoCo-v3+TopoCL は両事例を DF と正しく分類する。Grad-CAM ヒートマップは、TopoCL が病変境界と内部構造パターンに集中するのに対し、ベースラインが周辺または無関係な領域に散在した注目を示すことを可視化している。</span>
+      <span class="en-only"><strong>Figure 1:</strong> Visualization of failure cases corrected by TopoCL on ISIC2019. Two dermatofibroma (DF) cases are misclassified by the baseline MoCo-v3 as actinic keratosis (AK, top) and melanocytic nevi (NV, bottom). MoCo-v3+TopoCL correctly classifies both as DF by capturing characteristic topological features. Grad-CAM heatmaps show that TopoCL focuses on lesion boundaries and internal structural patterns, while the baseline exhibits scattered attention on peripheral or irrelevant regions.</span>
+    </div>
+  </div>
+
+  <p>
+    <span class="ja-only">皮膚鏡画像において、同じ病変タイプ（例：皮膚線維腫）が視覚的外観では類似していても、境界パターンや連結性の違いで区別される場合がある。視覚特徴のみの CL 手法はこのような事例を誤分類しやすい（図1）。</span>
+    <span class="en-only">In dermoscopy images, the same lesion type (e.g., dermatofibroma) may share visual appearances with other lesions but differ in boundary patterns and connectivity. Visual-only CL methods frequently misclassify such cases (Figure 1).</span>
+  </p>
+</section>
+</div>
+
+<!-- 主な貢献 -->
+<div class="container">
+<section class="section" id="contributions">
+  <h2>
+    <span class="ja-only">主な貢献</span>
+    <span class="en-only">Main Contributions</span>
+  </h2>
+
+  <div class="card">
+    <h3>
+      <span class="ja-only">① 位相対応オーグメンテーション設計</span>
+      <span class="en-only">① Topology-Aware Augmentation Design</span>
+    </h3>
+    <p>
+      <span class="ja-only">関心領域（ROI）上の相対的ボトルネック距離 $d_B^{\text{rel}}$ を用いて位相的変動を定量化・制御する新しいオーグメンテーション手法。トポロジー弱（$d_B^{\text{rel}}$ = 5–15%）とトポロジー強（15–25%）の 2 種類のオーグメンテーションを設計し、医学的に重要な構造を保持しながら十分な多様性を確保する。</span>
+      <span class="en-only">A novel augmentation method quantifying and controlling topological perturbations via relative bottleneck distance $d_B^{\text{rel}}$ on regions of interest (ROIs). Two augmentation types are designed: topology-weak ($d_B^{\text{rel}}$ = 5–15%) and topology-strong (15–25%), preserving medically relevant structures while ensuring sufficient diversity.</span>
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>
+      <span class="ja-only">② TopoCL フレームワーク</span>
+      <span class="en-only">② TopoCL Framework</span>
+    </h3>
+    <p>
+      <span class="ja-only">Hierarchical Topology Encoder と適応的 MoE 融合モジュールを組み合わせた新しい位相強化 CL フレームワーク。既存の任意の CL 手法にシームレスに統合できるプラグイン設計。</span>
+      <span class="en-only">A new topology-enhanced CL framework combining a Hierarchical Topology Encoder with an adaptive MoE fusion module. Designed as a plug-in that seamlessly integrates with any existing CL method.</span>
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>
+      <span class="ja-only">③ 包括的な検証</span>
+      <span class="en-only">③ Comprehensive Validation</span>
+    </h3>
+    <p>
+      <span class="ja-only">5 種類の CL 手法と 5 種類の医用画像ベンチマークにわたって平均 +3.26% の精度向上を実証。比較の 86%（43/50）で統計的有意差あり（p &lt; 0.05）、80% で p &lt; 0.001。</span>
+      <span class="en-only">Demonstrated consistent average accuracy improvements of +3.26% across five CL methods and five medical imaging benchmarks. 86% (43/50) of individual comparisons achieve p &lt; 0.05, and 80% reach p &lt; 0.001.</span>
+    </p>
+  </div>
+</section>
+</div>
+
+<!-- 提案手法 -->
+<div class="container">
+<section class="section" id="method">
+  <h2>
+    <span class="ja-only">提案手法</span>
+    <span class="en-only">Proposed Method</span>
+  </h2>
+
+  <h3>
+    <span class="ja-only">フレームワーク概要</span>
+    <span class="en-only">Framework Overview</span>
+  </h3>
+  <p>
+    <span class="ja-only">TopoCL は<strong>事前学習→統合ファインチューニング</strong>の 2 段階戦略を採用する。視覚エンコーダ $f_v$ と位相エンコーダ $f_t$ をそれぞれ独立に対照目標 $\mathcal{L}_\mathcal{M}$ で事前学習し、その後 MoE 融合モジュールを介して共同でファインチューニングする。</span>
+    <span class="en-only">TopoCL adopts a <strong>pretraining-then-fusion</strong> strategy. Visual encoder $f_v$ and topology encoder $f_t$ are independently pretrained with contrastive objective $\mathcal{L}_\mathcal{M}$, then jointly fine-tuned via the MoE fusion module.</span>
+  </p>
+
+  <!-- 図2：フレームワーク概要 -->
+  <div class="figure">
+    <img src="images/fig-02.png" alt="TopoCL フレームワーク概要図">
+    <div class="figure-caption">
+      <span class="ja-only"><strong>図2：</strong> TopoCL フレームワークの概要。(a) 位相的対照学習：入力画像 $x$ からトポロジー弱・強オーグメンテーションで 2 つのビューを生成し、持続ダイアグラム $\text{topo}^w$、$\text{topo}^s$ を計算する。視覚エンコーダと位相エンコーダがそれぞれの特徴 $\mathbf{f}^{w/s}$、$\mathbf{t}^{w/s}$ を生成し、TopoCL MoE モジュールが 5 つのエキスパートを通じて特徴を融合、最終表現 $\mathbf{z}^{w/s}$ を対照損失で最適化する。(b) H-Topo. Encoder の構造：$H_0$ と $H_1$ 両ホモロジー次元の持続ダイアグラムから階層的自己注意・交差注意で位相特徴を抽出する。</span>
+      <span class="en-only"><strong>Figure 2:</strong> An overview of the TopoCL framework. (a) Topological Contrastive Learning: two views are generated from input image $x$ with topology-weak and topology-strong augmentations. Visual and topology encoders produce features $\mathbf{f}^{w/s}$ and $\mathbf{t}^{w/s}$, which the TopoCL MoE module fuses through five experts to produce final representations $\mathbf{z}^{w/s}$ optimized via contrastive loss. (b) H-Topo. Encoder structure using hierarchical self- and cross-attention to capture topological features from persistence diagrams with both $H_0$ and $H_1$ homology dimensions.</span>
+    </div>
+  </div>
+
+  <h3>
+    <span class="ja-only">位相対応オーグメンテーション</span>
+    <span class="en-only">Topology-Aware Augmentations</span>
+  </h3>
+  <p>
+    <span class="ja-only">オーグメンテーション $\mathcal{A}$ が画像 $x$ に与える位相的変化を次の<strong>相対的ボトルネック距離</strong>で定量化する：</span>
+    <span class="en-only">Topological changes induced by augmentation $\mathcal{A}$ on image $x$ are quantified by the <strong>relative bottleneck distance</strong>:</span>
+  </p>
+  <p>
+    $$d_B^{\text{rel}}(\mathcal{A}, x) = \frac{d_B(\text{PD}(x), \text{PD}(\mathcal{A}(x)))}{\text{span}(\text{PD}(x))}$$
+  </p>
+  <p>
+    <span class="ja-only">ここで $\text{PD}(x)$ は画像 $x$ の持続ダイアグラム、$\text{span}(\text{PD}(x)) = \max_{(b,d)\in\text{PD}(x)} |d-b|$ は正規化項。PD は SAM（Segment Anything Model）で抽出した ROI 上で計算することで、背景ノイズを排除する。</span>
+    <span class="en-only">where $\text{PD}(x)$ is the persistence diagram of image $x$, and $\text{span}(\text{PD}(x)) = \max_{(b,d)\in\text{PD}(x)} |d-b|$ serves as normalization. PDs are computed on ROIs extracted by SAM to eliminate background noise.</span>
+  </p>
+  <p>
+    <span class="ja-only">5 種類のオーグメンテーションカテゴリを同定した：ホメオモルフィズム（フリップ・回転、位相保存）、境界摂動（ガウスノイズ）、平滑化（ガウスぼかし）、強度変換（コントラスト・輝度）、形態学的操作（膨張・侵食）。</span>
+    <span class="en-only">Five augmentation categories are identified: homeomorphisms (flips, rotations — topology-preserving), boundary perturbations (Gaussian noise), smoothing (Gaussian blur), intensity transforms (contrast, brightness), and morphological operations (dilation, erosion).</span>
+  </p>
+
+  <h3>
+    <span class="ja-only">Hierarchical Topology Encoder（H-Topo. Encoder）</span>
+    <span class="en-only">Hierarchical Topology Encoder (H-Topo. Encoder)</span>
+  </h3>
+  <p>
+    <span class="ja-only">PD は順序のない birth-death ペアの集合であり、置換不変性の課題がある。H-Topo. Encoder は次のステップで処理する：</span>
+    <span class="en-only">PDs are unordered sets of birth-death pairs, posing a permutation invariance challenge. H-Topo. Encoder processes them through:</span>
+  </p>
+  <ol>
+    <li>
+      <span class="ja-only"><strong>PH エンコーダ</strong>：上位 $k_{H_0}=48$（$H_0$）、$k_{H_1}=96$（$H_1$）の持続的特徴を選択し、PointNet ライクなネットワーク（4→64→128→256→384 次元）で独立処理。</span>
+      <span class="en-only"><strong>PH Encoder</strong>: selects top $k_{H_0}=48$ ($H_0$) and $k_{H_1}=96$ ($H_1$) persistent features, processed independently by a PointNet-like network (4→64→128→256→384 dims).</span>
+    </li>
+    <li>
+      <span class="ja-only"><strong>自己注意</strong>：各ホモロジー次元内で特徴の重要度を区別（4 ヘッド Multi-Head Attention）。</span>
+      <span class="en-only"><strong>Self-attention</strong>: distinguishes feature importance within each homology dimension (4-head MHA).</span>
+    </li>
+    <li>
+      <span class="ja-only"><strong>双方向交差注意</strong>：$H_0$（連結成分）と $H_1$（穴）間の幾何学的依存関係を捕捉。</span>
+      <span class="en-only"><strong>Bidirectional cross-attention</strong>: captures geometric dependencies between $H_0$ (connected components) and $H_1$ (holes).</span>
+    </li>
+    <li>
+      <span class="ja-only"><strong>Max & Mean プーリング</strong> + <strong>射影ヘッド</strong>：最終的な 256 次元表現 $\mathbf{t} \in \mathbb{R}^{256}$ を生成。</span>
+      <span class="en-only"><strong>Max & mean pooling</strong> + <strong>projection head</strong>: produces final 256-dim representation $\mathbf{t} \in \mathbb{R}^{256}$.</span>
+    </li>
+  </ol>
+
+  <h3>
+    <span class="ja-only">Mixture-of-Experts（MoE）融合モジュール</span>
+    <span class="en-only">Mixture-of-Experts (MoE) Fusion Module</span>
+  </h3>
+  <p>
+    <span class="ja-only">医用画像は異質性が高く、テクスチャ支配型のサンプル（皮膚鏡画像など）と構造支配型のサンプル（病理組織画像など）では最適な融合戦略が異なる。TopoCL は 5 種類の融合エキスパートを組み合わせる：</span>
+    <span class="en-only">Medical images exhibit high heterogeneity — texture-dominated samples (e.g., dermoscopy) and structure-dominated samples (e.g., histopathology) require different fusion strategies. TopoCL combines five fusion experts:</span>
+  </p>
+  <ul>
+    <li><span class="ja-only"><strong>Expert 1</strong>：視覚特徴のみ（Vis.-Only）</span><span class="en-only"><strong>Expert 1</strong>: Visual-only</span></li>
+    <li><span class="ja-only"><strong>Expert 2</strong>：位相特徴のみ（Topo.-Only）</span><span class="en-only"><strong>Expert 2</strong>: Topology-only</span></li>
+    <li><span class="ja-only"><strong>Expert 3</strong>：連結（Concat）</span><span class="en-only"><strong>Expert 3</strong>: Concatenation</span></li>
+    <li><span class="ja-only"><strong>Expert 4</strong>：ゲート付きブレンド（Gated Blending）</span><span class="en-only"><strong>Expert 4</strong>: Gated blending</span></li>
+    <li><span class="ja-only"><strong>Expert 5</strong>：交差注意（Cross-Attention）</span><span class="en-only"><strong>Expert 5</strong>: Cross-attention</span></li>
+  </ul>
+  <p>
+    <span class="ja-only">マルチゲートネットワークがサンプルごとに重みを学習し、融合表現は $\mathbf{h} = \sum_{i=1}^{5} \text{gate}_i \cdot \mathbf{e}_i \in \mathbb{R}^{512}$ で得られる。</span>
+    <span class="en-only">A multi-gating network learns per-sample weights, and the fused representation is $\mathbf{h} = \sum_{i=1}^{5} \text{gate}_i \cdot \mathbf{e}_i \in \mathbb{R}^{512}$.</span>
+  </p>
+</section>
+</div>
+
+<!-- 実験結果 -->
+<div class="container">
+<section class="section" id="experiments">
+  <h2>
+    <span class="ja-only">実験結果</span>
+    <span class="en-only">Experimental Results</span>
+  </h2>
+
+  <h3>
+    <span class="ja-only">データセットと実験設定</span>
+    <span class="en-only">Datasets and Setup</span>
+  </h3>
+  <p>
+    <span class="ja-only">5 種類の医用画像分類データセットで評価した：PathMNIST（大腸病理、9クラス）、OCTMNIST（網膜 OCT、4クラス）、OrganSMNIST（腹部 CT 矢状断、11クラス）、ISIC2019（皮膚病変皮膚鏡、8クラス）、Kvasir（消化管内視鏡、8クラス）。全画像を 224×224 に前処理。ResNet-50 を視覚エンコーダとして使用し、150エポック学習。評価は 5 回の独立試行の平均値と標準偏差で報告。</span>
+    <span class="en-only">Five medical image classification datasets: PathMNIST (colon pathology, 9 classes), OCTMNIST (retinal OCT, 4 classes), OrganSMNIST (abdominal CT sagittal, 11 classes), ISIC2019 (skin lesion dermoscopy, 8 classes), and Kvasir (GI endoscopy, 8 classes). All images preprocessed to 224×224. ResNet-50 visual encoder, 150 training epochs. Results reported as mean ± std over 5 independent runs.</span>
+  </p>
+
+  <h3>
+    <span class="ja-only">主要結果</span>
+    <span class="en-only">Main Results</span>
+  </h3>
+  <p>
+    <span class="ja-only">全データセット・全手法にわたって TopoCL は一貫した改善を達成した。ACC の向上は +2.46% から +4.60%、AUC の向上は +0.45% から +1.80%。特に DINO との組み合わせで最大の改善（平均 +4.60% ACC、+1.80% AUC）を記録し、全 10 データセット×指標の組み合わせで統計的有意差を達成。</span>
+    <span class="en-only">TopoCL achieved consistent improvements across all datasets and methods, with ACC gains from +2.46% to +4.60% and AUC gains from +0.45% to +1.80%. The largest gains were achieved with DINO (+4.60% ACC, +1.80% AUC avg), achieving statistical significance across all 10 dataset-metric combinations.</span>
+  </p>
+
+  <div class="table-wrap">
+    <table>
+      <caption>
+        <span class="ja-only">表：5 CL 手法の平均精度（ACC）比較。+TopoCL は全手法で一貫した向上。</span>
+        <span class="en-only">Table: Average ACC (%) comparison across 5 CL methods. +TopoCL improves all baselines consistently.</span>
+      </caption>
+      <thead>
+        <tr>
+          <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+          <th><span class="ja-only">ベースライン</span><span class="en-only">Baseline</span></th>
+          <th>+TopoCL</th>
+          <th><span class="ja-only">改善</span><span class="en-only">Gain</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>SimCLR</td>
+          <td>75.89%</td>
+          <td>79.03%</td>
+          <td class="positive">+3.14%</td>
+        </tr>
+        <tr>
+          <td>MoCo-v3</td>
+          <td>82.91%</td>
+          <td>85.37%</td>
+          <td class="positive">+2.46%</td>
+        </tr>
+        <tr>
+          <td>BYOL</td>
+          <td>81.07%</td>
+          <td>83.91%</td>
+          <td class="positive">+2.84%</td>
+        </tr>
+        <tr>
+          <td>DINO</td>
+          <td>71.78%</td>
+          <td>76.38%</td>
+          <td class="positive">+4.60%</td>
+        </tr>
+        <tr>
+          <td>Barlow Twins</td>
+          <td>76.81%</td>
+          <td>80.08%</td>
+          <td class="positive">+3.27%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>
+    <span class="ja-only">アブレーション研究</span>
+    <span class="en-only">Ablation Studies</span>
+  </h3>
+  <p>
+    <span class="ja-only">SimCLR+TopoCL を用いた系統的なアブレーションにより、以下が確認された：</span>
+    <span class="en-only">Systematic ablations with SimCLR+TopoCL confirmed the following:</span>
+  </p>
+  <ul>
+    <li>
+      <span class="ja-only"><strong>事前学習</strong>：事前学習なしでは PathMNIST で 68.98%（フル 93.21%）まで性能が大幅低下。視覚事前学習の重要性が高い（削除で 81.53% に低下）。</span>
+      <span class="en-only"><strong>Pretraining</strong>: Without pretraining, PathMNIST drops to 68.98% (full: 93.21%). Visual pretraining is most critical (removal drops to 81.53%).</span>
+    </li>
+    <li>
+      <span class="ja-only"><strong>階層的エンコーダ</strong>：交差注意の重要性が自己注意より高い（削除時の差：87.59% vs 91.24%）。$H_0$ と $H_1$ 間の関係モデリングが重要。</span>
+      <span class="en-only"><strong>Hierarchical encoder</strong>: Cross-attention is more critical than self-attention (87.59% vs 91.24% without each). Modeling $H_0$–$H_1$ relationships is essential.</span>
+    </li>
+    <li>
+      <span class="ja-only"><strong>MoE エキスパート</strong>：交差注意エキスパートが最も重要（削除で平均 1.73% 低下）、次いでゲート付きエキスパート（1.45%）。</span>
+      <span class="en-only"><strong>MoE experts</strong>: Cross-attention expert is most important (1.73% avg drop when removed), followed by gated expert (1.45%).</span>
+    </li>
+  </ul>
+
+  <h3>
+    <span class="ja-only">エキスパートゲーティング解析</span>
+    <span class="en-only">Expert Gating Analysis</span>
+  </h3>
+
+  <!-- 図3：エキスパートゲーティング解析 -->
+  <div class="figure">
+    <img src="images/fig-03.png" alt="TopoCL エキスパートゲーティング解析">
+    <div class="figure-caption">
+      <span class="ja-only"><strong>図3：</strong> BYOL に統合した TopoCL の 5 つのデータセットにおけるエキスパートゲーティング解析。エラーバーはテストサンプル全体の標準偏差を示す。5 つのエキスパート：視覚のみ（Vis）、位相のみ（Topo）、連結（Conc）、ゲート付きブレンド（Gate）、交差注意（Attn）。PathMNIST は位相のみと交差注意エキスパートを強く好み、ISIC は最も強い位相のみ選好を示す。</span>
+      <span class="en-only"><strong>Figure 3:</strong> Expert gating analysis for TopoCL integrated with BYOL on five datasets. Error bars show standard deviation across test samples. Five experts: visual-only (Vis), topology-only (Topo), concatenation (Conc), gated blending (Gate), and cross-attention (Attn). PathMNIST strongly prefers topology-only and cross-attention experts, while ISIC shows the strongest topology-only preference.</span>
+    </div>
+  </div>
+
+  <p>
+    <span class="ja-only">データセットごとにゲーティングパターンが異なることが判明した。PathMNIST（病理組織）は位相特徴のみと交差注意エキスパートを強く好む一方、ISIC2019（皮膚病変）は位相のみエキスパートへの最も強い偏重を示す。OCTMNIST と OrganSMNIST はバランスのとれたゲーティングを示す。この結果は、マルチゲートネットワークが教師なしで最適な融合戦略を学習することを実証する。</span>
+    <span class="en-only">Dataset-specific gating patterns were found. PathMNIST (histopathology) strongly prefers topology-only and cross-attention experts, while ISIC2019 (skin lesions) shows the strongest topology-only preference. OCTMNIST and OrganSMNIST show balanced gating. This demonstrates the multi-gating network learns optimal fusion strategies without supervision.</span>
+  </p>
+
+  <h3>
+    <span class="ja-only">計算コスト</span>
+    <span class="en-only">Computational Cost</span>
+  </h3>
+  <p>
+    <span class="ja-only">ISIC2019 での評価によると、TopoCL の追加オーバーヘッドは限定的：学習時間 +6〜18%（平均 13%）、パラメータ数 +6.5M（17%）、FLOPs 約 +2 GFLOP（51%）。SimCLR+TopoCL は H100 GPU で 150 エポック 1.84 時間で完了。位相特徴はオフラインで事前計算可能（ISIC2019 で 0.64 時間）。</span>
+    <span class="en-only">On ISIC2019, TopoCL adds modest overhead: +6–18% training time (13% avg), +6.5M parameters (17%), ~+2 GFLOPs (51%). SimCLR+TopoCL completes 150 epochs in 1.84h on H100. Topology features can be precomputed offline (0.64h for ISIC2019).</span>
+  </p>
+</section>
+</div>
+
+<!-- まとめ -->
+<div class="container">
+<section class="section" id="conclusion">
+  <h2>
+    <span class="ja-only">まとめ</span>
+    <span class="en-only">Conclusion</span>
+  </h2>
+  <p>
+    <span class="ja-only">TopoCL は医用画像向けの新しい位相的対照学習フレームワークとして、標準的な CL に明示的な位相保存を付加する。3 つの主要コンポーネント（位相対応オーグメンテーション、Hierarchical Topology Encoder、適応的 MoE 融合）を組み合わせることで、5 手法・5 データセットにわたって平均 +3.26% の精度向上を達成し、強い統計的有意性のもとで位相的手がかりが補完的かつ頑健な教師シグナルを提供することを実証した。</span>
+    <span class="en-only">TopoCL introduces a new topological contrastive learning framework for medical imaging, augmenting standard CL with explicit topology preservation. By combining topology-aware augmentations, a Hierarchical Topology Encoder, and adaptive MoE fusion, it achieves an average +3.26% accuracy improvement across five methods and five datasets, confirming that topological cues provide complementary and robust supervisory signals with strong statistical significance.</span>
+  </p>
+  <p>
+    <span class="ja-only">本手法はプラグイン型の設計により任意の既存 CL 手法に統合可能であり、ラベル不足が課題となる医用画像解析の実用的な強化手段として期待される。</span>
+    <span class="en-only">As a plug-in design, TopoCL can be integrated with any existing CL method, making it a practical enhancement for medical image analysis where label scarcity is a critical challenge.</span>
+  </p>
+
+  <div class="callout callout-success">
+    <strong>
+      <span class="ja-only">今後の展望</span>
+      <span class="en-only">Future Directions</span>
+    </strong>
+    <p>
+      <span class="ja-only">3D 医用画像（CT/MRI ボリューム）への拡張、3D 持続ホモロジー（$H_2$：空洞）の活用、より高次元の位相特徴の探索、そして他のモダリティ（超音波・PET など）への適用が今後の課題として考えられる。</span>
+      <span class="en-only">Future work includes extending to 3D medical images (CT/MRI volumes) using 3D persistent homology ($H_2$: voids), exploring higher-dimensional topological features, and applying to other modalities (ultrasound, PET, etc.).</span>
+    </p>
+  </div>
+</section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

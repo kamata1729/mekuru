@@ -1,0 +1,17 @@
+{
+  "id": "2404.03631",
+  "title": "Robust Concept Erasure Using Task Vectors",
+  "subtitle_ja": "Task Vectorsでテキスト→画像生成モデルから有害概念をプロンプトに依らず消去する",
+  "subtitle_en": "Input-independent concept erasure from text-to-image models using Task Vectors and Diverse Inversion",
+  "date": "2024-04-04",
+  "date_ja": "2024年4月4日",
+  "date_en": "Apr 04, 2024",
+  "thumbnail": "images/fig-23.png",
+  "tags": ["Concept Erasure", "Safety", "Task Vectors", "Text-to-Image"],
+  "card_tags": [
+    {"label": "Concept Erasure"},
+    {"label": "Safety", "type": "alt"},
+    {"label": "cs.CV", "type": "neutral"}
+  ],
+  "search_extra": "概念消去 安全性 Task Vectors テキスト生成画像 有害コンテンツ Diverse Inversion Stable Diffusion concept erasure safety task vectors text-to-image NSFW prompt-agnostic"
+}

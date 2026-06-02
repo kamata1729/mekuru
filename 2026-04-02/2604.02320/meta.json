@@ -1,0 +1,17 @@
+{
+  "id": "2604.02320",
+  "title": "Large-scale Codec Avatars: The Unreasonable Effectiveness of Large-scale Avatar Pretraining",
+  "subtitle_ja": "100万本の野外動画プレトレーニングで汎化性能と高忠実度を両立した全身3Dアバターモデル",
+  "subtitle_en": "Full-body 3D avatar model achieving generalization and high fidelity via 1M-video pretraining",
+  "date": "2026-04-02",
+  "date_ja": "2026年4月2日",
+  "date_en": "Apr 02, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["3D Avatar", "Gaussian Splatting", "Pre/Post-Training", "Full-Body Animation", "Relighting", "Meta"],
+  "card_tags": [
+    {"label": "3D Avatar"},
+    {"label": "Pre/Post-Training", "type": "alt"},
+    {"label": "Real-Time", "type": "neutral"}
+  ],
+  "search_extra": "codec avatar LCA Gaussian splatting skinning LBS relighting loose garment animation feedforward identity preservation in-the-wild アバター 3Dガウシアン スプラッティング リアルタイム 全身 顔表情 再照明 Meta"
+}

@@ -1,0 +1,367 @@
+{
+  "arxiv_id": "2604.21681",
+  "date": "2026-04-23",
+  "paper_dir": "/Users/Hiromichi.Kamata/arxiv_claude/2026-04-23/2604.21681",
+  "images_dir": "/Users/Hiromichi.Kamata/arxiv_claude/2026-04-23/2604.21681/images",
+  "paper_text_path": "/Users/Hiromichi.Kamata/arxiv_claude/2026-04-23/2604.21681/paper_text.txt",
+  "source_type": "html",
+  "license": {
+    "url": "http://creativecommons.org/licenses/by/4.0/",
+    "type": "CC BY 4.0",
+    "status": "free",
+    "display": "本論文は CC BY 4.0 ライセンスのもとで公開されています（商用・改変・再配布可）。"
+  },
+  "images": [
+    "fig-01.png",
+    "fig-02.png",
+    "fig-03.png",
+    "fig-04.png",
+    "fig-05.png",
+    "fig-06.png",
+    "fig-07.png",
+    "fig-08.png",
+    "fig-09.png",
+    "fig-10.png",
+    "fig-100.jpg",
+    "fig-101.jpg",
+    "fig-102.jpg",
+    "fig-103.jpg",
+    "fig-104.jpg",
+    "fig-105.jpg",
+    "fig-106.jpg",
+    "fig-107.jpg",
+    "fig-108.jpg",
+    "fig-11.png",
+    "fig-12.png",
+    "fig-13.jpg",
+    "fig-14.jpg",
+    "fig-15.jpg",
+    "fig-16.jpg",
+    "fig-17.jpg",
+    "fig-18.jpg",
+    "fig-19.jpg",
+    "fig-20.jpg",
+    "fig-21.jpg",
+    "fig-22.jpg",
+    "fig-23.jpg",
+    "fig-24.jpg",
+    "fig-25.jpg",
+    "fig-26.jpg",
+    "fig-27.jpg",
+    "fig-28.jpg",
+    "fig-29.jpg",
+    "fig-30.jpg",
+    "fig-31.jpg",
+    "fig-32.jpg",
+    "fig-33.jpg",
+    "fig-34.jpg",
+    "fig-35.jpg",
+    "fig-36.jpg",
+    "fig-37.jpg",
+    "fig-38.jpg",
+    "fig-39.jpg",
+    "fig-40.jpg",
+    "fig-41.jpg",
+    "fig-42.jpg",
+    "fig-43.jpg",
+    "fig-44.jpg",
+    "fig-45.jpg",
+    "fig-46.jpg",
+    "fig-47.jpg",
+    "fig-48.jpg",
+    "fig-49.jpg",
+    "fig-50.jpg",
+    "fig-51.jpg",
+    "fig-52.jpg",
+    "fig-53.jpg",
+    "fig-54.jpg",
+    "fig-55.jpg",
+    "fig-56.jpg",
+    "fig-57.jpg",
+    "fig-58.jpg",
+    "fig-59.jpg",
+    "fig-60.jpg",
+    "fig-61.jpg",
+    "fig-62.jpg",
+    "fig-63.jpg",
+    "fig-64.jpg",
+    "fig-65.jpg",
+    "fig-66.jpg",
+    "fig-67.jpg",
+    "fig-68.jpg",
+    "fig-69.jpg",
+    "fig-70.jpg",
+    "fig-71.jpg",
+    "fig-72.jpg",
+    "fig-73.jpg",
+    "fig-74.jpg",
+    "fig-75.jpg",
+    "fig-76.jpg",
+    "fig-77.jpg",
+    "fig-78.jpg",
+    "fig-79.jpg",
+    "fig-80.jpg",
+    "fig-81.jpg",
+    "fig-82.jpg",
+    "fig-83.jpg",
+    "fig-84.jpg",
+    "fig-85.jpg",
+    "fig-86.jpg",
+    "fig-87.jpg",
+    "fig-88.jpg",
+    "fig-89.jpg",
+    "fig-90.jpg",
+    "fig-91.jpg",
+    "fig-92.jpg",
+    "fig-93.jpg",
+    "fig-94.jpg",
+    "fig-95.jpg",
+    "fig-96.jpg",
+    "fig-97.jpg",
+    "fig-98.jpg",
+    "fig-99.jpg"
+  ],
+  "captions": [
+    {
+      "num": 1,
+      "paper_fig_num": "1",
+      "files": [
+        "fig-01.png"
+      ],
+      "caption": "Figure 1: Sapiens2 for dense-prediction tasks. We compare 1B models from both generations on segmentation, depth, and normals. Sapiens2 improves over Sapiens with stronger generalization and sharper segmentation of rare classes (lips, tongue, earrings), achieving pixel-accurate hair segmentation. On geometric tasks (depth, normals), it captures subtler facial, clothing, and hair details—all without task-specific architectures."
+    },
+    {
+      "num": 2,
+      "paper_fig_num": "2",
+      "files": [
+        "fig-02.png"
+      ],
+      "caption": "Figure 2: k-NN comparison using [ cls ] token . Sapiens2 learns a more discriminative, human-semantic feature space—grouping visually similar concepts and improving retrieval performance at high resolution."
+    },
+    {
+      "num": 3,
+      "paper_fig_num": "3",
+      "files": [
+        "fig-03.png"
+      ],
+      "caption": "Figure 3: Human-centric attention. Visualization of [CLS]-token self-attention across heads in the final layer."
+    },
+    {
+      "num": 4,
+      "paper_fig_num": "4",
+      "files": [
+        "fig-04.png"
+      ],
+      "caption": "Figure 4: Sapiens2 Pretraining . We combine the masked reconstruction loss ( ℒ mae \\mathcal{L_{\\text{mae}}} ) with a global contrastive loss on [CLS] ( ℒ cl \\mathcal{L}_{\\text{cl}} ). Multiple image views are generated, and a student–teacher framework matches predicted distributions across views. ℒ mae \\mathcal{L_{\\text{mae}}} helps the model learn low-level details ( e.g. texture) for high-fidelity dense tasks, while ℒ cl \\mathcal{L_{\\text{cl}}} improves semantic understanding across human images."
+    },
+    {
+      "num": 5,
+      "paper_fig_num": "5",
+      "files": [
+        "fig-05.png"
+      ],
+      "caption": "Figure 5: Windowed self-attention for 4K resolution."
+    },
+    {
+      "num": 6,
+      "paper_fig_num": "6",
+      "files": [
+        "fig-06.png"
+      ],
+      "caption": "Figure 6: Post-Training Annotations. We annotated 100K in-the-wild images with pose (a) and segmentation (b) , class vocabulary is also extended to include eyeglasses (in cyan). For pointmap, normal, albedo (c) , we improve our synthetic assets to capture finer geometric details and color variations."
+    },
+    {
+      "num": 7,
+      "paper_fig_num": "7",
+      "files": [
+        "fig-07.png"
+      ],
+      "caption": "Figure 7: Body-part segmentation using our 1B-4K model."
+    },
+    {
+      "num": 8,
+      "paper_fig_num": "8",
+      "files": [
+        "fig-08.png"
+      ],
+      "caption": "Figure 8: ( Top ) Pointmap qualitative comparison of Sapiens2-1B with MoGe (Wang et al., 2025b ) . ( Bottom ) Depth visualized from the predicted pointmap, along with surface normals and novel 3D viewpoints."
+    },
+    {
+      "num": 9,
+      "paper_fig_num": "9",
+      "files": [
+        "fig-09.png"
+      ],
+      "caption": "Figure 9: Normal prediction . Qualitative comparison of Sapiens2-1B with DAViD (Saleh et al., 2025 ) ."
+    },
+    {
+      "num": 10,
+      "paper_fig_num": "10",
+      "files": [
+        "fig-10.png"
+      ],
+      "caption": "Figure 10: Albedo estimation using Sapiens2-1B. Our model effectively encodes low-level details crucial for albedo estimation and generalizes well to in-the-wild images, despite being trained on limited synthetic data."
+    },
+    {
+      "num": 11,
+      "paper_fig_num": "11",
+      "files": [
+        "fig-11.png"
+      ],
+      "caption": "Figure 11: We randomly mix blockwise and patchwise masking to provide coarse occlusions. For MAE pretraining at high resolution ( 1024 1024 ), we use a 75 % 75\\% mask ratio. Each sample represents (ground-truth image, masked input, reconstruction)."
+    },
+    {
+      "num": 12,
+      "paper_fig_num": "12",
+      "files": [
+        "fig-12.png"
+      ],
+      "caption": "Figure 12: We visualize the encoder features using PCA (3 major components) with different colors. We use foreground masking to extract patch features for human pixels. Sapiens2 features capture texture and color information as well as showcase human semantics."
+    },
+    {
+      "num": 24,
+      "paper_fig_num": "13",
+      "files": [
+        "fig-13.jpg",
+        "fig-14.jpg",
+        "fig-15.jpg",
+        "fig-16.jpg",
+        "fig-17.jpg",
+        "fig-18.jpg",
+        "fig-19.jpg",
+        "fig-20.jpg",
+        "fig-21.jpg",
+        "fig-22.jpg",
+        "fig-23.jpg",
+        "fig-24.jpg"
+      ],
+      "caption": "Figure 13: In addition to in-the-wild annotations we also use capture-studio 3D triangulated ground-truth 308 keypoints for finetuning Sapiens2."
+    },
+    {
+      "num": 54,
+      "paper_fig_num": "14",
+      "files": [
+        "fig-25.jpg",
+        "fig-26.jpg",
+        "fig-27.jpg",
+        "fig-28.jpg",
+        "fig-29.jpg",
+        "fig-30.jpg",
+        "fig-31.jpg",
+        "fig-32.jpg",
+        "fig-33.jpg",
+        "fig-34.jpg",
+        "fig-35.jpg",
+        "fig-36.jpg",
+        "fig-37.jpg",
+        "fig-38.jpg",
+        "fig-39.jpg",
+        "fig-40.jpg",
+        "fig-41.jpg",
+        "fig-42.jpg",
+        "fig-43.jpg",
+        "fig-44.jpg",
+        "fig-45.jpg",
+        "fig-46.jpg",
+        "fig-47.jpg",
+        "fig-48.jpg",
+        "fig-49.jpg",
+        "fig-50.jpg",
+        "fig-51.jpg",
+        "fig-52.jpg",
+        "fig-53.jpg",
+        "fig-54.jpg"
+      ],
+      "caption": "Figure 14: Top-down 308 keypoint predictions using Sapiens2-1B model on in-the-wild images."
+    },
+    {
+      "num": 69,
+      "paper_fig_num": "15",
+      "files": [
+        "fig-55.jpg",
+        "fig-56.jpg",
+        "fig-57.jpg",
+        "fig-58.jpg",
+        "fig-59.jpg",
+        "fig-60.jpg",
+        "fig-61.jpg",
+        "fig-62.jpg",
+        "fig-63.jpg",
+        "fig-64.jpg",
+        "fig-65.jpg",
+        "fig-66.jpg",
+        "fig-67.jpg",
+        "fig-68.jpg",
+        "fig-69.jpg"
+      ],
+      "caption": "Figure 15: Body-part segmentation (29 classes) using Sapiens2-1B on real-world images."
+    },
+    {
+      "num": 75,
+      "paper_fig_num": "16",
+      "files": [
+        "fig-70.jpg",
+        "fig-71.jpg",
+        "fig-72.jpg",
+        "fig-73.jpg",
+        "fig-74.jpg",
+        "fig-75.jpg"
+      ],
+      "caption": "Figure 16: Pointmap using Sapiens2-1B. For each image, we visualize the absolute depth derived from the predicted XYZ pointmap as a heatmap and surface normals computed from depth."
+    },
+    {
+      "num": 81,
+      "paper_fig_num": "17",
+      "files": [
+        "fig-76.jpg",
+        "fig-77.jpg",
+        "fig-78.jpg",
+        "fig-79.jpg",
+        "fig-80.jpg",
+        "fig-81.jpg"
+      ],
+      "caption": "Figure 17: Pointmap using Sapiens2-1B. For each image, we visualize the absolute depth derived from the predicted XYZ pointmap as a heatmap and surface normals computed from depth."
+    },
+    {
+      "num": 96,
+      "paper_fig_num": "18",
+      "files": [
+        "fig-82.jpg",
+        "fig-83.jpg",
+        "fig-84.jpg",
+        "fig-85.jpg",
+        "fig-86.jpg",
+        "fig-87.jpg",
+        "fig-88.jpg",
+        "fig-89.jpg",
+        "fig-90.jpg",
+        "fig-91.jpg",
+        "fig-92.jpg",
+        "fig-93.jpg",
+        "fig-94.jpg",
+        "fig-95.jpg",
+        "fig-96.jpg"
+      ],
+      "caption": "Figure 18: Surface normal prediction using Sapiens2-1B."
+    },
+    {
+      "num": 108,
+      "paper_fig_num": "19",
+      "files": [
+        "fig-97.jpg",
+        "fig-98.jpg",
+        "fig-99.jpg",
+        "fig-100.jpg",
+        "fig-101.jpg",
+        "fig-102.jpg",
+        "fig-103.jpg",
+        "fig-104.jpg",
+        "fig-105.jpg",
+        "fig-106.jpg",
+        "fig-107.jpg",
+        "fig-108.jpg"
+      ],
+      "caption": "Figure 19: Albedo (base color) prediction using Sapiens2-1B at 1024 × 768 1024\\times 768 resolution."
+    }
+  ]
+}

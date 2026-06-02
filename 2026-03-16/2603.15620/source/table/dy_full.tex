@@ -1,0 +1,332 @@
+\begingroup
+\FloatBarrier
+\scriptsize
+\setlength{\LTpre}{1pt}
+\setlength{\LTpost}{0pt}
+
+\newcommand{\TThreeFirstColW}{28mm} 
+\newcommand{\TThreeMetricColW}{13mm} 
+\newcommand{\TThreeModelColW}{26mm}  
+% =============== TABLE 1 ===============
+\begin{longtable}{@{}p{\TThreeFirstColW} *{6}{>{\centering\arraybackslash}p{\TThreeMetricColW}}@{}}
+\caption{Detailed per-task performance comparison of each SOTA model on the DOMINO dataset.}
+\label{tab:dy_full}\\
+\noalign{\vspace{3mm}}
+\toprule
+\multirow{2}{*}{\textbf{Task}} 
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{RDT-1~\cite{liu2024rdt}}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{OpenVLA~\cite{kim2024openvla}}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{OpenVLA-OFT~\cite{kim2025openvlaoft}}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ \\
+\midrule
+\endfirsthead
+
+\multicolumn{7}{c}{\tablename\ \thetable\ -- \textit{Continued from previous page}}\\
+\toprule
+\multirow{2}{*}{\textbf{Task}} 
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{RDT-1~\cite{liu2024rdt}}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{OpenVLA~\cite{kim2024openvla}}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{OpenVLA-OFT~\cite{kim2025openvlaoft}}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ \\
+\midrule
+\endhead
+
+\midrule
+\multicolumn{7}{r}{\textit{Continued on next page}}\\
+\endfoot
+
+\bottomrule
+\endlastfoot
+
+\textit{Adjust Bottle} & 18.00 & 23.32 & 0.00 & 1.73 & 58.00 & 63.57\\
+\textit{Beat Block Hammer} & 15.00 & 25.08 & 0.00 & 4.23 & 11.00 & 23.20\\
+\textit{Click Alarmclock} & 10.00 & 13.55 & 4.00 & 6.02 & 6.00 & 10.53\\
+\textit{Click Bell} & 0.00 & 6.07 & 1.00 & 3.29 & 3.00 & 11.24\\
+\textit{Dump Bin Bigbin} & 0.00 & 10.96 & 0.00 & 2.43 & 0.00 & 17.84\\
+\addlinespace
+\textit{Grab Roller} & 12.00 & 27.27 & 0.00 & 3.21 & 28.00 & 43.87\\
+\textit{Handover Block} & 2.00 & 26.99 & 0.00 & 7.02 & 9.00 & 61.17\\
+\textit{Handover Mic} & 8.00 & 15.16 & 0.00 & 2.34 & 25.00 & 37.58\\
+\textit{Hanging Mug} & 7.00 & 18.32 & 0.00 & 3.58 & 12.00 & 35.49\\
+\textit{Move Can Pot} & 7.00 & 40.88 & 0.00 & 6.80 & 29.00 & 57.26\\
+\addlinespace
+\textit{Move Pillbottle Pad} & 0.00 & 9.69 & 0.00 & 1.86 & 1.00 & 9.93\\
+\textit{Move P.Card Away} & 1.00 & 9.82 & 0.00 & 3.26 & 1.00 & 7.94\\
+\textit{Move Stapler Pad} & 0.00 & 11.33 & 0.00 & 3.54 & 0.00 & 10.87\\
+\textit{Place A2B Left} & 0.00 & 22.92 & 0.00 & 3.10 & 1.00 & 22.37\\
+\textit{Place A2B Right} & 0.00 & 21.27 & 1.00 & 6.14 & 1.00 & 25.00\\
+\addlinespace
+\textit{Place Bread Basket} & 2.00 & 8.77 & 0.00 & 4.45 & 1.00 & 7.98\\
+\textit{Place Bread Skillet} & 4.00 & 15.20 & 0.00 & 7.31 & 1.00 & 20.32\\
+\textit{Place Can Basket} & 10.00 & 30.84 & 0.00 & 12.21 & 5.00 & 37.78\\
+\textit{Place Container Plate} & 1.00 & 12.90 & 0.00 & 4.70 & 10.00 & 16.87\\
+\textit{Place Empty Cup} & 2.00 & 7.96 & 0.00 & 2.98 & 0.00 & 7.74\\
+\addlinespace
+\textit{Place Fan} & 1.00 & 8.62 & 0.00 & 6.04 & 1.00 & 6.25\\
+\textit{Place Mouse Pad} & 0.00 & 10.20 & 0.00 & 3.08 & 1.00 & 13.61\\
+\textit{Place Object Basket} & 11.00 & 25.20 & 0.00 & 6.88 & 18.00 & 37.36\\
+\textit{Place Object Scale} & 1.00 & 13.07 & 0.00 & 3.92 & 0.00 & 10.92\\
+\textit{Place Object Stand} & 0.00 & 7.91 & 0.00 & 7.55 & 0.00 & 8.53\\
+\addlinespace
+\textit{Place Phone Stand} & 1.00 & 13.11 & 0.00 & 3.16 & 0.00 & 12.66\\
+\textit{Place Shoe} & 5.00 & 22.66 & 0.00 & 4.45 & 4.00 & 17.39\\
+\textit{Press Stapler} & 11.00 & 17.30 & 25.00 & 27.12 & 5.00 & 13.53\\
+\textit{Put Bottles Dustbin} & 12.00 & 21.39 & 1.00 & 7.25 & 19.00 & 29.81\\
+\textit{Put Object Cabinet} & 12.00 & 36.39 & 0.00 & 6.54 & 1.00 & 42.07\\
+\addlinespace
+\textit{Rotate QRcode} & 4.00 & 12.05 & 0.00 & 3.67 & 11.00 & 23.31\\
+\textit{Scan Object} & 0.00 & 14.08 & 0.00 & 9.69 & 4.00 & 19.93\\
+\textit{Shake Bottle} & 15.00 & 21.38 & 14.00 & 18.49 & 17.00 & 23.83\\
+\textit{Shake Bottle Horiz.} & 14.00 & 24.18 & 8.00 & 12.33 & 31.00 & 38.75\\
+\textit{Stamp Seal} & 1.00 & 13.93 & 0.00 & 3.13 & 3.00 & 15.47\\
+\midrule
+\textbf{\textit{Average}} & 5.34 & 17.71 & 1.54 & 6.10 & 9.06 & 24.06\\
+\end{longtable}%
+
+% =============== TABLE 2 ===============
+\addtocounter{table}{-1}%
+\begin{longtable}{@{}p{\TThreeFirstColW} *{6}{>{\centering\arraybackslash}p{\TThreeMetricColW}}@{}}
+\toprule
+\multirow{2}{*}{\textbf{Task}} 
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{$\mathbf{\pi}_{\mathbf{0}}$-FAST~\cite{pertsch2025fast}}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{VLA-Adapter~\cite{wang2025vlaadapter}}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{InternVLA-M1~\cite{internvlam1}}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ \\
+\midrule
+\endfirsthead
+
+\multicolumn{7}{c}{\tablename\ \thetable\ -- \textit{Continued from previous page}}\\
+\toprule
+\multirow{2}{*}{\textbf{Task}} 
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{$\mathbf{\pi}_{\mathbf{0}}$-FAST~\cite{pertsch2025fast}}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{VLA-Adapter~\cite{wang2025vlaadapter}}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{InternVLA-M1~\cite{internvlam1}}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ \\
+\midrule
+\endhead
+
+\midrule
+\multicolumn{7}{r}{\textit{Continued on next page}}\\
+\endfoot
+
+\bottomrule
+\endlastfoot
+
+\textit{Adjust Bottle} & 11.00 & 37.09 & 9.00 & 38.07 & 20.00 & 62.02\\
+\textit{Beat Block Hammer} & 1.00 & 18.13 & 1.00 & 15.71 & 0.00 & 17.18\\
+\textit{Click Alarmclock} & 4.00 & 10.63 & 10.00 & 17.00 & 9.00 & 17.12\\
+\textit{Click Bell} & 0.00 & 9.32 & 1.00 & 11.56 & 2.00 & 15.30\\
+\textit{Dump Bin Bigbin} & 0.00 & 13.37 & 0.00 & 23.93 & 0.00 & 30.52\\
+\addlinespace
+\textit{Grab Roller} & 0.00 & 15.59 & 30.00 & 59.19 & 33.00 & 60.47\\
+\textit{Handover Block} & 0.00 & 25.35 & 1.00 & 54.15 & 0.00 & 38.71\\
+\textit{Handover Mic} & 0.00 & 21.61 & 0.00 & 19.06 & 2.00 & 33.10\\
+\textit{Hanging Mug} & 0.00 & 13.39 & 0.00 & 30.31 & 0.00 & 28.51\\
+\textit{Move Can Pot} & 9.00 & 49.88 & 0.00 & 24.25 & 0.00 & 26.55\\
+\addlinespace
+\textit{Move Pillbottle Pad} & 6.00 & 19.19 & 0.00 & 13.24 & 0.00 & 15.41\\
+\textit{Move P.Card Away} & 0.00 & 20.00 & 0.00 & 22.26 & 0.00 & 24.19\\
+\textit{Move Stapler Pad} & 0.00 & 17.12 & 0.00 & 13.46 & 0.00 & 14.33\\
+\textit{Place A2B Left} & 1.00 & 28.69 & 0.00 & 23.02 & 0.00 & 25.63\\
+\textit{Place A2B Right} & 0.00 & 27.23 & 0.00 & 22.11 & 0.00 & 27.24\\
+\addlinespace
+\textit{Place Bread Basket} & 2.00 & 17.95 & 1.00 & 15.04 & 0.00 & 13.30\\
+\textit{Place Bread Skillet} & 0.00 & 13.39 & 13.00 & 35.87 & 12.00 & 35.34\\
+\textit{Place Can Basket} & 0.00 & 24.49 & 0.00 & 21.33 & 0.00 & 21.14\\
+\textit{Place Container Plate} & 26.00 & 35.47 & 0.00 & 7.50 & 1.00 & 16.56\\
+\textit{Place Empty Cup} & 2.00 & 12.11 & 0.00 & 8.41 & 0.00 & 14.37\\
+\addlinespace
+\textit{Place Fan} & 0.00 & 10.93 & 0.00 & 15.14 & 0.00 & 12.14\\
+\textit{Place Mouse Pad} & 0.00 & 18.23 & 0.00 & 13.74 & 0.00 & 15.15\\
+\textit{Place Object Basket} & 0.00 & 25.51 & 0.00 & 23.10 & 1.00 & 26.16\\
+\textit{Place Object Scale} & 0.00 & 15.18 & 0.00 & 14.31 & 0.00 & 14.61\\
+\textit{Place Object Stand} & 2.00 & 11.97 & 0.00 & 12.40 & 0.00 & 17.41\\
+\addlinespace
+\textit{Place Phone Stand} & 0.00 & 19.25 & 1.00 & 14.46 & 0.00 & 16.26\\
+\textit{Place Shoe} & 3.00 & 16.13 & 0.00 & 12.53 & 0.00 & 17.87\\
+\textit{Press Stapler} & 7.00 & 16.30 & 20.00 & 29.49 & 17.00 & 28.98\\
+\textit{Put Bottles Dustbin} & 3.00 & 18.76 & 16.00 & 34.84 & 18.00 & 39.65\\
+\textit{Put Object Cabinet} & 1.00 & 24.13 & 2.00 & 38.14 & 7.00 & 47.28\\
+\addlinespace
+\textit{Rotate QRcode} & 0.00 & 16.75 & 0.00 & 19.19 & 0.00 & 25.05\\
+\textit{Scan Object} & 0.00 & 13.77 & 0.00 & 27.82 & 0.00 & 33.85\\
+\textit{Shake Bottle} & 18.00 & 30.88 & 27.00 & 51.16 & 39.00 & 58.41\\
+\textit{Shake Bottle Horiz.} & 26.00 & 41.11 & 23.00 & 51.98 & 28.00 & 56.48\\
+\textit{Stamp Seal} & 2.00 & 21.38 & 0.00 & 17.10 & 0.00 & 18.82\\
+\midrule
+\textbf{\textit{Average}} & 3.54 & 20.87 & 4.40 & 24.31 & 5.40 & 27.57\\
+\end{longtable}%
+
+% =============== TABLE 3 ===============
+\addtocounter{table}{-1}%
+\begin{longtable}{@{}p{\TThreeFirstColW} *{6}{>{\centering\arraybackslash}p{\TThreeMetricColW}}@{}}
+\toprule
+\multirow{2}{*}{\textbf{Task}} 
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{$\mathbf{\pi}_{\mathbf{0}}$~\cite{pi0}}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{$\mathbf{\pi}_{\mathbf{0.5}}$~\cite{pi05}}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{OpenVLA-OFT*}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ \\
+\midrule
+\endfirsthead
+
+\multicolumn{7}{c}{\tablename\ \thetable\ -- \textit{Continued from previous page}}\\
+\toprule
+\multirow{2}{*}{\textbf{Task}} 
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{$\mathbf{\pi}_{\mathbf{0}}$~\cite{pi0}}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{$\mathbf{\pi}_{\mathbf{0.5}}$~\cite{pi05}}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{OpenVLA-OFT*}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ \\
+\midrule
+\endhead
+
+\midrule
+\multicolumn{7}{r}{\textit{Continued on next page}}\\
+\endfoot
+
+\bottomrule
+\endlastfoot
+
+\textit{Adjust Bottle} & 19.00 & 46.89 & 52.00 & 71.45 & 44.00 & 67.64\\
+\textit{Beat Block Hammer} & 10.00 & 23.30 & 10.00 & 23.22 & 9.00 & 22.47\\
+\textit{Click Alarmclock} & 15.00 & 18.95 & 14.00 & 18.47 & 5.00 & 10.07\\
+\textit{Click Bell} & 0.00 & 8.04 & 0.00 & 6.35 & 1.00 & 11.56\\
+\textit{Dump Bin Bigbin} & 0.00 & 20.88 & 0.00 & 16.64 & 0.00 & 29.44\\
+\addlinespace
+\textit{Grab Roller} & 11.00 & 31.46 & 10.00 & 34.32 & 31.00 & 53.45\\
+\textit{Handover Block} & 0.00 & 39.21 & 1.00 & 33.95 & 0.00 & 44.75\\
+\textit{Handover Mic} & 4.00 & 26.18 & 5.00 & 29.10 & 21.00 & 50.93\\
+\textit{Hanging Mug} & 9.00 & 26.03 & 5.00 & 25.59 & 0.00 & 28.51\\
+\textit{Move Can Pot} & 16.00 & 41.72 & 7.00 & 40.34 & 13.00 & 37.07\\
+\addlinespace
+\textit{Move Pillbottle Pad} & 7.00 & 16.53 & 6.00 & 15.93 & 7.00 & 15.81\\
+\textit{Move P.Card Away} & 7.00 & 21.53 & 8.00 & 24.84 & 0.00 & 27.98\\
+\textit{Move Stapler Pad} & 1.00 & 11.96 & 0.00 & 13.38 & 0.00 & 14.18\\
+\textit{Place A2B Left} & 2.00 & 21.81 & 2.00 & 26.04 & 1.00 & 34.14\\
+\textit{Place A2B Right} & 1.00 & 20.08 & 1.00 & 23.63 & 4.00 & 33.38\\
+\addlinespace
+\textit{Place Bread Basket} & 6.00 & 11.67 & 8.00 & 15.89 & 7.00 & 22.30\\
+\textit{Place Bread Skillet} & 2.00 & 16.11 & 9.00 & 22.30 & 19.00 & 38.30\\
+\textit{Place Can Basket} & 8.00 & 37.49 & 6.00 & 29.48 & 0.00 & 29.17\\
+\textit{Place Container Plate} & 15.00 & 21.79 & 22.00 & 28.46 & 8.00 & 17.02\\
+\textit{Place Empty Cup} & 0.00 & 8.05 & 2.00 & 12.71 & 1.00 & 11.59\\
+\addlinespace
+\textit{Place Fan} & 2.00 & 9.91 & 2.00 & 11.72 & 0.00 & 6.54\\
+\textit{Place Mouse Pad} & 4.00 & 14.93 & 5.00 & 19.03 & 1.00 & 17.29\\
+\textit{Place Object Basket} & 16.00 & 33.55 & 11.00 & 30.19 & 6.00 & 35.01\\
+\textit{Place Object Scale} & 0.00 & 9.71 & 3.00 & 15.37 & 0.00 & 15.06\\
+\textit{Place Object Stand} & 1.00 & 8.00 & 1.00 & 8.97 & 1.00 & 13.68\\
+\addlinespace
+\textit{Place Phone Stand} & 0.00 & 13.11 & 2.00 & 17.98 & 0.00 & 17.86\\
+\textit{Place Shoe} & 20.00 & 32.11 & 25.00 & 32.84 & 6.00 & 19.36\\
+\textit{Press Stapler} & 9.00 & 18.77 & 6.00 & 13.27 & 9.00 & 17.64\\
+\textit{Put Bottles Dustbin} & 20.00 & 37.01 & 17.00 & 33.30 & 43.00 & 56.41\\
+\textit{Put Object Cabinet} & 11.00 & 41.38 & 11.00 & 46.24 & 26.00 & 59.78\\
+\addlinespace
+\textit{Rotate QRcode} & 6.00 & 15.90 & 4.00 & 17.90 & 3.00 & 25.08\\
+\textit{Scan Object} & 0.00 & 19.64 & 1.00 & 20.48 & 4.00 & 31.66\\
+\textit{Shake Bottle} & 28.00 & 44.02 & 33.00 & 49.40 & 53.00 & 67.42\\
+\textit{Shake Bottle Horiz.} & 33.00 & 53.03 & 42.00 & 62.72 & 52.00 & 65.78\\
+\textit{Stamp Seal} & 3.00 & 17.75 & 6.00 & 22.58 & 5.00 & 18.69\\
+\midrule
+\textbf{\textit{Average}} & 8.17 & 23.96 & 9.63 & 26.17 & 10.90 & 30.49\\
+\end{longtable}%
+
+% =============== TABLE 4 ===============
+\addtocounter{table}{-1}%
+\begin{longtable}{@{}p{\TThreeFirstColW} *{6}{>{\centering\arraybackslash}p{\TThreeMetricColW}}@{}}
+\toprule
+\multirow{2}{*}{\textbf{Task}} 
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{Isaac-GR00T*}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{$\mathbf{\pi}_{\mathbf{0}}$-FAST*}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{PUMA(OURS)}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ \\
+\midrule
+\endfirsthead
+
+\multicolumn{7}{c}{\tablename\ \thetable\ -- \textit{Continued from previous page}}\\
+\toprule
+\multirow{2}{*}{\textbf{Task}} 
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{Isaac-GR00T*}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{$\mathbf{\pi}_{\mathbf{0}}$-FAST*}}
+ & \multicolumn{2}{>{\centering\arraybackslash}p{\TThreeModelColW}}{\textbf{PUMA(OURS)}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ 
+& SR$\uparrow$ & MS$\uparrow$ \\
+\midrule
+\endhead
+
+\midrule
+\multicolumn{7}{r}{\textit{Continued on next page}}\\
+\endfoot
+
+\bottomrule
+\endlastfoot
+
+\textit{Adjust Bottle} & 19.00 & 50.82 & 8.00 & 33.15 & 65.00 & 74.04\\
+\textit{Beat Block Hammer} & 3.00 & 21.53 & 4.00 & 17.87 & 15.00 & 29.09\\
+\textit{Click Alarmclock} & 11.00 & 18.50 & 18.00 & 20.75 & 4.00 & 8.38\\
+\textit{Click Bell} & 2.00 & 14.82 & 1.00 & 7.62 & 3.00 & 13.64\\
+\textit{Dump Bin Bigbin} & 0.00 & 26.91 & 0.00 & 12.91 & 0.00 & 39.05\\
+\addlinespace
+\textit{Grab Roller} & 28.00 & 53.56 & 20.00 & 46.32 & 33.00 & 56.48\\
+\textit{Handover Block} & 0.00 & 44.88 & 2.00 & 31.34 & 17.00 & 64.79\\
+\textit{Handover Mic} & 3.00 & 35.52 & 5.00 & 23.84 & 35.00 & 54.40\\
+\textit{Hanging Mug} & 0.00 & 32.21 & 1.00 & 20.06 & 9.00 & 41.74\\
+\textit{Move Can Pot} & 1.00 & 35.09 & 9.00 & 35.02 & 22.00 & 47.80\\
+\addlinespace
+\textit{Move Pillbottle Pad} & 0.00 & 12.94 & 1.00 & 9.67 & 14.00 & 21.82\\
+\textit{Move P.Card Away} & 0.00 & 25.95 & 6.00 & 29.73 & 6.00 & 27.90\\
+\textit{Move Stapler Pad} & 0.00 & 15.97 & 0.00 & 12.71 & 1.00 & 16.24\\
+\textit{Place A2B Left} & 0.00 & 27.02 & 3.00 & 25.02 & 13.00 & 41.65\\
+\textit{Place A2B Right} & 0.00 & 26.63 & 1.00 & 23.83 & 8.00 & 34.39\\
+\addlinespace
+\textit{Place Bread Basket} & 1.00 & 18.65 & 0.00 & 12.53 & 12.00 & 22.44\\
+\textit{Place Bread Skillet} & 10.00 & 30.34 & 2.00 & 26.15 & 19.00 & 35.95\\
+\textit{Place Can Basket} & 0.00 & 30.30 & 0.00 & 22.91 & 14.00 & 45.79\\
+\textit{Place Container Plate} & 4.00 & 19.55 & 7.00 & 16.85 & 26.00 & 34.45\\
+\textit{Place Empty Cup} & 0.00 & 15.68 & 0.00 & 8.99 & 7.00 & 17.85\\
+\addlinespace
+\textit{Place Fan} & 2.00 & 11.88 & 1.00 & 6.87 & 8.00 & 14.36\\
+\textit{Place Mouse Pad} & 0.00 & 17.91 & 0.00 & 14.04 & 2.00 & 17.86\\
+\textit{Place Object Basket} & 1.00 & 31.11 & 7.00 & 21.74 & 13.00 & 41.67\\
+\textit{Place Object Scale} & 0.00 & 16.87 & 2.00 & 13.50 & 4.00 & 16.05\\
+\textit{Place Object Stand} & 1.00 & 17.65 & 0.00 & 10.25 & 1.00 & 10.66\\
+\addlinespace
+\textit{Place Phone Stand} & 0.00 & 18.84 & 1.00 & 15.28 & 6.00 & 19.02\\
+\textit{Place Shoe} & 0.00 & 17.21 & 9.00 & 19.82 & 16.00 & 27.23\\
+\textit{Press Stapler} & 9.00 & 22.64 & 25.00 & 32.76 & 10.00 & 18.40\\
+\textit{Put Bottles Dustbin} & 13.00 & 33.42 & 3.00 & 20.39 & 23.00 & 36.82\\
+\textit{Put Object Cabinet} & 14.00 & 50.22 & 2.00 & 13.11 & 34.00 & 61.64\\
+\addlinespace
+\textit{Rotate QRcode} & 0.00 & 28.08 & 0.00 & 11.72 & 14.00 & 29.27\\
+\textit{Scan Object} & 3.00 & 30.69 & 0.00 & 20.21 & 5.00 & 30.58\\
+\textit{Shake Bottle} & 43.00 & 60.65 & 28.00 & 33.48 & 55.00 & 65.37\\
+\textit{Shake Bottle Horiz.} & 46.00 & 67.33 & 34.00 & 39.33 & 75.00 & 80.57\\
+\textit{Stamp Seal} & 0.00 & 19.65 & 1.00 & 13.23 & 13.00 & 26.50\\
+\midrule
+\textbf{\textit{Average}} & 6.10 & 28.60 & 5.74 & 20.66 & 17.20 & 34.97\\
+\end{longtable}
+\leftline{\tiny{\qquad* Indicates that the method is implemented using Qwen-VL~\cite{starvla2025}.}}
+\endgroup

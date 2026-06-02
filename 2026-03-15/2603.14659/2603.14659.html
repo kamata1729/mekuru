@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>論文解説: VisionCoach: Reinforcing Grounded Video Reasoning via Visual-Perception Prompting</title>
+<link href="../../assets/style.css" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" rel="stylesheet"/>
+<script defer="" src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer="" onload="renderMathInElement(document.body, {delimiters: [{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});" src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+<body>
+<article class="paper-article">
+<header class="paper-header">
+<div class="paper-meta-top">
+<span class="arxiv-id">arXiv: 2603.14659</span>
+<span class="paper-date ja-only">2026年3月15日</span>
+<span class="paper-date en-only">Mar 15, 2026</span>
+</div>
+<h1 class="paper-title">VisionCoach: Reinforcing Grounded Video Reasoning via Visual-Perception Prompting</h1>
+<p class="paper-subtitle">
+<span class="ja-only">視覚プロンプトをコーチに使う入力適応型 RL で時空間グラウンディングを内在化</span>
+<span class="en-only">Input-adaptive RL with visual prompting internalizes spatio-temporal grounding without inference-time tools</span>
+</p>
+<p class="paper-authors">Daeun Lee, Shoubin Yu, Yue Zhang, Mohit Bansal (University of North Carolina, Chapel Hill)</p>
+</header>
+<!-- stat-bar 4枚 -->
+<div class="stats-bar">
+<div class="stat-card">
+<div class="stat-label">
+<span class="ja-only">手法</span>
+<span class="en-only">Method</span>
+</div>
+<div class="stat-num">
+<span class="ja-only">入力適応型 RL + 視覚プロンプト</span>
+<span class="en-only">Input-Adaptive RL + Visual Prompting</span>
+</div>
+</div>
+<div class="stat-card">
+<div class="stat-label">
+<span class="ja-only">V-STAR 精度向上</span>
+<span class="en-only">V-STAR Accuracy Gain</span>
+</div>
+<div class="stat-num">
+<span class="ja-only">+27.6% (33.5→61.1)</span>
+<span class="en-only">+27.6% (33.5→61.1)</span>
+</div>
+</div>
+<div class="stat-card">
+<div class="stat-label">
+<span class="ja-only">mAM / mLGM 向上</span>
+<span class="en-only">mAM / mLGM Gain</span>
+</div>
+<div class="stat-num">
+<span class="ja-only">+15.0% / +25.1%</span>
+<span class="en-only">+15.0% / +25.1%</span>
+</div>
+</div>
+<div class="stat-card">
+<div class="stat-label">
+<span class="ja-only">推論パス</span>
+<span class="en-only">Inference Path</span>
+</div>
+<div class="stat-num">
+<span class="ja-only">シングルフォワードパス（外部ツール不要）</span>
+<span class="en-only">Single Forward Pass (No External Tools)</span>
+</div>
+</div>
+</div>
+<!-- callout: 概要 -->
+<div class="callout callout-summary">
+<div class="callout-title">
+<span class="ja-only">概要</span>
+<span class="en-only">Summary</span>
+</div>
+<p>
+<span class="ja-only">
+        動画理解には、フレームをまたがって質問に関連する証拠を時空間的に特定・追跡する能力が必要です。
+        強化学習（RL）による精度向上は進んでいますが、推論プロセス中の信頼できる時空間グラウンディングはいまだ困難です。
+        本論文では <strong>VisionCoach</strong> を提案します。これは入力適応型 RL フレームワークで、訓練時に困難なサンプルに対して視覚プロンプトを選択的に適用し、質問関連証拠を強調します。
+        モデルはこの改善を自己蒸留（self-distillation）によって内在化し、推論時は視覚プロンプトなしで生動画に直接適用できます。
+        多様なベンチマーク（V-STAR、VideoMME、WorldSense、VideoMMMU、PerceptionTest、Charades-STA）でSoTAを達成しました。
+      </span>
+<span class="en-only">
+        Video reasoning requires locating and tracking question-relevant evidence across frames.
+        While RL with verifiable rewards improves accuracy, reliable spatio-temporal grounding during reasoning remains challenging.
+        This paper proposes <strong>VisionCoach</strong>, an input-adaptive RL framework that selectively applies visual prompts to challenging inputs during training to amplify question-relevant evidence.
+        The model internalizes these improvements through self-distillation, enabling grounded reasoning directly on raw videos at inference time without any visual prompting.
+        VisionCoach achieves state-of-the-art performance across diverse benchmarks including V-STAR, VideoMME, WorldSense, VideoMMMU, PerceptionTest, and Charades-STA.
+      </span>
+</p>
+</div>
+<!-- 本文 -->
+<div class="container"><section class="section">
+<h2>
+<span class="ja-only">1. 背景と課題</span>
+<span class="en-only">1. Background and Motivation</span>
+</h2>
+<p>
+<span class="ja-only">
+        動画推論における既存アプローチは大きく3つに分類されます。
+        (a) <strong>テキスト中心モデル</strong>：言語事前知識に依存し、幻覚的な説明を生成しやすい。
+        (b) <strong>外部ツール呼び出しモデル</strong>：時間クリッピングやズームインなどの知覚ツールを使って精度を上げるが、推論時に反復呼び出しが必要で計算コストが高い。
+        (c) <strong>グラウンデッド推論モデル</strong>：単一モデル内に時空間証拠を統合しようとするが、グラウンディングが不安定で誤ったバウンディングボックスを生成しやすい。
+      </span>
+<span class="en-only">
+        Existing video reasoning approaches fall into three categories:
+        (a) <strong>Text-centric models</strong>: Rely on language priors and tend to hallucinate explanations.
+        (b) <strong>Visual tool-calling models</strong>: Improve grounding via external perception tools (clipping, zoom-in), but incur high computational cost at inference.
+        (c) <strong>Grounded reasoning models</strong>: Attempt to integrate spatio-temporal evidence within a single model, but grounding remains unreliable with hallucinated bounding boxes.
+      </span>
+</p>
+<div class="figure">
+<img alt="VisionCoach overview comparing text-centric, tool-based, and grounded reasoning approaches" src="images/fig-01.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図1:</strong> 既存の動画推論手法との比較。VisionCoach は視覚プロンプト誘導 RL と自己蒸留を活用して時空間グラウンディング能力を内在化し、推論時は単一フォワードパスで高精度グラウンディングを実現する。</span>
+<span class="en-only"><strong>Fig. 1:</strong> Comparison with existing video reasoning approaches. VisionCoach leverages visual-prompt guided RL with self-distillation to internalize spatio-temporal grounding behaviors. At inference, it maintains a single forward-pass while achieving enhanced grounding performance.</span>
+</div>
+</div>
+<p>
+<span class="ja-only">
+        グラウンディングの改善には大規模な訓練データのスケーリングか推論時の知覚モジュールが必要とされてきましたが、どちらもコストが高い外部介入です。
+        本研究は「データスケーリングや推論時介入」から「訓練時誘導」へ焦点を移し、軽量な推論パイプラインを維持しながらグラウンデッド推論行動を内在化することを目指します。
+      </span>
+<span class="en-only">
+        Improving grounding has typically required either scaling training data or adding inference-time perception modules — both costly external interventions.
+        This work shifts the focus from data scaling and inference-time intervention to <em>training-time guidance</em>, aiming to internalize grounded reasoning behavior while preserving a lightweight inference pipeline.
+      </span>
+</p>
+<p>
+<span class="ja-only">
+        モデルの行動とグラウンディング品質の関係を分析すると、正解サンプルは誤答サンプルに比べて一貫して高い時間的整合性・物体同一性・空間 IoU を示しており、正確な時空間グラウンディングと正解率には強い相関があることがわかります（図3参照）。
+      </span>
+<span class="en-only">
+        Analysis of model behavior on the PerceptionTest subset shows that correctly answered samples consistently exhibit higher temporal alignment, object identity matching, and spatial IoU compared to incorrectly answered ones, confirming the strong correlation between accurate spatio-temporal grounding and correct answering (see Fig. 3).
+      </span>
+</p>
+<div class="figure">
+<img alt="Grounding effect on answering performance bar chart" src="images/fig-03.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図3:</strong> グラウンディングが回答精度に与える影響。PerceptionTest データセット上で、正答サンプルは誤答サンプルより時間整合率・物体名整合率・BBox IoU のすべてにおいて高い値を示す。</span>
+<span class="en-only"><strong>Fig. 3:</strong> Grounding effect on answering performance. On PerceptionTest, correctly answered samples show higher Temporal Match Rate, Object Name Match Rate, and Bbox IoU compared to incorrectly answered samples.</span>
+</div>
+</div>
+</section></div>
+<div class="container"><section class="section">
+<h2>
+<span class="ja-only">2. VisionCoach のアーキテクチャ</span>
+<span class="en-only">2. VisionCoach Architecture</span>
+</h2>
+<p>
+<span class="ja-only">
+        VisionCoach は2つの主要コンポーネントで構成されます：
+        <strong>VP-Selector（Visual Prompt Selector）</strong> と <strong>ST-Reasoner（Spatio-Temporal Reasoner）</strong> です。
+      </span>
+<span class="en-only">
+        VisionCoach consists of two key components:
+        <strong>VP-Selector (Visual Prompt Selector)</strong> and <strong>ST-Reasoner (Spatio-Temporal Reasoner)</strong>.
+      </span>
+</p>
+<div class="figure">
+<img alt="Detailed architecture of VisionCoach framework" src="images/fig-02.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図2:</strong> VisionCoach の詳細アーキテクチャ。視覚プロンプト誘導 RL フレームワーク、VP-Selector の訓練、ST-Reasoner の報酬設計を示す。</span>
+<span class="en-only"><strong>Fig. 2:</strong> Detailed architecture of VisionCoach. Shows the visual-prompt-guided RL framework, VP-Selector training, and ST-Reasoner reward design.</span>
+</div>
+</div>
+<h3>
+<span class="ja-only">2.1 訓練パイプライン</span>
+<span class="en-only">2.1 Training Pipeline</span>
+</h3>
+<p>
+<span class="ja-only">
+        ST-Reasoner $\pi_\theta$ は GSPO を使って動画–質問ペア $(x, q)$ で最適化されます。
+        各入力に対して $G$ 個の推論軌跡をサンプリングし、グラウンディング対応報酬で評価します。
+        RL 訓練中、視覚プロンプトは困難な入力に選択的に適用されて時空間グラウンディングを強化し、自己蒸留を通じてその改善が内在化されます。
+      </span>
+<span class="en-only">
+        The ST-Reasoner $\pi_\theta$ is optimized using GSPO on video-question pairs $(x, q)$.
+        For each input, $G$ reasoning trajectories are sampled and evaluated with grounding-aware rewards.
+        Visual prompts are selectively applied to challenging inputs during RL to strengthen spatio-temporal grounding, and their benefits are internalized through self-distillation.
+      </span>
+</p>
+<p>
+<span class="ja-only">
+<strong>困難サンプル識別：</strong>
+        初期ロールアウトの平均報酬 $\bar{R}_i$ を計算し、$\bar{R}_i &lt; k$（$k$ は閾値）のサンプルを困難と判定します。
+        このメカニズムにより、視覚的誘導が本当に必要な例にのみ適用されます。
+      </span>
+<span class="en-only">
+<strong>Hard Sample Identification:</strong>
+        The average reward $\bar{R}_i$ of initial rollouts is computed. If $\bar{R}_i &lt; k$ (threshold $k$), the sample is classified as hard.
+        This input-adaptive mechanism ensures visual guidance is only applied when necessary.
+      </span>
+</p>
+<p>
+<span class="ja-only">
+<strong>自己蒸留：</strong>
+        視覚プロンプト付き入力のロールアウトで元の平均報酬を超えた候補集合 $C_i$ を特定し、上位 $N$ 個のサンプル $S_i$ を使ってトークンレベルの NLL 損失を計算します：
+        $$\mathcal{L}_{\mathrm{SD}}(\theta) = -\frac{1}{|S_i|}\sum_{j \in S_i}\frac{1}{|y_{i,j}'|}\sum_{t=1}^{|y_{i,j}'|}\log\pi_\theta(y'_{i,j,t} \mid y'_{i,j,&lt;t}, x_i', q_i')$$
+        最終訓練目標は $\mathcal{L}_{\mathrm{GSPO}}(\theta) + \alpha \, \mathbb{I}_i \, \mathcal{L}_{\mathrm{SD}}(\theta)$ です。
+      </span>
+<span class="en-only">
+<strong>Self-Distillation:</strong>
+        Candidate set $C_i$ of rollouts with improved rewards is identified, and the top-$N$ samples $S_i$ are used to compute token-level NLL loss:
+        $$\mathcal{L}_{\mathrm{SD}}(\theta) = -\frac{1}{|S_i|}\sum_{j \in S_i}\frac{1}{|y_{i,j}'|}\sum_{t=1}^{|y_{i,j}'|}\log\pi_\theta(y'_{i,j,t} \mid y'_{i,j,&lt;t}, x_i', q_i')$$
+        The final training objective is $\mathcal{L}_{\mathrm{GSPO}}(\theta) + \alpha \, \mathbb{I}_i \, \mathcal{L}_{\mathrm{SD}}(\theta)$.
+      </span>
+</p>
+<h3>
+<span class="ja-only">2.2 VP-Selector：視覚誘導の学習</span>
+<span class="en-only">2.2 VP-Selector: Learning to Provide Visual Guidance</span>
+</h3>
+<p>
+<span class="ja-only">
+        VP-Selector は動画–質問ペアを条件として入力適応型の視覚プロンプトを予測します。
+        候補プロンプトプール $\mathcal{V}$ には、赤丸（red circle）、注意マップベースプロンプト（attention）、フレーム番号付与（frame #）、ダーク化（darken）が含まれます。
+      </span>
+<span class="en-only">
+        The VP-Selector predicts an input-adaptive visual prompt conditioned on the video-question pair.
+        The candidate prompt pool $\mathcal{V}$ includes red circles, attention-based prompts, frame numbering, and darkening.
+      </span>
+</p>
+<p>
+<span class="ja-only">
+        訓練データ収集には複数のプロキシリーズナー（Gemini、GPT-4o、Qwen3-VL）を使用します。
+        各候補プロンプト $v_k$ に対して視覚プロンプト付き入力を生成し、回答精度 $A_k$ とグラウンディングスコア $G_k$ を計算して最適プロンプトを選択します：
+        $$v_i = \arg\max_{v_k \in \mathcal{V}}(A_k + G_k)$$
+        得られた $(x, q, v_i)$ ペアを使って VP-Selector を LoRA 付き SFT で訓練します。VP-Selector は RL フレームワーク統合後は凍結されます。
+      </span>
+<span class="en-only">
+        Training data is collected using multiple proxy reasoners (Gemini, GPT-4o, Qwen3-VL).
+        For each candidate prompt $v_k$, visually-prompted inputs are generated and answer accuracy $A_k$ and grounding score $G_k$ are computed. The optimal prompt is selected as:
+        $$v_i = \arg\max_{v_k \in \mathcal{V}}(A_k + G_k)$$
+        The resulting $(x, q, v_i)$ pairs train the VP-Selector via SFT with LoRA. The VP-Selector is frozen during RL training.
+      </span>
+</p>
+<h3>
+<span class="ja-only">2.3 ST-Reasoner の報酬設計</span>
+<span class="en-only">2.3 Reward Design of ST-Reasoner</span>
+</h3>
+<p>
+<span class="ja-only">
+        ST-Reasoner の訓練には4種の報酬コンポーネントを使用します：
+      </span>
+<span class="en-only">
+        Four reward components are employed for ST-Reasoner training:
+      </span>
+</p>
+<ul>
+<li>
+<span class="ja-only"><strong>回答精度報酬 ($r_{\text{acc}}$)：</strong> 多肢選択は二値正解、自由記述は ROUGE 類似度、空間グラウンディングは視覚 IoU、時間グラウンディングは時間 IoU。</span>
+<span class="en-only"><strong>Answer Accuracy Reward ($r_{\text{acc}}$):</strong> Binary for MCQ, ROUGE for open-ended, visual IoU for spatial grounding, temporal IoU for temporal grounding.</span>
+</li>
+<li>
+<span class="ja-only"><strong>フォーマット報酬 ($r_{\text{fmt}}$)：</strong> &lt;think&gt;、&lt;answer&gt;、&lt;obj&gt;、&lt;box&gt;、&lt;t&gt; タグの正しい使用を評価する二値報酬。</span>
+<span class="en-only"><strong>Format Reward ($r_{\text{fmt}}$):</strong> Binary reward evaluating correct use of &lt;think&gt;, &lt;answer&gt;, &lt;obj&gt;, &lt;box&gt;, &lt;t&gt; tags.</span>
+</li>
+<li>
+<span class="ja-only"><strong>時間グラウンディング報酬 ($r_{\text{tmp}}$)：</strong> 予測タイムスタンプと GT タイムスタンプの距離に基づくガウス型報酬。</span>
+<span class="en-only"><strong>Temporal Grounding Reward ($r_{\text{tmp}}$):</strong> Gaussian-based reward according to distance between predicted and ground-truth timestamps.</span>
+</li>
+<li>
+<span class="ja-only"><strong>物体認識空間グラウンディング報酬 ($r_{\text{spa}}$)：</strong> 本研究で新たに導入。物体同一性整合性と複数 BBox の IoU を同時考慮し、時間ゲーティングを適用する。</span>
+<span class="en-only"><strong>Object-aware Spatial Grounding Reward ($r_{\text{spa}}$):</strong> Newly introduced in this work. Jointly considers soft object identity matching and all predicted box IoUs under temporal gating.</span>
+</li>
+</ul>
+<p>
+<span class="ja-only">
+        $r_{\text{spa}}$ の計算式は：
+        $$r_{\text{spa}}(x,y) = \frac{1}{|\mathcal{I}|}\sum_{m \in \mathcal{I}}\frac{1}{|\mathcal{O}_m^{\text{match}}|}\sum_{o \in \mathcal{O}_m^{\text{match}}}\max_{b^{\text{gt}} \in \mathcal{B}^{\text{gt}}(\tilde{t}_m)}\mathrm{IoU}(b_m, b^{\text{gt}})$$
+        ここで $\mathcal{I}$ は時間ゲーティングと物体整合性条件を満たす予測の集合です。
+      </span>
+<span class="en-only">
+        The spatial reward formula is:
+        $$r_{\text{spa}}(x,y) = \frac{1}{|\mathcal{I}|}\sum_{m \in \mathcal{I}}\frac{1}{|\mathcal{O}_m^{\text{match}}|}\sum_{o \in \mathcal{O}_m^{\text{match}}}\max_{b^{\text{gt}} \in \mathcal{B}^{\text{gt}}(\tilde{t}_m)}\mathrm{IoU}(b_m, b^{\text{gt}})$$
+        where $\mathcal{I}$ is the set of predictions satisfying temporal gating and object identity consistency.
+      </span>
+</p>
+</section></div>
+<div class="container"><section class="section">
+<h2>
+<span class="ja-only">3. 実験結果</span>
+<span class="en-only">3. Experimental Results</span>
+</h2>
+<h3>
+<span class="ja-only">3.1 V-STAR ベンチマーク（時空間推論）</span>
+<span class="en-only">3.1 V-STAR Benchmark (Spatio-Temporal Reasoning)</span>
+</h3>
+<p>
+<span class="ja-only">
+        VisionCoach は V-STAR ベンチマークで GPT-4o を超え、Qwen2.5-VL-7B に対して VQA 精度 +27.6%（33.5→61.1）、mAM +15.0%、mLGM +25.1% の大幅改善を達成。
+        Open-o3-video（先行 SoTA）に対しても全次元で上回り、新たな SoTA を確立しました。
+      </span>
+<span class="en-only">
+        VisionCoach surpasses GPT-4o on V-STAR and improves over Qwen2.5-VL-7B by +27.6% VQA accuracy (33.5→61.1), +15.0% mAM, and +25.1% mLGM.
+        It also outperforms Open-o3-video (previous SoTA) across all evaluation dimensions, establishing new state-of-the-art performance.
+      </span>
+</p>
+<h3>
+<span class="ja-only">3.2 一般動画理解ベンチマーク</span>
+<span class="en-only">3.2 General Video Understanding Benchmarks</span>
+</h3>
+<p>
+<span class="ja-only">
+        VideoMME、WorldSense、VideoMMMU、PerceptionTest においてもテキスト中心モデル（VideoR1、VideoRFT）およびツール呼び出しアプローチを上回り、完全にツール不要で SoTA を達成。
+        特に知覚指向カテゴリ（WorldSense Recognition、VideoMMMU Perception）で大きな改善を示します。
+        VisionCoach-7B の結果：VideoMME=63.3、WorldSense=43.8、VideoMMMU=54.4、PerceptionTest=68.7。
+      </span>
+<span class="en-only">
+        On VideoMME, WorldSense, VideoMMMU, and PerceptionTest, VisionCoach consistently outperforms text-centric models (VideoR1, VideoRFT) and tool-calling approaches while remaining fully tool-free.
+        Notable gains appear in perception-oriented categories including WorldSense Recognition and VideoMMMU Perception.
+        VisionCoach-7B results: VideoMME=63.3, WorldSense=43.8, VideoMMMU=54.4, PerceptionTest=68.7.
+      </span>
+</p>
+<div class="figure">
+<img alt="Inference latency vs performance scatter plot" src="images/fig-05.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図（推論レイテンシ比較）:</strong> 推論レイテンシと性能の比較。VisionCoach（赤星）はツール呼び出しモデル（EgoR1、LongVT-RL）より大幅に低いレイテンシで最高性能を達成する。</span>
+<span class="en-only"><strong>Fig (Inference Latency Comparison):</strong> Performance vs. inference latency comparison. VisionCoach (red star) achieves the best performance at substantially lower latency than tool-calling models (EgoR1, LongVT-RL).</span>
+</div>
+</div>
+<h3>
+<span class="ja-only">3.3 時間グラウンディングベンチマーク（Charades-STA）</span>
+<span class="en-only">3.3 Temporal Grounding Benchmark (Charades-STA)</span>
+</h3>
+<p>
+<span class="ja-only">
+        Charades-STA でもすべての競合手法を上回り、時間グラウンディング特化モデルを含めて SoTA を達成。
+        VisionCoach: R@0.3=63.2、R@0.5=45.8、R@0.7=24.7、mIoU=42.7。
+      </span>
+<span class="en-only">
+        On Charades-STA, VisionCoach outperforms all competing methods including temporal grounding specialized models.
+        VisionCoach: R@0.3=63.2, R@0.5=45.8, R@0.7=24.7, mIoU=42.7.
+      </span>
+</p>
+</section></div>
+<div class="container"><section class="section">
+<h2>
+<span class="ja-only">4. アブレーション研究と分析</span>
+<span class="en-only">4. Ablation Studies and Analysis</span>
+</h2>
+<h3>
+<span class="ja-only">4.1 コンポーネントアブレーション</span>
+<span class="en-only">4.1 Component Ablation</span>
+</h3>
+<p>
+<span class="ja-only">
+        各コンポーネントの貢献分析により：
+        (i) 空間グラウンディング報酬 $r_{\text{spa}}$ のみで Acc=59.4、mAM=31.1、mLGM=42.7
+        (ii) 自己蒸留追加で Acc 微改善（59.4→59.6）だがグラウンディング低下
+        (iii) 固定視覚プロンプト（darken）追加でさらにグラウンディング低下
+        (iv) 入力適応プロンプト（VP-Selector）と自己蒸留の組み合わせが最高性能：Acc=60.7、mAM=31.3、mLGM=43.1
+      </span>
+<span class="en-only">
+        Component analysis shows:
+        (i) Spatial grounding reward $r_{\text{spa}}$ alone: Acc=59.4, mAM=31.1, mLGM=42.7
+        (ii) Adding self-distillation: slight Acc gain (59.4→59.6) but reduced grounding
+        (iii) Fixed visual prompting (darken): further grounding degradation
+        (iv) Input-adaptive prompting (VP-Selector) + self-distillation achieves best: Acc=60.7, mAM=31.3, mLGM=43.1
+      </span>
+</p>
+<h3>
+<span class="ja-only">4.2 VP が空間グラウンディング報酬を改善する効果</span>
+<span class="en-only">4.2 VP Improves Spatial Grounding Reward During Training</span>
+</h3>
+<div class="figure">
+<img alt="Spatial grounding reward training curve with and without VP" src="images/fig-06.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図（VP 効果）:</strong> VP あり（赤）と VP なし（灰）の Spatial Grounding Reward の訓練曲線。VP 誘導により訓練の早期から一貫して高い報酬値と速い改善を達成する。</span>
+<span class="en-only"><strong>Fig (VP effect):</strong> Training curves of Spatial Grounding Reward with VP (red) vs. without VP (gray). VP guidance achieves consistently higher reward values and faster early-stage improvement throughout training.</span>
+</div>
+</div>
+<h3>
+<span class="ja-only">4.3 視覚プロンプトの統計</span>
+<span class="en-only">4.3 Statistics of Adaptive Visual Prompting</span>
+</h3>
+<p>
+<span class="ja-only">
+        全サンプルの58%が困難と判定されます。VP-Selector は各困難サンプルに応じて複数の視覚プロンプトタイプから動的に選択し、適用によって +56% ～ +66% の報酬向上をもたらします。
+      </span>
+<span class="en-only">
+        58% of samples are identified as hard. The VP-Selector dynamically selects from multiple prompt types for each hard sample, consistently delivering reward improvements ranging from +56% to +66% across different prompt types.
+      </span>
+</p>
+<div class="figure">
+<img alt="Statistics of visual prompt selection on hard samples and reward gain" src="images/fig-04.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図4(a):</strong> 困難サンプルにおける視覚プロンプト選択の統計と各プロンプトタイプによる報酬ゲイン。Attention、Darken、Raw、Red circle、Frame # の各タイプで +56〜+66% の報酬向上が得られる。</span>
+<span class="en-only"><strong>Fig. 4(a):</strong> Visual prompt selection statistics on hard samples and reward gain by prompt type. Each prompt type (Attention, Darken, Raw, Red circle, Frame #) yields +56%–+66% reward improvements.</span>
+</div>
+</div>
+<div class="figure">
+<img alt="VP method selection ratio pie chart" src="images/fig-09.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図（VP 選択比率）:</strong> VP-Selector によるプロンプト手法選択比率。Darken（24.78%）が最も多く選択され、次いで Attention（19.95%）、Raw（19.82%）、Frame #（18.30%）、Red circle（17.15%）の順。</span>
+<span class="en-only"><strong>Fig (VP Selection Ratio):</strong> VP method selection ratio by VP-Selector. Darken (24.78%) is selected most frequently, followed by Attention (19.95%), Raw (19.82%), Frame # (18.30%), Red circle (17.15%).</span>
+</div>
+</div>
+<h3>
+<span class="ja-only">4.4 VP-Selector のプラグアンドプレイ評価</span>
+<span class="en-only">4.4 VP-Selector as Plug-and-Play Module</span>
+</h3>
+<p>
+<span class="ja-only">
+        VP-Selector を異なる MLLM バックボーン（Qwen2.5-VL-7B、GPT-4o、Gemini-2.5-Flash）に組み合わせると、TVQA+（ドメイン内）と PerceptionTest（ドメイン外）の両方で一貫した性能向上が得られます。
+        例：Qwen2.5-VL-7B+VP-Selector で TVQA+ 54.5→56.2、PerceptionTest 52.2→56.7。
+      </span>
+<span class="en-only">
+        Combining VP-Selector with different MLLM backbones (Qwen2.5-VL-7B, GPT-4o, Gemini-2.5-Flash) consistently improves performance on both TVQA+ (in-domain) and PerceptionTest (out-of-domain).
+        Example: Qwen2.5-VL-7B+VP-Selector improves TVQA+ 54.5→56.2, PerceptionTest 52.2→56.7.
+      </span>
+</p>
+<h3>
+<span class="ja-only">4.5 時空間アテンションマップの可視化</span>
+<span class="en-only">4.5 Spatio-Temporal Attention Map Visualization</span>
+</h3>
+<div class="figure">
+<img alt="Spatio-temporal attention map comparison with and without VP guidance" src="images/fig-07.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図5:</strong> 時空間アテンションマップ。VP なしではアテンションが無関係なフレームと背景領域に広く分散する。VP ありでは正しいキーフレーム（緑ボックス）と質問関連領域（赤ボックス）に集中し、グラウンディングが大幅に向上する。</span>
+<span class="en-only"><strong>Fig. 5:</strong> Spatio-temporal attention maps. Without VP guidance, attention is broadly dispersed. With VP guidance, attention concentrates on the correct key frame (green box) and semantically relevant region (red box), significantly improving grounding.</span>
+</div>
+</div>
+<h3>
+<span class="ja-only">4.6 VP-Selector の訓練データ構築と定性例</span>
+<span class="en-only">4.6 VP-Selector Data Construction and Qualitative Examples</span>
+</h3>
+<div class="figure">
+<img alt="VP-Selector training data construction pipeline" src="images/fig-08.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図（データ構築）:</strong> VP-Selector の訓練データ構築パイプライン。視覚プロンプト候補を生成し、プロキシリーズナーで推論を収集・評価して最適プロンプトを選択する。</span>
+<span class="en-only"><strong>Fig (Data Construction):</strong> VP-Selector training data construction pipeline. Visual prompt candidates are generated, reasoning is collected using proxy reasoners, and the optimal prompt is selected by scoring.</span>
+</div>
+</div>
+<div class="figure">
+<img alt="Qualitative example showing VisionCoach grounding on open-source video" src="images/fig-10.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図（定性例）:</strong> VisionCoach の定性的な例。色彩に関する質問に対して、正しい動画フレームを特定して正確に回答している様子を示す。</span>
+<span class="en-only"><strong>Fig (Qualitative Example):</strong> Qualitative example of VisionCoach. Demonstrates accurate identification of the correct video frame and answer for a color-related question.</span>
+</div>
+</div>
+</section></div>
+<div class="container"><section class="section">
+<h2>
+<span class="ja-only">5. まとめ</span>
+<span class="en-only">5. Conclusion</span>
+</h2>
+<p>
+<span class="ja-only">
+        VisionCoach は、グラウンデッド動画推論のための入力適応型 RL フレームワークです。
+        訓練時にビジュアルプロンプティングを使って質問関連証拠を明示的に露出させ（VP-Selector）、RL ベースの自己蒸留によってその信号を内在化（ST-Reasoner）します。
+        さらに物体認識空間グラウンディング報酬により、物体同一性整合性と多領域空間アライメントを強制し、回答のみの監督を超えた多物体推論を促進します。
+        複数の困難なベンチマークにわたる実験で、推論精度とグラウンディング精度の両方で一貫した向上を示しつつ、単一の効率的な推論経路を維持します。
+      </span>
+<span class="en-only">
+        VisionCoach is an instance-adaptive RL framework for grounded video reasoning.
+        It applies visual prompting during RL to explicitly expose question-relevant evidence (VP-Selector) and internalizes these signals through RL-based self-distillation (ST-Reasoner).
+        Object-aware spatial grounding rewards enforce object identity consistency and multi-region spatial alignment, encouraging accurate multi-object reasoning beyond answer-only supervision.
+        Experiments across multiple challenging benchmarks demonstrate consistent gains in both reasoning and grounding accuracy while preserving a single, efficient inference pathway.
+      </span>
+</p>
+</section></div>
+</article>
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

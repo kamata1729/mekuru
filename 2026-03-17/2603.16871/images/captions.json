@@ -1,0 +1,58 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1 : Teaser (Best viewed in color and zoomed in): WorldCam is an interactive 3D gaming model that enables precise action control under challenging keyboard and mouse inputs (top), supports long-horizon interactions (middle), and preserves consistent 3D geometry across viewpoints (bottom). Time (seconds at 20 FPS) is visualized in the top-left of each frame, while keyboard and mouse inputs are shown in the bottom-left and bottom-right, respectively. The red box highlights consistent 3D geometry in revisited views."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2 : Overall architecture. WorldCam converts user actions into camera poses in Lie algebra and conditions a progressive autoregressive video transformer on these camera poses for precise action control. Retrieved long-term memory latents and camera poses from the memory pool enforce 3D consistency of the generated world, while short-term memory with an attention sink stabilizes long-horizon generation."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3 : Dataset samples and statistics: (a) Example gameplay frames annotated with camera trajectories, and text captions.\n(b) Distribution of video durations.\n(c) Distribution of linear velocities ( v x , v y , v z ) (v_{x},v_{y},v_{z}) .\n(d) Distribution of angular velocities ( ω x , ω y , ω z ) (\\omega_{x},\\omega_{y},\\omega_{z}) .\nThe dataset captures diverse and authentic human gameplay behaviors for training interactive gaming world models."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 4 : Qualitative comparison with recent interactive gaming world models: Compared to prior works, WorldCam faithfully follows user actions and maintains coherent 3D scene structure with high visual fidelity over long horizons."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 5 : Qualitative Results (Best viewed in color and zoomed in): (a) WorldCam enables fine-grained action control coupled with simultaneous keyboard and mouse inputs. (b) WorldCam generates long-horizon videos exceeding 10 seconds (20 FPS) without error drift. Time (seconds at 20 FPS) is visualized in the top-left of each frame, while keyboard and mouse inputs are shown in the bottom-left and bottom-right, respectively."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-06.png"
+    ],
+    "caption": "Figure 6 : Qualitative Results (Best viewed in color and zoomed in): Our model preserves the underlying 3D scene consistently over long-horizon beyond the denoising window. Time (seconds at 20 FPS) is visualized in the top-left of each frame, while keyboard and mouse inputs are shown in the bottom-left and bottom-right, respectively. The red box highlights consistent 3D geometry in revisited views."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-07.png"
+    ],
+    "caption": "Figure 7 : Visualization of the comparison between linear and Lie algebra-based action-to-camera mappings."
+  }
+]

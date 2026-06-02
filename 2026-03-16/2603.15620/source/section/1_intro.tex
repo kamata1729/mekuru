@@ -1,0 +1,54 @@
+% ############ 1. Intro ############
+\section{Introduction}
+
+\input{fig/intro}
+
+%%%%
+Recent advancements in Vision-Language-Action (VLA) models have demonstrated significant success in handling manipulation tasks, establishing a foundation for generalizable embodied intelligence~\cite{bjorck2025gr00t,wang2025vlaadapter,2025openhelix,shi2025memoryvla}. 
+However, most existing VLA models~\cite{kim2024openvla,kim2025openvlaoft,pi0,pi05} focus on static manipulation, which involves interacting with stationary objects in stable environments.
+In contrast, dynamic manipulation requires robots to adapt to moving objects and continuous environmental changes. 
+Mastering this capability is essential for deploying robots in complex real-world scenarios, such as operating on active assembly lines or working alongside humans.
+Despite its importance, dynamic manipulation remains a critical yet underexplored frontier. 
+Dynamic manipulation is inherently difficult as it imposes strict requirements on spatiotemporal precision and necessitates the continuous integration of real-time perception with motion prediction.
+Progress in this domain is hindered by two primary factors: \textbf{1)} the scarcity of large-scale dynamic manipulation datasets, and \textbf{2)} the limited dynamic perception and motion prediction capabilities of existing mainstream VLA architectures.
+
+
+
+%%%%
+High-quality dynamic data is indispensable for achieving generalizable dynamic manipulation. 
+Addressing the current data scarcity is non-trivial due to the inherent complexity of dynamic tasks.
+Constructing dynamic environments for data collection presents significant challenges, primarily due to the strict spatiotemporal synchronization required between moving targets and robotic actions.
+Furthermore, acquiring expert demonstrations in such unpredictable settings is difficult, as human teleoperators or scripted policies often struggle to react precisely to continuous environmental changes. 
+Consequently, most existing embodied datasets are confined to stationary tasks~\cite{o2024open,brohan2022rt,walke2023bridgedata}. 
+Therefore, developing a scalable, low-cost pipeline to acquire diverse manipulation data in dynamic scenarios is a critical imperative.
+
+
+%%%%
+To bridge this gap, we introduce a comprehensive benchmark tailored for generalizable dynamic manipulation, termed the \textbf{D}ynamic \textbf{O}bject \textbf{M}an\textbf{I}pulatio\textbf{N} \textbf{O}perations Benchmark (\textbf{\dybench}). 
+Building upon RoboTwin 2.0~\cite{chen2025robotwin} and the SAPIEN~\cite{Xiang_2020_SAPIEN} simulation engine, we develop scalable pipelines for dynamic manipulation dataset generation and closed-loop evaluation.
+The benchmark comprises 35 diverse dynamic tasks across 5 distinct robot embodiments, spanning from single-arm operations to complex dual-arm collaborations. 
+As shown in \fig{fig:intro}(a), these tasks are organized into a three-tiered difficulty hierarchy, progressing from predictable low-order dynamics to high-order nonlinear trajectories and stochastic scenarios with abrupt disturbances. 
+To precisely control task complexity, we parameterize the overall motion speed using a scalar dynamics coefficient $\alpha$, denoting each setting as \emph{\dybenchwo@$\alpha$}. 
+Crucially, these tasks present significant challenges for current VLA models. While existing VLAs excel at static manipulation, they struggle in dynamic environments due to an inherent lack of continuous spatiotemporal reasoning. The precise timing required to interact with moving targets and handle unexpected disturbances often exceeds the capabilities of current architectures, which are typically constrained by static spatial biases.
+To rigorously assess generalization, our dataset provides over 110K expert trajectories collected under both canonical and domain-randomized settings. 
+Finally, our closed-loop pipeline establishes a multi-dimensional evaluation protocol that extends beyond standard binary success rates.
+
+
+%%%%
+Evaluations of state-of-the-art models~\cite{zhao2023act,liu2024rdt,kim2024openvla,pi0} on this benchmark reveal substantial performance degradation in dynamic settings, as shown in \fig{fig:intro}(b). 
+We attribute this decline to the reliance of standard VLA architectures on single-frame observations, which limits their dynamic awareness.
+We suggest that this awareness requires \textit{capturing historical context and anticipating future motion}. Although recent VLAs incorporate world models~\cite{zhang2025dreamvla,ye2025dream,cen2025worldvla}, they primarily model global scene transitions or robot kinematics, neglecting the individual object dynamics crucial for spatiotemporal anticipation.
+To address this, we present \dymethod as an exploratory attempt to bridge this gap. 
+By integrating historical frames and motion cues to model scene-centric historical dynamics, our method introduces specialized predictive queries to implicitly infer object-centric dynamics for moving targets. 
+This design endows the model with a dynamic understanding of the physical world, enabling anticipatory interactions with moving objects and yielding a 6.3\% SR improvement.
+
+
+%%%%
+In summary, the main contributions are as follows:
+\textbf{1)} 
+We systematically analyze dynamic manipulation, distinguishing its unique spatiotemporal challenges from static paradigms to underscore the need for advancing dynamic embodied intelligence.
+\textbf{2)} 
+We introduce \dybench, a scalable pipeline for dynamic manipulation dataset generation and closed-loop evaluation. It features diverse robot embodiments, multi-tiered difficulty scaling via a dynamics coefficient, and a comprehensive four-dimensional metric suite.
+\textbf{3)} 
+We propose \dymethod, which integrates historical motion cues to enhance motion anticipation. By employing specialized predictive queries to implicitly infer the future states of moving objects, our approach yields a 6.3\% performance improvement over baselines.
+\vspace{-1em}

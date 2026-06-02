@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: LongVLM: Efficient Long Video Understanding via Large Language Models</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2404.03384 | cs.CV | 2024-04-04</div>
+    <h1>LongVLM: Efficient Long Video Understanding via Large Language Models</h1>
+    <div class="subtitle">
+      <span class="ja-only">長時間動画をショートセグメントに分割し、局所・大域情報を同時に保持するVideoLLM</span>
+      <span class="en-only">A VideoLLM that decomposes long videos into short-term segments to preserve local and global information simultaneously</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Yuetian Weng, Mingfei Han, Haoyu He, Xiaojun Chang, Bohan Zhuang (Monash Univ. / USTC / MBZUAI / UTS)</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Video Understanding</span>
+      <span class="tag">Large Language Model</span>
+      <span class="tag">Token Merging</span>
+      <span class="tag">Long-form Video</span>
+      <span class="tag">VideoLLM</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2404.03384</span>
+      <div class="paper-info-text">
+        <h3>LongVLM: Efficient Long Video Understanding via Large Language Models</h3>
+        <p>Monash University / USTC / MBZUAI / UTS | cs.CV | 2024</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">SOTA</div>
+        <div class="stat-label"><span class="ja-only">VideoChatGPT 評価</span><span class="en-only">VideoChatGPT Benchmark</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">3</div>
+        <div class="stat-label"><span class="ja-only">zero-shot QA データセット</span><span class="en-only">Zero-shot QA Datasets</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">CLIP-ViT-L/14</div>
+        <div class="stat-label"><span class="ja-only">視覚エンコーダ</span><span class="en-only">Visual Encoder</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">S+G</div>
+        <div class="stat-label"><span class="ja-only">局所＋大域の統合</span><span class="en-only">Local + Global Fusion</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>長時間動画の理解において、既存の VideoLLM はプーリングやクエリ集約で視覚トークンを圧縮する。これは計算コストを下げるが、短時間イベントの局所情報が失われやすいという問題がある。たとえば「作業服の色は？」「具体的にどのパーツを修理しているか？」といった細粒度の質問に正確に答えられないケースが多い。</p>
+      <p>LongVLM はこの問題に対し、長時間動画を S 個の短時間セグメントに分割し、各セグメントを独立したローカル単位として特徴抽出する。セグメントレベルの特徴を時系列順に連結することで出来事の順序を明示的に保持し、さらに [CLS] トークンの平均から得たグローバル特徴を先頭に連結してコンテキスト理解を強化する。</p>
+      <p>VideoChatGPT ベンチマークと3つの zero-shot 動画質問応答データセット（ANet-QA / MSRVTT-QA / MSVD-QA）で従来手法を上回る結果を達成した。</p>
+    </div>
+    <div class="en-only">
+      <p>Existing VideoLLMs compress visual tokens via pooling or query aggregation, reducing cost but losing local information from short-term events. This makes fine-grained questions — such as "what color is the shirt?" or "which specific component is being repaired?" — difficult to answer accurately.</p>
+      <p>LongVLM splits long videos into S short-term segments, extracts compact local features per segment via hierarchical token merging, concatenates them in temporal order, and prepends global [CLS] features for context. The LLM then attends to both local temporal structure and global semantics simultaneously through causal attention.</p>
+      <p>The model surpasses prior state-of-the-art on the VideoChatGPT benchmark and three zero-shot QA datasets: ANet-QA, MSRVTT-QA, and MSVD-QA.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">長時間動画を短時間セグメントに分割して局所特徴を保持しつつ、グローバル [CLS] 特徴と組み合わせてLLMに入力。VideoChatGPT ベンチマークで SOTA を達成し、細粒度の質問への応答精度を大幅に改善した。</span>
+      <span class="en-only">LongVLM splits long videos into short segments, preserves local features via hierarchical token merging, and prepends global context — achieving state-of-the-art on the VideoChatGPT benchmark with notably better fine-grained response accuracy.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>100フレームの動画を CLIP-ViT-L/14 で処理すると 25,600 個の視覚トークンが生じる。これを直接 LLM に入力するのは計算上非現実的なため、既存手法は全トークンをプーリングや Q-Former で圧縮している。</p>
+      <p>問題は、この圧縮が「何が起きているか（全体の文脈）」は捉えても「いつどこで何が起きたか（局所の詳細）」を捨ててしまう点にある。特に長時間動画では複数の短時間イベントが連続するため、各イベントの細部が潰れやすい。</p>
+    </div>
+    <div class="en-only">
+      <p>Processing a 100-frame video with CLIP-ViT-L/14 generates 25,600 visual tokens — computationally infeasible for direct LLM input. Existing methods compress all tokens via pooling or Q-Former, but this sacrifices local event-level details.</p>
+      <p>The problem is that long videos consist of sequential short-term events, and global compression loses the temporal structure and fine-grained details of each event.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">局所情報の消失</span><span class="en-only">Loss of Local Information</span></h4>
+        <p><span class="ja-only">プーリングや Q-Former による全体圧縮は、短時間イベントに固有の細粒度情報（色・動作・対象物の詳細）を失う。</span><span class="en-only">Global pooling or Q-Former aggregation discards fine-grained local information specific to short-term events.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">時系列順序の欠如</span><span class="en-only">Loss of Temporal Order</span></h4>
+        <p><span class="ja-only">全トークンを一括圧縮すると、どの出来事がいつ起きたかという順序情報が明示的に保持されない。</span><span class="en-only">Aggregating all tokens at once fails to explicitly preserve the temporal order of sequential events.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">グローバルコンテキストの欠如</span><span class="en-only">Missing Global Context</span></h4>
+        <p><span class="ja-only">局所特徴だけを保持しても、動画全体のシーンや文脈が把握できず、セグメント間の整合性が損なわれる。</span><span class="en-only">Using only local features without global context leads to inconsistent understanding across different segments.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">計算コストとのトレードオフ</span><span class="en-only">Compute-Quality Tradeoff</span></h4>
+        <p><span class="ja-only">全トークンを保持すれば詳細は残るが、100フレームで25,600トークンとなり現実的なLLM処理が難しい。トークンを効率的に削減しながら情報を保つ設計が必要。</span><span class="en-only">Retaining all tokens preserves quality but is computationally intractable at 25,600 tokens for 100 frames. Efficient token reduction is essential.</span></p>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="アーキテクチャ比較">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 1(a)</strong> — アーキテクチャ比較。左が全体プーリング型（既存手法）、右が局所セグメント特徴と大域特徴を組み合わせる LongVLM。</span>
+        <span class="en-only"><strong>Fig. 1(a)</strong> — Architecture comparison. Left: global pooling approach (prior work). Right: LongVLM combining local segment features and global semantics.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contribution">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">短時間セグメントへの分割と局所特徴の保持</span><span class="en-only">Short-term Segment Decomposition</span></strong>
+          <p><span class="ja-only">長時間動画を S 個のセグメントに分割し、各セグメントの局所特徴を時系列順に連結。出来事の順序を明示的に保持する。</span><span class="en-only">Long videos are divided into S segments; local features are extracted per segment and concatenated in temporal order to explicitly preserve event sequences.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">階層的トークンマージモジュール</span><span class="en-only">Hierarchical Token Merging Module</span></strong>
+          <p><span class="ja-only">各セグメント内の視覚トークンを階層的にマージし、空間的・時間的冗長性を除去しながらコンパクトな局所表現を生成。計算コストを抑えながら局所情報を保持する。</span><span class="en-only">Visual tokens within each segment are hierarchically merged to remove spatio-temporal redundancy while preserving local information at low computational cost.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">グローバルセマンティクスの統合</span><span class="en-only">Global Semantics Integration</span></strong>
+          <p><span class="ja-only">各フレームの [CLS] トークンを時間方向に平均してグローバル特徴を生成し、局所特徴列の先頭に連結。LLM の因果注意機構により局所特徴にグローバルコンテキストが自動的に注入される。</span><span class="en-only">[CLS] tokens are averaged across frames to form global features, prepended to the local feature sequence. The LLM's causal attention automatically injects global context into local features.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="ja-only">
+      <p>LongVLM のパイプラインは3つのコンポーネントで構成される：視覚エンコーダ（CLIP-ViT-L/14）、プロジェクション層、大規模言語モデル。</p>
+      <p><strong>フレームレベルの特徴抽出</strong> — 動画から T フレームを均等にサンプリングし、視覚エンコーダで各フレームのパッチ特徴 $\mathbf{P}^t \in \mathbb{R}^{N \times d}$ と [CLS] トークン $\mathbf{X}^t$ を抽出する。</p>
+      <p><strong>セグメント分割と局所特徴</strong> — T フレームを S 個のセグメントに分割（各セグメント K = T/S フレーム）。各セグメントの $\mathbf{V}^s = \{\mathbf{P}^t\}_{t=(s-1)K}^{sK}$ を階層的トークンマージモジュール $\mathcal{G}(\cdot)$ でコンパクトなセグメント特徴 $\mathbf{Z}^s = \mathcal{G}(\mathbf{V}^s)$ に圧縮。これを時系列順に連結して局所表現 $\mathbf{L}$ を得る。</p>
+      <p><strong>グローバル特徴の統合</strong> — 全フレームの [CLS] トークンを時間方向に平均してグローバル特徴 $\mathbf{G}$ を生成。$[\mathbf{G}; \mathbf{L}]$ を線形層に通してLLMへ入力する。</p>
+    </div>
+    <div class="en-only">
+      <p>LongVLM uses three components: a visual encoder (CLIP-ViT-L/14), a projection layer, and an LLM.</p>
+      <p><strong>Frame-level extraction</strong> — T frames are uniformly sampled; patch features $\mathbf{P}^t \in \mathbb{R}^{N \times d}$ and [CLS] tokens $\mathbf{X}^t$ are extracted per frame by the visual encoder.</p>
+      <p><strong>Segment decomposition</strong> — T frames are divided into S segments (K = T/S frames each). Patch features within segment s form $\mathbf{V}^s$, which is compressed into compact segment feature $\mathbf{Z}^s = \mathcal{G}(\mathbf{V}^s)$ via hierarchical token merging. These are concatenated sequentially as local representation $\mathbf{L}$.</p>
+      <p><strong>Global integration</strong> — [CLS] tokens from all frames are averaged over time to form global feature $\mathbf{G}$. The concatenation $[\mathbf{G}; \mathbf{L}]$ is projected and fed into the LLM together with the system command and user query.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="LongVLM アーキテクチャ全体像">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 2</strong> — LongVLM の全体アーキテクチャ。動画を S セグメントに分割→各セグメントを階層的トークンマージで圧縮→時系列連結したローカル特徴と [CLS] ベースのグローバル特徴を統合→LLM へ入力。</span>
+        <span class="en-only"><strong>Fig. 2</strong> — LongVLM overall architecture. Video is split into S segments → each is compressed via hierarchical token merging → local features concatenated in temporal order → combined with global [CLS] features → fed to LLM.</span>
+      </div>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 階層的トークンマージ</span><span class="en-only">🔧 Hierarchical Token Merging</span></div>
+      <span class="ja-only">動画は空間的・時間的に強い冗長性を持つ。階層的マージは、あるセグメント内の類似パッチトークンを段階的に統合することでトークン数を削減しつつ、各短時間イベントの識別的な特徴を保持する。グローバルプーリングと異なり、セグメントをまたいだ情報混入が起きない。</span>
+      <span class="en-only">Videos have heavy spatio-temporal redundancy. Hierarchical merging progressively combines similar patch tokens within each segment, reducing token count while retaining discriminative features for each short-term event — without cross-segment information leakage that occurs in global pooling.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <div class="ja-only">
+      <p><strong>VideoChatGPT ベンチマーク</strong> — Video Chat、LLaMA Adapter、Video LLaMA、Video-ChatGPT、BT-Adapter との比較で複数の評価指標（正確性・詳細性・文脈理解・時間的理解・一貫性）において最良の結果を達成した。</p>
+      <p><strong>Zero-shot 動画質問応答</strong> — ANet-QA、MSRVTT-QA、MSVD-QA の3データセットで既存の VideoLLM を上回る性能を示した。</p>
+    </div>
+    <div class="en-only">
+      <p><strong>VideoChatGPT Benchmark</strong> — LongVLM achieves the best performance across multiple evaluation aspects (correctness, detail orientation, context understanding, temporal understanding, consistency) compared to Video Chat, LLaMA Adapter, Video LLaMA, Video-ChatGPT, and BT-Adapter.</p>
+      <p><strong>Zero-shot Video QA</strong> — Surpasses prior VideoLLMs on ANet-QA, MSRVTT-QA, and MSVD-QA.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="定量的評価結果">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 3(a)</strong> — VideoChatGPT-100K と zero-shot QA の定量的結果。LongVLM は複数の評価側面で既存手法を上回る。</span>
+        <span class="en-only"><strong>Fig. 3(a)</strong> — Quantitative results on Video-ChatGPT-100K and zero-shot QA benchmarks. LongVLM leads across multiple evaluation dimensions.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="Video-ChatGPT ベンチマークの定性的例">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 4</strong> — Video-ChatGPT ベンチマークの応答例。太字緑が正解、赤が誤り。LongVLM は服の色や修理対象の部品などの細粒度情報を正確に回答できる。</span>
+        <span class="en-only"><strong>Fig. 4</strong> — Response examples from the Video-ChatGPT benchmark. Bold green: correct; red: error. LongVLM accurately answers fine-grained details like clothing color and specific components being repaired.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-07.png" alt="追加の定性的例">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 5</strong> — LongVLM の詳細な応答例。動画内の細部を正確にキャプチャしている。</span>
+        <span class="en-only"><strong>Fig. 5</strong> — Additional response examples demonstrating LongVLM's ability to capture fine-grained video details.</span>
+      </div>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 成果まとめ</span><span class="en-only">✅ Results Summary</span></div>
+      <span class="ja-only">VideoChatGPT ベンチマーク全5指標と3つの zero-shot QA データセットで既存 VideoLLM を超える結果を達成。局所・大域情報の統合により、長時間動画の細粒度理解が改善された。コードは <a href="https://github.com/ziplab/LongVLM" target="_blank">github.com/ziplab/LongVLM</a> で公開。</span>
+      <span class="en-only">LongVLM surpasses existing VideoLLMs on all 5 metrics of the VideoChatGPT benchmark and 3 zero-shot QA datasets. Local-global integration significantly improves fine-grained understanding of long-term videos. Code available at <a href="https://github.com/ziplab/LongVLM" target="_blank">github.com/ziplab/LongVLM</a>.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="summary">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Summary</span></h2>
+
+    <div class="ja-only">
+      <p>LongVLM は「長時間動画をショートセグメントに分割し、局所特徴を時系列順に保持しながらグローバルコンテキストも統合する」というシンプルなアイデアで、既存の VideoLLM が抱える細粒度理解の弱点を解決した。追加の事前学習なしで VideoChatGPT ベンチマークと zero-shot QA で SOTA を達成している。</p>
+      <p>階層的トークンマージによるセグメントレベルの圧縮という設計は、より長い動画やより高解像度の入力へのスケールアップにも適用しやすい。</p>
+    </div>
+    <div class="en-only">
+      <p>LongVLM addresses the fine-grained understanding weakness of existing VideoLLMs with a simple idea: decompose long videos into short-term segments, preserve local features in temporal order, and integrate global context. Without additional pretraining, it achieves state-of-the-art on the VideoChatGPT benchmark and zero-shot QA tasks.</p>
+      <p>The hierarchical token merging design scales naturally to longer videos or higher-resolution inputs.</p>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

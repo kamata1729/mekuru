@@ -1,0 +1,17 @@
+{
+  "id": "2404.03650",
+  "title": "OpenNeRF: Open Set 3D Neural Scene Segmentation with Pixel-Wise Features and Rendered Novel Views",
+  "subtitle_ja": "NeRF にピクセル単位の CLIP を蒸留し、新規視点で 3D オープンセットセグメンテーションを実現",
+  "subtitle_en": "Distilling pixel-aligned CLIP features into NeRF with novel view rendering for open-set 3D segmentation",
+  "date": "2024-04-04",
+  "date_ja": "2024年4月4日",
+  "date_en": "Apr 4, 2024",
+  "thumbnail": "images/fig-01.jpg",
+  "tags": ["NeRF", "Open-Vocabulary", "3D Segmentation", "CLIP", "Novel View Synthesis"],
+  "card_tags": [
+    {"label": "NeRF"},
+    {"label": "Open-Vocabulary", "type": "alt"},
+    {"label": "3D Segmentation", "type": "neutral"}
+  ],
+  "search_extra": "OpenNeRF NeRF 3D semantic segmentation open-set open-vocabulary CLIP OpenSeg novel view synthesis uncertainty Replica dataset LERF OpenScene pixel-aligned features 点群 意味セグメンテーション オープンボキャブラリ 新規視点"
+}

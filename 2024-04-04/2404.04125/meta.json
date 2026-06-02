@@ -1,0 +1,17 @@
+{
+  "id": "2404.04125",
+  "title": "No \"Zero-Shot\" Without Exponential Data: Pretraining Concept Frequency Determines Multimodal Model Performance",
+  "subtitle_ja": "CLIPのゼロショット性能は事前学習データのコンセプト頻度の対数に比例する",
+  "subtitle_en": "CLIP zero-shot performance scales log-linearly with concept frequency in pretraining data",
+  "date": "2024-04-04",
+  "date_ja": "2024年4月4日",
+  "date_en": "Apr 4, 2024",
+  "thumbnail": "images/fig-02.png",
+  "tags": ["CLIP", "Stable Diffusion", "Zero-Shot", "Long-Tail", "Pretraining Data", "Multimodal"],
+  "card_tags": [
+    {"label": "Multimodal"},
+    {"label": "Zero-Shot", "type": "alt"},
+    {"label": "Long-Tail", "type": "neutral"}
+  ],
+  "search_extra": "ゼロショット 事前学習 コンセプト頻度 対数線形 ロングテール Let It Wag CLIP Stable Diffusion T2I scaling law pretraining frequency concept distribution"
+}

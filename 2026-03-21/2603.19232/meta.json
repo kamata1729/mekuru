@@ -1,0 +1,18 @@
+{
+  "id": "2603.19232",
+  "title": "Cubic Discrete Diffusion: Discrete Visual Generation on High-Dimensional Representation Tokens",
+  "subtitle_ja": "768次元の表現トークンを直接離散拡散で生成する初めてのモデル",
+  "subtitle_en": "The first discrete diffusion model that generates directly from 768-dimensional representation tokens",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "images/fig-02.png",
+  "tags": ["Discrete Diffusion", "Image Generation", "Visual Tokenization", "DINOv2", "SigLIP2", "ImageNet", "Multimodal", "Masked Diffusion", "High-dimensional Tokens", "Representation Learning"],
+  "card_tags": [
+    {"label": "Discrete Diffusion"},
+    {"label": "Image Generation", "type": "alt"},
+    {"label": "Multimodal", "type": "neutral"},
+    {"label": "gFID 1.88", "type": "neutral"}
+  ],
+  "search_extra": "CubiD 離散拡散 視覚生成 高次元 表現トークン マスク diffusion masked generation DINOv2 SigLIP unified multimodal architecture dimension-wise quantization"
+}

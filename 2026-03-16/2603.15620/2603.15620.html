@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: DOMINO & PUMA: Generalizable Robotic Manipulation in Dynamic Environments</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    :root {
+      --primary: #b45309;
+      --primary-light: #fef3c7;
+      --primary-dark: #92400e;
+    }
+  </style>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.15620 | Robotics / Embodied AI | 2026-03</div>
+    <h1>Towards Generalizable Robotic Manipulation in Dynamic Environments</h1>
+    <div class="subtitle">
+      <span class="ja-only">動的環境での汎用ロボット操作に向けたDOMINOベンチマークとPUMAアーキテクチャの提案</span>
+      <span class="en-only">DOMINO benchmark and PUMA architecture for generalizable VLA in dynamic manipulation tasks</span>
+    </div>
+    <div class="hero-meta">
+      <span>&#128100; Heng Fang, Shangru Li, Shuhan Wang, Xuanyang Xi, Dingkang Liang&#8224;, Xiang Bai (Huazhong Univ. of Science and Technology / Huawei)</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Embodied AI</span>
+      <span class="tag">Robotic Manipulation</span>
+      <span class="tag">Vision-Language-Action</span>
+      <span class="tag">Dynamic Environments</span>
+      <span class="tag">Optical Flow</span>
+      <span class="tag">ECCV 2026</span>
+    </div>
+  </div>
+</div>
+
+<!-- Abstract -->
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">17.20%</div>
+        <div class="stat-label ja-only">PUMA 成功率（SR）</div>
+        <div class="stat-label en-only">PUMA Success Rate</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">+6.3%</div>
+        <div class="stat-label ja-only">ベースライン比 SR 改善</div>
+        <div class="stat-label en-only">SR gain over baselines</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">117K</div>
+        <div class="stat-label ja-only">DOMINO トラジェクトリ</div>
+        <div class="stat-label en-only">DOMINO trajectories</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">35 tasks</div>
+        <div class="stat-label ja-only">5 エンボディメント・3 難易度</div>
+        <div class="stat-label en-only">5 embodiments, 3 difficulty levels</div>
+      </div>
+    </div>
+
+    <div class="callout key">
+      <span class="ja-only"><strong>一言まとめ：</strong>動的ロボット操作のための初の大規模ベンチマーク DOMINO と、履歴光流＋将来状態予測で動的認識を実現する PUMA を提案。</span>
+      <span class="en-only"><strong>Key insight:</strong> DOMINO is the first large-scale dynamic manipulation benchmark; PUMA achieves dynamic awareness via historical optical flow and auxiliary future-feature prediction with no inference-time overhead.</span>
+    </div>
+
+    <div class="ja-only">
+      <p>Vision-Language-Action（VLA）モデルは静的な操作タスクでは高い性能を発揮するが、動くターゲットが存在する動的環境では著しく性能が低下する。この課題の根本原因は、動的操作データセットの不足と、主流 VLA が単一フレーム観測に依存することによる時空間推論能力の欠如にある。</p>
+      <p>本論文では二つの主要な貢献を提案する。まず <strong>DOMINO</strong>（Dynamic Object Manipulation Operations Benchmark）として、35 タスク・5 エンボディメント・11 万以上の専門家トラジェクトリを含む大規模データセットとベンチマークを構築した。次に <strong>PUMA</strong>（Predictive Unified Manipulation Architecture）として、シーン中心の履歴オプティカルフローと物体中心の将来状態予測を統合した動的認識 VLA アーキテクチャを提案し、ベースラインに対して 6.3% の SR 改善を達成した。</p>
+    </div>
+    <div class="en-only">
+      <p>Vision-Language-Action (VLA) models excel in static manipulation tasks, but performance degrades severely in dynamic environments with moving targets. This gap stems from two root causes: the scarcity of large-scale dynamic manipulation datasets, and the reliance of mainstream VLAs on single-frame observations that limits spatiotemporal reasoning.</p>
+      <p>We address both with two key contributions: <strong>DOMINO</strong> (Dynamic Object Manipulation Operations Benchmark), a large-scale benchmark with 35 tasks across 5 robot embodiments and 117K+ expert trajectories; and <strong>PUMA</strong> (Predictive Unified Manipulation Architecture), a dynamics-aware VLA that integrates scene-centric historical optical flow and object-centric future state prediction, achieving +6.3% SR improvement over baselines.</p>
+    </div>
+  </section>
+</div>
+
+<!-- Problem -->
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-01.jpg" alt="Dynamic difficulty levels (Level 0-3) and performance degradation of SOTA VLA models in dynamic environments">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図1.</span><span class="en-only">Figure 1.</span></strong>
+        <span class="ja-only"> (a) Level 0（静的）から Level 3（確率的かつ急激な動態）への難易度階層。(b) 動的認識には履歴コンテキストの取得と将来運動の予測が必要。(c) 静的から動的へのシフトで既存 SOTA の性能が大幅に低下。</span>
+        <span class="en-only"> (a) Difficulty levels from static (Level 0) to stochastic/abrupt (Level 3). (b) Dynamic awareness requires historical context and future motion anticipation. (c) SOTA models degrade significantly shifting from static to dynamic environments.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>動的操作（Dynamic Manipulation）とは、移動するターゲットや連続的な環境変化に対してロボットが適応しながら操作タスクを遂行することを指す。アセンブリラインや人間と協調する作業環境など、現実世界の複雑なシナリオで不可欠な能力だ。しかし現存のほとんどの VLA モデルは静的操作にフォーカスしており、動的認識を欠く。</p>
+    </div>
+    <div class="en-only">
+      <p>Dynamic manipulation requires robots to continuously adapt to moving targets and environmental changes — critical for real-world scenarios like assembly lines or human-robot collaboration. Yet most VLA models focus on static manipulation and lack any dynamic awareness.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">データ不足</span><span class="en-only">Data Scarcity</span></h4>
+        <p><span class="ja-only">既存の embodied データセットはほぼすべて静的タスクに限定されており、動的操作の学習に使えるデータが皆無に等しい。</span><span class="en-only">Almost all existing embodied datasets are confined to stationary tasks, leaving no usable data for learning dynamic manipulation.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">単一フレーム依存</span><span class="en-only">Single-Frame Dependency</span></h4>
+        <p><span class="ja-only">主流 VLA は単一フレーム観測のみを入力とするため、時系列的な物体運動を推論できず、移動ターゲットへの適切な反応ができない。</span><span class="en-only">Mainstream VLAs take only single-frame observations, making it impossible to reason about temporal object motion or react to moving targets.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">評価基準の欠如</span><span class="en-only">Lack of Evaluation Protocol</span></h4>
+        <p><span class="ja-only">動的難易度・多次元評価指標・閉ループ評価を統合したベンチマークが存在せず、進捗の測定が困難だった。</span><span class="en-only">No benchmark integrated dynamic difficulty levels, multi-dimensional metrics, and closed-loop evaluation, making systematic progress measurement impossible.</span></p>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th><span class="ja-only">静的 SR (%)</span><span class="en-only">Static SR (%)</span></th>
+            <th><span class="ja-only">動的 SR ZS (%)</span><span class="en-only">Dynamic SR ZS (%)</span></th>
+            <th><span class="ja-only">性能低下</span><span class="en-only">Drop</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>ACT</td><td>27.7</td><td>6.5</td><td>&#8722;21.2</td></tr>
+          <tr><td>OpenVLA-OFT</td><td>17.5</td><td>6.7</td><td>&#8722;10.8</td></tr>
+          <tr><td>&#960;&#8320;.&#8325;</td><td>44.8</td><td>7.5</td><td>&#8722;37.3</td></tr>
+          <tr class="highlight-row"><td><strong>PUMA (Ours)</strong></td><td>&#8212;</td><td><strong>17.20</strong></td><td>&#8212;</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- Contributions -->
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Main Contributions</span></h2>
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">動的操作の系統的分析</span><span class="en-only">Systematic Analysis of Dynamic Manipulation</span></strong>
+          <p><span class="ja-only">静的パラダイムとの相違点を明確化し、動的 embodied intelligence の必要性を提示。時空間精度・履歴認識・将来予測という三要素を特定した。</span><span class="en-only">Systematically distinguish the unique spatiotemporal challenges of dynamic manipulation from static paradigms, identifying three essential requirements: temporal precision, historical context, and future anticipation.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">DOMINO：動的操作データセット＆ベンチマーク</span><span class="en-only">DOMINO: Dynamic Manipulation Dataset &amp; Benchmark</span></strong>
+          <p><span class="ja-only">RoboTwin 2.0 と SAPIEN 物理エンジンを活用したスケーラブルな生成パイプライン。35 タスク・5 エンボディメント・動態係数 $\alpha$ による難易度スケーリング・4 次元メトリクス（SR, MS, RC, 安全ペナルティ）を提供。</span><span class="en-only">A scalable pipeline built on RoboTwin 2.0 and SAPIEN for dynamic manipulation dataset generation and evaluation. Features 35 tasks, 5 robot embodiments, difficulty scaling via dynamics coefficient $\alpha$, and a 4-dimensional metric suite (SR, MS, RC, safety penalty).</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">PUMA：動的認識 VLA アーキテクチャ</span><span class="en-only">PUMA: Dynamics-Aware VLA Architecture</span></strong>
+          <p><span class="ja-only">履歴オプティカルフローによるシーン中心の動態エンコードと、DINO 特徴量を教師信号とした補助将来予測器（World Queries）を統合。ベースライン比 SR +6.3%、Manipulation Score 34.97 を達成。</span><span class="en-only">Integrates scene-centric historical optical flow encoding with auxiliary future-feature prediction (World Queries supervised by DINO). Achieves +6.3% SR improvement and Manipulation Score 34.97 vs. baselines.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<!-- Method -->
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法（DOMINO &amp; PUMA）</span><span class="en-only">Proposed Method (DOMINO &amp; PUMA)</span></h2>
+
+    <h3><span class="ja-only">DOMINO：タスク定式化</span><span class="en-only">DOMINO: Task Formulation</span></h3>
+
+    <div class="ja-only">
+      <p>動的操作を部分観測マルコフ決定過程（POMDP）として定式化する。状態 $s_t = \{s_t^r, s_t^o\}$ はロボット固有受容感覚と物体状態からなり、ポリシーは観測履歴 $o_{t-h:t}$ に基づいて行動 $\mathbf{a}_t$ を生成する。学習目標は期待コストの最小化：</p>
+    </div>
+    <div class="en-only">
+      <p>Dynamic manipulation is formulated as a POMDP. State $s_t = \{s_t^r, s_t^o\}$ combines robot proprioception and object state; the policy $\pi_\phi(\mathbf{a}_t | o_{t-h:t})$ operates on an observation history. The objective is to minimize expected cost:</p>
+    </div>
+
+    <div class="math-block">
+      $$J(\phi) = \mathbb{E}\left[\sum_{k=0}^{H-1} \gamma^k \ell(s_{t+k}, \mathbf{a}_{t+k})\right]$$
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.jpg" alt="DOMINO dataset visualization: 117K dynamic manipulation trajectories across 35 tasks and 5 robot embodiments">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図2.</span><span class="en-only">Figure 2.</span></strong>
+        <span class="ja-only"> DOMINO データセットの可視化。5つのロボットエンボディメントにわたる 35 タスク・117,000 トラジェクトリ。</span>
+        <span class="en-only"> DOMINO dataset visualization: 117,000 dynamic manipulation trajectories spanning 35 distinct tasks across five robot embodiments.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p><strong>難易度階層：</strong>Level 1 は定速直線運動 $\mathbf{v} \sim \mathcal{U}(v_{\min}, v_{\max})$、Level 2 は多項式曲線軌道（次数 $n \in [2,5]$）、Level 3 は複数セグメントの確率的・急激な遷移を含む。動態係数 $\alpha \ge 0$ で最大速度をパラメータ化し、$\alpha=0$ が静的設定に対応する。</p>
+      <p><strong>評価指標：</strong>Success Rate（SR）に加えて、Route Completion（RC）スコアに安全ペナルティを乗じた Manipulation Score（MS）を導入。MS は実行品質を連続値で評価する。</p>
+    </div>
+    <div class="en-only">
+      <p><strong>Difficulty hierarchy:</strong> Level 1 uses constant-velocity motion $\mathbf{v} \sim \mathcal{U}(v_{\min}, v_{\max})$; Level 2 uses polynomial curve trajectories (degree $n \in [2,5]$); Level 3 combines multiple independent segments with stochastic abrupt transitions. Dynamics coefficient $\alpha \ge 0$ parameterizes maximum speed; $\alpha=0$ is static.</p>
+      <p><strong>Metrics:</strong> Beyond Success Rate (SR), we introduce Manipulation Score (MS) = Route Completion (RC) multiplied by safety penalties, providing a continuous quality measure.</p>
+    </div>
+
+    <h3><span class="ja-only">PUMA：動的認識 VLA アーキテクチャ</span><span class="en-only">PUMA: Dynamic-Aware VLA Architecture</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-03.jpg" alt="PUMA architecture: dual-query mechanism with historical optical flow, action queries, and world queries supervised by DINO">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図3.</span><span class="en-only">Figure 3.</span></strong>
+        <span class="ja-only"> PUMA は履歴オプティカルフロー・現在観測・言語命令を処理してシーン中心の動態をエンコード。Action Queries が連続行動チャンクをデコードし、World Queries が動的表現を集約。学習時は DINO の将来特徴量との類似度損失で World Queries を監督。</span>
+        <span class="en-only"> PUMA processes historical motion flows, current observations, and instructions to encode scene-centric dynamics. Action Queries decode continuous action chunks; World Queries aggregate dynamic representations, supervised during training by a similarity loss against future DINO features.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p><strong>シーン中心の時空間動態エンコード：</strong>過去 $h$ フレームをサンプリングし、空間圧縮後のフレーム間でオプティカルフローを計算する。生フレームを積み重ねる代わりに光流を使うことで、ネットワークが暗黙的に時間変化を推定する必要がなくなり、動的パターンの学習が大幅に容易になる。Qwen3-VL のビジュアルエンコーダでフローと現在観測を共同処理する。</p>
+      <p><strong>Object-Centric 将来状態予測：</strong>学習時に $N$ 枚の将来フレームをサンプリングし、GroundingDINO + SAM2 でターゲット物体を分離する。凍結 DINO パッチトークンエンコーダで物体中心の将来特徴量 $\mathbf{f}_{t+i}$ を計算：</p>
+    </div>
+    <div class="en-only">
+      <p><strong>Scene-Centric Spatiotemporal Encoding:</strong> $h$ historical frames are sampled and spatially compressed; optical flow is computed across these frames. Using flow instead of raw frames removes the need to implicitly infer temporal changes, greatly easing dynamic pattern learning. Flow and current observations are jointly processed through Qwen3-VL's visual encoder.</p>
+      <p><strong>Object-Centric Future State Prediction:</strong> During training, $N$ future frames are sampled; target objects are isolated using GroundingDINO + SAM2. Object-centric future features are computed via frozen DINO:</p>
+    </div>
+
+    <div class="math-block">
+      $$\mathbf{f}_{t+i} = \mathcal{P}\!\left(\mathcal{E}(I_{t+i}),\, \mathcal{B}(I_{t+i}, p)\right), \quad i=1,\dots,N$$
+    </div>
+
+    <div class="ja-only">
+      <p><strong>学習目標：</strong>行動ポリシーの $\ell_1$ 回帰損失と、World Queries のコサイン類似度損失を組み合わせた end-to-end 学習：</p>
+    </div>
+    <div class="en-only">
+      <p><strong>Training Objective:</strong> End-to-end with $\ell_1$ action regression and cosine similarity loss for World Queries:</p>
+    </div>
+
+    <div class="math-block">
+      $$\mathcal{L}_{action} = \frac{1}{K} \sum_{i=0}^{K-1} \|\hat{\mathbf{a}}_{t+i} - \mathbf{a}^*_{t+i}\|_1$$
+      $$\mathcal{L}_{world} = \frac{1}{N}\sum_{i=1}^{N}\left(1 - \frac{\mathbf{z}_{t+i}^\top \mathbf{f}_{t+i}}{\|\mathbf{z}_{t+i}\|_2\, \|\mathbf{f}_{t+i}\|_2}\right)$$
+      $$\mathcal{L}_{total} = \mathcal{L}_{action} + \lambda\,\mathcal{L}_{world}$$
+    </div>
+
+    <div class="callout key">
+      <span class="ja-only"><strong>重要な設計ポイント：</strong>補助的な将来予測器（World Queries）は<em>学習時のみ</em>監督される。推論時には将来フレームを必要とせず、計算オーバーヘッドなしで動的認識を実現できる。</span>
+      <span class="en-only"><strong>Key design:</strong> World Queries are supervised <em>only during training</em>. At inference, no future frames are needed — dynamic awareness comes at zero computational overhead.</span>
+    </div>
+  </section>
+</div>
+
+<!-- Experiments -->
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <h3><span class="ja-only">DOMINO での SOTA モデル比較</span><span class="en-only">Comparison with SOTA on DOMINO</span></h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th>Venue</th>
+            <th>LLM</th>
+            <th>SR (%) &#8593;</th>
+            <th>MS &#8593;</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>OpenVLA</td><td>CoRL 24</td><td>Llama-2</td><td>1.54</td><td>6.10</td></tr>
+          <tr><td>RDT-1B</td><td>ICLR 25</td><td>DiT-1B</td><td>5.34</td><td>17.71</td></tr>
+          <tr><td>&#960;&#8320;</td><td>RSS 25</td><td>PaliGemma</td><td>8.17</td><td>23.96</td></tr>
+          <tr><td>&#960;&#8320;.&#8325;</td><td>CoRL 25</td><td>PaliGemma</td><td>9.63</td><td>26.17</td></tr>
+          <tr><td>InternVLA-M1</td><td>arXiv 25</td><td>InternVL</td><td>5.40</td><td>27.57</td></tr>
+          <tr><td>Isaac-GR00T</td><td>arXiv 25</td><td>QwenVL*</td><td>6.10</td><td>28.60</td></tr>
+          <tr><td>OpenVLA-OFT (QwenVL*)</td><td>RSS 25</td><td>QwenVL*</td><td>10.86</td><td>30.49</td></tr>
+          <tr class="highlight-row"><td><strong>PUMA (Ours)</strong></td><td><strong>&#8212;</strong></td><td><strong>QwenVL</strong></td><td><strong>17.20</strong></td><td><strong>34.97</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="ja-only">アブレーション：コンポーネントと予測ステップ数 $N$</span><span class="en-only">Ablation: Components and Prediction Steps $N$</span></h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th><span class="ja-only">履歴表現</span><span class="en-only">Hist. Rep.</span></th>
+            <th><span class="ja-only">補助予測</span><span class="en-only">Aux. Pred.</span></th>
+            <th>N</th>
+            <th>SR (%) &#8593;</th>
+            <th>MS &#8593;</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Baseline</td><td>&#10007;</td><td>&#10007;</td><td>&#8212;</td><td>10.86</td><td>30.49</td></tr>
+          <tr><td>+ Hist. Flow</td><td>&#10003;</td><td>&#10007;</td><td>&#8212;</td><td>11.71</td><td>31.02</td></tr>
+          <tr><td>+ Hist. Flow + Aux.</td><td>&#10003;</td><td>&#10003;</td><td>2</td><td>14.80</td><td>32.74</td></tr>
+          <tr><td>+ Hist. Frames + Aux.</td><td>&#10003;</td><td>&#10003;</td><td>2</td><td>8.15</td><td>28.62</td></tr>
+          <tr class="highlight-row"><td><strong>PUMA (Hist. Flow + Aux.)</strong></td><td>&#10003;</td><td>&#10003;</td><td><strong>4</strong></td><td><strong>17.20</strong></td><td><strong>34.97</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>アブレーションから三つの重要な知見が得られる：(1) オプティカルフローが生フレームより大幅に効果的（14.80% vs 8.15%）、(2) 補助将来予測が SR を 11.71% から 14.80% へ改善、(3) 予測ステップ数 $N=4$ が最適（$N=2$ の 14.80% から 17.20% へ向上）。</p>
+    </div>
+    <div class="en-only">
+      <p>Three key insights from ablations: (1) optical flow is far more effective than raw frames (14.80% vs. 8.15%); (2) auxiliary future prediction improves SR from 11.71% to 14.80%; (3) prediction horizon $N=4$ is optimal (17.20% vs. 14.80% for $N=2$).</p>
+    </div>
+
+    <h3><span class="ja-only">動的データの汎化能力</span><span class="en-only">Generalization of Dynamic Data</span></h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th><span class="ja-only">静的データ</span><span class="en-only">Static</span></th>
+            <th><span class="ja-only">動的データ</span><span class="en-only">Dynamic</span></th>
+            <th>SR (%) &#8593;</th>
+            <th>MS &#8593;</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>OpenVLA-OFT*</td><td>&#10007;</td><td>&#10003;</td><td>10.86</td><td>30.49</td></tr>
+          <tr><td>OpenVLA-OFT*</td><td>&#10003;</td><td>&#10003;</td><td>12.89 (+2.03)</td><td>30.80</td></tr>
+          <tr><td>PUMA</td><td>&#10007;</td><td>&#10003;</td><td>14.80</td><td>32.74</td></tr>
+          <tr class="highlight-row"><td><strong>PUMA (co-train)</strong></td><td>&#10003;</td><td>&#10003;</td><td><strong>19.71 (+4.91)</strong></td><td><strong>37.76</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout result">
+      <span class="ja-only"><strong>発見3：</strong>動的データで学習したモデルは静的タスクにも zero-shot で転移できる。静的＋動的コトレーニングにより PUMA の SR が 14.80% &#8594; 19.71%（+4.91%）に改善。</span>
+      <span class="en-only"><strong>Finding 3:</strong> Dynamic-trained models generalize zero-shot to static tasks. Co-training improves PUMA SR from 14.80% to 19.71% (+4.91%), demonstrating complementary value of both data sources.</span>
+    </div>
+  </section>
+</div>
+
+<!-- Conclusion -->
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="solution-grid">
+      <div class="solution-card">
+        <h4><span class="ja-only">大規模動的ベンチマーク</span><span class="en-only">Large-Scale Dynamic Benchmark</span></h4>
+        <p><span class="ja-only">117K トラジェクトリ・35 タスク・5 エンボディメント・3 難易度レベルの DOMINO で、動的操作研究の標準的な評価基盤を確立。</span><span class="en-only">DOMINO establishes a standard evaluation platform with 117K trajectories, 35 tasks, 5 embodiments, and 3 difficulty levels for dynamic manipulation research.</span></p>
+      </div>
+      <div class="solution-card">
+        <h4><span class="ja-only">光流による動的認識</span><span class="en-only">Optical Flow for Dynamic Awareness</span></h4>
+        <p><span class="ja-only">生フレームの積み重ねより光流が大幅に優れることを実証（14.80% vs 8.15%）。VLA における明示的な時空間表現の重要性を示す。</span><span class="en-only">Demonstrates optical flow is significantly superior to stacking raw frames (14.80% vs. 8.15%), highlighting the importance of explicit temporal representations in VLAs.</span></p>
+      </div>
+      <div class="solution-card">
+        <h4><span class="ja-only">ゼロコストの将来予測</span><span class="en-only">Zero-Cost Future Prediction</span></h4>
+        <p><span class="ja-only">World Queries は学習時のみ DINO で監督され、推論時の計算増加なしに動的認識を実現。実用的なアーキテクチャ設計の範例。</span><span class="en-only">World Queries supervised by DINO only during training achieve dynamic awareness at zero inference-time cost — a practical and principled architecture design.</span></p>
+      </div>
+      <div class="solution-card">
+        <h4><span class="ja-only">動静コトレーニングの相乗効果</span><span class="en-only">Dynamic + Static Co-Training Synergy</span></h4>
+        <p><span class="ja-only">動的データは静的タスクへ zero-shot 転移でき、コトレーニングで SR +4.91% を達成。動的表現学習が静的操作の基盤強化に貢献。</span><span class="en-only">Dynamic representations transfer zero-shot to static tasks; co-training achieves +4.91% additional SR, showing that dynamic learning strengthens foundational manipulation skills.</span></p>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p><strong>今後の課題：</strong></p>
+      <ul>
+        <li>Level 3（確率的・急激動態）への対応強化</li>
+        <li>実機ロボットへの転移（Sim-to-Real）</li>
+        <li>より高度な動態予測モデルの開発</li>
+        <li>計算資源の制約下での効率的な実装</li>
+      </ul>
+    </div>
+    <div class="en-only">
+      <p><strong>Future directions:</strong></p>
+      <ul>
+        <li>Improving robustness on Level 3 stochastic/abrupt dynamics</li>
+        <li>Sim-to-real transfer to physical robots</li>
+        <li>More sophisticated predictive models for high-order dynamics</li>
+        <li>Efficient implementations under computational constraints</li>
+      </ul>
+    </div>
+
+    <div class="callout key">
+      <span class="ja-only">
+        <strong>論文・コード：</strong>
+        <a href="https://arxiv.org/abs/2603.15620" target="_blank">arXiv:2603.15620</a> |
+        <a href="https://github.com/H-EmbodVis/DOMINO" target="_blank">GitHub: H-EmbodVis/DOMINO</a><br>
+        <strong>著者：</strong> Heng Fang, Shangru Li, Shuhan Wang, Xuanyang Xi, Dingkang Liang&#8224;, Xiang Bai (HUST / Huawei)
+      </span>
+      <span class="en-only">
+        <strong>Paper &amp; Code:</strong>
+        <a href="https://arxiv.org/abs/2603.15620" target="_blank">arXiv:2603.15620</a> |
+        <a href="https://github.com/H-EmbodVis/DOMINO" target="_blank">GitHub: H-EmbodVis/DOMINO</a><br>
+        <strong>Authors:</strong> Heng Fang, Shangru Li, Shuhan Wang, Xuanyang Xi, Dingkang Liang&#8224;, Xiang Bai (HUST / Huawei)
+      </span>
+    </div>
+
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

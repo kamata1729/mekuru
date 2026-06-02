@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: ADAPT: Attention Driven Adaptive Prompt Scheduling and Interpolating Orthogonal Complements for Rare Concepts Generation</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.19157 | 画像生成 | 2026-03-21</div>
+    <h1>ADAPT: Attention Driven Adaptive Prompt Scheduling and Interpolating Orthogonal Complements for Rare Concepts Generation</h1>
+    <div class="subtitle">
+      <span class="ja-only">アテンションスコアと直交補完で、「毛の生えたカエル」のような稀少概念の画像生成を安定・高精度化するゼロショットフレームワーク</span>
+      <span class="en-only">A training-free framework that leverages attention scores and orthogonal complements to stably generate rare compositional concepts in text-to-image diffusion models</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Kwanyoung Lee, Hyunwoo Oh, SeungJu Cha, Sungho Koh, Dong-Jin Kim（漢陽大学）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Text-to-Image</span>
+      <span class="tag">Stable Diffusion 3</span>
+      <span class="tag">Rare Concepts</span>
+      <span class="tag">Prompt Scheduling</span>
+      <span class="tag">MM-DiT</span>
+      <span class="tag">Zero-Shot</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.19157</span>
+      <div class="paper-info-text">
+        <h3>ADAPT: Attention Driven Adaptive Prompt Scheduling and Interpolating Orthogonal Complements for Rare Concepts Generation</h3>
+        <p>漢陽大学（韓国） | 画像生成・拡散モデル | 2026年</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">83.1%</div>
+        <div class="stat-label"><span class="ja-only">RareBench 平均スコア</span><span class="en-only">RareBench Avg Score</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">+7.4pt</div>
+        <div class="stat-label"><span class="ja-only">R2F比 平均改善</span><span class="en-only">Avg Gain over R2F</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">+16.2pt</div>
+        <div class="stat-label"><span class="ja-only">Multi-Object Relation</span><span class="en-only">Multi-Object Relation</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">3</div>
+        <div class="stat-label"><span class="ja-only">コンポーネント数（APS / PEM / LSM）</span><span class="en-only">Components (APS / PEM / LSM)</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>「バナナ形の車」や「チェッカー模様のワニ」のように、学習データにほぼ存在しない稀少な概念の組み合わせ画像を生成することは、拡散モデルにとって難問だ。先行研究 R2F は GPT-4o を使ってプロンプトのスケジューリングを行うが、言語モデルの固有のランダム性による出力のばらつきと、トークンレベルの意味情報を無視した固定ストップポイントという二つの問題を抱えていた。</p>
+      <p>本論文では、これらの問題を学習なしで解決する ADAPT フレームワークを提案する。三つのモジュール（APS・PEM・LSM）がそれぞれ、アテンション収束によるプロンプト切り替え制御、CLIP プールド埋め込みの直交補完による稀少概念の一貫したガイダンス、そして属性固有の潜在空間操作を担う。RareBench での評価では、全カテゴリで R2F を上回り、平均スコア 83.1% を達成した。</p>
+    </div>
+    <div class="en-only">
+      <p>Generating images of rare compositional concepts—such as "a banana-shaped car" or "a checkerboard-patterned crocodile"—remains difficult for diffusion models when those combinations are absent from training data. R2F addressed this by using GPT-4o for prompt scheduling, but suffered from output variance due to the language model's randomness and from fixed stop points that ignored token-level semantic dynamics during generation.</p>
+      <p>ADAPT is a training-free framework that resolves both issues through three components: Adaptive Prompt Scheduling (APS), which determines when to switch prompts based on attention convergence; Pooled Embedding Manipulation (PEM), which applies a stable, rare-specific CLIP pooled embedding using orthogonal projection; and Latent Space Manipulation (LSM), which injects attribute-specific guidance in the transformer's latent space. ADAPT achieves an average score of 83.1% on RareBench, outperforming R2F across all categories.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">アテンションスコアの収束を監視してプロンプトの切り替えタイミングを自動決定することで、GPT-4o への依存をなくし、同一プロンプトで毎回安定した稀少概念画像を生成できるようになった。</span>
+      <span class="en-only">By monitoring attention score convergence to determine prompt-switching timing automatically, ADAPT eliminates GPT-4o dependency and produces stable rare-concept images with the same prompt across runs.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>テキストから画像を生成する拡散モデルは、よくある概念の組み合わせは得意だが、訓練データにほぼ含まれない稀少な組み合わせになると精度が大きく落ちる。「角の生えたペリカン」「鋼鉄でできたピエロ」のような表現は、SynGen や Attend-and-Excite といった属性バインディング手法でも正確に描けない。</p>
+      <p>R2F はこの問題に対し、GPT-4o を使って稀少プロンプトから頻出プロンプトを構成し、生成の途中でプロンプトを段階的に切り替えることで対処した。しかし、以下の三つの欠点が残った。</p>
+    </div>
+    <div class="en-only">
+      <p>Text-to-image diffusion models handle common attribute combinations well but degrade sharply on rare compositional concepts absent from training data. Attribute-binding methods like SynGen and Attend-and-Excite cannot reliably depict "a horned pelican" or "a clown made of steel." R2F addressed this by using GPT-4o to construct frequent surrogate prompts and scheduling their use during generation, but three limitations remained.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">GPT-4o の出力ばらつき</span><span class="en-only">GPT-4o Output Variance</span></h4>
+        <p><span class="ja-only">同一プロンプトに対して GPT-4o が毎回異なるビジュアル詳細度スコアを返すため、ストップポイントが変動し、生成結果が安定しない。</span><span class="en-only">GPT-4o returns different visual detail scores for the same prompt each run, causing inconsistent stop points and unstable outputs.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">意味的に不整合な固定スケジューリング</span><span class="en-only">Semantically Misaligned Fixed Scheduling</span></h4>
+        <p><span class="ja-only">ビジュアル詳細度スコアからストップポイントへの線形マッピングは経験則に過ぎず、生成中のトークンレベルの意味的進行と対応していない。</span><span class="en-only">Linear mapping from visual detail scores to stop points is heuristic and does not align with the actual semantic progression of token attention during generation.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">プロンプトの繰り返し切り替えによる誘導の不安定性</span><span class="en-only">Inconsistent Guidance from Iterative Switching</span></h4>
+        <p><span class="ja-only">稀少プロンプトと頻出プロンプトをステップごとに交互に切り替える方式では、意味的に一貫したガイダンスを提供しにくい。</span><span class="en-only">Alternating between rare and frequent prompts each step makes it hard to provide semantically precise and consistent guidance throughout denoising.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">属性と概念の意味的乖離</span><span class="en-only">Semantic Gap Between Attribute and Concept</span></h4>
+        <p><span class="ja-only">「メタリックなヒューマノイド」と「鋼鉄のピエロ」のように、稀少概念と頻出概念の間の意味的距離が大きいと、頻出プロンプトが属性操作の邪魔になる。</span><span class="en-only">When the rare and frequent concepts are semantically distant (e.g., "metallic humanoid" vs. "clown made of steel"), the frequent prompt introduces unwanted semantic directions.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">Adaptive Prompt Scheduling (APS)</span><span class="en-only">Adaptive Prompt Scheduling (APS)</span></strong>
+          <p><span class="ja-only">各トークンの空間アテンションスコアの収束を監視し、プロンプト切り替えのストップポイントを決定論的・適応的に算出する。GPT-4o への依存を排除し、同一プロンプトで毎回同じ結果を保証する。</span><span class="en-only">Monitors spatial attention score convergence for each token to deterministically and adaptively compute prompt-switching stop points, eliminating GPT-4o dependency and ensuring consistent outputs for the same prompt.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">Pooled Embedding Manipulation (PEM)</span><span class="en-only">Pooled Embedding Manipulation (PEM)</span></strong>
+          <p><span class="ja-only">CLIP のプールド埋め込みに対して直交補完を適用し、稀少概念に固有の意味方向 $\Delta_r$ を抽出する。コサイン類似度に基づく適応的な重み付けにより、ベース意味の抑制過剰と稀少属性の強調不足を同時に防ぐ。</span><span class="en-only">Applies orthogonal projection to CLIP pooled embeddings to extract a rare-specific semantic direction $\Delta_r$, then uses cosine-similarity-based adaptive weighting to balance base semantics preservation and rare attribute emphasis.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">Latent Space Manipulation (LSM)</span><span class="en-only">Latent Space Manipulation (LSM)</span></strong>
+          <p><span class="ja-only">稀少概念と頻出概念の意味的乖離が大きい場合に備え、属性テキスト（例：「made of steel」）のアテンション出力から直交成分を抽出してトランスフォーマーブロック内で潜在表現に加算する。</span><span class="en-only">For cases where rare and frequent concepts are semantically distant, extracts orthogonal components of attribute text embeddings and adds them to the latent representation within transformer attention layers.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="ja-only">
+      <p>ADAPT は Stable Diffusion 3（SD3）の MM-DiT アーキテクチャ上で動作する、学習不要のフレームワークだ。生成の全ステップを通して三つのモジュールが連携し、稀少概念の構成的生成を安定させる。</p>
+    </div>
+    <div class="en-only">
+      <p>ADAPT operates on top of Stable Diffusion 3's MM-DiT architecture as a training-free framework. Three modules work together across all denoising steps to stabilize compositional generation of rare concepts.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="ADAPT フレームワーク全体像">
+      <div class="figure-caption">
+        <span class="ja-only">図1: ADAPT フレームワークの概要。(a) SD3 上の三つのゼロショット制御モジュール。APS はアテンションスコアに基づいてストップポイントを算出し、PEM は CLIP プールド埋め込みを操作し、LSM はアテンション計算後のトランスフォーマーブロック内に直接適用される。(b) アテンションスコアリングの概要。(c) ストップポイントに基づく適応的プロンプトスケジューリングの可視化。</span>
+        <span class="en-only">Fig. 1: Overview of the ADAPT framework. (a) Three zero-shot control modules on SD3. APS computes stop points from attention scores; PEM operates on CLIP pooled embeddings; LSM is applied within the transformer block after attention computation. (b) Attention scoring overview. (c) Visualization of adaptive prompt scheduling based on stop points.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">Adaptive Prompt Scheduling (APS)</span><span class="en-only">Adaptive Prompt Scheduling (APS)</span></h3>
+
+    <div class="ja-only">
+      <p>APS は R2F の固定スケジューリングを、アテンション動態に基づく適応型に置き換える。SD3 のシーケンス表現ブランチでは、頻出概念で構成された進行プロンプト $y_{\text{prog}}$ と、稀少概念のみで構成されたターゲットプロンプト $y_{\text{tar}}$ の二種類を交互に使用する。</p>
+      <p>各トークン $i$ の空間アテンション最大値を $z_i = \max(\mathbf{A}^c_{y_{\text{tar},i}})$ として定義し、全トークンのスコア集合 $\mathcal{S}_{\text{Attn}}(y_{\text{tar}}) = \{z_i\}_{i=1}^n$ を計算する。遷移カウンタ $P_{\text{trans}}$（残り遷移数 $k = m - P_{\text{trans}}$）を用い、上位 $k$ 番目のスコア $s^{(k)}$ が閾値 $\tau_s = 0.025$ を下回ったとき、次の稀少概念への切り替えを実行する。これにより、アテンションが十分に収束したタイミングでのみプロンプトが更新されることを保証する。</p>
+    </div>
+    <div class="en-only">
+      <p>APS replaces R2F's fixed scheduling with an attention-dynamics-based adaptive strategy. In SD3's sequence representation branch, two reconstructed prompts alternate: a progressive prompt $y_{\text{prog}}$ built from frequent concepts, and a target prompt $y_{\text{tar}}$ containing only rare concepts.</p>
+      <p>For each token $i$, the spatial attention max-response score is $z_i = \max(\mathbf{A}^c_{y_{\text{tar},i}})$, forming the score set $\mathcal{S}_{\text{Attn}}(y_{\text{tar}}) = \{z_i\}_{i=1}^n$. A transition counter $P_{\text{trans}}$ tracks how many concepts have been switched; $k = m - P_{\text{trans}}$ is the remaining count. When the $k$-th largest score $s^{(k)}$ falls below threshold $\tau_s = 0.025$, the next frequent concept in $y_{\text{prog}}$ is replaced by its rare counterpart. This ensures switching happens only after attention has sufficiently converged.</p>
+    </div>
+
+    <div class="math-block">
+      $$y_{\text{prog}} = \operatorname{Reconstruct}\!\left(\{y_f^i\}_{i=1}^m \setminus \{y_f^{P_{\text{trans}}}\} \cup \{y_r^{P_{\text{trans}}}\}\right)$$
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 なぜアテンションスコアが有効か</span><span class="en-only">🔧 Why Attention Scores Work</span></div>
+      <span class="ja-only">生成が進むにつれてアテンションは全トークンに分散していく。稀少概念と頻出概念を区別するトークン（例：「hairy frog」の「frog」）は収束が最も遅い。このトークンが収束した時点でプロンプトを切り替えることが、意味的に整合したスケジューリングを実現する。</span>
+      <span class="en-only">As generation progresses, attention spreads across all tokens. Tokens that differentiate rare from frequent concepts (e.g., "frog" in "A hairy frog") converge slowest. Switching prompts when these tokens converge produces semantically aligned scheduling.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="ターゲットプロンプト 'A horned pelican' のアテンション応答スコア">
+      <div class="figure-caption">
+        <span class="ja-only">図2: 「A horned pelican」のアテンション応答スコア $\mathcal{S}_{\text{Attn}}$ の推移。</span>
+        <span class="en-only">Fig. 2: Attention response score $\mathcal{S}_{\text{Attn}}$ for the target prompt "A horned pelican".</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="各ステップにおけるアテンションマップ可視化">
+      <div class="figure-caption">
+        <span class="ja-only">図3: 各ステップにおけるアテンションマップ可視化。左上から右下に向かって時系列順で並ぶ。</span>
+        <span class="en-only">Fig. 3: Attention map visualization at each step, ordered sequentially from top-left to bottom-right.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">Pooled Embedding Manipulation (PEM)</span><span class="en-only">Pooled Embedding Manipulation (PEM)</span></h3>
+
+    <div class="ja-only">
+      <p>PEM はプールド埋め込みを毎ステップ切り替えるのではなく、稀少概念に固有の方向を一度計算して、全ステップに渡って一定のガイダンスを与える。頻出プロンプトのプールド埋め込み $\boldsymbol{c}_{f,\text{pool}}$ と稀少プロンプトのプールド埋め込み $\boldsymbol{c}_{r,\text{pool}}$ から、稀少固有の方向 $\Delta_r$ を直交投影で抽出する。</p>
+    </div>
+    <div class="en-only">
+      <p>PEM computes a rare-specific direction once and applies it consistently across all steps, instead of switching pooled embeddings each step. The rare-specific direction $\Delta_r$ is extracted via orthogonal projection of $\boldsymbol{c}_{r,\text{pool}}$ onto the complement of $\boldsymbol{c}_{f,\text{pool}}$.</p>
+    </div>
+
+    <div class="math-block">
+      $$\Delta_r = \boldsymbol{c}_{r,\text{pool}} - \frac{\boldsymbol{c}_{f,\text{pool}} \cdot \boldsymbol{c}_{r,\text{pool}}}{\|\boldsymbol{c}_{f,\text{pool}}\|^2} \cdot \boldsymbol{c}_{f,\text{pool}}$$
+    </div>
+
+    <div class="ja-only">
+      <p>単純な線形補間では、稀少プロンプトとベースプロンプトの意味的距離によってはベース意味が過剰に抑制されたり、稀少属性の強調が不十分になったりする。そこで CLIP 埋め込み空間のコサイン類似度 $\gamma$ を使い、補間スケールを以下のシグモイド関数で適応的に決定する。</p>
+    </div>
+    <div class="en-only">
+      <p>A fixed interpolation weight either over-suppresses base semantics or under-emphasizes rare attributes depending on semantic distance. ADAPT addresses this by adaptively setting the interpolation scale using cosine similarity $\gamma$ between the two embeddings via a sigmoid function.</p>
+    </div>
+
+    <div class="math-block">
+      $$\delta(\gamma) = \frac{s}{1 + e^{-p(\gamma - \epsilon)}}, \quad \boldsymbol{c}_{\text{pool}} = (1 - \lambda_{\text{pool}}) \cdot \boldsymbol{c}_{f,\text{pool}} + \lambda_{\text{pool}} \cdot \delta(\gamma) \cdot \Delta_r$$
+    </div>
+
+    <div class="ja-only">
+      <p>パラメータは $\lambda_{\text{pool}} = 0.3$、$(s, p, \epsilon) = (2.0, 100, 0.93)$ で全実験共通に固定している。</p>
+    </div>
+    <div class="en-only">
+      <p>Parameters are fixed at $\lambda_{\text{pool}} = 0.3$ and $(s, p, \epsilon) = (2.0, 100, 0.93)$ across all experiments.</p>
+    </div>
+
+    <h3><span class="ja-only">Latent Space Manipulation (LSM)</span><span class="en-only">Latent Space Manipulation (LSM)</span></h3>
+
+    <div class="ja-only">
+      <p>稀少概念と頻出概念の意味的乖離が大きい場合（例：「鋼鉄のピエロ」と「メタリックなヒューマノイド」）、頻出プロンプトは意図しない方向に誘導してしまう。LSM では、R2F のコンセプトマッピング指示を改変して LLM から属性テキスト（例：「made of steel」）を取得し、そのアテンション出力の直交成分 $l'_\theta$ をトランスフォーマーブロック内で追加する。</p>
+    </div>
+    <div class="en-only">
+      <p>When the rare and frequent concepts differ substantially in meaning (e.g., "clown made of steel" vs. "metallic humanoid figure"), the frequent prompt introduces unwanted semantic directions. LSM extracts attribute text (e.g., "made of steel") by modifying R2F's LLM instructions, then adds the orthogonal component $l'_\theta$ of the attribute's attention output inside the transformer block.</p>
+    </div>
+
+    <div class="math-block">
+      $$\hat{l}_\theta(x_t, \tilde{\boldsymbol{c}}_t, \boldsymbol{c}_{\text{attr}}, t) = l_\theta(x_t, \tilde{\boldsymbol{c}}_t, t) + \lambda_{\text{attr}} \cdot l'_\theta(x_t, \boldsymbol{c}_{\text{attr}}, t)$$
+    </div>
+
+    <div class="ja-only">
+      <p>属性ガイダンスの強度パラメータは $\lambda_{\text{attr}} = 0.15$ で固定している。</p>
+    </div>
+    <div class="en-only">
+      <p>The attribute guidance strength is fixed at $\lambda_{\text{attr}} = 0.15$.</p>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <div class="ja-only">
+      <p>評価は RareBench ベンチマーク上で行い、GPT-4o によるテキスト-画像アライメントスコアと、ユーザースタディで結果を報告する。実装は PyTorch 2.7.0、NVIDIA A6000 GPU 1 枚、推論ステップ数 T=50、ランダムシード 42 で統一した。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluation uses the RareBench benchmark, reporting GPT-4o-based text-image alignment scores and user study results. All experiments use PyTorch 2.7.0 on a single NVIDIA A6000 GPU with T=50 inference steps and seed 42.</p>
+    </div>
+
+    <h3><span class="ja-only">RareBench メイン結果</span><span class="en-only">Main Results on RareBench</span></h3>
+
+    <div class="ja-only">
+      <p>表1に主要比較手法との定量結果を示す。ADAPT は全 8 カテゴリで R2F を上回り、平均スコアは 75.7% から 83.1% へ改善した。特に改善幅が大きかった三カテゴリは以下のとおりだ。</p>
+    </div>
+    <div class="en-only">
+      <p>Table 1 shows quantitative comparisons against major baselines. ADAPT outperforms R2F across all eight categories, improving the average score from 75.7% to 83.1%. The three largest individual gains are listed below.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th><span class="ja-only">単物体 平均</span><span class="en-only">Single Avg</span></th>
+            <th><span class="ja-only">複数物体 平均</span><span class="en-only">Multi Avg</span></th>
+            <th><span class="ja-only">全体平均</span><span class="en-only">Overall Avg</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>SD3.0</td>
+            <td>61.1</td>
+            <td>59.1</td>
+            <td>61.5</td>
+          </tr>
+          <tr>
+            <td>FLUX</td>
+            <td>57.9</td>
+            <td>56.4</td>
+            <td>57.9</td>
+          </tr>
+          <tr>
+            <td>R2F (SD3)</td>
+            <td>80.6</td>
+            <td>67.5</td>
+            <td>75.7</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>ADAPT (Ours)</strong></td>
+            <td><strong>86.0</strong></td>
+            <td><strong>78.1</strong></td>
+            <td><strong>83.1</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 顕著な改善カテゴリ</span><span class="en-only">✅ Notable Category Improvements</span></div>
+      <span class="ja-only">Multi-Object Relation で +16.2pt（58.8% → 75.0%）、Single-Object Shape で +9.4pt（79.4% → 88.8%）、Multi-Object Complex で +8.7pt（73.8% → 82.5%）。稀少な位置関係や形状の表現が特に強化されている。</span>
+      <span class="en-only">Multi-Object Relation improved by +16.2pt (58.8% → 75.0%), Single-Object Shape by +9.4pt (79.4% → 88.8%), and Multi-Object Complex by +8.7pt (73.8% → 82.5%). Rare spatial relationships and shape descriptions benefit most.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="RareBench における定性比較">
+      <div class="figure-caption">
+        <span class="ja-only">図4: RareBench の稀少コンセプトプロンプトにおける定性比較。すべてシード 42 で生成。ADAPT はゼロショット設定で R2F を大きく上回るテキスト-画像アライメントを示す。</span>
+        <span class="en-only">Fig. 4: Qualitative comparison on rare concept prompts from RareBench (seed 42). ADAPT demonstrates superior text-image alignment over R2F in a zero-shot setting.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">アブレーション研究</span><span class="en-only">Ablation Studies</span></h3>
+
+    <div class="ja-only">
+      <p>表2に各コンポーネントの寄与を示す。PEM に適応的重み付けを加えると R2F 比 +2.7pt、そこに LSM を追加すると +4.7pt、さらに APS を組み合わせた完全モデルで +7.4pt となる。APS は特に Property と Action カテゴリに効果が大きく、意味的な整合性が向上したことを示している。</p>
+    </div>
+    <div class="en-only">
+      <p>Table 2 isolates each component's contribution. Adding adaptive weighting to PEM alone gives +2.7pt over R2F; adding LSM yields +4.7pt; the full model with all three components achieves +7.4pt. APS shows the largest gains in Property and Action categories, reflecting improved semantic alignment.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Property</th>
+            <th>Shape</th>
+            <th>Texture</th>
+            <th>Action</th>
+            <th>Avg</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>R2F (SD3)</td>
+            <td>89.4</td>
+            <td>79.4</td>
+            <td>81.9</td>
+            <td>80.0</td>
+            <td>75.7</td>
+          </tr>
+          <tr>
+            <td>PEM (w/o Adaptive)</td>
+            <td>90.0</td>
+            <td>84.4</td>
+            <td>78.8</td>
+            <td>71.9</td>
+            <td>78.4</td>
+          </tr>
+          <tr>
+            <td>PEM</td>
+            <td>92.5</td>
+            <td>91.3</td>
+            <td>78.8</td>
+            <td>69.4</td>
+            <td>79.8</td>
+          </tr>
+          <tr>
+            <td>PEM + LSM</td>
+            <td>92.5</td>
+            <td>91.3</td>
+            <td>80.6</td>
+            <td>71.9</td>
+            <td>80.4</td>
+          </tr>
+          <tr>
+            <td>PEM + APS</td>
+            <td>96.3</td>
+            <td>88.8</td>
+            <td>80.0</td>
+            <td>77.5</td>
+            <td>80.7</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>PEM + LSM + APS (Ours)</strong></td>
+            <td><strong>96.3</strong></td>
+            <td><strong>88.8</strong></td>
+            <td><strong>83.8</strong></td>
+            <td><strong>81.9</strong></td>
+            <td><strong>83.1</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="ja-only">画質スコア</span><span class="en-only">Image Quality Scores</span></h3>
+
+    <div class="ja-only">
+      <p>LAION-Aesthetic・PickScore・ImageReward の三指標で評価した結果、ADAPT は PickScore（22.188）と ImageReward（1.039）で最高値を記録し、LAION-Aesthetic は R2F と同等水準を維持した。人間の選好に基づく指標での優位性は、ユーザースタディの結果とも一致している。</p>
+    </div>
+    <div class="en-only">
+      <p>Across LAION-Aesthetic, PickScore, and ImageReward, ADAPT achieves the highest scores on PickScore (22.188) and ImageReward (1.039) while maintaining LAION-Aesthetic on par with R2F. The advantage on human-preference metrics is consistent with user study results.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-08.png" alt="ユーザースタディ結果">
+      <div class="figure-caption">
+        <span class="ja-only">図5: RareBench 各カテゴリのユーザースタディ結果。参加者は一貫して ADAPT が生成した画像を R2F より好んだ。</span>
+        <span class="en-only">Fig. 5: User study results per category. Participants consistently preferred ADAPT-generated images over R2F.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">ハイパーパラメータの影響</span><span class="en-only">Hyperparameter Analysis</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="ハイパーパラメータの定性比較">
+      <div class="figure-caption">
+        <span class="ja-only">図6: $\lambda_{\text{pool}}$、$\lambda_{\text{attr}}$、$\tau_s$ の変化に伴う定性的影響。</span>
+        <span class="en-only">Fig. 6: Qualitative impact of varying $\lambda_{\text{pool}}$, $\lambda_{\text{attr}}$, and $\tau_s$.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>$\lambda_{\text{pool}}$ を上げると稀少属性の視覚的表現が強まるが、0.5 を超えると画質が低下する。$\lambda_{\text{attr}} > 0.2$ ではオブジェクトの忠実度が損なわれる。$\tau_s = 0.025$ が最適であり、0.02 ではコアラが全く生成されず、0.03 以上では頭部のみが現れた。</p>
+    </div>
+    <div class="en-only">
+      <p>Increasing $\lambda_{\text{pool}}$ enhances rare attribute visibility but degrades quality above 0.5. Values above $\lambda_{\text{attr}} = 0.2$ degrade object fidelity. $\tau_s = 0.025$ is optimal; $\tau_s = 0.02$ fails to produce a koala at all, while $\tau_s \geq 0.03$ yields only a koala head.</p>
+    </div>
+
+    <h3><span class="ja-only">FLUX-schnell との組み合わせ</span><span class="en-only">Combination with FLUX-schnell</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-10.png" alt="FLUX-schnell との組み合わせ結果">
+      <div class="figure-caption">
+        <span class="ja-only">図7: FLUX-schnell との組み合わせによる 4 ステップ推論の定性結果。</span>
+        <span class="en-only">Fig. 7: 4-step inference qualitative results of ADAPT combined with FLUX-schnell.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>ADAPT は、稀少概念の組み合わせ画像生成における三つの課題（プロンプトスケジューリングのばらつき、意味的に不整合な固定スケジュール、不安定な埋め込み誘導）を、学習なしで解決するフレームワークだ。</p>
+      <p>APS はアテンションスコアの収束を使ってプロンプト切り替えのタイミングを自動決定し、PEM は CLIP プールド埋め込みの直交補完で稀少概念に一貫した方向性を与え、LSM は属性テキストの直交成分を潜在空間に直接注入する。RareBench 全カテゴリで R2F を上回り、PickScore と ImageReward でも最高値を記録した。</p>
+      <p>一方、稀少と頻出の両プロンプト間の意味的距離が極端に大きいケースなど、失敗例も論文中に報告されている。</p>
+    </div>
+    <div class="en-only">
+      <p>ADAPT is a training-free framework that addresses three limitations in rare compositional image generation: prompt scheduling variance, semantically misaligned fixed schedules, and inconsistent embedding guidance.</p>
+      <p>APS uses attention score convergence to automatically time prompt transitions; PEM provides consistent rare-concept guidance via orthogonal projection of CLIP pooled embeddings; LSM injects attribute-specific orthogonal components directly into the latent space. ADAPT outperforms R2F on every RareBench category and achieves top scores on PickScore and ImageReward.</p>
+      <p>Failure cases—particularly when the semantic gap between rare and frequent prompts is extreme—are documented in the paper.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-11.png" alt="失敗例の可視化">
+      <div class="figure-caption">
+        <span class="ja-only">図8: 失敗例。公平な比較のため R2F と同じ再構成プロンプトを使用している。</span>
+        <span class="en-only">Fig. 8: Failure cases. The same reconstructed prompts as R2F are used for fair comparison.</span>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 補足：アテンションスコア集計方式の比較</span><span class="en-only">💡 Note: Attention Score Aggregation Comparison</span></div>
+      <span class="ja-only">平均集計・累積集計よりもトークン個別スコアの監視が有効だ。プロンプトの長さが多様だと、平均や累積のスコアは入力ごとにばらつくため、閾値を統一しにくい。</span>
+      <span class="en-only">Per-token score monitoring outperforms mean and cumulative aggregation. With variable prompt lengths, aggregated scores fluctuate across inputs, making consistent thresholds difficult to set.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+\begin{table}[ht]
+  \centering
+  \scriptsize
+  \caption{\textbf{Detailed quantitative evaluation of VLA models in the static setting ($S \to S$).} This table reports the per-task performance across all 35 tasks for models trained and evaluated in the static environment. These results expand upon the \textit{Static} columns in Tab. 1 of the main text.}
+  \label{tab:robotwin-ss}
+  \vspace{-5pt}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{p{2.8cm} *{6}{>{\centering\arraybackslash}p{1.1cm}}}
+  \toprule
+  \multirow{3}{*}{\textbf{Simulation Task}}
+    & \multicolumn{2}{c}{{\textbf{ACT}~\cite{zhao2023act}}}
+    & \multicolumn{2}{c}{{\textbf{OpenVLA-OFT}~\cite{kim2025openvlaoft}}}
+    & \multicolumn{2}{c}{{$\mathbf{\pi}_{\mathbf{0.5}}$~\cite{pi05}}} \\
+  \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+  & SR & MS & SR & MS & SR & MS\\
+  \midrule
+  % 1. Adjust Bottle
+  \textit{Adjust Bottle}
+    & 97\% & 97.00
+    & 47\% & 47.00
+    & 92\% & 92.00 \\
+  % 2. Beat Block Hammer
+  \textit{Beat Block Hammer}
+    & 53\% & 53.00
+    & 12\% & 12.00
+    & 55\% & 55.00 \\
+  % 3. Click Alarmclock
+  \textit{Click Alarmclock}
+    & 29\% & 29.00
+    & 57\% & 57.00
+    & 48\% & 48.00 \\
+  % 4. Click Bell
+  \textit{Click Bell}
+    & 59\% & 59.00
+    & 24\% & 24.00
+    & 58\% & 58.00 \\
+  % 5. Dump Bin Bigbin
+  \textit{Dump Bin Bigbin}
+    & 66\% & 66.00
+    & 18\% & 18.00
+    & 73\% & 73.00 \\
+  \addlinespace
+  % 6. Grab Roller
+  \textit{Grab Roller}
+    & 95\% & 95.00
+    & 47\% & 47.00
+    & 98\% & 98.00 \\
+  % 7. Handover Block
+  \textit{Handover Block}
+    & 43\% & 43.00
+    & 3\% & 3.00
+    & 2\% & 2.00 \\
+  % 8. Handover Mic
+  \textit{Handover Mic}
+    & 82.00 & 82.00
+    & 93\% & 93.00
+    & 63\% & 63.00 \\
+  % 9. Hanging Mug
+  \textit{Hanging Mug}
+    & 13\% & 13.00
+    & 1\% & 1.00
+    & 3\% & 3.00 \\
+  % 10. Move Can Pot
+  \textit{Move Can Pot}
+    & 23\% & 23.00
+    & 34\% & 34.00
+    & 14\% & 14.00 \\
+  \addlinespace
+  % 11. Move Pillbottle Pad
+  \textit{Move Pillbottle Pad}
+    & 1\% & 1.00
+    & 1\% & 1.00
+    & 20\% & 20.00 \\
+  % 12. Move Playingcard Away
+  \textit{Move P.Card Away}
+    & 34\% & 34.00
+    & 6\% & 6.00
+    & 74\% & 74.00 \\
+  % 13. Move Stapler Pad
+  \textit{Move Stapler Pad}
+    & 0\% & 0.00
+    & 0\% & 0.00
+    & 8\% & 8.00 \\
+  % 14. Place A2B Left
+  \textit{Place A2B Left}
+    & 0\% & 0.00
+    & 2\% & 2.00
+    & 39\% & 39.00 \\
+  % 15. Place A2B Right
+  \textit{Place A2B Right}
+    & 0\% & 0.00
+    & 0\% & 0.00
+    & 38\% & 38.00 \\
+  % 16. Place Bread Basket
+  \textit{Place Bread Basket}
+    & 4\% & 4.00
+    & 6\% & 6.00
+    & 42\% & 42.00 \\
+   \addlinespace
+  % 17. Place Bread Skillet
+  \textit{Place Bread Skillet}
+    & 9\% & 9.00
+    & 4\% & 4.00
+    & 39\% & 39.00 \\
+  % 18. Place Can Basket
+  \textit{Place Can Basket}
+    & 1\% & 1.00
+    & 8\% & 8.00
+    & 17\% & 17.00 \\
+  % 19. Place Container Plate
+  \textit{Place Container Plate}
+    & 72\% & 72.00
+    & 27\% & 27.00
+    & 90\% & 90.00 \\
+  % 20. Place Empty Cup
+  \textit{Place Empty Cup}
+    & 58\% & 58.00
+    & 1\% & 1.00
+    & 68\% & 68.00 \\
+  % 21. Place Fan
+  \textit{Place Fan}
+    & 0\% & 0.00
+    & 3\% & 3.00
+    & 30\% & 30.00 \\
+   \addlinespace
+  % 22. Place Mouse Pad
+  \textit{Place Mouse Pad}
+    & 0\% & 0.00
+    & 0\% & 0.00
+    & 22\% & 22.00 \\
+  % 23. Place Object Basket
+  \textit{Place Object Basket}
+    & 18\% & 18.00
+    & 19\% & 19.00
+    & 57\% & 57.00 \\
+  % 24. Place Object Scale
+  \textit{Place Object Scale}
+    & 0\% & 0.00
+    & 0\% & 0.00
+    & 41\% & 41.00 \\
+  % 25. Place Object Stand
+  \textit{Place Object Stand}
+    & 0\% & 0.00
+    & 17\% & 17.00
+    & 57\% & 57.00 \\
+  % 26. Place Phone Stand
+  \textit{Place Phone Stand}
+    & 1\% & 1.00
+    & 3\% & 3.00
+    & 37\% & 37.00 \\
+   \addlinespace
+  % 27. Place Shoe
+  \textit{Place Shoe}
+    & 3\% & 3.00
+    & 3\% & 3.00
+    & 39\% & 39.00 \\
+  % 28. Press Stapler
+  \textit{Press Stapler}
+    & 31\% & 31.00
+    & 35\% & 35.00
+    & 35\% & 35.00 \\
+  % 29. Put Bottles Dustbin
+  \textit{Put Bottles Dustbin}
+    & 28\% & 28.00
+    & 1\% & 1.00
+    & 10\% & 10.00 \\
+  % 30. Put Object Cabinet
+  \textit{Put Object Cabinet}
+    & 9\% & 9.00
+    & 11\% & 11.00
+    & 36\% & 36.00 \\
+  % 31. Rotate QRcode
+  \textit{Rotate QRcode}
+    & 3\% & 3.00
+    & 10\% & 10.0
+    & 54\% & 54.0 \\
+   \addlinespace
+  % 32. Scan Object
+  \textit{Scan Object}
+    & 1\% & 1.00
+    & 0\% & 0.00
+    & 7\% & 7.00 \\
+  % 33. Shake Bottle
+  \textit{Shake Bottle}
+    & 74\% & 74.00
+    & 63\% & 63.00
+    & 95\% & 95.00 \\
+  % 34. Shake Bottle Horizontally
+  \textit{Shake Bottle Horiz.}
+    & 63\% & 63.00
+    & 57\% & 57.00
+    & 97\% & 97.00 \\
+  % 35. Stamp Seal
+  \textit{Stamp Seal}
+    & 1\% & 1.00
+    & 0\% & 0.00
+    & 11\% & 11.00 \\
+  \midrule
+  \textbf{\textit{Average (\%)}}
+    & 27.74 & 27.74
+    & 17.51 & 17.51
+    & 44.83 & 44.83 \\
+  \bottomrule
+  \end{tabular}
+  \vspace{-0.3cm}
+\end{table}

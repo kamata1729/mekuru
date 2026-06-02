@@ -1,0 +1,42 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1 : Illustration and Performance of Insight-V and Insight-V++. Insight-V employs a dual-agent architecture, comprising dedicated reasoning and summarization modules to achieve significant performance gains across various image reasoning benchmarks. Building upon this foundation, Insight-V++ introduces a novel self-evolving training paradigm. By utilizing an iterative loop of Supervised Fine-Tuning (SFT) and Reinforcement Learning (RL) to continuously refine its visual reasoning capabilities, Insight-V++ yields superior results on both image and video benchmarks."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2 : Data Generation Pipeline of Insight-V Series. The reasoning processes are generated progressively through a reasoning generator, and then fed into a multi-granularity assessment system to ensure high-quality reasoning."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3 : Overview of Insight-V and Insight-V++ Model Design. In Insight-V, we derive a multi-agent system from a single base model. By decomposing the task into reasoning and summarization, these two agents collaborate to enhance overall performance. For Insight-V++, we further introduce ST-GRPO and J-GRPO, which are tailored specifically to each agent. Coupled with a self-evolving strategy, this training loop consisting of SFT and customized RL drives the multi-agent system to excel at visual reasoning."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 4 : Ablations on the amount of training data. The reasoning agent benefits from data scaling, providing more valuable insights for the summary agent."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 5 : Qualitative Results of Insight-V Series. We present qualitative comparisons of Insight-V with Chain-of-Thought and learning Insight-V with direct SFT (Vanilla). For the Insight-V system, the reasoning agent delivers a more coherent and structured reasoning process, guiding the summary agent toward the correct answer, whereas other methods struggle with complex reasoning tasks and fail to solve such challenging problems."
+  }
+]

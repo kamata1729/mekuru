@@ -1,0 +1,21 @@
+
+
+\begin{table}[t]
+% \vspace{-0.5cm}
+\setlength{\tabcolsep}{3pt}
+\centering
+\caption{\textbf{Ablation on the number of local RSL tokens $K_m$.} We vary the number of semantic controller tokens used for local relational-semantic guidance. Highlighted \colorbox{CustomLightPurple}{best} and \colorbox{CustomLightLightPurple}{second-best} results.}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{c c c c c c c}
+    \toprule
+    \textbf{$K_m$} & CD$\downarrow$ & EMD$\downarrow$ & IoU$\downarrow$ & CLIP(N-T)$\uparrow$ & CLIP(I-T)$\uparrow$ & ULIP-T$\uparrow$ \\
+    \midrule
+    8  & 0.091 & 0.438 & 0.302 & 0.171 & 0.193 & 0.147 \\
+    \cellcolor{CustomLightPurple}16 & \cellcolor{CustomLightPurple}0.084 & \cellcolor{CustomLightPurple}0.421 & \cellcolor{CustomLightPurple}0.286 & \cellcolor{CustomLightPurple}0.179 & \cellcolor{CustomLightPurple}0.200 & \cellcolor{CustomLightPurple}0.153 \\
+    32 & \cellcolor{CustomLightLightPurple}0.085 & \cellcolor{CustomLightLightPurple}0.423 & \cellcolor{CustomLightLightPurple}0.301 & 0.178 & \cellcolor{CustomLightLightPurple}0.199 & \cellcolor{CustomLightLightPurple}0.152 \\
+    64 & 0.087 & 0.425 & \cellcolor{CustomLightLightPurple}0.301 & \cellcolor{CustomLightLightPurple}0.177 & 0.189 & \cellcolor{CustomLightPurple}0.153 \\
+
+    \bottomrule
+\end{tabular}}
+\label{tab:rsl_k}
+\end{table}

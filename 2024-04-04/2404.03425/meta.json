@@ -1,0 +1,17 @@
+{
+  "id": "2404.03425",
+  "title": "ChangeMamba: Remote Sensing Change Detection with Spatio-Temporal State Space Model",
+  "subtitle_ja": "Mamba を変化検出に初適用し、5つのベンチマークで CNN・Transformer を上回る",
+  "subtitle_en": "First Mamba-based change detection framework outperforming CNN and Transformer on five benchmarks",
+  "date": "2024-04-04",
+  "date_ja": "2024年4月4日",
+  "date_en": "Apr 4, 2024",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["State Space Model", "Mamba", "Change Detection", "Remote Sensing", "Semantic Segmentation"],
+  "card_tags": [
+    {"label": "State Space Model"},
+    {"label": "Change Detection", "type": "alt"},
+    {"label": "Remote Sensing", "type": "neutral"}
+  ],
+  "search_extra": "ChangeMamba MambaBCD MambaSCD MambaBDA VMamba SSM 変化検出 衛星画像 建物被害 意味的変化検出 binary change detection semantic change detection building damage assessment LEVIR WHU SECOND xBD SYSU"
+}

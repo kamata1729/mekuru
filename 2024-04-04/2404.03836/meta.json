@@ -1,0 +1,17 @@
+{
+  "id": "2404.03836",
+  "title": "PARIS3D: Reasoning-based 3D Part Segmentation Using Large Multimodal Model",
+  "subtitle_ja": "暗黙的なテキストクエリから3D点群の部位をセグメントする推論ベースの新タスクとデータセット",
+  "subtitle_en": "Reasoning-based 3D part segmentation using implicit text queries and a large multimodal model",
+  "date": "2024-04-04",
+  "date_ja": "2024年4月4日",
+  "date_en": "Apr 04, 2024",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["3D Segmentation", "Multimodal LLM", "Point Cloud", "Reasoning"],
+  "card_tags": [
+    {"label": "3D Segmentation"},
+    {"label": "Multimodal LLM", "type": "alt"},
+    {"label": "cs.CV", "type": "neutral"}
+  ],
+  "search_extra": "3D部位セグメンテーション 点群 推論 マルチモーダル LLM PARIS3D RPSeg3D SAM LLaVA reasoning part segmentation point cloud multimodal"
+}

@@ -1,0 +1,26 @@
+
+
+\begin{table}[t]
+\centering
+% \vspace{-0.5em}
+\caption{\textbf{Ablation on Model Components.}
+Quantitative evaluation on \datasetname.
+\colorbox{CustomLightPurple}{Best} and \colorbox{CustomLightLightPurple}{second-best} are highlighted.}
+\label{tab:ablate-r1}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l c c c c}
+    \toprule
+    \textbf{Method} & CD$\downarrow$ & EMD$\downarrow$ & IoU$\downarrow$ & ULIP-T$\uparrow$ \\
+    \midrule
+    HoloPart & 1.482 & 0.226 & \cellcolor{CustomLightLightPurple}0.318 & \cellcolor{CustomLightLightPurple}0.112 \\
+    PartCrafter & \cellcolor{CustomLightLightPurple}1.403 & \cellcolor{CustomLightLightPurple}0.219 & 0.341 & 0.101 \\
+    \midrule
+    \modelnamegradient
+    & \cellcolor{CustomLightPurple}0.771 & \cellcolor{CustomLightPurple}0.145 & \cellcolor{CustomLightPurple}0.212 & \cellcolor{CustomLightPurple}0.158 \\
+    \xmark\enspace $\mathbf{S}^{\text{glb}}$ & 2.892 & 0.292 & 0.587 & 0.084 \\
+    \xmark\enspace $\mathbf{S}^{\text{loc}}$ & 5.764 & 0.781 & 0.652 & 0.089 \\
+    \xmark\enspace \textbf{Part Identifier} & 1.709 & 0.277 & 0.438 & 0.091 \\
+    \bottomrule
+\end{tabular}%
+}
+\end{table}

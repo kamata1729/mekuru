@@ -1,0 +1,18 @@
+{
+  "id": "2508.14811",
+  "title": "Tinker: Diffusion's Gift to 3D—Multi-View Consistent Editing From Sparse Inputs without Per-Scene Optimization",
+  "subtitle_ja": "FLUX KontextとWAN2.1でシーンごとのfine-tuning不要の3DGS編集を実現するワンショット・フューショットフレームワーク",
+  "subtitle_en": "Zero-per-scene-finetuning 3DGS editing via LoRA-extended FLUX Kontext and depth-conditioned WAN2.1 scene completion",
+  "date": "2025-08-20",
+  "date_ja": "2025年8月20日",
+  "date_en": "Aug 20, 2025",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["3D Gaussian Splatting", "3D Editing", "Diffusion Models", "Multi-View Consistency", "FLUX Kontext", "WAN2.1", "LoRA", "Scene Completion", "Zero-shot"],
+  "card_tags": [
+    {"label": "3D GS Editing"},
+    {"label": "FLUX Kontext", "type": "alt"},
+    {"label": "Multi-View"},
+    {"label": "No Fine-Tuning", "type": "neutral"}
+  ],
+  "search_extra": "Tinker 3D editing 3DGS NeRF multi-view consistent FLUX Kontext WAN2.1 LoRA scene completion depth-conditioned one-shot few-shot per-scene fine-tuning zero-shot 浙江大学 Zhejiang University CLIP-dir DINO aesthetic video reconstruction"
+}

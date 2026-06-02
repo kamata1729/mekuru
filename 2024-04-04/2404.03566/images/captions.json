@@ -1,0 +1,30 @@
+[
+  {
+    "num": 4,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-01.png",
+      "fig-02.png",
+      "fig-03.png",
+      "fig-04.png"
+    ],
+    "caption": "(a)"
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-05.png",
+      "fig-06.png"
+    ],
+    "caption": "Figure 4 : PointInfinity achieves favorable computational complexity even compared with implicit methods such as Shap-E [ 22 ] . The figures show PointInfinity is faster and more memory-efficient than Shap-E under a high test-time resolution of 16k."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-07.png"
+    ],
+    "caption": "Figure 6 : Fidelity and Variability Analysis. We observe that as the resolution increases, the variability of the generated point clouds reduces, due to the stronger condition among the denoising steps. Also note that our test-time resolution scaling achieves a better fidelity-variability trade-off than classifier-free guidance."
+  }
+]

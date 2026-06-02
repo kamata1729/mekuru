@@ -1,0 +1,85 @@
+[
+  {
+    "num": 4,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.jpg",
+      "fig-02.png",
+      "fig-03.png",
+      "fig-04.png"
+    ],
+    "caption": "Figure 1: REdiSplats model allows to model varying light conditions, including shadows, light reflections and mirror reflection. Moreover, we can edit the scene manually or using a physical ending."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 2: REdiSplats incorporates ray tracing into the 3D Gaussian Splatting framework. The figure presents a physical simulation model rendered in Blender."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-06.png"
+    ],
+    "caption": "Figure 3: REdiSplats (our) uses ray-tracing-based approach. We need two points with regard to rays passing through Gaussian distributions. We use flat GS to utilize mesh to approximate such primitives, with the mesh-ray intersection being very efficient."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-07.jpg"
+    ],
+    "caption": "Figure 4: REdiSplats allows to model mirror reflection and light conditioning thanks to ray tracing model."
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-08.jpg"
+    ],
+    "caption": "Figure 5: REdiSplats use ray tracing ending instead of restoration. Therefore, we can build scenes from GS and add a mesh-based element that interacts with the scene."
+  },
+  {
+    "num": 9,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-09.png"
+    ],
+    "caption": "Figure 6: Comparison between REdiSplats and the MeshSplats approximation of flat Gaussian."
+  },
+  {
+    "num": 10,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-10.png"
+    ],
+    "caption": "Figure 7: Our model allows transformation by editing the mesh. Unfortunately, editing all vertices produces artifacts. Therefore, we select three points (the brown triangle in the figure) that are used for the modification of each mesh."
+  },
+  {
+    "num": 11,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-11.jpg"
+    ],
+    "caption": "Figure 8: REdiSplats allows to model glass objects in Gaussian Splatting scene."
+  },
+  {
+    "num": 12,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-12.png"
+    ],
+    "caption": "Figure 9: REdiSplats allows manual modifications of the 3D scene."
+  },
+  {
+    "num": 13,
+    "paper_fig_num": "10",
+    "files": [
+      "fig-13.jpg"
+    ],
+    "caption": "Figure 10: Our meshes can be rendered in Nvdiffrast. The first column shows the ground truth image, the second column shows the rendering of the optimized REdiSplats using Nvdiffrast, the third column shows MeshSplats, and the fourth column shows the rendering of 3D GS with spherical harmonics set to zero. Our model obtains quality comparable to the referenced methods."
+  }
+]

@@ -1,0 +1,22 @@
+% ############ 5. Related Work ############
+\section{Related Work} 
+\subsection{Vision-Language-Action Model} 
+Vision-Language-Action models~\cite{shridhar2022cliport,reed2022generalist,brohan2022rt,zhang2024navid,zitkovich2023rt,belkhale2024rt} have transformed robotic manipulation by directly mapping multimodal inputs and instructions into control commands. 
+Recent architectures~\cite{liu2024rdt,kim2024openvla,pi0,pi05,internvlam1,kim2025openvlaoft,bjorck2025gr00t} leverage mechanisms like diffusion policies to achieve robust zero-shot adaptability. 
+However, their application in dynamic real-world environments is bottlenecked by inadequate spatiotemporal modeling.
+Regarding temporal modeling, the high computational cost of processing multi-frame observations forces most VLAs to operate as memoryless single-frame policies. 
+This precludes the extraction of continuous dynamics. While recent efforts incorporate temporal contexts~\cite{jiang2023vima,driess2023palm,team2024octo,fan2025interleave,bu2025univla,patratskiy2025spatial} or memory mechanisms for long-horizon tasks~\cite{shi2025memoryvla,jang2025contextvla,koo2025hamlet,liu2025ttf,lin2025hif,zheng2024tracevla}, they primarily track task progression. 
+They fail to perform high-frequency motion estimation required for dynamic manipulation.
+In terms of spatial representation, standard VLAs assume static environments and neglect the continuous motion of manipulated objects~\cite{qiu2026efficient}. Approaches like ReconVLA~\cite{song2025reconvla} allocate visual attention to target objects. DreamVLA~\cite{zhang2025dreamvla} integrated dream query to predict global scene transitions. However, these methods lack the fine-grained object-centric dynamic modeling essential for reactive planning. Furthermore, existing dynamic manipulation methods~\cite{zhang2025dynamic,wang2024train} are typically restricted to simplified motion tasks and fail to capture real-world dynamic complexity.
+To bridge these gaps, we introduces spatiotemporal designs to effectively tackle dynamic manipulation tasks.
+
+
+
+\vspace{-0.5em}
+\subsection{Datasets and Benchmarks for Robotic Manipulation} 
+\vspace{-0.5em}
+Robot learning benchmarks primarily encompass real-world and simulation environments. While real-world platforms~\cite{yakefu2025robochallenge,khazatsky2024droid,wu2024robomind,bu2025agibot,walke2023bridgedata,o2024open} enable standardized training and evaluation on physical robots, they are often hindered by limited reproducibility, hardware variations, and safety constraints. Consequently, simulated closed-loop environments remain indispensable for scalable and reliable policy evaluation~\cite{zhu2020robosuite,jiang2025dexmimicgen,mu2021maniskill,ehsani2021manipulathor,makoviychuk2021isaac,puig2023habitat,yu2020meta}.
+In simulation, foundational benchmarks like RLBench~\cite{james2019rlbench} and CALVIN~\cite{mees2022calvin} established multi-task, long-horizon evaluation. Subsequent platforms address diverse challenges: LIBERO~\cite{liu2023libero} for lifelong knowledge transfer, and RoboCasa~\cite{robocasa2024} for generative task scaling. Furthermore, The Colosseum~\cite{pumacay2024colosseum} and SIMPLER~\cite{li24simpler} evaluate out-of-distribution robustness, while RoboTwin2.0~\cite{chen2025robotwin} and VLABench~\cite{zhang2025vlabench} explore bimanual coordination and cognitive reasoning.
+However, existing simulation benchmarks fundamentally rely on a static world assumption where state transitions are strictly robot-driven, failing to assess the manipulation of independently moving targets. To address this, we introduces a comprehensive benchmark designed to evaluate generalizable dual-arm manipulation capabilities in dynamic environments.
+
+\vspace{-1em}

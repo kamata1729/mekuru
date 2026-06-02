@@ -1,0 +1,18 @@
+{
+  "id": "2602.17134",
+  "title": "B3-Seg: Camera-Free, Training-Free 3DGS Segmentation via Analytic EIG and Beta–Bernoulli Bayesian Updates",
+  "subtitle_ja": "解析的EIGとベータ–ベルヌーイベイズ更新による、カメラ不要・学習不要な3DGSセグメンテーション",
+  "subtitle_en": "Bayesian active learning for 3D Gaussian Splatting segmentation — no camera poses, no training required.",
+  "date": "2026-02-19",
+  "date_ja": "2026年2月19日",
+  "date_en": "Feb 19, 2026",
+  "thumbnail": "images/fig-001-000.jpg",
+  "tags": ["3D Gaussian Splatting", "セグメンテーション", "ベイズ推論", "能動学習", "Camera-Free", "Training-Free"],
+  "card_tags": [
+    {"label": "3D Gaussian Splatting"},
+    {"label": "Training-Free", "type": "neutral"},
+    {"label": "Bayesian", "type": "alt"},
+    {"label": "Camera-Free", "type": "neutral"}
+  ],
+  "search_extra": "B3-Seg 解析的EIG ベータ ベルヌーイ ベイズ カメラ不要 学習不要 segmentation"
+}

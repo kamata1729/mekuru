@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ja" class="lang-ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: REdiSplats: Ray Tracing for Editable Gaussian Splatting</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+  <style>
+    :root {
+      --primary: #7c3aed;
+      --primary-light: #a78bfa;
+      --primary-dark: #5b21b6;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2503.12284 | cs.CV | 2025-03-15</div>
+    <h1>REdiSplats: Ray Tracing for Editable Gaussian Splatting</h1>
+    <div class="subtitle">
+      <span class="ja-only">フラット3DガウシアンをメッシュでモデリングしNVIDIA OptiXで光線追跡——影・鏡・ガラス・物理シミュレーションが実現</span>
+      <span class="en-only">Flat 3D Gaussians as mesh primitives with NVIDIA OptiX ray tracing — enabling shadows, mirrors, glass, and physics simulation</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Krzysztof Byrski, Dawid Wilczyński, Weronika Smolak-Dyżewska, Piotr Borycki, Dawid Baran, Sławomir Tadeja, Przemysław Spurek (Jagiellonian University &amp; University of Cambridge)</span>
+    </div>
+    <div class="tags">
+      <span class="tag">3D Gaussian Splatting</span>
+      <span class="tag">Ray Tracing</span>
+      <span class="tag">Mesh Representation</span>
+      <span class="tag">NVIDIA OptiX</span>
+      <span class="tag">Scene Editing</span>
+      <span class="tag">Physical Simulation</span>
+    </div>
+  </div>
+</div>
+
+<!-- Abstract -->
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2503.12284</span>
+      <div class="paper-info-text">
+        <h3>REdiSplats: Ray Tracing for Editable Gaussian Splatting</h3>
+        <p>Jagiellonian University &amp; University of Cambridge | cs.CV | CVPR Workshop 2025</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">0.911</div>
+        <div class="stat-label ja-only">Deep Blending SSIM</div>
+        <div class="stat-label en-only">Deep Blending SSIM</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">30.01</div>
+        <div class="stat-label ja-only">Deep Blending PSNR (dB)</div>
+        <div class="stat-label en-only">Deep Blending PSNR (dB)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">n=8</div>
+        <div class="stat-label ja-only">八角形メッシュ頂点数</div>
+        <div class="stat-label en-only">Octagon mesh vertices</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">OptiX</div>
+        <div class="stat-label ja-only">NVIDIA レイトレーシング</div>
+        <div class="stat-label en-only">NVIDIA Ray Tracing</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">3-PT</div>
+        <div class="stat-label ja-only">メッシュ編集（3点選択）</div>
+        <div class="stat-label en-only">Mesh edit (3-point)</div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>3D Gaussian Splatting（3DGS）は高品質なニューラルレンダリングを実現するが、照明変化・物理的インタラクション・手動編集に対する柔軟性が低い。本研究では <strong>REdiSplats</strong> を提案する。フラットな3Dガウシアンを八角形メッシュで近似し、NVIDIA OptiXによるレイトレーシングを組み合わせることで、影・鏡面反射・ガラス透過を正確にモデリングしつつ、手動シーン編集や物理シミュレーションも可能にする。さらにBlenderおよびNvdiffrast での差分レンダリングにも対応する。</p>
+    </div>
+    <div class="en-only">
+      <p>3D Gaussian Splatting (3DGS) achieves high-quality neural rendering but lacks flexibility for lighting variations, physical interactions, and manual adjustments. We propose <strong>REdiSplats</strong>, which approximates flat 3D Gaussians as octagon meshes and combines them with NVIDIA OptiX ray tracing to accurately model shadows, mirror reflections, and glass transparency, while enabling manual scene editing and physics simulation. It also supports differentiable rendering in Blender and Nvdiffrast.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.jpg" alt="REdiSplats teaser: shadows, light reflections, mirror reflections, and physical simulation">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図1.</span><span class="en-only">Figure 1.</span></strong>
+        <span class="ja-only"> REdiSplatsは影・光反射・鏡面反射をモデリングし、物理エンジンとの統合も可能。</span>
+        <span class="en-only"> REdiSplats models shadows, light reflections, and mirror reflections, and integrates with a physics engine.</span>
+      </div>
+    </div>
+
+    <div class="callout key">
+      <span class="ja-only"><strong>核心：</strong> フラット3DガウシアンをOptiX対応の八角形メッシュで近似することで、ラスタライズ不可能だった照明効果・シーン編集・物理シミュレーションをGaussian Splattingフレームワークに持ち込む。</span>
+      <span class="en-only"><strong>Key insight:</strong> By approximating flat 3D Gaussians as octagon meshes compatible with OptiX, REdiSplats brings non-rasterizable effects — lighting, scene editing, and physics — into the Gaussian Splatting framework.</span>
+    </div>
+  </section>
+</div>
+
+<!-- Problem -->
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>3DGSはリアルタイムレンダリングを実現する優れた手法だが、ラスタライズベースのレンダリングには本質的な限界がある。現実世界の物理的な光の振る舞い（影・反射・屈折）を正確に表現するにはレイトレーシングが必要だが、3DGSのガウシアン表現はそのままではレイトレーシングに適さない。また、シーンの手動編集や物理シミュレーションへの組み込みも困難だった。</p>
+    </div>
+    <div class="en-only">
+      <p>While 3DGS achieves real-time rendering, its rasterization-based approach has fundamental limitations. Accurately representing physically-based light behavior (shadows, reflections, refraction) requires ray tracing, but the Gaussian representation is not directly compatible with ray-tracing pipelines. Manual scene editing and integration with physics simulation engines were also challenging.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">照明効果の欠如</span><span class="en-only">No Lighting Effects</span></h4>
+        <p><span class="ja-only">ラスタライズでは影・鏡面反射・ガラス透過を正確に表現できない。</span><span class="en-only">Rasterization cannot accurately represent shadows, specular reflections, or glass transparency.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">編集の困難さ</span><span class="en-only">Hard to Edit</span></h4>
+        <p><span class="ja-only">ガウシアンの頂点を直接編集すると構造が崩れ、意図しないアーティファクトが発生する。</span><span class="en-only">Directly editing Gaussian parameters breaks the structure and causes visual artifacts.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">ツール非互換</span><span class="en-only">Toolchain Incompatibility</span></h4>
+        <p><span class="ja-only">BlenderやNvdiffrast等の標準3Dツールとの互換性がなく、既存パイプラインへの統合が困難。</span><span class="en-only">Incompatible with standard 3D tools like Blender and Nvdiffrast, making integration into existing pipelines difficult.</span></p>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th><span class="ja-only">レイトレーシング</span><span class="en-only">Ray Tracing</span></th>
+            <th><span class="ja-only">影・反射</span><span class="en-only">Shadow/Reflect</span></th>
+            <th><span class="ja-only">シーン編集</span><span class="en-only">Scene Edit</span></th>
+            <th><span class="ja-only">物理シミュレーション</span><span class="en-only">Physics Sim</span></th>
+            <th>Blender/Nvdiffrast</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>3DGS</td>
+            <td>✗</td>
+            <td>✗</td>
+            <td>△</td>
+            <td>✗</td>
+            <td>✗</td>
+          </tr>
+          <tr>
+            <td>3DGRT</td>
+            <td>✓</td>
+            <td>△</td>
+            <td>✗</td>
+            <td>✗</td>
+            <td>✗</td>
+          </tr>
+          <tr>
+            <td>MeshSplats</td>
+            <td>✗</td>
+            <td>✗</td>
+            <td>✓</td>
+            <td>✗</td>
+            <td>✓</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>REdiSplats (ours)</strong></td>
+            <td>✓ (OptiX)</td>
+            <td>✓</td>
+            <td>✓</td>
+            <td>✓</td>
+            <td>✓</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- Contributions -->
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Main Contributions</span></h2>
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">フラットGSの八角形メッシュ近似</span><span class="en-only">Octagon Mesh Approximation of Flat Gaussians</span></strong>
+          <p><span class="ja-only">$s_1=\varepsilon$（フラット）なガウシアンを8頂点の八角形メッシュで近似し、NVIDIA OptiXのレイ-トライアングル交差テストに対応させた。</span><span class="en-only">Approximates flat Gaussians ($s_1=\varepsilon$) as 8-vertex octagon meshes compatible with NVIDIA OptiX ray-triangle intersection tests.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">OptiX統合によるリアルな照明効果</span><span class="en-only">OptiX Integration for Realistic Lighting</span></strong>
+          <p><span class="ja-only">NVIDIA OptiXを活用したレイトレーシングにより、影・鏡面反射・ガラス透過などの物理的な光の振る舞いを正確にシミュレートする。</span><span class="en-only">Leverages NVIDIA OptiX ray tracing to accurately simulate physically-based light behavior including shadows, mirror reflections, and glass transparency.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">3点選択によるメッシュ編集</span><span class="en-only">3-Point Mesh Editing</span></strong>
+          <p><span class="ja-only">3点（三角形）を選択してメッシュ変換を行うことで、ポリゴン構造を保持しながら直感的なシーン編集を実現する。</span><span class="en-only">Transforms meshes via 3-point (triangle) selection, enabling intuitive scene editing while preserving the polygon structure without artifacts.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">物理シミュレーション・ツール統合</span><span class="en-only">Physics Simulation &amp; Tool Integration</span></strong>
+          <p><span class="ja-only">GASP物理シミュレーションエンジンと連携し、Blenderによる物理演算レンダリングおよびNvdiffrast差分レンダリングにも対応する。</span><span class="en-only">Integrates with GASP physics simulation engine and supports rendering in Blender for physical simulation as well as differentiable rendering with Nvdiffrast.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<!-- Method -->
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Proposed Method</span></h2>
+
+    <h3><span class="ja-only">フラット3DガウシアンとメッシュのBridge</span><span class="en-only">Bridging Flat 3D Gaussians and Meshes</span></h3>
+
+    <div class="ja-only">
+      <p>3DGSの各ガウシアンは平均 $m \in \mathbb{R}^3$、回転行列 $R$、スケール行列 $S = \mathrm{diag}(s_1, s_2, s_3)$ でパラメータ化され、共分散行列は $\Sigma = RSS^T R^T$ と表される。</p>
+      <p>REdiSplatsでは $s_1 = \varepsilon$（極薄）のフラットなガウシアンに限定する。このフラットなガウシアンの2Dガウシアン分布は楕円形であり、$Q = s_2 s_3$（楕円面積のスケール）を半径とする八角形メッシュで近似できる。</p>
+    </div>
+    <div class="en-only">
+      <p>Each 3DGS Gaussian is parameterized by mean $m \in \mathbb{R}^3$, rotation matrix $R$, and scale matrix $S = \mathrm{diag}(s_1, s_2, s_3)$ with covariance $\Sigma = RSS^T R^T$.</p>
+      <p>REdiSplats restricts to flat Gaussians with $s_1 = \varepsilon$ (near-zero thickness). The 2D Gaussian distribution of such flat Gaussians is elliptical and can be approximated by an octagon mesh with radius proportional to $Q = s_2 s_3$.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="REdiSplats ray-tracing approach: ray passing through flat Gaussian, mesh approximation">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図3.</span><span class="en-only">Figure 3.</span></strong>
+        <span class="ja-only"> レイトレーシングアプローチの概要。レイがガウシアン分布を通過する2点を利用し、フラットGSを効率的なメッシュ-レイ交差テスト可能なメッシュに近似する。</span>
+        <span class="en-only"> Overview of the ray-tracing approach. Uses two intersection points of a ray with the Gaussian distribution; flat GS is approximated as a mesh enabling efficient ray-mesh intersection tests.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">八角形メッシュの頂点座標</span><span class="en-only">Octagon Mesh Vertex Coordinates</span></h3>
+
+    <div class="ja-only">
+      <p>八角形の各頂点 $P_i$（$i = 0, 1, \ldots, 7$）のグローバル座標は次式で定義される：</p>
+    </div>
+    <div class="en-only">
+      <p>Each vertex $P_i$ ($i = 0, 1, \ldots, 7$) of the octagon in global coordinates is:</p>
+    </div>
+
+    <div class="math-block">
+      $$P_i = RS \begin{bmatrix} 0 \\ \sqrt{Q}\cos\!\left(\frac{2\pi}{8}i\right) \\ \sqrt{Q}\sin\!\left(\frac{2\pi}{8}i\right) \end{bmatrix} + m$$
+    </div>
+
+    <div class="ja-only">
+      <p>ここで $R$ は回転行列、$S = \mathrm{diag}(\varepsilon, s_2, s_3)$ はスケール行列、$m$ はガウシアンの中心座標、$Q = s_2 s_3$ は楕円の大きさを表すスケールパラメータである。</p>
+      <p>三角形ファンによる三角形分割は $(0,1,2), (0,2,3), \ldots, (0,6,7)$ の8枚のトライアングルで構成される。この八角形メッシュはNVIDIA OptiXのレイ-トライアングル交差アルゴリズムに直接入力できる。</p>
+    </div>
+    <div class="en-only">
+      <p>Here $R$ is the rotation matrix, $S = \mathrm{diag}(\varepsilon, s_2, s_3)$ is the scale matrix, $m$ is the Gaussian center, and $Q = s_2 s_3$ is the scale parameter for the ellipse size.</p>
+      <p>Triangle fan decomposition yields 8 triangles: $(0,1,2), (0,2,3), \ldots, (0,6,7)$, directly compatible with NVIDIA OptiX ray-triangle intersection algorithms.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-09.png" alt="Comparison between REdiSplats and MeshSplats flat Gaussian approximation">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図6.</span><span class="en-only">Figure 6.</span></strong>
+        <span class="ja-only"> REdiSplatsとMeshSplatsのフラットガウシアン近似の比較。</span>
+        <span class="en-only"> Comparison between REdiSplats and MeshSplats approximation of flat Gaussians.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">3点選択によるメッシュ変換</span><span class="en-only">3-Point Mesh Transformation</span></h3>
+
+    <div class="ja-only">
+      <p>全頂点を直接編集するとアーティファクトが発生する問題に対し、REdiSplatsでは3点（茶色の三角形）を選択してアフィン変換を推定し、その変換を八角形全体に適用する。これにより八角形の相対的な形状（ポリゴン構造）を保ちながら、シーン内の位置・向き・スケールを変更できる。</p>
+    </div>
+    <div class="en-only">
+      <p>To avoid artifacts from direct vertex editing, REdiSplats selects 3 points (brown triangle) to estimate an affine transformation, then applies it to the entire octagon. This preserves the relative shape (polygon structure) while allowing position, orientation, and scale changes within the scene.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-10.png" alt="Mesh editing via 3-point selection: brown triangle selection preserves polygon structure">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図7.</span><span class="en-only">Figure 7.</span></strong>
+        <span class="ja-only"> 3点選択（茶色の三角形）によるメッシュ変換。全頂点の直接編集はアーティファクトを生むが、3点選択で構造を保持しながら編集できる。</span>
+        <span class="en-only"> Mesh transformation via 3-point selection (brown triangle). Direct editing of all vertices causes artifacts; 3-point selection preserves structure.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">レイトレーシングパイプライン</span><span class="en-only">Ray Tracing Pipeline</span></h3>
+
+    <div class="ja-only">
+      <p>レンダリング時には、NVIDIA OptiXのBVH（Bounding Volume Hierarchy）を使ってレイと八角形メッシュの交差判定を行う。各レイはシーン内のガウシアンに順番に衝突し、アルファコンポジティングによって最終的な色を計算する。アルファ値はガウシアンの透明度パラメータから計算され、標準的なボリュームレンダリングと互換性を保つ。</p>
+    </div>
+    <div class="en-only">
+      <p>During rendering, NVIDIA OptiX BVH (Bounding Volume Hierarchy) is used for ray-octagon mesh intersection. Each ray intersects Gaussians sequentially in the scene, and the final color is computed via alpha compositing. Alpha values are computed from Gaussian opacity parameters, maintaining compatibility with standard volume rendering.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-07.jpg" alt="Mirror reflection and light conditioning via REdiSplats ray tracing">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図4.</span><span class="en-only">Figure 4.</span></strong>
+        <span class="ja-only"> レイトレーシングにより鏡面反射と光の条件付けをモデリング。</span>
+        <span class="en-only"> Mirror reflection and light conditioning modeled by ray tracing.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-08.jpg" alt="GS scene with mesh-based objects, shadows and light reflections">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図5.</span><span class="en-only">Figure 5.</span></strong>
+        <span class="ja-only"> GSシーンにメッシュベースのオブジェクトを追加し、影と光反射が自然に統合される。</span>
+        <span class="en-only"> GS scene with mesh-based objects integrated, with natural shadows and light reflections.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-11.jpg" alt="Glass objects in Gaussian Splatting scene via REdiSplats">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図8.</span><span class="en-only">Figure 8.</span></strong>
+        <span class="ja-only"> REdiSplatsによるGSシーン内のガラスオブジェクトのモデリング。透明度と反射を正確に表現。</span>
+        <span class="en-only"> REdiSplats models glass objects in a GS scene, accurately representing transparency and reflection.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="REdiSplats physical simulation rendered in Blender">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図2.</span><span class="en-only">Figure 2.</span></strong>
+        <span class="ja-only"> Blenderでの物理シミュレーションレンダリング。GASPエンジンによる布地・剛体シミュレーションが可能。</span>
+        <span class="en-only"> Physical simulation rendered in Blender using the GASP engine for cloth and rigid-body simulation.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-12.png" alt="Manual modifications of 3D scene in REdiSplats">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図9.</span><span class="en-only">Figure 9.</span></strong>
+        <span class="ja-only"> REdiSplatsによる3Dシーンの手動編集。</span>
+        <span class="en-only"> Manual modifications of the 3D scene with REdiSplats.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Experiments -->
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experimental Results</span></h2>
+
+    <div class="ja-only">
+      <p>REdiSplatsをMip-NeRF360、Tanks and Temples、Deep Blendingの3つのベンチマークデータセットで評価した。比較手法はPlenoxels、INGP、M-NeRF360、3DGS-30K、3DGRT、LinPrim、RadiantFoam、MeshSplats、RaySplatsである。</p>
+    </div>
+    <div class="en-only">
+      <p>REdiSplats is evaluated on three benchmark datasets: Mip-NeRF360, Tanks and Temples, and Deep Blending. Baselines include Plenoxels, INGP, M-NeRF360, 3DGS-30K, 3DGRT, LinPrim, RadiantFoam, MeshSplats, and RaySplats.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2"><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th colspan="3">Mip-NeRF360</th>
+            <th colspan="3">Tanks &amp; Temples</th>
+            <th colspan="3">Deep Blending</th>
+          </tr>
+          <tr>
+            <th>SSIM↑</th><th>PSNR↑</th><th>LPIPS↓</th>
+            <th>SSIM↑</th><th>PSNR↑</th><th>LPIPS↓</th>
+            <th>SSIM↑</th><th>PSNR↑</th><th>LPIPS↓</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>3DGS-30K</td>
+            <td>0.870</td><td>28.69</td><td>0.22</td>
+            <td>0.841</td><td>23.14</td><td>0.183</td>
+            <td>0.903</td><td>29.41</td><td>0.243</td>
+          </tr>
+          <tr>
+            <td>3DGRT</td>
+            <td>0.854</td><td>28.71</td><td>0.25</td>
+            <td>0.830</td><td>23.20</td><td>0.222</td>
+            <td>0.900</td><td>29.23</td><td>0.315</td>
+          </tr>
+          <tr>
+            <td>MeshSplats</td>
+            <td>0.817</td><td>28.08</td><td>0.229</td>
+            <td>0.766</td><td>21.71</td><td>0.248</td>
+            <td>0.890</td><td>29.50</td><td>0.254</td>
+          </tr>
+          <tr>
+            <td>RaySplats</td>
+            <td>0.846</td><td>27.31</td><td>0.237</td>
+            <td>0.829</td><td>22.20</td><td>0.202</td>
+            <td>0.900</td><td>29.57</td><td>0.320</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>REdiSplats (ours)</strong></td>
+            <td><strong>0.848</strong></td><td><strong>27.60</strong></td><td><strong>0.234</strong></td>
+            <td><strong>0.822</strong></td><td><strong>22.17</strong></td><td><strong>0.210</strong></td>
+            <td><strong>0.911</strong></td><td><strong>30.01</strong></td><td><strong>0.316</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>Deep Blendingデータセットでは、REdiSplatsがSSIM 0.911、PSNR 30.01 dBと最高性能を達成し、複雑な室内ジオメトリの処理において他の手法を上回った。Mip-NeRF360およびTanks and Templesでは、ラスタライズベースの手法に匹敵する競争力ある結果を示した。これは、メッシュベース表現を採用しながらも高品質な再構成を維持できることを証明している。</p>
+    </div>
+    <div class="en-only">
+      <p>On Deep Blending, REdiSplats achieves the best results with SSIM 0.911 and PSNR 30.01 dB, surpassing other methods for complex indoor geometries. On Mip-NeRF360 and Tanks and Temples, it shows competitive results comparable to rasterization-based methods, demonstrating that high-quality reconstruction can be maintained even with a mesh-based representation.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-13.jpg" alt="Nvdiffrast rendering comparison: GT, REdiSplats, MeshSplats, 3DGS">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図10.</span><span class="en-only">Figure 10.</span></strong>
+        <span class="ja-only"> Nvdiffrast によるレンダリング比較。左から順にGroundTruth、REdiSplats、MeshSplats、3DGS（球面調和係数ゼロ）。REdiSplatsは参照手法と同等の品質を達成。</span>
+        <span class="en-only"> Nvdiffrast rendering comparison. From left: GT, REdiSplats, MeshSplats, 3DGS (SH=0). REdiSplats achieves quality comparable to reference methods.</span>
+      </div>
+    </div>
+
+    <div class="callout result">
+      <span class="ja-only"><strong>結果要点：</strong> Deep Blending でSOTA達成（SSIM 0.911、PSNR 30.01）。レイトレーシングによる照明効果・シーン編集・物理シミュレーションを備えながら、ラスタライズ手法に匹敵する再構成品質を維持。</span>
+      <span class="en-only"><strong>Key results:</strong> SOTA on Deep Blending (SSIM 0.911, PSNR 30.01). Maintains reconstruction quality comparable to rasterization while enabling ray-tracing lighting effects, scene editing, and physics simulation.</span>
+    </div>
+  </section>
+</div>
+
+<!-- Conclusion -->
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="solution-grid">
+      <div class="solution-card">
+        <h4><span class="ja-only">物理的な光の正確なシミュレーション</span><span class="en-only">Physically Accurate Lighting</span></h4>
+        <p><span class="ja-only">OptiXによるレイトレーシングで影・鏡面反射・ガラス透過を正確にモデリング。</span><span class="en-only">OptiX ray tracing accurately models shadows, specular reflections, and glass transparency.</span></p>
+      </div>
+      <div class="solution-card">
+        <h4><span class="ja-only">直感的なシーン編集</span><span class="en-only">Intuitive Scene Editing</span></h4>
+        <p><span class="ja-only">3点選択によるメッシュ変換で構造を保ちながら自然なシーン編集を実現。</span><span class="en-only">3-point mesh transformation enables natural scene editing while preserving structural integrity.</span></p>
+      </div>
+      <div class="solution-card">
+        <h4><span class="ja-only">標準3Dツールとの互換性</span><span class="en-only">Standard 3D Tool Compatibility</span></h4>
+        <p><span class="ja-only">BlenderおよびNvdiffrast対応により、既存のCGパイプラインへのシームレスな統合が可能。</span><span class="en-only">Blender and Nvdiffrast support enables seamless integration into existing CG pipelines.</span></p>
+      </div>
+      <div class="solution-card">
+        <h4><span class="ja-only">Deep Blending でSOTA達成</span><span class="en-only">SOTA on Deep Blending</span></h4>
+        <p><span class="ja-only">追加機能を持ちながら室内シーンの再構成品質で最高性能を達成。</span><span class="en-only">Achieves top reconstruction quality for indoor scenes despite the additional capabilities.</span></p>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <h3>今後の課題</h3>
+      <ul>
+        <li>八角形メッシュ近似の精度向上（より多くの頂点数 $n > 8$ の検討）</li>
+        <li>動的シーンへの対応（時間変化するガウシアンとレイトレーシングの統合）</li>
+        <li>レンダリング速度の最適化（BVH更新コストの削減）</li>
+        <li>より複雑な光の相互作用（コースティクス・サブサーフェススキャタリング）への拡張</li>
+      </ul>
+    </div>
+    <div class="en-only">
+      <h3>Future Work</h3>
+      <ul>
+        <li>Improving octagon mesh approximation accuracy (exploring $n > 8$ vertices)</li>
+        <li>Handling dynamic scenes (integrating time-varying Gaussians with ray tracing)</li>
+        <li>Optimizing rendering speed (reducing BVH update overhead)</li>
+        <li>Extending to more complex light interactions (caustics, subsurface scattering)</li>
+      </ul>
+    </div>
+
+    <div class="callout key">
+      <span class="ja-only"><strong>論文・コード：</strong> arXiv:2503.12284 — Byrski, Wilczyński, Smolak-Dyżewska, Borycki, Baran, Tadeja, Spurek（Jagiellonian University / University of Cambridge）</span>
+      <span class="en-only"><strong>Paper &amp; Code:</strong> arXiv:2503.12284 — Byrski, Wilczyński, Smolak-Dyżewska, Borycki, Baran, Tadeja, Spurek (Jagiellonian University / University of Cambridge)</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

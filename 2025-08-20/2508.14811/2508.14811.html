@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Tinker: Diffusion's Gift to 3D—Multi-View Consistent Editing From Sparse Inputs without Per-Scene Optimization</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2508.14811 | 3D Vision / Generative AI | Aug 20, 2025</div>
+    <h1>Tinker: Diffusion's Gift to 3D—Multi-View Consistent Editing From Sparse Inputs without Per-Scene Optimization</h1>
+    <div class="subtitle">
+      <span class="ja-only">FLUX KontextとWAN2.1を活用し、シーンごとのfine-tuningなしで3DGSを高品質編集するワンショット・フューショット対応フレームワーク</span>
+      <span class="en-only">A zero-per-scene-finetuning 3DGS editing framework leveraging FLUX Kontext and WAN2.1 for one-shot and few-shot multi-view consistent editing</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Canyu Zhao, Xiaoman Li, Tianjian Feng, Zhiyue Zhao, Hao Chen, Chunhua Shen（浙江大学）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">3D Gaussian Splatting</span>
+      <span class="tag">3D Editing</span>
+      <span class="tag">Diffusion Models</span>
+      <span class="tag">Multi-View Consistency</span>
+      <span class="tag">FLUX Kontext</span>
+      <span class="tag">WAN2.1</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">0.157</div>
+        <div class="stat-label">
+          <span class="ja-only">CLIP-dir スコア（few-shot、SOTA）</span>
+          <span class="en-only">CLIP-dir Score (few-shot, SOTA)</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0.959</div>
+        <div class="stat-label">
+          <span class="ja-only">DINO クロスビュー一貫性スコア（SOTA）</span>
+          <span class="en-only">DINO Cross-View Consistency (SOTA)</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">15分</div>
+        <div class="stat-label">
+          <span class="ja-only">平均編集時間（24G GPU 1枚で動作）</span>
+          <span class="en-only">Avg. Editing Time (24G GPU)</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">31.87 dB</div>
+        <div class="stat-label">
+          <span class="ja-only">映像再構成 PSNR（VACEの2倍弱）</span>
+          <span class="en-only">Video Reconstruction PSNR (vs VACE 16.6)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">Tinkerは、シーンごとのfine-tuningを一切不要とした初の汎用3D編集フレームワーク。FLUX KontextをLoRAで拡張した「参照ベースマルチビュー一貫編集モデル」と、WAN2.1ベースの「深度条件付きシーン補完モデル」の2つを組み合わせ、ワンショット～フューショット入力から高品質な3DGS編集を実現する。</span>
+      <span class="en-only">Tinker is the first general-purpose 3D editing framework requiring zero per-scene fine-tuning. It combines a LoRA-extended FLUX Kontext for reference-based multi-view consistent editing with a depth-conditioned WAN2.1 scene completion model, achieving high-quality 3DGS editing from one-shot or few-shot inputs.</span>
+    </div>
+
+    <div class="ja-only">
+      <p>3D編集の主流パラダイムは「2D拡散モデルでマルチビュー一貫した画像を生成し、3DGS/NeRFをfine-tuningする」というものだが、この手法はシーンごとに重い最適化を必要とする。TinkerはFLUX KontextとWAN2.1という最新の大規模拡散モデルを活用することで、この制約を取り除く。</p>
+      <p>2つの主要コンポーネント：(1) <strong>参照ベースマルチビューエディタ</strong>（FLUX Kontextを独自データセットでLoRA fine-tuning）と、(2) <strong>Any-view-to-videoシンセサイザー</strong>（WAN2.1ベースの深度条件付きシーン補完モデル）により、1〜数枚の編集済み参照ビューから全視点のマルチビュー一貫編集画像を生成し、そのまま3DGS最適化に利用できる。</p>
+    </div>
+    <div class="en-only">
+      <p>The prevailing paradigm for 3D editing—generate multi-view consistent images with 2D diffusion, then fine-tune 3DGS/NeRF—requires heavy per-scene optimization. Tinker removes this constraint by leveraging FLUX Kontext and WAN2.1, the latest large-scale diffusion models.</p>
+      <p>Two key components: (1) a <strong>Referring Multi-View Editor</strong> (FLUX Kontext fine-tuned with LoRA on a novel dataset) and (2) an <strong>Any-view-to-Video Synthesizer</strong> (depth-conditioned WAN2.1 scene completion model) together generate multi-view consistent edited views from 1–few reference images, directly usable for 3DGS optimization without per-scene training.</p>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">🎯 背景と課題</span><span class="en-only">🎯 Background &amp; Problem</span></h2>
+
+    <div class="compare-table">
+      <div class="compare-col bad">
+        <h4><span class="ja-only">❌ 従来手法の問題</span><span class="en-only">❌ Problems with Prior Art</span></h4>
+        <ul>
+          <li><span class="ja-only">シーンごとに数十分〜数時間のfine-tuningが必要</span><span class="en-only">Per-scene fine-tuning takes 10–35+ min per scene</span></li>
+          <li><span class="ja-only">U-Netベースの旧世代アーキテクチャに依存</span><span class="en-only">Rely on outdated U-Net-based architectures</span></li>
+          <li><span class="ja-only">FLUX Kontextをペア連結で使うと異ペア間に不整合が生じる</span><span class="en-only">Pairwise concatenation in FLUX Kontext causes inter-pair inconsistency</span></li>
+          <li><span class="ja-only">マルチビュー一貫編集のための大規模データセットが存在しない</span><span class="en-only">No large-scale multi-view consistent editing dataset exists</span></li>
+        </ul>
+      </div>
+      <div class="compare-col good">
+        <h4><span class="ja-only">✅ Tinkerのアプローチ</span><span class="en-only">✅ Tinker's Approach</span></h4>
+        <ul>
+          <li><span class="ja-only">per-scene fine-tuning不要、24G GPU 1枚で15分</span><span class="en-only">No per-scene fine-tuning; 15 min on a single 24G GPU</span></li>
+          <li><span class="ja-only">最新DiT（FLUX Kontext / WAN2.1）を活用</span><span class="en-only">Leverages cutting-edge DiT models (FLUX Kontext / WAN2.1)</span></li>
+          <li><span class="ja-only">参照ベース編集をLoRAで学習し全ビュー整合性を確保</span><span class="en-only">LoRA-trained reference-based editing achieves global view consistency</span></li>
+          <li><span class="ja-only">初の大規模マルチビュー一貫編集データセットを構築・公開</span><span class="en-only">First large-scale multi-view consistent editing dataset curated and released</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="Tinkerと従来手法の比較">
+      <div class="figure-caption">
+        <strong>Fig. 1</strong>
+        <span class="ja-only"> — 従来の3D編集手法はシーンごとのfine-tuningが不可欠（multi-view一貫入力の生成用、またはシーン固有の学習用）。TinkerはFLUX KontextとWAN2.1を活用することでこれを完全に排除し、オブジェクトレベル・シーンレベル双方の編集をワンショット・フューショットで実現する。</span>
+        <span class="en-only"> — Prior 3D editing requires labor-intensive per-scene fine-tuning for multi-view consistent input generation or scene-specific training. Tinker eliminates this entirely using FLUX Kontext and WAN2.1, enabling both object-level and scene-level editing in one-shot and few-shot settings.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">🔧 提案手法</span><span class="en-only">🔧 Proposed Method</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="Tinkerの編集パイプライン概要">
+      <div class="figure-caption">
+        <strong>Fig. 3</strong>
+        <span class="ja-only"> — Tinkerの全体パイプライン。まず参照ビューをマルチビュー一貫編集モデルで編集し、次に深度制約を利用してシーン補完モデルで大量の一貫したビューを生成、最後に3DGS最適化に用いる。</span>
+        <span class="en-only"> — Tinker's pipeline: apply the multi-view consistent editing model to obtain coherent sparse views, then use depth-constrained scene completion to generate dense consistent views for 3DGS optimization.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">① 参照ベースマルチビュー一貫編集モデル</span><span class="en-only">① Referring Multi-View Consistent Editing Model</span></h3>
+    <div class="ja-only">
+      <p>FLUX Kontextは2画像を横連結して入力することで高品質なペアワイズ一貫編集が可能だが、異なるペア間での整合性は保証されない。また、「編集済み画像を参照として未編集画像に編集を伝播させる」という参照ベース編集の能力をそもそも持っていない。</p>
+      <p>Tinkerはまず、FLUX Kontext自身を使って大量のマルチビュー一貫編集ペアを自動生成し、DINOv2で品質フィルタリングを行ってデータセットを構築する。次に、このデータで<strong>LoRA fine-tuning</strong>を行うことで、参照ビュー（編集済み）をアンカーとして他ビューに編集を伝播させる能力を獲得させる。</p>
+    </div>
+    <div class="en-only">
+      <p>While FLUX Kontext achieves strong pairwise consistent editing by horizontally concatenating two images, it fails to ensure global cross-pair consistency and lacks the ability to propagate edits from an edited reference to an unedited view.</p>
+      <p>Tinker first auto-generates a large multi-view consistent editing dataset using FLUX Kontext itself, filtering with DINOv2 for quality. It then applies <strong>LoRA fine-tuning</strong> on this dataset to teach the model to propagate edits guided by a reference edited image across viewpoints.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="データセット構築とLoRA fine-tuningの概要">
+      <div class="figure-caption">
+        <strong>Fig. 4</strong>
+        <span class="ja-only"> — (a) FLUX Kontextで大量の一貫ペアを生成しフィルタリング。(b) そのデータを使いLoRAで参照ベース編集を学習する。</span>
+        <span class="en-only"> — (a) Auto-generate consistent pairs via FLUX Kontext and filter. (b) Fine-tune with LoRA to learn reference-based editing.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">② Any-view-to-videoシンセサイザー（シーン補完モデル）</span><span class="en-only">② Any-View-to-Video Synthesizer (Scene Completion Model)</span></h3>
+    <div class="ja-only">
+      <p>スパースな編集ビューを高品質な密なビューセットに補完するため、TinkerはWAN2.1をベースにした深度条件付き画像→動画モデルを構築する。</p>
+      <p>深度マップはレイマップより幾何学的制約が強く、かつカメラポーズ情報も暗示的に保持する。ノイズ付き潜在トークン $\mathbf{Z}^t$、深度トークン $\mathbf{D}$、参照ビュートークン $\mathbf{V}$ をシーケンス方向に連結してモデルに入力し、flow matchingロスで学習する。参照ビューには対応するフレームと同じ位置埋め込みを付与することで、シーン内のどの位置に対応するかをモデルが学習できる。</p>
+    </div>
+    <div class="en-only">
+      <p>To densify sparse edited views, Tinker builds a depth-conditioned image-to-video model on top of WAN2.1. Depth provides stronger geometric constraints than ray maps and implicitly encodes camera pose information.</p>
+      <p>Noisy latent tokens $\mathbf{Z}^t$, depth tokens $\mathbf{D}$, and reference view tokens $\mathbf{V}$ are concatenated along the sequence dimension and trained with a flow matching loss. Reference views receive the same positional embedding as their corresponding target frames, teaching the model spatial correspondence within the scene.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="シーン補完モデルのアーキテクチャ">
+      <div class="figure-caption">
+        <strong>Fig. 5</strong>
+        <span class="ja-only"> — WAN2.1ベースのシーン補完モデル。同色の輪郭は同じ位置埋め込みを示す。学習時は、ノイズ付き潜在に対応する出力にのみflow matchingロスを計算する。</span>
+        <span class="en-only"> — Scene Completion Model built on WAN2.1. Same-color contours share positional embeddings. Flow matching loss is computed only on outputs corresponding to noisy latents.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">編集フロー</span><span class="en-only">Editing Flow</span></h3>
+    <div class="pipeline">
+      <div class="pipeline-step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <h4><span class="ja-only">スパースビューの選択と編集</span><span class="en-only">Sparse View Selection &amp; Editing</span></h4>
+          <p><span class="ja-only">元の3DGSからビデオをレンダリングし、1〜数枚の参照ビューを選択。LoRA fine-tuning済みFLUX Kontextで参照ベース編集を実行し、マルチビュー一貫した編集済みビューを取得する。</span><span class="en-only">Render videos from the original 3DGS, select 1–few reference views, and apply the LoRA fine-tuned FLUX Kontext for reference-based multi-view consistent editing.</span></p>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <h4><span class="ja-only">深度推定とシーン補完</span><span class="en-only">Depth Estimation &amp; Scene Completion</span></h4>
+          <p><span class="ja-only">Video Depth Anythingでレンダリングビデオの深度マップを推定。深度マップと編集済み参照ビューを条件として、シーン補完モデルで全ビューの編集済み画像を生成する。</span><span class="en-only">Estimate depth maps of rendered videos with Video Depth Anything. Condition the scene completion model on depth maps and edited reference views to synthesize edited images for all target viewpoints.</span></p>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <h4><span class="ja-only">3DGS最適化</span><span class="en-only">3DGS Optimization</span></h4>
+          <p><span class="ja-only">生成された多数のマルチビュー一貫した編集済み画像（カメラポーズ既知）をNeRFStudioに入力し、3DGSを最適化。シーン全体で一貫した高品質な3D編集結果を得る。</span><span class="en-only">Feed the generated multi-view consistent edited images (with known camera poses) into NeRFStudio to optimize the 3DGS for a fully consistent, high-quality 3D editing result.</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">📊 実験結果</span><span class="en-only">📊 Experiments</span></h2>
+
+    <h3><span class="ja-only">定量比較（Mip-NeRF-360 / IN2N データセット）</span><span class="en-only">Quantitative Comparison (Mip-NeRF-360 / IN2N datasets)</span></h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th>CLIP-dir ↑</th>
+            <th>DINO ↑</th>
+            <th><span class="ja-only">審美スコア ↑</span><span class="en-only">Aesthetic ↑</span></th>
+            <th>24G GPU</th>
+            <th><span class="ja-only">平均編集時間 ↓</span><span class="en-only">Avg. Edit Time ↓</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>DGE</td><td>0.102</td><td>0.948</td><td>5.747</td><td>Yes</td><td>10分</td>
+          </tr>
+          <tr>
+            <td>GaussCtrl</td><td>0.123</td><td>0.957</td><td>5.624</td><td>No</td><td>20分</td>
+          </tr>
+          <tr>
+            <td>TIP-Editor</td><td>0.084</td><td>0.875</td><td>5.397</td><td>No</td><td>35分</td>
+          </tr>
+          <tr>
+            <td>EditSplat</td><td>0.102</td><td>0.956</td><td>5.661</td><td>Yes</td><td>19分</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>Tinker (one-shot)</td><td>0.143</td><td>0.958</td><td>6.214</td><td>Yes</td><td>15分</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>Tinker (few-shot)</td><td><strong>0.157</strong></td><td><strong>0.959</strong></td><td><strong>6.338</strong></td><td>Yes</td><td>15分</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout result">
+      <div class="callout-title"><span class="ja-only">🏆 主要な成果</span><span class="en-only">🏆 Key Results</span></div>
+      <span class="ja-only">Tinkerはone-shot・few-shot双方で全指標においてSOTAを達成。特にCLIP-dir（セマンティック整合性）はfew-shotで0.157と、次点のGaussCtrl（0.123）を大幅に上回る。さらにGaussCtrlは24G GPUで動作不可（per-scene fine-tuningが必要）なのに対し、Tinkerは24G GPU 1枚で15分と大幅に効率的。</span>
+      <span class="en-only">Tinker achieves SOTA on all metrics in both one-shot and few-shot settings. CLIP-dir (semantic alignment) of 0.157 significantly surpasses the runner-up GaussCtrl (0.123). While GaussCtrl requires per-scene fine-tuning and cannot run on 24G GPUs, Tinker needs no per-scene training and completes in 15 min on a single 24G GPU.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-06.jpg" alt="定性比較">
+      <div class="figure-caption">
+        <strong>Fig. 6</strong>
+        <span class="ja-only"> — 各手法によるノベルビューの定性比較。Tinkerはオブジェクトレベル・シーンレベル双方で高品質な編集結果を示す。</span>
+        <span class="en-only"> — Qualitative comparison of novel views. Tinker produces high-quality results at both object and scene levels.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">アブレーション：マルチビュー一貫編集のfine-tuning効果</span><span class="en-only">Ablation: Effect of Multi-View Consistent Editing Fine-Tuning</span></h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>DINO ↑</th>
+            <th>CLIP-dir ↑</th>
+            <th><span class="ja-only">審美スコア ↑</span><span class="en-only">Aesthetic ↑</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ja-only">Fine-tuning前</span><span class="en-only">Before Fine-tuning</span></td>
+            <td>0.862</td><td>0.277</td><td>7.058</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><span class="ja-only">Fine-tuning後</span><span class="en-only">After Fine-tuning</span></td>
+            <td><strong>0.943</strong></td><td><strong>0.281</strong></td><td>6.973</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-07.png" alt="fine-tuning前後の比較">
+      <div class="figure-caption">
+        <strong>Fig. 7</strong>
+        <span class="ja-only"> — LoRA fine-tuning前後の比較。fine-tuning後は参照画像に基づいた編集が可能となり、グローバルな一貫性が大幅に向上する。</span>
+        <span class="en-only"> — Before and after fine-tuning. After fine-tuning, the model performs reference-guided editing with substantially improved global consistency.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">映像再構成タスクでの性能</span><span class="en-only">Video Reconstruction Performance</span></h3>
+    <div class="ja-only">
+      <p>Tinkerのシーン補完モデルは3D編集に留まらず、最初の1フレームと深度マップ系列のみから高品質な動画を再構成できる。OpenVid-1Mからサンプリングした1,000本の評価動画において、VACEとの比較でPSNR: 31.869（対VACE: 16.635）、SSIM: 0.941（対VACE: 0.331）を達成。さらに、グレースケール深度マップと1フレームで動画全体を圧縮できるため、動画圧縮への応用可能性も示す。</p>
+    </div>
+    <div class="en-only">
+      <p>Tinker's scene completion model also excels at video reconstruction, reconstructing high-quality videos from only the first frame and depth sequence. On 1,000 videos from OpenVid-1M, it achieves PSNR: 31.869 (vs VACE: 16.635) and SSIM: 0.941 (vs VACE: 0.331). The ability to represent an entire video as a grayscale depth sequence plus one frame also demonstrates potential for efficient video compression.</p>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="applications">
+    <h2><span class="ja-only">🌟 追加応用</span><span class="en-only">🌟 Additional Applications</span></h2>
+
+    <div class="problem-grid">
+      <div class="solution-card">
+        <div class="icon">🔍</div>
+        <h4><span class="ja-only">品質改善（Quality Refinement）</span><span class="en-only">Quality Refinement</span></h4>
+        <p><span class="ja-only">「enhance the quality」プロンプトを使うことで、3DGSのぼやけた領域をシャープな詳細に改善できる。編集の特殊ケースとして機能。</span><span class="en-only">Using "enhance the quality" as a prompt refines blurry 3DGS regions into sharp details—a special variant of editing.</span></p>
+      </div>
+      <div class="solution-card">
+        <div class="icon">🎬</div>
+        <h4><span class="ja-only">動画再構成・圧縮</span><span class="en-only">Video Reconstruction &amp; Compression</span></h4>
+        <p><span class="ja-only">最初の1フレームと深度系列から高品質動画を再構成。動画全体をグレースケール深度+1フレームで表現できるため、効率的な動画圧縮への応用が見込まれる。</span><span class="en-only">Reconstruct high-quality video from first frame + depth sequence. Full videos can be compactly stored as grayscale depth + one frame, opening doors to efficient video compression.</span></p>
+      </div>
+      <div class="solution-card">
+        <div class="icon">🔄</div>
+        <h4><span class="ja-only">テスト時最適化（Test-Time Optimization）</span><span class="en-only">Test-Time Optimization</span></h4>
+        <p><span class="ja-only">per-scene fine-tuningが不要なため、ユーザーが異なる参照ビューを試しながら低品質なビューを置き換えることで、インタラクティブに品質を向上させる反復的最適化が可能。</span><span class="en-only">Without per-scene training, users can iteratively improve results by swapping low-quality views with newly generated ones, enabling interactive refinement.</span></p>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-09.png" alt="品質改善の例">
+      <div class="figure-caption">
+        <strong>Fig. 9</strong>
+        <span class="ja-only"> — Tinkerによる品質改善。ぼやけた領域のシャープな再構成と細部の復元を、全体的な視覚的一貫性を保ちながら実現する。</span>
+        <span class="en-only"> — Quality refinement via Tinker: recovering sharper structures and finer details in blurry regions while maintaining overall visual consistency.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">📝 まとめ</span><span class="en-only">📝 Conclusion</span></h2>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 貢献のまとめ</span><span class="en-only">📌 Summary of Contributions</span></div>
+      <ul>
+        <li><span class="ja-only">大規模生成モデルのマルチビュー一貫編集能力を引き出すための新しいデータパイプラインと、知る限り初の大規模マルチビュー一貫編集データセットの構築</span><span class="en-only">Novel data pipeline to elicit multi-view consistent editing from large generative models, and the first large-scale multi-view consistent editing dataset</span></li>
+        <li><span class="ja-only">3D編集タスク向けにカスタマイズされたスパースビュー補完モデル（WAN2.1ベース）。動画再構成にも応用可能</span><span class="en-only">Sparse-view completion model (WAN2.1-based) tailored for 3D editing; also applicable to video reconstruction</span></li>
+        <li><span class="ja-only">per-scene最適化を不要とする初の汎用3D編集フレームワーク。24G GPU 1枚・15分でSOTA性能を達成</span><span class="en-only">First general-purpose 3D editing framework eliminating per-scene optimization; achieves SOTA in 15 min on a single 24G GPU</span></li>
+      </ul>
+    </div>
+
+    <div class="ja-only">
+      <p>Tinkerは2D拡散モデルの進歩を3D編集に橋渡しする重要な一歩を示す。per-scene fine-tuningという長年の制約を取り除くことで、実用的で汎化性の高い3Dコンテンツ編集への道を開く。FLUX KontextとWAN2.1という最新の大規模モデルの潜在的な3D awareness を活かすことで、わずか1〜2枚の参照画像から高品質な3DGS編集が可能であることを実証した。</p>
+    </div>
+    <div class="en-only">
+      <p>Tinker represents a key step in bridging 2D diffusion model progress into 3D editing. By eliminating the per-scene fine-tuning constraint, it opens the path to practical, generalizable 3D content creation. By exploiting the latent 3D awareness of cutting-edge large models (FLUX Kontext and WAN2.1), Tinker demonstrates that high-quality 3DGS editing is achievable from as few as one or two reference images.</p>
+    </div>
+
+    <div class="paper-info">
+      <div class="arxiv-badge">arXiv</div>
+      <div class="paper-info-text">
+        <h3>Tinker: Diffusion's Gift to 3D—Multi-View Consistent Editing From Sparse Inputs without Per-Scene Optimization</h3>
+        <p>Canyu Zhao, Xiaoman Li, Tianjian Feng, Zhiyue Zhao, Hao Chen, Chunhua Shen &nbsp;·&nbsp; Zhejiang University &nbsp;·&nbsp; Aug 2025</p>
+        <p><a href="https://arxiv.org/abs/2508.14811" target="_blank">https://arxiv.org/abs/2508.14811</a></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

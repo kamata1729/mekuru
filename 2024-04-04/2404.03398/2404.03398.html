@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Scaling Up Video Summarization Pretraining with Large Language Models</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2404.03398 | cs.CV | 2024-04-04</div>
+    <h1>Scaling Up Video Summarization Pretraining with Large Language Models</h1>
+    <div class="subtitle">
+      <span class="ja-only">LLMをオラクル要約器として25万件の動画要約ペアを自動生成し、自己回帰的デコーダで動画要約のSOTAを達成</span>
+      <span class="en-only">Using LLMs as oracle summarizers to auto-generate 250K video-summary pairs and achieve state-of-the-art video summarization with autoregressive decoding</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Dawit Mureja Argaw, Seunghyun Yoon, Fabian Caba Heilbron et al. (KAIST / Adobe Research)</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Video Summarization</span>
+      <span class="tag">Large Language Model</span>
+      <span class="tag">Pretraining</span>
+      <span class="tag">Autoregressive</span>
+      <span class="tag">Dataset</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2404.03398</span>
+      <div class="paper-info-text">
+        <h3>Scaling Up Video Summarization Pretraining with Large Language Models</h3>
+        <p>KAIST / Adobe Research | cs.CV | 2024</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">250K</div>
+        <div class="stat-label"><span class="ja-only">LfVS-P データセット規模</span><span class="en-only">LfVS-P Dataset Size</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">1,200</div>
+        <div class="stat-label"><span class="ja-only">LfVS-T ベンチマーク動画数</span><span class="en-only">LfVS-T Benchmark Videos</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">SOTA</div>
+        <div class="stat-label"><span class="ja-only">複数ベンチマークで達成</span><span class="en-only">Multiple Benchmarks</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">自己回帰</div>
+        <div class="stat-label"><span class="ja-only">デコーダ方式</span><span class="en-only">Decoding Method</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>動画要約の研究は長年、データ不足という問題を抱えていた。代表的なデータセット TVSum は 50件、SumMe は 25件の動画要約ペアしか持たず、この規模では汎化性能に限界がある。</p>
+      <p>本論文はこの問題を二つの側面から解決する。まず、LLM をオラクル要約器として使う自動スケーラブルパイプラインを構築し、250K件の動画要約ペアからなる事前学習データセット LfVS-P を生成した。長時間の字幕付き動画の音声をテキスト化し、LLM にタイムスタンプ付きで抽出型要約を生成させ、その結果を対応する動画セグメントにマッピングする。</p>
+      <p>次に、既存手法の問題点（クラス不均衡と独立した予測による繰り返しシーンの選択）を解消するため、自己回帰的デコーダを持つ Transformer エンコーダ・デコーダモデルを提案。複数ベンチマークで SOTA を達成した。また、専門アノテータによる高品質な要約を持つ 1,200 件の評価ベンチマーク LfVS-T も提供する。</p>
+    </div>
+    <div class="en-only">
+      <p>Video summarization research has long suffered from data scarcity — TVSum has 50 video-summary pairs; SumMe has 25. These scales severely limit generalization.</p>
+      <p>This paper addresses the problem on two fronts. First, it builds an automated scalable pipeline using LLMs as oracle summarizers, generating the LfVS-P dataset with 250K video-summary pairs. Long narrated videos are transcribed to text, fed to an LLM with timestamps for extractive summarization, and the result is mapped back to video segments.</p>
+      <p>Second, to overcome existing methods' failure modes (class imbalance and independent predictions causing repetitive clip selection), it proposes a Transformer encoder-decoder model with autoregressive decoding, achieving state-of-the-art across multiple benchmarks. A new evaluation benchmark LfVS-T provides 1,200 videos with professional human annotations.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">TVSum 50件・SumMe 25件という従来規模を 250K件に拡大するため、LLM をオラクルとして音声→テキスト→要約→動画セグメントのパイプラインを構築。自己回帰デコーダで繰り返しシーン問題を解決し複数ベンチマークで SOTA を達成。</span>
+      <span class="en-only">Scales from 50/25 pairs (TVSum/SumMe) to 250K by using LLMs as oracles in a speech→text→summary→video-segment pipeline. Autoregressive decoding solves repetitive clip selection, achieving SOTA across multiple benchmarks.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">データ不足による過学習</span><span class="en-only">Overfitting from Data Scarcity</span></h4>
+        <p><span class="ja-only">TVSum (50件) や SumMe (25件) など既存データセットの規模は小さく、最新手法でも特定ドメインに過学習しクロスデータセット汎化が難しい。</span><span class="en-only">Existing datasets like TVSum (50) and SumMe (25) are too small; SOTA methods overfit to specific domains and generalize poorly across datasets.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">クラス不均衡問題</span><span class="en-only">Class Imbalance Problem</span></h4>
+        <p><span class="ja-only">動画中の要約シーンは非要約シーンに比べてはるかに少なく、二値分類や重要度スコア予測アプローチはロングテール分布の問題に悩まされる。</span><span class="en-only">Summary moments are far outnumbered by non-summary moments, causing binary classification and importance-score methods to suffer from severe class imbalance.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">繰り返しシーンの選択</span><span class="en-only">Repetitive Clip Selection</span></h4>
+        <p><span class="ja-only">既存手法はフレームを独立に分類するため、各時刻での判断が以前の要約結果を考慮しない。結果として類似した繰り返しシーンが多く要約に含まれる。</span><span class="en-only">Existing methods classify frames independently, ignoring what was already selected as summary. This leads to many repetitive similar clips being included in the summary.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">評価ベンチマークの未整備</span><span class="en-only">Lack of Evaluation Benchmark</span></h4>
+        <p><span class="ja-only">高品質な評価には専門家によるアノテーションが必要だが、既存のベンチマークは小規模で多様性も限られている。1,200件の新評価ベンチマーク LfVS-T を提供する。</span><span class="en-only">High-quality evaluation requires professional annotations, but existing benchmarks are small and lack diversity. The new LfVS-T benchmark provides 1,200 professionally annotated videos.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contribution">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">LfVS-P: LLMオラクルによる25万件の事前学習データセット</span><span class="en-only">LfVS-P: 250K Pretraining Dataset via LLM Oracle</span></strong>
+          <p><span class="ja-only">長時間ナレーション付き動画を音声認識でテキスト化→タイムスタンプ付き文を LLM に入力→抽出型要約を生成→対応映像セグメントに変換。このパイプラインで250K件の動画要約ペアを自動生成。</span><span class="en-only">Long narrated videos are transcribed → timestamped sentences fed to LLM for extractive summarization → mapped to corresponding video segments. This pipeline auto-generates 250K video-summary pairs.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">自己回帰型 Transformer 動画要約モデル</span><span class="en-only">Autoregressive Transformer Video Summarization Model</span></strong>
+          <p><span class="ja-only">回帰ベースのデコーダで要約モーメントの連続的な特徴表現を生成し、クラス不均衡問題を回避。自己回帰デコーディングにより時刻 $t$ での判断が $t-1$ までの要約結果に条件づけられ、繰り返しシーンを排除する。視覚と字幕テキストのマルチモーダル入力に対応。</span><span class="en-only">Regression-based decoder generates continuous feature representations of summary moments (avoids class imbalance). Autoregressive decoding conditions each step $t$ on previous summary moments, eliminating repetitive clips. Supports multimodal visual and transcript input.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">LfVS-T: 1,200件の高品質評価ベンチマーク</span><span class="en-only">LfVS-T: 1,200-Video High-Quality Evaluation Benchmark</span></strong>
+          <p><span class="ja-only">プロのヒューマンアノテータが高品質な要約を付与した1,200件の長時間動画からなる新しい評価ベンチマーク。多様なコンテンツカテゴリをカバーし、今後の動画要約研究を促進する。</span><span class="en-only">1,200 publicly available long videos each with high-quality summaries by professional human annotators. Covers diverse content categories to promote future research.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="ja-only">
+      <p><strong>データ生成パイプライン（LfVS-P）</strong></p>
+      <p>1. 長時間ナレーション付き動画を音声認識モデルでテキスト化し、各文にタイムスタンプを付与する。<br>
+      2. LLM に「タイムスタンプと元の文章を維持しながら、最も重要な情報量の多いシーンのみを選択せよ」と指示して抽出型要約を生成。<br>
+      3. 選択されたテキストを対応する動画セグメントにマッピングし、疑似正解要約動画を作成する。</p>
+      <p>この設計の利点は「抽出型」要約を使う点にある。LLM が元の文を変えずタイムスタンプをそのまま出力するため、テキストから動画セグメントへのマッピングが一意に定まる。</p>
+      <p><strong>自己回帰モデルアーキテクチャ</strong></p>
+      <p>Transformer エンコーダが長時間動画の視覚特徴と字幕テキスト特徴を処理し、デコーダが要約クリップの特徴を自己回帰的に生成する。時刻 $t$ のデコード出力は時刻 $t-1$ までのデコード結果と入力動画全体に条件づけられ、文脈を考慮した要約クリップ選択が可能になる。</p>
+      <p>字幕テキストが利用できない場合は視覚特徴のみで動作するよう訓練されており、テキストなし動画にも汎用的に適用できる。</p>
+    </div>
+    <div class="en-only">
+      <p><strong>Data generation pipeline (LfVS-P)</strong></p>
+      <p>1. Transcribe narrated videos with a speech-to-text model, tagging each sentence with its start timestamp.<br>
+      2. Prompt the LLM to extract the most critical and informative moments, maintaining the original timestamps and wording.<br>
+      3. Map extracted text back to corresponding video segments to compose pseudo-ground truth summary videos.</p>
+      <p>The extractive design is key: the LLM preserves original sentences and timestamps, making the text-to-video segment mapping unambiguous.</p>
+      <p><strong>Autoregressive model architecture</strong></p>
+      <p>A Transformer encoder processes visual and transcript features from the long video. The decoder autoregressively generates summary clip features, with each step $t$ conditioned on previous decoded moments and the full input video, enabling context-aware clip selection.</p>
+      <p>The model is trained to operate on visual features alone when transcripts are unavailable, ensuring applicability to videos without narration.</p>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 LLM をオラクル要約器として使う理由</span><span class="en-only">🔧 Why LLMs as Oracle Summarizers</span></div>
+      <span class="ja-only">長時間動画の要約アノテーションを人手で行うのはコストが高い。一方、密な音声-動画アライメントを持つ動画では、LLM が字幕テキストの抽出型要約を高品質に生成できる。これにより大規模な疑似正解ラベルが低コストで得られる。</span>
+      <span class="en-only">Human annotation of long video summaries is expensive. For videos with dense speech-to-video alignment, LLMs generate high-quality extractive text summaries. This produces large-scale pseudo-ground-truth labels at low cost.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <div class="ja-only">
+      <p>TVSum、SumMe などの標準ベンチマークと新設の LfVS-T ベンチマークで評価を実施。</p>
+      <p><strong>スケールの効果</strong> — LfVS-P による大規模事前学習の有無を比較すると、事前学習あり条件で一貫して性能向上が確認される。250K件のデータは既存手法がオーバーフィットしがちなドメイン固有のパターンを超えた汎化を提供する。</p>
+      <p><strong>自己回帰デコーディングの効果</strong> — 独立分類ベースラインと比較して、自己回帰デコーダは繰り返しシーンの選択を抑制し、より多様で情報量の高い要約を生成する。</p>
+      <p><strong>クロスデータセット汎化</strong> — 提案手法は複数のデータセット・評価指標で従来 SOTA を上回り、クロスデータセット汎化性能の改善が明確に示された。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluation on standard benchmarks (TVSum, SumMe) and the new LfVS-T benchmark.</p>
+      <p><strong>Scale effect</strong> — Large-scale LfVS-P pretraining consistently improves performance. 250K pairs enable generalization beyond domain-specific patterns that existing methods tend to overfit.</p>
+      <p><strong>Autoregressive decoding</strong> — Compared to independent classification baselines, autoregressive decoding reduces repetitive clip selection and generates more diverse, informative summaries.</p>
+      <p><strong>Cross-dataset generalization</strong> — The proposed approach surpasses prior state-of-the-art across multiple datasets and metrics, demonstrating clear improvement in cross-dataset generalization.</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 成果まとめ</span><span class="en-only">✅ Results Summary</span></div>
+      <span class="ja-only">250K件の大規模事前学習データと自己回帰デコーダの組み合わせにより、複数の動画要約ベンチマークで SOTA を達成。TVSum・SumMe などの小規模データセット上での汎化性能も改善。新ベンチマーク LfVS-T は今後の研究の標準評価基盤となることが期待される。</span>
+      <span class="en-only">The combination of 250K-scale pretraining and autoregressive decoding achieves state-of-the-art across multiple video summarization benchmarks, including improved generalization on small-scale datasets TVSum and SumMe. The new LfVS-T benchmark provides a high-quality evaluation foundation for future research.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="summary">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Summary</span></h2>
+
+    <div class="ja-only">
+      <p>本論文は動画要約のデータ不足問題に対し、LLM の要約能力を活用した自動パイプラインで 250K 件の大規模データセットを構築するアプローチを提示した。自己回帰型デコーダという設計選択も既存の独立分類手法の問題点を理論的に解決しており、実験でも有効性が確認されている。</p>
+      <p>音声付き動画が前提となる制約はあるものの、インターネット上の長時間動画の多くは音声を持つため、実用的な適用範囲は広い。視覚のみでの動作にも対応しており、字幕なし動画への展開も可能。</p>
+    </div>
+    <div class="en-only">
+      <p>This paper addresses the data scarcity problem in video summarization by building a 250K-scale dataset via LLM oracle summarization. The autoregressive decoder design theoretically and empirically resolves the repetitive-clip selection failure mode of independent classification methods.</p>
+      <p>While the pipeline assumes narrated video, the majority of long-form internet videos include speech, giving this approach broad practical applicability. Visual-only operation is also supported for unnararated content.</p>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

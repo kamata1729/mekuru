@@ -1,0 +1,31 @@
+\begin{table}[t!]
+\centering
+% \vspace{-0.5cm}
+\caption{\textbf{Quantitative evaluation on part-level 3D generation.}
+We compare methods that explicitly generate part meshes on part-annotated datasets.
+\colorbox{CustomLightPurple}{Best} and \colorbox{CustomLightLightPurple}{second-best} results are highlighted.}
+\label{tab:quant_part_level}
+
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l c c c c c c}
+    \toprule
+    \multirow{2}{*}{\textbf{Method}} 
+    & \multicolumn{3}{c}{\textbf{ShapeNet}} 
+    & \multicolumn{3}{c}{\textbf{PartRel3D}} \\
+    \cmidrule(lr){2-4} \cmidrule(lr){5-7}
+    & CD$\downarrow$ & EMD$\downarrow$ & F-Score$\uparrow$
+    & CD$\downarrow$ & EMD$\downarrow$ & F-Score$\uparrow$ \\
+    \midrule
+    HoloPart
+    & 0.162 & 0.625 & \cellcolor{CustomLightLightPurple}0.758
+    & 0.153 & \cellcolor{CustomLightLightPurple}0.598 & 0.741 \\
+    PartCrafter
+    & \cellcolor{CustomLightLightPurple}0.141 & \cellcolor{CustomLightLightPurple}0.603 & 0.732
+    & \cellcolor{CustomLightLightPurple}0.137 & 0.612 & \cellcolor{CustomLightLightPurple}0.756 \\
+    \modelnamegradient
+    & \cellcolor{CustomLightPurple}0.088 & \cellcolor{CustomLightPurple}0.451 & \cellcolor{CustomLightPurple}0.863
+    & \cellcolor{CustomLightPurple}0.081 & \cellcolor{CustomLightPurple}0.438 & \cellcolor{CustomLightPurple}0.772 \\
+    \bottomrule
+\end{tabular}
+}
+\end{table}

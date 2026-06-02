@@ -1,0 +1,668 @@
+MiniGPT4-Video: Advancing Multimodal LLMs for Video Understanding with Interleaved Visual-Textual Tokens
+Kirolos Ataallah
+1
+Xiaoqian Shen
+1
+Eslam Abdelrahman
+1
+Essam Sleiman
+2
+Deyao Zhu
+1
+Jian Ding
+1
+Mohamed Elhoseiny
+1
+1
+KAUST
+2
+Harvard University
+Abstract
+This paper introduces MiniGPT4-Video, a multimodal Large Language Model (LLM) designed specifically for video understanding. The model is capable of processing both temporal visual and textual data, making it adept at understanding the complexities of videos.
+Building upon the success of MiniGPT-v2, which excelled in translating visual features into the LLM space for single images and achieved impressive results on various image-text benchmarks, this paper extends the model’s capabilities to process a sequence of frames, enabling it to comprehend videos.
+MiniGPT4-video does not only consider visual content but also incorporates textual conversations, allowing the model to effectively answer queries involving both visual and text components. The proposed model outperforms existing state-of-the-art methods, registering gains of 4.22%, 1.13%, 20.82%, and 13.1% on the MSVD, MSRVTT, TGIF, and TVQA benchmarks respectively (see Figure
+1
+).
+Our models and code have been made publicly available
+here
+.
+1
+Introduction
+In recent years, Large Language Models (LLMs) research has witnessed remarkable advancements, with prominent models like GPT-4
+[
+1
+]
+, Llama 2
+[
+28
+]
+, and Mistral
+[
+11
+]
+showcasing unprecedented capabilities in processing and generating textual data. However, typical LLMs are inherently limited to text-centric tasks and do not naturally capture the multimodal nature of human interaction with the world. While some strides have been made towards integrating images into LLMs, exemplified by works such as MiniGPT and LLaVa
+[
+34
+,
+7
+,
+20
+]
+, the incorporation of temporal information from videos remains relatively underexplored and presents significant research challenges.
+Unlike static images, videos present a temporal dimension, comprising sequences of frames, essential for understanding dynamic visual content alongside textual input. In this study, we endeavor to adapt LLMs to comprehend the temporal intricacies inherent in video sequences. Previous efforts, such as Video-ChatGPT
+[
+22
+]
+, have relied on spatial and temporal pooling techniques for fusing information across frames. However, these approaches often suffer from information loss and may not fully exploit the temporal dynamics of video data. Another example is LLaMA-VID
+[
+17
+]
+, which attempted to address the constraints of LLMs in processing long videos by representing each frame with only two tokens, resulting in significant information loss.
+Figure 1
+:
+Holostic qualitative results across five video benchmarks, namely, MSVD, MSRVTTm TGIF, ActivityNet, and TVQA.
+In contrast, our approach leverages the concatenation of every four adjacent visual tokens, effectively reducing the token count while mitigating information loss. As depicted in Figure
+2
+, we incorporate subtitles for each frame, allowing the representation of each frame as a combination of visual tokens extracted by the visual encoder
+[
+27
+]
+and text tokens derived from LLM tokenizers. Such an approach enables the LLM to comprehend the video content more comprehensively, facilitating responses to both visual and textual queries.
+To validate the effectiveness of our proposed methodology, we conduct thorough evaluations across multiple benchmarks. These evaluations include assessments based on the Video-ChatGPT benchmark
+[
+22
+]
+, which evaluates aspects such as information correctness, detail orientation, contextual understanding, temporal comprehension, and consistency in video understanding. Additionally, we employ zero-shot evaluation methodologies encompassing open-ended questions and multiple-choice formats. As shown in Figure
+1
+, the proposed MiniGPT4-Video outperforms existing state-of-the-art methods (7B) by notable margins of 4.22%, 1.13%, 20.82%, and 13.1% on the MSVD, MSRVTT, TGIF, and TVQA benchmarks, respectively.
+2
+Related work
+2.1
+Large Vision-Language Models
+The advancements in NLP and LLMs have inspired a wide range of methods and models known as vision language models (VLM) for understanding cross-modalities
+[
+16
+,
+8
+,
+35
+]
+. OpenAI’s CLIP
+[
+24
+]
+model aligns an image and language encoder on a large-scale dataset of image-text pairs with a contrastive loss, enabling it to perform multimodal-retrieval. More recent methods have harnessed the power of LLMs. For example, Flamingo
+[
+2
+]
+leverages training on web-scraped image-text pairs to reveal the in-context learning capabilities of LVLMs. Similarly, BLIP-2
+[
+14
+]
+, which integrates off-the-shelf frozen pre-trained image encoders and large language models to bridge the modality gap with a Querying Transformer.
+There is a trend to use large-scale instruction-tuning datasets to fine-tune LVLMs. For example, LLaVA
+[
+20
+]
+explores the instruction tuning of its vision language model on generated GPT-4 data, while MiniGPT-v2
+[
+7
+]
+and InstructBLIP
+[
+19
+]
+use BLIP-2
+[
+14
+]
+to construct their datasets. As LLMs continue to achieve better results in image understanding, recent work has begun scaling these models to the more challenging video domain.
+2.2
+LLM-Based Video Understanding
+Recently, vision-language models such as LLaVA
+[
+20
+]
+have been extended to the video domain to process short videos 5 minutes on average or less, with similar capabilities such as visual question-answering and captioning. Video-LLaMA
+[
+32
+]
+and VideoChat
+[
+15
+]
+extend the BLIP-2
+[
+14
+]
+architecture for video embedding extraction and both employ two streams for audio and visual signals. Video-LLaMA employs a Video Q-Former and an Audio Q-Former for the two streams, while VideoChat has a video embedder and a perception toolkit for captioning, tags, etc.
+On the other hand, Video-ChatGPT
+[
+22
+]
+leverages a single stream where the architecture first encodes each frame and then has a spatial and temporal pooling process that is finally mapped to an LLM with a linear layer. Video LLaVA
+[
+18
+]
+takes advantage of the LanguageBind module to map both image and video inputs to the same embedding space. Otter
+[
+13
+]
+proposed an instruction-tuned version of OpenFlamingo
+[
+3
+]
+, such that it can also process multiple video frames as input.
+3
+MiniGPT4-Video
+3.1
+Methodology
+MiniGPT-v2
+[
+7
+]
+, has successfully translated visual features into the LLM space, enabling understanding of single images. However, extending this capability to multiple frames for video comprehension entails fine-tuning the LLM to process these frames and learn the temporal dynamics.As shown in Figure
+2
+Due to constraints imposed by the LLM’s context window,
+each video undergoes frame sub-sampling, with the number of frames (N) determined by the LLM’s context window.
+Subsequently, the visual frames are aligned with textual descriptions using a pre-trained model, EVA-CLIP
+[
+27
+]
+, followed by a mapping into the large language model space using a linear layer. Similar to MiniGPT-v2
+[
+7
+]
+, we condense every four adjacent visual tokens in each image into a single token, thereby reducing token count per image by 75%, from 256 to 64. During training the subtitles are provided with the dataset but while inference or when there is no subtitle for the video, we utilize speech-to-text model such as whisper to generate the subtitles of the video. Frame subtitles are tokenized using the LLM tokenizer, and the visual and text tokens are concatenated for each sampled frame. Instruction tokens are appended to the end of the input sequence, and the model then outputs the answer to the question.
+3.2
+Training Pipeline
+Large-scale image-text pair pretraining.
+In the first stage, we train a linear layer, similar as
+[
+34
+]
+, which projects the visual feature encoded by the vision encoder (
+e.g
+.
+EVA-CLIP
+[
+27
+]
+) to the LLM’s text space with captioning loss. We leverage a combined image captioning dataset that includes images from LAION
+[
+25
+]
+, Conceptual Captions
+[
+26
+]
+, and SBU
+[
+23
+]
+to align the visual feature with LLM’s input space.
+Large-scale video-text pair pretraining.
+In the second stage, we enable the model to understand videos
+by taking multiple frames as input. Specifically, we sample a maximum of N frames from each video. During this stage, we use the predefined prompts in the following template:
+<s>[INST]<Img><FrameFeature_1><Sub><Subtitle text_1>… <Img> <FrameFeature_N><Sub><Subtitle text_N><Instruction></INST>
+The number of sampled frames is contingent upon the context window of each language model,Specifically, for Llama 2
+[
+28
+]
+, the context window is 4096 tokens, and Mistral
+[
+11
+]
+context window is 8192 tokens.In our approach, we represent each image with 64 tokens. Thus, for Llama 2, we designate N=45 frames, equating to 2880 tokens for visual content representation. Furthermore, we allocate 1000 tokens for subtitles, while the remaining tokens are earmarked for model output. Analogously, in the case of Mistral, where the context window is doubled, N is doubled accordingly to N=90 frames, ensuring compatibility with the extended context window.
+In this prompt, each
+<FrameFeature>
+is replaced by the sampled video frame encoded by the visual backbone. The
+<Subtitle text>
+represents the subtitle for the corresponding frame if applicable, and
+<Instruction>
+represents a randomly sampled instruction from our predefined instruction set containing variant forms of instruction, such as
+“Briefly describe these video”
+. We use combined video captioning data incorporating CMD
+[
+4
+]
+and WebVid
+[
+5
+]
+for large-scale video captioning training.
+Video question answering instruction finetuning.
+In this phase, we adopt the same training strategy implemented in the second stage but focus on leveraging high-quality video-question-answering datasets for instruction fine-tuning. This fine-tuning stage helps to enhance the model’s ability to interpret the input video and generate precise responses to the corresponding questions.
+The template is the same as the second stage with
+<Instruction>
+replaced by general questions as mentioned in the Video-ChatGPT
+[
+22
+]
+dataset.
+Figure 2
+:
+MiniGPT4-video architecture: For each frame, we use EVA-CLIP to get the visual tokens and concatenate each adjacent visual token into a singular token then convert these tokens to the language model space using a linear layer and get the language token from LLM tokenizer.
+Concatenate both the visual and subtitle text tokens together and do this for all the sampled frames and appending the instruction tokens at the end of the input sequence.
+3.3
+Implementation Details
+Throughout three training stages, we maintained a batch size of 4 and utilized the AdamW optimizer in conjunction with a cosine learning rate scheduler, setting the learning rate to 1e-4. Our visual backbone is EVA-CLIP
+[
+27
+]
+, with the frozen weights. Notably, we trained the linear projection layer and performed efficient fine-tuning of the language model using LoRA
+[
+9
+]
+. Specifically, we fine-tuned the
+W
+q
+subscript
+𝑊
+𝑞
+W_{q}
+italic_W start_POSTSUBSCRIPT italic_q end_POSTSUBSCRIPT
+and
+W
+v
+subscript
+𝑊
+𝑣
+W_{v}
+italic_W start_POSTSUBSCRIPT italic_v end_POSTSUBSCRIPT
+components with a rank (
+r
+) of 64 and a LoRA-alpha value equal 16. The entire model was trained with a consistent image resolution of
+224
+×
+224
+224
+224
+224\times 224
+224 × 224
+pixels, ensuring uniformity across all stages.
+4
+Experiments
+Table 1
+:
+Quantitative results on Video-ChatGPT benchmark.
+Method
+Using
+Subtitles
+Video ChatGPT
+Information
+Correctness
+Detailed
+Orientation
+Contextual
+Understanding
+Temporal
+Understanding
+Consistency
+LLaMA Adapter
+[
+33
+]
+✗
+2.03
+2.32
+2.30
+1.98
+2.15
+Video LLaMA
+[
+32
+]
+✗
+1.96
+2.18
+2.16
+1.82
+1.79
+Video Chat
+[
+15
+]
+✗
+2.23
+2.50
+2.53
+1.94
+2.24
+Video-ChatGPT
+[
+22
+]
+✗
+2.40
+2.52
+2.62
+1.98
+2.37
+BT-Adapter-7B
+[
+21
+]
+✗
+2.68
+2.69
+3.27
+2.34
+2.46
+LLaMA-VID-7B
+[
+17
+]
+✗
+2.96
+3.00
+3.53
+2.46
+2.51
+Ours Llama 2-7B
+✗
+2.93
+2.97
+3.45
+2.47
+2.60
+Ours Mistral-7B
+✗
+2.97
+2.58
+3.17
+2.38
+2.44
+Ours Llama 2-7B
+✓
+3.08
+3.02
+3.57
+2.65
+2.67
+Ours Mistral-7B
+✓
+3.05
+2.61
+3.24
+2.42
+2.42
+4.1
+Datasets
+Training Datasets
+The Condensed Movies Video Captions dataset (CMD)
+[
+4
+]
+comprises approximately 15,938 videos, each spanning one to two minutes in length.
+However, CMD’s captions exhibit limited quality, characterized by an average sentence length of 14 words. The Webvid dataset
+[
+5
+]
+boasts a vast collection of two million videos.
+To align with CMD’s duration criteria, we refined this dataset to include videos ranging from one to two minutes in length. On the other hand, the Video Instruction Dataset
+[
+22
+]
+offers a rich resource of 100,000 question-answer pairs distributed across 13,224 videos, distinguished by meticulous annotations.
+Noteworthy for its high-quality annotations, this dataset presents detailed answers to questions, averaging 57 words per sentence. Spanning diverse question types, including Video Summarization and Description-based QAs, it addresses spatial, temporal, relationship, and reasoning aspects, alongside creative or generative QAs.
+Evaluation Benchmarks
+The Video-ChatGPT benchmark
+[
+22
+]
+, leveraging the ActivityNet-200 dataset
+[
+6
+]
+, is meticulously designed to evaluate video-based conversation models’ text generation capabilities across five crucial dimensions: Correctness of Information, Detail Orientation, Contextual Understanding, Temporal Understanding, and Consistency. In assessing model performance on open-ended questions, established datasets such as MSRVTT-QA
+[
+29
+]
+, MSVD-QA
+[
+29
+]
+, TGIF-FrameQA
+[
+10
+]
+, and ActivityNet-QA
+[
+31
+]
+are employed. Furthermore, for multi-choice questions, model performance is scrutinized using the TVQA dataset
+[
+12
+]
+, which is centered around popular TV shows. The validation set comprises 15,253 QA pairs, providing a robust framework for evaluation.
+4.2
+Evaluation Metrics
+Aligned with the evaluation methodology established by Video-ChatGPT
+[
+22
+]
+, we employed GPT-3.5 turbo to juxtapose model outputs with ground truth data, subsequently computing both accuracy and a score. The accuracy metric indicates the degree of correspondence between the model’s output and the ground truth, while the score ranges from 0 to 5, signifying the level of alignment between the model output and the ground truth. A score of 0 indicates a significant deviation from the ground truth, while a score of 5 suggests close alignment. To ensure a fair and consistent comparison with the results presented in Video-ChatGPT
+[
+22
+]
+, we adopted the same prompt for our evaluations.
+4.3
+Results
+For a comprehensive evaluation of our proposed architecture, we assessed its performance across three benchmark types: Video-ChatGPT, Open-ended Questions, and Multiple-Choice Questions (MCQs).
+In the Video-ChatGPT benchmark, depicted in Table
+1
+, our model is comparable with the previous methods without subtitles. When we add the subtitles as input, our model achieves the state-of-the-art in all five dimensions, which verified that our model can utilize the subtitle information to improve the video understanding.
+In the zero-shot evaluation of open-ended and multiple-choice question benchmarks, as illustrated in Figure
+1
+and Table
+2
+, our proposed MiniGPT4-Video significantly outperforms existing state-of-the-art methods. It achieves notable margins of improvement 4.22%, 1.13%, 20.82%, and 13.1% on the MSVD, MSRVTT, TGIF, and TVQA benchmarks, respectively.
+The results, both with and without subtitles as shown in Table
+2
+, further demonstrate that integrating subtitle information alongside visual cues significantly enhances performance, with accuracy rising from 33.9% to 54.21% on TVQA. While subtitles contribute substantially to performance improvements on TVQA, their inclusion doesn’t offer added value for datasets like MSVD-QA, MSRVTT-QA, TGIF-QA, and ActivityNet, where questions are exclusively vision-based.
+Table 2
+:
+Zeroshot evaluation for open ended question and Multiple choices questions on MSVD, MSRVTT, TGIF, ActivityNet and TVQA.NA indicates not applicable, while MSVD and TGIF videos do not have audio.
+Method
+Using
+Subtitles
+Open Ended Questions
+MCQ
+MSVD
+MSRVTT
+TGIF
+ActivityNet
+TVQA
+Acc.↑
+Score↑
+Acc.↑
+Score↑
+Acc.↑
+Score↑
+Acc.↑
+Score↑
+Acc.↑
+FrozenBiLM
+[
+30
+]
+✗
+32.2
+–
+16.8
+–
+41
+–
+24.7
+–
+29.7
+LLaMA Adapter
+[
+33
+]
+✗
+54.9
+3.1
+43.8
+2.7
+–
+–
+34.2
+2.7
+–
+Video LLaMA
+[
+32
+]
+✗
+51.6
+2.5
+29
+1.8
+–
+–
+12.4
+1.1
+–
+Video Chat
+[
+15
+]
+✗
+56.3
+2.8
+45
+2.5
+34.4
+2.3
+26.5
+2.2
+–
+Video-ChatGPT
+[
+22
+]
+✗
+64.9
+3.3
+49.3
+2.8
+51.4
+3.0
+35.2
+2.7
+23.35
+BT-Adapter-7B
+[
+21
+]
+✗
+67.7
+3.7
+57
+3.2
+–
+–
+45.7
+3.2
+–
+LLaMA-VID-7B
+[
+17
+]
+✗
+69.7
+3.7
+57.7
+3.2
+–
+–
+47.4
+3.3
+–
+Ours Llama 2-7B
+✗
+72.93
+3.84
+58.83
+3.29
+67.9
+3.71
+45.85
+3.23
+36.45
+Ours Mistral-7B
+✗
+73.92
+4.06
+58.26
+3.52
+72.22
+4.08
+44.25
+3.35
+33.9
+Ours Llama 2-7B
+✓
+N/A
+N/A
+59.73
+3.3
+N/A
+N/A
+46.3
+3.4
+46.94
+Ours Mistral-7B
+✓
+N/A
+N/A
+58.68
+3.53
+N/A
+N/A
+44.38
+3.36
+54.21
+5
+Qualitative Results
+Here in this section we show some qualitative results for our model to show the performance of it and its ability to answer different questions.
+For each example you can open the video link which attached to the figure description to watch the video.
+Figure 3
+:
+Qualitative result of MiniGPT4-video for understanding general videos
+[link]
+.
+Figure 4
+:
+Qualitative result of MiniGPT4-video
+[link]
+.
+Figure 5
+:
+Qualitative result of MiniGPT4-video
+[link]
+.
+Figure 6
+:
+Qualitative result of MiniGPT4-video
+Figure 7
+:
+Qualitative result of MiniGPT4-video
+Figure 8
+:
+MiniGPT4-video vs VideoChatGPT
+[
+22
+]
+.
+Figure 9
+:
+Qualitative result of MiniGPT4-video
+[link]
+.
+6
+Conclusion
+In summary, MiniGPT4-Video offers a compelling solution for video question answering, effectively amalgamating visual and conversational comprehension within the video domain. By directly inputting both visual and textual tokens, MiniGPT4-Video empowers the Language Modeling Model (LLM) to grasp the intricate relationships between video frames, showcasing promising proficiency in understanding temporal dynamics within video content.
+Despite its notable achievements, MiniGPT4-Video faces a limitation imposed by the context window of the LLM. Specifically, the current version requires video lengths of 45 frames for the Llama 2 version (equivalent to less than one and a half minutes at a sampling rate of 0.5 frames per second) and 90 frames for the Mistral version (equivalent to less than three minutes). Future research endeavors will focus on extending the model’s capabilities to handle longer video sequences, thereby addressing this limitation and further enhancing its applicability and effectiveness in real-world scenarios.

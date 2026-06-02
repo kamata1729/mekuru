@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: SAMA: Factorized Semantic Anchoring and Motion Alignment for Instruction-Guided Video Editing</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.19228 | Computer Vision | 2026-03-21</div>
+    <h1>SAMA: Factorized Semantic Anchoring and Motion Alignment for Instruction-Guided Video Editing</h1>
+    <div class="subtitle">
+      <span class="ja-only">意味的アンカリングとモーションアライメントを分離することで、テキスト指示に従った高品質な動画編集を実現するフレームワーク</span>
+      <span class="en-only">A framework that factorizes instruction-guided video editing into semantic anchoring and motion alignment, achieving state-of-the-art open-source performance</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Xinyao Zhang, Wenkai Dong, Yuxin Song, Bo Fang, Qi Zhang, Jing Wang, Fan Chen, Hui Zhang, Haocheng Feng, Yu Lu, Hang Zhou, Chun Yuan, Jingdong Wang（Baidu・清華大学・香港城市大学・浙江大学）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Video Editing</span>
+      <span class="tag">Diffusion Model</span>
+      <span class="tag">Semantic Anchoring</span>
+      <span class="tag">Motion Alignment</span>
+      <span class="tag">Video Diffusion Transformer</span>
+      <span class="tag">Self-supervised Learning</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.19228</span>
+      <div class="paper-info-text">
+        <h3>SAMA: Factorized Semantic Anchoring and Motion Alignment for Instruction-Guided Video Editing</h3>
+        <p>Baidu / Tsinghua University / CityUHK / ZJU | Computer Vision | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">9.340</div>
+        <div class="stat-label"><span class="ja-only">VIE-Bench Swap/Change 平均スコア（オープンソース最高）</span><span class="en-only">VIE-Bench Swap/Change Avg (best open-source)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">9.144</div>
+        <div class="stat-label"><span class="ja-only">VIE-Bench Remove 平均スコア（全モデル最高）</span><span class="en-only">VIE-Bench Remove Avg (best overall)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">+0.783</div>
+        <div class="stat-label"><span class="ja-only">SA+MAの複合効果（ベースラインからの向上）</span><span class="en-only">SA+MA combined gain over baseline</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">14B</div>
+        <div class="stat-label"><span class="ja-only">ベースモデルのパラメータ数（Wan2.1-T2V-14B）</span><span class="en-only">Base model parameters (Wan2.1-T2V-14B)</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>テキスト指示に従った動画編集では、「指示通りに内容を変える」と「元の動きを維持する」という2つの要件が衝突しやすい。既存手法の多くは、VLMの特徴量や骨格・深度マップといった外部の事前情報を注入することでこの問題を緩和しようとしているが、その依存がモデルの頑健性と汎化能力を制約している。</p>
+      <p>本論文では SAMA（Factorized Semantic Anchoring and Motion Alignment）を提案する。動画編集を「意味的アンカリング（Semantic Anchoring）」と「モーションアライメント（Motion Alignment）」の2つの能力に分離するフレームワークである。Semantic Anchoring はスパースなアンカーフレームで意味トークンと映像潜在変数を同時予測し、指示に整合した構造的プランニングを実現する。Motion Alignment は、キューブ補完・速度摂動・チューブシャッフルという3種のモーション中心の動画復元タスクで事前学習し、時間的ダイナミクスをモデルに内在化させる。</p>
+      <p>2段階の訓練パイプラインを採用する。Stage 0 では動画編集ペアデータを必要とせずに事前学習を行い、この段階だけで強いゼロショット編集能力が得られる。Stage 1 では動画編集ペアデータで教師あり微調整を行い、編集の精度をさらに向上させる。VIE-Bench・OpenVE-Bench・ReCo-Bench の3つのベンチマークで、オープンソースモデル中の最高性能を達成し、Kling-Omni や Runway などの商用システムとも競合する結果を示した。</p>
+    </div>
+    <div class="en-only">
+      <p>Instruction-guided video editors must simultaneously apply fine-grained semantic changes and preserve temporally coherent motion. These two requirements frequently conflict: aggressive semantic edits cause artifacts and identity drift, while enforcing temporal consistency can dilute the intended edit. Existing approaches inject external priors such as VLM features or structural signals (skeletons, depth maps) to mitigate this, but this dependency bottlenecks model robustness.</p>
+      <p>SAMA (Factorized Semantic Anchoring and Motion Alignment) addresses this by attributing the core difficulty to the lack of factorization between semantic structure planning and motion modeling. Semantic Anchoring predicts semantic tokens jointly with video latents at sparse anchor frames to provide instruction-consistent structural guidance. Motion Alignment pre-trains the diffusion backbone on motion-centric restoration tasks—cube inpainting, speed perturbation, and tube shuffle—enabling the model to internalize temporal dynamics from raw video without paired editing data.</p>
+      <p>Training proceeds in two stages: factorized pre-training (Stage 0) on image editing pairs and text-to-video data, followed by supervised fine-tuning (Stage 1) on paired video editing datasets. Notably, Stage 0 alone already yields strong zero-shot video editing capability. SAMA achieves state-of-the-art performance among open-source models across VIE-Bench, OpenVE-Bench, and ReCo-Bench, and is competitive with commercial systems including Kling-Omni and Runway.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">外部の事前情報に頼らず、意味的アンカリングとモーションアライメントを分離して学習することで、編集精度と時間的整合性を両立。Stage 0 の事前学習だけでゼロショット動画編集が機能するという事実が、この分離の有効性を実証している。</span>
+      <span class="en-only">By factorizing semantic anchoring and motion alignment without relying on external priors, SAMA achieves both instruction fidelity and temporal coherence. The emergence of strong zero-shot editing from Stage 0 alone validates the proposed factorization.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>テキスト指示に従った動画編集には、単一画像の編集とは異なる本質的な困難が伴う。編集後の動画はフレームにわたって時間的に整合していなければならず、さらに指示の通り正確に内容を変えなければならない。この2つの要件は互いに衝突しやすい。</p>
+    </div>
+    <div class="en-only">
+      <p>Instruction-guided video editing demands temporal coherence across frames on top of precise semantic modification—two requirements that tend to conflict in practice.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">意味変更と動き保持のトレードオフ</span><span class="en-only">Semantic–Motion Trade-off</span></h4>
+        <p><span class="ja-only">積極的な意味変更はアーティファクト・アイデンティティのずれ・テクスチャの破綻を引き起こし、逆に時間的整合性を強制すると編集効果が薄れる。</span><span class="en-only">Aggressive semantic edits induce localized artifacts and identity drift; enforcing temporal consistency can dilute the intended edit and reduce instruction fidelity.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">外部事前情報への過度な依存</span><span class="en-only">Over-reliance on External Priors</span></h4>
+        <p><span class="ja-only">VLM特徴量・骨格・深度マップなどの外部事前情報に頼る既存手法は、テスト時にそれらの品質に縛られ、汎化能力が制約される。</span><span class="en-only">Methods relying on VLM features or structural signals are bottlenecked by the quality of those priors at inference, constraining robustness and generalization.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">意味計画とモーション学習の混在</span><span class="en-only">Entangled Semantic and Motion Learning</span></h4>
+        <p><span class="ja-only">意味的変更はスパースで時間的に安定しているが、モーションの整合性は時間的ダイナミクスの理解を必要とする。この2つを分離して学習しないことが根本的な課題だとSAMAは指摘する。</span><span class="en-only">Semantic edits are sparse and temporally stable, while motion coherence follows physical dynamics. SAMA argues that failing to factorize these two capabilities is the root cause of the semantic–motion conflict.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">ペアデータの不足</span><span class="en-only">Scarcity of Paired Editing Data</span></h4>
+        <p><span class="ja-only">高品質な「元動画・指示・編集後動画」のペアデータは収集コストが高く、その不足がモデルの学習を制約している。</span><span class="en-only">High-quality (source video, instruction, edited video) triplets are costly to collect, constraining model training when relying solely on paired data.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">動画編集のファクタライズドな視点</span><span class="en-only">Factorized Perspective on Video Editing</span></strong>
+          <p><span class="ja-only">意味的構造の計画とモーションのモデリングを分離するという新しい視点を示した。外部事前情報への依存を減らし、拡散バックボーンに意味的・時間的表現を内在化させる枠組みを提供する。</span><span class="en-only">A new perspective that separates semantic structure planning from motion modeling, reducing reliance on brittle external priors and enabling the diffusion backbone to internalize robust semantic and temporal representations.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">Semantic Anchoring（SA）</span><span class="en-only">Semantic Anchoring (SA)</span></strong>
+          <p><span class="ja-only">スパースなアンカーフレームで SigLIP エンコーダの意味トークンと VAE 潜在変数を同時に予測させる補助目標。訓練損失の分散を低減し、DiT の収束を加速させる。ペアデータ不要の Stage 0 と SFT の Stage 1 の両方で適用される。</span><span class="en-only">An auxiliary objective that jointly predicts SigLIP semantic tokens and VAE latents at sparse anchor frames. It reduces training loss variance and accelerates DiT convergence, applied throughout both pre-training and SFT stages.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">Motion Alignment（MA）によるモーション中心事前学習</span><span class="en-only">Motion Alignment (MA) via Motion-Centric Pre-training</span></strong>
+          <p><span class="ja-only">キューブ補完・速度摂動・チューブシャッフルの3種の動画復元タスクで拡散バックボーンを事前学習し、ペアの編集データなしに時間的整合性の学習を実現する。</span><span class="en-only">Pre-trains the backbone on three motion-centric restoration tasks—cube inpainting, speed perturbation, and tube shuffle—enabling temporal coherence learning without paired editing supervision.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">ゼロショット動画編集能力の発現</span><span class="en-only">Emergence of Zero-shot Video Editing</span></strong>
+          <p><span class="ja-only">Stage 0 の事前学習だけで、動画編集ペアデータを使わずに強いゼロショット編集能力が得られることを実証した。これは意味的・時間的表現の分離学習が動画編集の自然な基盤であることを示す。</span><span class="en-only">Stage 0 pre-training alone yields strong zero-shot video editing—without any video editing pairs—demonstrating that disentangled semantic and motion learning provides a natural foundation for instruction-guided editing.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="ja-only">
+      <p>SAMA は動画拡散モデル Wan2.1-T2V-14B をベースに構築される。ソース動画 $V_s$ と編集指示 $y$ を入力とし、指示に従いつつ元の時空間的モーションを保った編集済み動画 $V_t$ を生成する。</p>
+    </div>
+    <div class="en-only">
+      <p>SAMA is built on Wan2.1-T2V-14B. Given source video $V_s$ and editing instruction $y$, the model generates edited video $V_t$ that follows $y$ while preserving realistic spatiotemporal motion.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="SAMAの全体パイプライン">
+      <div class="figure-caption">
+        <span class="ja-only">図2: SAMAの全体パイプライン。Stage 0（ファクタライズド事前学習）では摂動された動画に対してプレテキストタスクを実行し、Stage 1（SFT）では元の動画編集ペアデータで微調整する。Semantic Anchoring は両ステージで適用される。</span>
+        <span class="en-only">Fig. 2: Overall pipeline. Stage 0 performs factorized pre-training on perturbed videos via pretext tasks; Stage 1 performs supervised fine-tuning on original paired editing data. Semantic Anchoring is incorporated in both stages.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">潜在トークン化とタイプ埋め込み</span><span class="en-only">Latent Tokenization and Type Embeddings</span></h3>
+
+    <div class="ja-only">
+      <p>ソース動画と目標動画をそれぞれ VAE 潜在変数 $\mathbf{z}_s$、$\mathbf{z}_t$ にエンコードし、インコンテキスト V2V 入力として連結する：</p>
+    </div>
+    <div class="en-only">
+      <p>Source and target videos are encoded into VAE latents $\mathbf{z}_s$ and $\mathbf{z}_t$, concatenated as an in-context V2V input:</p>
+    </div>
+
+    <div class="math-block">$$\mathbf{z} = [\mathbf{z}_s\,;\,\mathbf{z}_t]$$</div>
+
+    <div class="ja-only">
+      <p>各トークンにはタイプ埋め込みを加える。ソース潜在トークンには type id 0、意味トークンには type id 1、目標潜在トークンには type id 2 を割り当てる。このタイプ埋め込みを使うと、一般的な Shifted RoPE より収束が速いことを実験で確認した。</p>
+    </div>
+    <div class="en-only">
+      <p>Learned type embeddings disambiguate token roles: type id 0 for source latent tokens, type id 1 for semantic tokens from Semantic Anchoring, and type id 2 for target latent tokens. Type embeddings empirically accelerate convergence compared to the commonly used shifted RoPE scheme.</p>
+    </div>
+
+    <h3><span class="ja-only">Semantic Anchoring（SA）</span><span class="en-only">Semantic Anchoring (SA)</span></h3>
+
+    <div class="ja-only">
+      <p>目標動画から N フレームをスパースにサンプリングし、各フレームを SigLIP エンコーダでエンコードしてパッチレベルの意味特徴量を取得する。プーリングで M=64 個のローカル意味トークンと1個のグローバルトークンに集約し、2層 MLP で VAE 潜在変数と同じ埋め込み空間に射影する（SAMA ではアンカーフレーム数を N=1 に設定）。</p>
+      <p>これら意味トークン $\hat{\mathbf{s}}$ を目標潜在列の先頭に追加し、同じノイズ付加プロセスを適用してから DiT に入力する。最終 DiT 層に付随する意味予測ヘッドが予測意味トークン $\mathbf{s}$ を出力し、抽出されたアンカートークンとの $\ell_1$ 損失で監督される：</p>
+    </div>
+    <div class="en-only">
+      <p>N frames are uniformly sampled from the target video (N=1 in all experiments). Each frame is encoded by a SigLIP encoder to obtain patch-level features, pooled into M=64 local semantic tokens plus one global token, and projected by a 2-layer MLP into the VAE latent embedding space.</p>
+      <p>Semantic tokens $\hat{\mathbf{s}}$ are prepended to the target latent sequence, subjected to the same forward noising, and fed into the DiT. A semantic prediction head on the final DiT layer produces predicted tokens $\mathbf{s}$, supervised by an $\ell_1$ loss against the extracted anchor tokens:</p>
+    </div>
+
+    <div class="math-block">$$\mathcal{L}_{\text{sem}} = \|\hat{\mathbf{s}} - \mathbf{s}\|_1$$</div>
+
+    <div class="ja-only">
+      <p>全体の訓練目標はフローマッチング損失と SA 損失の和となる：</p>
+    </div>
+    <div class="en-only">
+      <p>The overall training objective combines flow-matching loss and the SA loss:</p>
+    </div>
+
+    <div class="math-block">$$\mathcal{L} = \mathcal{L}_{\text{FM}} + \lambda \cdot \mathcal{L}_{\text{sem}}$$</div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 Semantic Anchoring の働き</span><span class="en-only">🔧 How Semantic Anchoring Works</span></div>
+      <span class="ja-only">SigLIP の意味トークンをデノイジング系列に混在させることで、モデルは指示に従った構造的変更を「意味空間で計画」しながら、VAE 潜在空間での高精細レンダリングを維持する。外部 VLM を推論時に呼び出す必要はない。</span>
+      <span class="en-only">By mixing SigLIP semantic tokens into the denoising sequence, the model learns to plan structural changes in semantic space while retaining high-fidelity rendering in latent space—without requiring external VLMs at inference time.</span>
+    </div>
+
+    <h3><span class="ja-only">Motion Alignment（MA）のプレテキストタスク</span><span class="en-only">Motion Alignment (MA) Pretext Tasks</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="プレテキスト摂動の図解">
+      <div class="figure-caption">
+        <span class="ja-only">図3: プレテキスト摂動の図解。ソース側にのみ変換を適用し、目標側は常に元の動画を使用する。</span>
+        <span class="en-only">Fig. 3: Illustration of pretext perturbations applied to the source stream only, while the target side remains unchanged.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>Motion Alignment はソース動画にのみ摂動 $\mathcal{T}$ を加え、目標側は変更しない。これによりモデルはソースストリームからモーション回復と時間的推論を学ぶ。3種の摂動を採用する：</p>
+      <ul>
+        <li><strong>Cube Inpainting</strong>：ソース動画の連続した時間ブロックをマスクし、残りのフレームを条件に欠損部分を復元する。</li>
+        <li><strong>Speed Perturbation</strong>：ソース動画を時間的に加速させ、元の動的速度への復元を学ぶ。</li>
+        <li><strong>Tube Shuffle</strong>：動画を $2 \times 2 \times 2$ の時空間チューブグリッドに分割してランダムに並べ替え、時空間構造の推論と一貫したモーション復元を強制する。</li>
+      </ul>
+      <p>サンプリング比は「プレテキストなし：キューブ補完：速度摂動：チューブシャッフル = 1:2:3:4」で設定される。</p>
+    </div>
+    <div class="en-only">
+      <p>Motion Alignment applies perturbation $\mathcal{T}$ only to the source video $\tilde{V}_s = \mathcal{T}(V_s)$, keeping the target side unchanged. Three restoration-style perturbations are adopted:</p>
+      <ul>
+        <li><strong>Cube Inpainting</strong>: mask a continuous temporal block and recover missing content conditioned on remaining frames.</li>
+        <li><strong>Speed Perturbation</strong>: temporally accelerate the source and learn to restore normal dynamics.</li>
+        <li><strong>Tube Shuffle</strong>: partition into a $2{\times}2{\times}2$ spatio-temporal tube grid and randomly permute, forcing the model to reason about spatio-temporal structure.</li>
+      </ul>
+      <p>The sampling ratio is set to 1:2:3:4 (no-pretext : cube inpainting : speed perturbation : tube shuffle).</p>
+    </div>
+
+    <h3><span class="ja-only">2段階訓練戦略</span><span class="en-only">Two-Stage Training Strategy</span></h3>
+
+    <div class="ja-only">
+      <p><strong>Stage 0（ファクタライズド事前学習）</strong>：画像編集ペア（NHR-Edit・GPT-Image-Edit・X2Edit の計約250万組）とテキストto動画データ（Koala-36M・MotionBench の計約160万本）を混合して訓練する。SA は画像・動画の両方に、MA は動画のみに適用する。動画編集ペアは一切使わない。</p>
+      <p><strong>Stage 1（SFT）</strong>：Ditto-1M・OpenVE-3M・ReCo-Data の動画編集ペアデータと少量の画像編集データで微調整する。SA は継続して有効にし、MA は使用しない。</p>
+    </div>
+    <div class="en-only">
+      <p><strong>Stage 0 (Factorized Pre-training)</strong>: Trained on a mixture of image editing pairs (~2.5M: NHR-Edit, GPT-Image-Edit, X2Edit) and text-to-video data (~1.6M: Koala-36M, MotionBench). SA is applied to both image and video samples; MA is applied only to video. No video editing pairs are used.</p>
+      <p><strong>Stage 1 (Supervised Fine-tuning)</strong>: Fine-tuned on paired video editing datasets (Ditto-1M, OpenVE-3M, ReCo-Data) mixed with a small portion of image editing data. SA is kept enabled; MA is not used.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 補足：実装詳細</span><span class="en-only">💡 Note: Implementation Details</span></div>
+      <span class="ja-only">学習率は両ステージで $2 \times 10^{-5}$。バッチサイズは画像448・動画112。解像度は480p で複数のアスペクト比（1/2, 2/3, 3/4, 1/1 およびその逆数）に対応。EMA の減衰率は0.9998。SA の損失重みは $\lambda = 0.1$。</span>
+      <span class="en-only">Learning rate $2 \times 10^{-5}$ for both stages. Global batch size 448 for images and 112 for videos. Resolution 480p with multiple aspect ratios. EMA decay 0.9998 updated every iteration. SA loss weight $\lambda = 0.1$.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="results">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <div class="ja-only">
+      <p>VIE-Bench・OpenVE-Bench・ReCo-Bench の3つのベンチマークで評価した。評価には GPT-4o（VIE-Bench）・Gemini-2.5-Pro（OpenVE-Bench）・Gemini-2.5-Flash-Thinking（ReCo-Bench）を VLM ジャッジとして使用した。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluation covers three benchmarks: VIE-Bench, OpenVE-Bench, and ReCo-Bench, scored by GPT-4o, Gemini-2.5-Pro, and Gemini-2.5-Flash-Thinking respectively.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="ティーザー：VIE-Benchでの定性比較と詳細スコア">
+      <div class="figure-caption">
+        <span class="ja-only">図1: ティーザーと概要。上段：VIE-Bench での代表的な定性比較。左下：SAMAのSA・MAの訓練目標の概念図。右下：VIE-Bench の詳細スコア比較。</span>
+        <span class="en-only">Fig. 1: Teaser and overview. Top: qualitative comparisons on VIE-Bench. Bottom left: SAMA's semantic–motion training objectives. Bottom right: fine-grained VIE-Bench performance comparison.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">VIE-Bench での比較</span><span class="en-only">Comparison on VIE-Bench</span></h3>
+
+    <div class="ja-only">
+      <p>VIE-Bench では Swap/Change タスクで平均スコア 9.340 を記録し、オープンソースモデル中の最高値を達成した。Remove タスクでは 9.144 となり、Kling-Omni（9.133）を上回って全モデルの中で最高となった。Style/Tone Change タスクでは 9.259 で、Kling-Omni の 9.341 に迫る結果を示した。</p>
+    </div>
+    <div class="en-only">
+      <p>On VIE-Bench, SAMA achieves 9.340 avg on Swap/Change (best among open-source models). On Remove, SAMA scores 9.144—surpassing the closed-source Kling-Omni (9.133) for the top overall result. On Style/Tone Change, SAMA scores 9.259, close to Kling-Omni's 9.341.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th><span class="ja-only">種別</span><span class="en-only">Type</span></th>
+            <th>Swap/Change Avg</th>
+            <th>Remove Avg</th>
+            <th>Style Avg</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Kling-Omni</td>
+            <td><span class="ja-only">クローズドソース</span><span class="en-only">Closed</span></td>
+            <td>9.194</td>
+            <td>9.133</td>
+            <td>9.341</td>
+          </tr>
+          <tr>
+            <td>Runway</td>
+            <td><span class="ja-only">クローズドソース</span><span class="en-only">Closed</span></td>
+            <td>9.161</td>
+            <td>8.504</td>
+            <td>9.133</td>
+          </tr>
+          <tr>
+            <td>UniVideo</td>
+            <td><span class="ja-only">オープンソース</span><span class="en-only">Open</span></td>
+            <td>8.683</td>
+            <td>8.233</td>
+            <td>8.711</td>
+          </tr>
+          <tr>
+            <td>InstructX</td>
+            <td><span class="ja-only">オープンソース</span><span class="en-only">Open</span></td>
+            <td>9.072</td>
+            <td>8.322</td>
+            <td>9.196</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>SAMA</strong></td>
+            <td><span class="ja-only">オープンソース</span><span class="en-only">Open</span></td>
+            <td><strong>9.340</strong></td>
+            <td><strong>9.144</strong></td>
+            <td><strong>9.259</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="VIE-BenchとReCo-Benchでの定性比較">
+      <div class="figure-caption">
+        <span class="ja-only">図4: VIE-Bench と ReCo-Bench での先行手法との定性比較。SAMA は細粒度の指示（「左側に」「交互の明暗の髪」など）により正確に従い、置換（鳩→リス、アザラシ→カニ）でも一貫した外観を維持する。</span>
+        <span class="en-only">Fig. 4: Qualitative comparisons on VIE-Bench and ReCo-Bench. SAMA more reliably follows fine-grained instructions (e.g., "on the left", "alternating light and dark hair") and maintains consistent appearance through replacements.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">ゼロショット動画編集</span><span class="en-only">Zero-shot Video Editing</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="Stage 0とStage 1でのゼロショット定性結果">
+      <div class="figure-caption">
+        <span class="ja-only">図5: VIE-Bench での2つの訓練ステージにおけるゼロショット定性結果。Stage 0 の事前学習だけで、Replace・Add・Remove・Style・Hybrid タスク全般にわたって編集が機能している。</span>
+        <span class="en-only">Fig. 5: Zero-shot qualitative results at two training stages on VIE-Bench. Stage 0 pre-training alone produces coherent edits across Replace, Add, Remove, Style, and Hybrid tasks.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>動画編集ペアデータを一切使わずに評価したゼロショット設定では、Replace・Add・Remove・Style・Hybrid の各タスクにわたって複数フレームで一貫した編集が得られた。典型的な失敗例として、フレーム間での属性変更の不整合・追加オブジェクトのぼやけ・削除後の残像が観察された。</p>
+    </div>
+    <div class="en-only">
+      <p>In zero-shot evaluation (trained without any video editing pairs), SAMA produces consistent edits over multiple frames across all task types. Observed failure modes include temporally inconsistent attribute edits, slightly blurry added objects, and residual ghosting after removal.</p>
+    </div>
+
+    <h3><span class="ja-only">アブレーション研究</span><span class="en-only">Ablation Study</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="Semantic Anchoring のアブレーション（定性）">
+      <div class="figure-caption">
+        <span class="ja-only">図6(a): SA あり（右列）と SA なし（中列）の定性比較。同一の訓練ステップ数の下で、SA ありのモデルはより高品質な編集結果を早期に生成する。</span>
+        <span class="en-only">Fig. 6(a): Qualitative ablation for SA. Under the same training steps, the model with SA produces higher-quality edits earlier in training.</span>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th><span class="ja-only">指示従順性</span><span class="en-only">Instruct Follow</span></th>
+            <th><span class="ja-only">保存性</span><span class="en-only">Preservation</span></th>
+            <th><span class="ja-only">品質</span><span class="en-only">Quality</span></th>
+            <th><span class="ja-only">総合</span><span class="en-only">Overall</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Baseline</td>
+            <td>6.575</td>
+            <td>6.261</td>
+            <td>6.100</td>
+            <td>6.312</td>
+          </tr>
+          <tr>
+            <td>w/ SA</td>
+            <td>7.002</td>
+            <td>6.744</td>
+            <td>6.342</td>
+            <td>6.696</td>
+          </tr>
+          <tr>
+            <td>w/ MA</td>
+            <td>6.969</td>
+            <td>6.620</td>
+            <td>6.544</td>
+            <td>6.711</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>SAMA (SA+MA)</strong></td>
+            <td><strong>7.402</strong></td>
+            <td><strong>6.998</strong></td>
+            <td><strong>6.884</strong></td>
+            <td><strong>7.095</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>SA 単体でベースラインから+0.384、MA 単体で+0.399 の改善が見られる。SA と MA を組み合わせると+0.783 となり、2つのコンポーネントが相補的に機能していることが確認できる。</p>
+    </div>
+    <div class="en-only">
+      <p>SA alone improves +0.384 over baseline; MA alone improves +0.399. Combining both yields +0.783, confirming that the two components are complementary.</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 成果</span><span class="en-only">✅ Result</span></div>
+      <span class="ja-only">VIE-Bench の Remove タスクでオープンソースおよびクローズドソースを含む全モデルの最高スコアを記録。OpenVE-Bench と ReCo-Bench でも全カテゴリにわたってオープンソース最高水準の結果を達成した。</span>
+      <span class="en-only">SAMA achieves the best Remove score across all models (including commercial) on VIE-Bench, and attains top open-source results across categories on both OpenVE-Bench and ReCo-Bench.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>SAMA は指示に従った動画編集を意味的アンカリングとモーションアライメントに分離するフレームワークである。外部事前情報への依存を排除し、拡散バックボーン自身にこれら2つの能力を内在化させる。</p>
+      <p>ファクタライズド事前学習（Stage 0）だけで動画編集ペアデータを一切使わずにゼロショット編集能力が発現するという結果は、意味的・時間的表現の分離学習が動画編集の本質的な基盤であることを示している。VIE-Bench・OpenVE-Bench・ReCo-Bench での実験では、オープンソースモデル中の最高性能と、商用システムへの競合力を確認した。</p>
+      <p>今後の課題として、長尺動画編集・高速モーションシナリオへの対応、および残留アーティファクトと時間的不整合をさらに低減するための意味トークン化の改善が挙げられている。</p>
+    </div>
+    <div class="en-only">
+      <p>SAMA factorizes instruction-guided video editing into Semantic Anchoring and Motion Alignment within a DiT, without relying on external priors at inference. The factorized pre-training stage alone induces strong zero-shot editing capability—demonstrating that disentangled semantic and motion representations provide a natural foundation for the task.</p>
+      <p>Across VIE-Bench, OpenVE-Bench, and ReCo-Bench, SAMA achieves state-of-the-art performance among open-source methods and competitive results against commercial systems. Future directions include long-video editing, stronger handling of fast-motion scenarios, and improved semantic tokenization to reduce residual artifacts.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">「外部事前情報を注入する」という従来のアプローチから「モデル自身に意味的・時間的表現を内在化させる」という方向への転換が本論文の核心。ペアデータなしの事前学習でゼロショット動画編集が機能するという事実が、このアプローチの正当性を実証している。</span>
+      <span class="en-only">The core contribution is a shift from "injecting external priors" to "internalizing semantic and motion representations within the backbone." The fact that zero-shot video editing emerges from pre-training without any paired editing data validates this approach.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

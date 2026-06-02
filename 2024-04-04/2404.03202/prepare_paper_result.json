@@ -1,0 +1,78 @@
+{
+  "arxiv_id": "2404.03202",
+  "date": "2024-04-04",
+  "paper_dir": "/Users/Hiromichi.Kamata/arxiv_claude/2024-04-04/2404.03202",
+  "images_dir": "/Users/Hiromichi.Kamata/arxiv_claude/2024-04-04/2404.03202/images",
+  "paper_text_path": "/Users/Hiromichi.Kamata/arxiv_claude/2024-04-04/2404.03202/paper_text.txt",
+  "source_type": "html",
+  "license": {
+    "url": "http://creativecommons.org/licenses/by/4.0/",
+    "type": "CC BY 4.0",
+    "status": "free",
+    "display": "本論文は CC BY 4.0 ライセンスのもとで公開されています（商用・改変・再配布可）。"
+  },
+  "images": [
+    "fig-01.png",
+    "fig-02.png",
+    "fig-03.png",
+    "fig-04.png",
+    "fig-05.png",
+    "fig-06.png",
+    "fig-07.png",
+    "fig-08.png",
+    "fig-09.png"
+  ],
+  "captions": [
+    {
+      "num": 1,
+      "paper_fig_num": "1",
+      "files": [
+        "fig-01.png"
+      ],
+      "caption": "Figure 1 : We introduce OmniGS, a novel omnidirectional radiance field reconstruction method. It takes a series of calibrated monocular 360-degree images and sparse SfM point clouds as input to quickly recover 3D Gaussians as large-scale scene representations, achieving real-time omnidirectional novel view synthesis."
+    },
+    {
+      "num": 5,
+      "paper_fig_num": "2",
+      "files": [
+        "fig-02.png",
+        "fig-03.png",
+        "fig-04.png",
+        "fig-05.png"
+      ],
+      "caption": "(a)"
+    },
+    {
+      "num": 6,
+      "paper_fig_num": "3",
+      "files": [
+        "fig-06.png"
+      ],
+      "caption": "Figure 3 : A schematic overview of OmniGS optimization flow. It optimized 3D Gaussian representation by minimicing the loss between the rendering omnidirectional images and the input ground truth images."
+    },
+    {
+      "num": 7,
+      "paper_fig_num": "4",
+      "files": [
+        "fig-07.png"
+      ],
+      "caption": "Figure 4 : Qualitative comparison example of novel-view synthesis on 360Roam dataset. OmniGS can reconstruct clearer detail structures. It is also free from obvious holes or blurs, as the results in cafe show."
+    },
+    {
+      "num": 8,
+      "paper_fig_num": "5",
+      "files": [
+        "fig-08.png"
+      ],
+      "caption": "Figure 5 : Qualitative comparisons of omnidirectional novel-view synthesis in egocentric scenes. OmniGS can reconstruct the details more sharply and precisely with less training time, i.e. 25 minutes."
+    },
+    {
+      "num": 9,
+      "paper_fig_num": "6",
+      "files": [
+        "fig-09.png"
+      ],
+      "caption": "Figure 6 : An example result of qualitative evaluation in perspective rendering, on 360Roam-Center. P denotes perspective image, and O denotes omnidirectional image. The perspective 3DGS suffers detail loss and artifacts caused by the limited FoV utilization rate, while OmniGS renders correct omnidirectional novel views that can be cropped to better perspective images."
+    }
+  ]
+}

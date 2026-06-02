@@ -1,0 +1,17 @@
+{
+  "id": "2404.03398",
+  "title": "Scaling Up Video Summarization Pretraining with Large Language Models",
+  "subtitle_ja": "LLMをオラクル要約器に使い25万件の動画要約データを自動生成して動画要約SOTAを達成",
+  "subtitle_en": "Automated 250K video summarization dataset generation via LLM oracles enabling state-of-the-art with autoregressive decoding",
+  "date": "2024-04-04",
+  "date_ja": "2024年4月4日",
+  "date_en": "Apr 04, 2024",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Video Summarization", "LLM", "Pretraining", "Dataset"],
+  "card_tags": [
+    {"label": "Video Summarization"},
+    {"label": "LLM Pretraining", "type": "alt"},
+    {"label": "cs.CV", "type": "neutral"}
+  ],
+  "search_extra": "動画要約 大規模事前学習 LLM オラクル自己回帰デコーダ データセット LfVS TVSum SumMe video summarization pretraining LLM oracle autoregressive benchmark"
+}

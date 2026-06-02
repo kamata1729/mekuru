@@ -1,0 +1,162 @@
+{
+  "arxiv_id": "2604.00853",
+  "date": "2026-04-01",
+  "paper_dir": "/Users/Hiromichi.Kamata/arxiv_claude/2026-04-01/2604.00853",
+  "images_dir": "/Users/Hiromichi.Kamata/arxiv_claude/2026-04-01/2604.00853/images",
+  "paper_text_path": "/Users/Hiromichi.Kamata/arxiv_claude/2026-04-01/2604.00853/paper_text.txt",
+  "source_type": "html",
+  "license": {
+    "url": "http://creativecommons.org/licenses/by/4.0/",
+    "type": "CC BY 4.0",
+    "status": "free",
+    "display": "本論文は CC BY 4.0 ライセンスのもとで公開されています（商用・改変・再配布可）。"
+  },
+  "images": [
+    "fig-01.png",
+    "fig-02.png",
+    "fig-03.png",
+    "fig-04.png",
+    "fig-05.png",
+    "fig-06.png",
+    "fig-07.png",
+    "fig-08.png",
+    "fig-09.png",
+    "fig-10.png",
+    "fig-11.png",
+    "fig-12.png",
+    "fig-13.png",
+    "fig-14.png",
+    "fig-15.png",
+    "fig-16.png"
+  ],
+  "captions": [
+    {
+      "num": 1,
+      "paper_fig_num": "2",
+      "files": [
+        "fig-01.png"
+      ],
+      "caption": "Figure 2 : Overall framework of MotionGrounder. Given a source video V S V_{S} with N N objects, global caption c g c_{g} , object captions { c i } i = 1 N \\{c_{i}\\}_{i=1}^{N} , and corresponding object masks { m i 1 : F } i = 1 N \\{m_{i}^{1:F}\\}_{i=1}^{N} , MotionGrounder transfers motion dynamics to a text-defined target video V T V_{T} .\nA Flow-based Motion Signal (FMS, Sec. 3.3 ) provides stable motion guidance, while the Object-Caption Alignment Loss (OCAL, Sec. 3.4 ) enforces spatial grounding between each object caption and its designated object region, enabling training-free multi-object motion transfer."
+    },
+    {
+      "num": 2,
+      "paper_fig_num": "3",
+      "files": [
+        "fig-02.png"
+      ],
+      "caption": "Figure 3 : Flow-based Motion Signal (FMS, Sec. 3.3 ). FMS constructs stable latent space patch trajectories from optical flows estimated on sampled source video frames, and uses the resulting displacements to supervise motion transfer during denoising."
+    },
+    {
+      "num": 3,
+      "paper_fig_num": "4",
+      "files": [
+        "fig-03.png"
+      ],
+      "caption": "Figure 4 : Object-Caption Alignment Loss (OCAL, Sec. 3.4 ). OCAL aggregates object-specific attention maps and aligns them with their corresponding object masks to enforce precise spatial grounding of each object caption during generation."
+    },
+    {
+      "num": 4,
+      "paper_fig_num": "5",
+      "files": [
+        "fig-04.png"
+      ],
+      "caption": "Figure 5 : Qualitative comparison. For clarity, we show color-coded bounding boxes inferred from object masks, where each color corresponds to an object in the caption.\nWhile all other methods suffer from spatial misalignment and motion misattribution , our MotionGrounder generates correct objects, preserves spatial alignment, and maintains object-specific motion across all scenarios."
+    },
+    {
+      "num": 5,
+      "paper_fig_num": "6",
+      "files": [
+        "fig-05.png"
+      ],
+      "caption": "Figure 6 : Ablation of essential components. (b) FMS improves motion fidelity while (c) OCAL enhances object grounding.\nTheir combination in (d) yields faithful motion transfer with accurate object localization in multi-object scenarios."
+    },
+    {
+      "num": 6,
+      "paper_fig_num": "7",
+      "files": [
+        "fig-06.png"
+      ],
+      "caption": "Figure 7 : FMS ablation. (b) No trajectory duplication suppresses motion while (c) allowing it better preserves original motion."
+    },
+    {
+      "num": 7,
+      "paper_fig_num": "8",
+      "files": [
+        "fig-07.png"
+      ],
+      "caption": "Figure 8 : OCAL ablation. (a) Removing OCAL leads to weak object grounding, (b)-(d) optimizing attention maps improves alignment, (e) repetition enhances motion fidelity, and (f) size regularization enables complete and balanced object generation."
+    },
+    {
+      "num": 8,
+      "paper_fig_num": "9",
+      "files": [
+        "fig-08.png"
+      ],
+      "caption": "Figure 9 : Dataset generation pipeline. Long captions are first generated using CogVLM2-Caption (Hong et al. , 2024 ) and summarized into structured prompts with GPT-5 (OpenAI, 2025 ) , followed by object–mask association, and target prompt construction."
+    },
+    {
+      "num": 9,
+      "paper_fig_num": "10",
+      "files": [
+        "fig-09.png"
+      ],
+      "caption": "Figure 10 : Sample frames and masks from videos in our dataset, shown with their corresponding Caption , Subject , and Scene prompts."
+    },
+    {
+      "num": 10,
+      "paper_fig_num": "11",
+      "files": [
+        "fig-10.png"
+      ],
+      "caption": "Figure 11 : Comparison between bounding boxes inferred from ground-truth masks and Grounding DINO predictions. We show the bounding box inferred from the ground-truth mask in (b), the Grounding DINO prediction in (c), and the overlaid frames and bounding boxes in (d), where it is evident that the ground-truth mask–based bounding box no longer accurately localizes the generated object."
+    },
+    {
+      "num": 11,
+      "paper_fig_num": "12",
+      "files": [
+        "fig-11.png"
+      ],
+      "caption": "Figure 12 : Effect of SAM2 (Ravi et al. , 2025 ) segmentation masks on CLIP scores. We report the (a) local CLIP scores computed without applying the SAM2 segmentation mask and the (b) local CLIP scores computed with the SAM2 segmentation mask."
+    },
+    {
+      "num": 12,
+      "paper_fig_num": "13",
+      "files": [
+        "fig-12.png"
+      ],
+      "caption": "Figure 13 : Comparison of patch trajectories obtained using Attention Motion Flow (AMF) (Pondaven et al. , 2025 ) and our Flow-based Motion Signal (FMS, 3.3 ). The red dots indicate the tracked patch locations over time.\nThe visualization reflects the 4 × 4\\times temporal downsampling of the VAE encoder, with trajectories fused every four input frames.\nAMF exhibits several failure modes, including (i) inducing motion in stationary background regions due to texture similarity, (ii) confusing visually similar objects that degrades motion segregation and object-level motion preservation, and (iii) instability under large or fast motions.\nIn contrast, FMS provides a stable and object-consistent motion signal, yielding accurate and robust trajectory estimation even in the presence of large motions."
+    },
+    {
+      "num": 13,
+      "paper_fig_num": "14",
+      "files": [
+        "fig-13.png"
+      ],
+      "caption": "Figure 14 : Additional qualitative comparisons."
+    },
+    {
+      "num": 14,
+      "paper_fig_num": "15",
+      "files": [
+        "fig-14.png"
+      ],
+      "caption": "Figure 15 : Limitation. Excessive number of objects leads to degraded object consistency and weaker motion–object alignment in MotionGrounder, a challenge also observed in existing motion transfer methods.\nThe starting points at which failures emerge are indicated by red dashed lines."
+    },
+    {
+      "num": 15,
+      "paper_fig_num": "16",
+      "files": [
+        "fig-15.png"
+      ],
+      "caption": "Figure 16 : Controllability demo. MotionGrounder demonstrates flexible, mask-driven object-level control, enabling seamless object swapping by interchanging masks and object removal by removing masks and corresponding object captions during inference."
+    },
+    {
+      "num": 16,
+      "paper_fig_num": "17",
+      "files": [
+        "fig-16.png"
+      ],
+      "caption": "Figure 17 : Our user study interface and questionnaire form."
+    }
+  ]
+}

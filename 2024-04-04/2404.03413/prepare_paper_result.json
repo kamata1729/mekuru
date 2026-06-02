@@ -1,0 +1,90 @@
+{
+  "arxiv_id": "2404.03413",
+  "date": "2024-04-04",
+  "paper_dir": "/Users/Hiromichi.Kamata/arxiv_claude/2024-04-04/2404.03413",
+  "images_dir": "/Users/Hiromichi.Kamata/arxiv_claude/2024-04-04/2404.03413/images",
+  "paper_text_path": "/Users/Hiromichi.Kamata/arxiv_claude/2024-04-04/2404.03413/paper_text.txt",
+  "source_type": "html",
+  "license": {
+    "url": "http://creativecommons.org/licenses/by/4.0/",
+    "type": "CC BY 4.0",
+    "status": "free",
+    "display": "本論文は CC BY 4.0 ライセンスのもとで公開されています（商用・改変・再配布可）。"
+  },
+  "images": [
+    "fig-01.png",
+    "fig-02.jpg",
+    "fig-03.png",
+    "fig-04.png",
+    "fig-05.png",
+    "fig-06.png",
+    "fig-07.png",
+    "fig-08.png"
+  ],
+  "captions": [
+    {
+      "num": 1,
+      "paper_fig_num": "1",
+      "files": [
+        "fig-01.png"
+      ],
+      "caption": "Figure 1 : Holostic qualitative results across five video benchmarks, namely, MSVD, MSRVTTm TGIF, ActivityNet, and TVQA."
+    },
+    {
+      "num": 2,
+      "paper_fig_num": "2",
+      "files": [
+        "fig-02.jpg"
+      ],
+      "caption": "Figure 2 : MiniGPT4-video architecture: For each frame, we use EVA-CLIP to get the visual tokens and concatenate each adjacent visual token into a singular token then convert these tokens to the language model space using a linear layer and get the language token from LLM tokenizer.\nConcatenate both the visual and subtitle text tokens together and do this for all the sampled frames and appending the instruction tokens at the end of the input sequence."
+    },
+    {
+      "num": 3,
+      "paper_fig_num": "3",
+      "files": [
+        "fig-03.png"
+      ],
+      "caption": "Figure 3 : Qualitative result of MiniGPT4-video for understanding general videos [link] ."
+    },
+    {
+      "num": 4,
+      "paper_fig_num": "4",
+      "files": [
+        "fig-04.png"
+      ],
+      "caption": "Figure 4 : Qualitative result of MiniGPT4-video [link] ."
+    },
+    {
+      "num": 5,
+      "paper_fig_num": "5",
+      "files": [
+        "fig-05.png"
+      ],
+      "caption": "Figure 5 : Qualitative result of MiniGPT4-video [link] ."
+    },
+    {
+      "num": 6,
+      "paper_fig_num": "6",
+      "files": [
+        "fig-06.png"
+      ],
+      "caption": "Figure 6 : Qualitative result of MiniGPT4-video"
+    },
+    {
+      "num": 7,
+      "paper_fig_num": "7",
+      "files": [
+        "fig-07.png"
+      ],
+      "caption": "Figure 7 : Qualitative result of MiniGPT4-video"
+    },
+    {
+      "num": 8,
+      "paper_fig_num": "9",
+      "files": [
+        "fig-08.png"
+      ],
+      "caption": "Figure 9 : Qualitative result of MiniGPT4-video [link] ."
+    }
+  ]
+}

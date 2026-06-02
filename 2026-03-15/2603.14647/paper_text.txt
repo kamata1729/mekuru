@@ -1,0 +1,3641 @@
+TopoCL: Topological Contrastive Learning for Medical Imaging
+Guangyu Meng
+1
+Pengfei Gu
+2
+Peixian Liang
+1
+John P. Lalor
+1,3
+Erin Wolf Chambers
+1
+1
+1
+footnotemark:
+1
+Danny Z. Chen
+1
+1
+1
+footnotemark:
+1
+1
+Dept. of Computer Science and Engineering, University of Notre Dame
+2
+The University of Texas Rio Grande Valley
+3
+Dept. of IT, Analytics, and Operations, University of Notre Dame
+{gmeng, pliang, john.lalor, echambe2, dchen}@nd.edu,    pengfei.gu01@utrgv.edu
+Corresponding authors. This research was supported in part by NSF Grants CCF-2444309 and CCF-2523787, AHA award 26AIREA1574568.
+Abstract
+Contrastive learning (CL) has become a powerful approach for learning representations from unlabeled images. However, existing CL methods focus predominantly on visual appearance features while neglecting topological characteristics (e.g., connectivity patterns, boundary configurations, cavity formations) that provide valuable cues for medical image analysis. To address this limitation, we propose a new topological CL framework (TopoCL) that explicitly exploits topological structures during contrastive learning for medical imaging. Specifically, we first introduce topology-aware augmentations that control topological perturbations using a relative bottleneck distance between persistence diagrams, preserving medically relevant topological properties while enabling controlled structural variations. We then design a Hierarchical Topology Encoder that captures topological features through self-attention and cross-attention mechanisms. Finally, we develop an adaptive mixture-of-experts (MoE) module to dynamically integrate visual and topological representations. TopoCL can be seamlessly integrated with existing CL methods. We evaluate TopoCL on five representative CL methods (SimCLR, MoCo-v3, BYOL, DINO, and Barlow Twins) and five diverse medical image classification datasets. The experimental results show that TopoCL achieves consistent improvements: an average gain of +3.26% in linear probe classification accuracy with strong statistical significance, verifying its effectiveness.
+Code is publicly available.
+1
+Introduction
+Figure 1
+:
+Visualization of failure cases corrected by TopoCL on ISIC2019
+[
+39
+]
+.
+Two dermatofibroma (DF) cases are misclassified by the baseline MoCo-v3
+[
+9
+]
+as actinic keratosis (AK, top) and melanocytic nevi (NV, bottom). MoCo-v3+TopoCL correctly
+classifies both as DF by capturing characteristic topological features: circular-to-oval
+boundary patterns with uniform internal connectivity (top) and radial pigmentation structures
+with a consistent boundary configuration despite hair overlay (bottom). Grad-CAM
+[
+35
+]
+heatmaps show that TopoCL focuses on lesion boundaries and internal structural patterns,
+while the baseline exhibits scattered attention on peripheral or irrelevant regions.
+Medical image annotation is a resource-intensive process that requires specialized domain expertise, making it significantly more costly and time-consuming than labeling natural images
+[
+27
+,
+22
+,
+33
+,
+4
+]
+. As a result, medical image datasets often suffer from severe label scarcity and substantial inter-observer variability
+[
+22
+,
+33
+]
+. These labeling challenges fundamentally constrain supervised learning approaches, limiting model generalization and clinical applicability
+[
+46
+,
+3
+]
+. Contrastive learning (CL) has emerged as a powerful approach to address these annotation limitations, enabling models to learn rich visual representations from abundant unlabeled data before fine-tuning for downstream tasks with minimal labeled samples
+[
+37
+,
+8
+,
+21
+,
+5
+]
+.
+The core principle of CL is to apply data augmentations to create multiple views of each image, encode these views through deep neural networks, and learn representations that maximize agreement between different views of the same image
+[
+8
+,
+21
+]
+. Representative CL methods include SimCLR
+[
+8
+]
+, MoCo-v3
+[
+9
+]
+, BYOL
+[
+17
+]
+, DINO
+[
+5
+]
+, and Barlow Twins
+[
+44
+]
+, which employ learning objectives based on contrastive losses, momentum encoders, predictive learning, self-distillation, and redundancy reduction. These methods achieve impressive performance by capturing local appearance features such as textures, intensities, and color patterns. However, they fundamentally operate on pixel-level semantics and do not explicitly encode topological patterns (e.g., connectivity, holes, and boundary configurations), thus neglecting
+structural information useful for medical image analysis. As Fig.
+1
+shows, this limitation can lead to misclassifications of lesion types that differ primarily in boundary patterns, connectivity structures, or cavity formations but are “similar” in visual appearance. Such topological differences, captured by persistent homology, may be diagnostically critical but are largely overlooked by visual-only contrastive learning methods.
+To address this gap, we propose
+TopoCL
+, a new general topological contrastive learning framework for medical images that augments standard contrastive learning with explicit topology preservation. Since standard CL augmentations provide no guarantee on structural preservation, we first introduce
+topology-aware augmentations
+that quantify and control topological perturbations using relative bottleneck distance computed on regions of interest. We then design a
+Hierarchical Topology Encoder
+that processes topological features across different dimensions (
+H
+0
+H_{0}
+: connected components;
+H
+1
+H_{1}
+: holes) through self-attention and cross-attention mechanisms to capture inter-dimensional structural relationships. Both the visual and topological encoders are pretrained independently using identical contrastive objectives. Finally, we employ an
+adaptive Mixture-of-Experts (MoE) fusion module
+to dynamically integrate their representations through five complementary experts (visual-only, topology-only, concatenation, gated blending, and cross-attention) using learned per-sample gating, producing the final topology-aware representations.
+Our main contributions are as follows:
+(1) Topology-aware augmentation design:
+Our new systematic method for designing augmentations explicitly quantifies and controls topological perturbations. Using relative bottleneck distance on regions of interest, we produce weak and strong topological augmentations that preserve diagnostically relevant structures while providing sufficient topological diversity for contrastive learning.
+(2) TopoCL framework:
+We propose a new topology-enhanced CL framework with a Hierarchical Topology Encoder and an adaptive MoE fusion module for integrating topological priors into contrastive learning.
+(3) Comprehensive validation:
+We demonstrate consistent average accuracy improvements of +3.26% across five CL methods and five medical image classification benchmarks, with strong statistical significance (86% of comparisons with
+p
+<
+0.05
+p<0.05
+and 80% with
+p
+<
+0.001
+p<0.001
+). Our code is publicly available at
+https://github.com/gm3g11/TopoCL
+.
+Figure 2
+:
+An overview of our TopoCL framework. (a)
+Topological Contrastive Learning
+: Given an input image
+x
+x
+, we generate two views with topology-weak (
+x
+topo
+w
+x_{\text{topo}}^{w}
+) and topology-strong (
+x
+topo
+s
+x_{\text{topo}}^{s}
+) augmentations, and compute their persistence diagrams
+topo
+w
+\text{topo}^{w}
+and
+topo
+s
+\text{topo}^{s}
+. The visual encoder processes
+x
+topo
+w
+x_{\text{topo}}^{w}
+,
+x
+topo
+s
+x_{\text{topo}}^{s}
+while the topology encoder processes
+topo
+w
+\text{topo}^{w}
+,
+topo
+s
+\text{topo}^{s}
+, with projection heads producing visual features
+𝐟
+w
+\mathbf{f}^{w}
+,
+𝐟
+s
+\mathbf{f}^{s}
+and topological features
+𝐭
+w
+\mathbf{t}^{w}
+,
+𝐭
+s
+\mathbf{t}^{s}
+. The TopoCL MoE module fuses these features through five
+experts (the colors distinguish the fusion strategies: Vis-Only, Topo-Only, Concat, Gated, and Cross-Attn) with learned gating weights, producing fused representations
+𝐡
+w
+\mathbf{h}^{w}
+,
+𝐡
+s
+\mathbf{h}^{s}
+. A projection head maps these to the final representations
+𝐳
+w
+\mathbf{z}^{w}
+,
+𝐳
+s
+\mathbf{z}^{s}
+, optimized via contrastive loss. (b)
+The structure of H-Topo. Encoder
+: It uses hierarchical self- and cross-attention to capture topological features from PDs with both
+H
+0
+H_{0}
+and
+H
+1
+H_{1}
+homology dimensions.
+2
+Related Work
+Contrastive Learning in Medical Imaging.
+CL has become a powerful paradigm for learning visual representations from unlabeled images by maximizing the agreement between augmented views of the same instance
+[
+37
+]
+. Representative CL methods include SimCLR
+[
+8
+]
+with InfoNCE loss, MoCo-v3
+[
+9
+]
+with momentum encoders, BYOL
+[
+17
+]
+with online-target asymmetry, Barlow Twins
+[
+44
+]
+with redundancy reduction, and DINO
+[
+5
+]
+with self-distillation. Despite their different loss formulations, these methods share the same fundamental principle of learning by comparing multiple views of the same input, and have been successfully applied to medical imaging
+[
+3
+,
+40
+]
+.
+However, existing CL methods fundamentally learn visual appearance features from local pixel neighborhoods, overlooking global structural properties critical for medical image analysis. Their augmentation strategies (random cropping, color jittering, Gaussian blurring, etc.) were designed for visual appearances and do not characterize topological structures. Our work addresses these limitations by augmenting CL with explicit topological feature learning and topology-aware augmentations, providing a general enhancement scheme applicable to any CL method.
+Topological Data Analysis for Medical Images.
+Appearance-driven CL methods can overlook geometric properties useful for medical image analysis
+[
+30
+,
+18
+,
+20
+]
+, such as tissue components, glandular lumens, and lesion boundaries
+[
+14
+,
+24
+]
+. Persistent homology (PH)
+[
+13
+]
+quantifies topology by tracking the births and deaths of connected components (
+H
+0
+H_{0}
+) and loops (
+H
+1
+H_{1}
+), summarizing them in persistence diagrams (PDs) with stability guarantees
+[
+11
+,
+7
+]
+. A topological feature in an image
+I
+I
+based on a filtration function is characterized by its birth time
+b
+b
+and death time
+d
+d
+, forming
+PD
+​
+(
+I
+)
+=
+{
+(
+b
+i
+,
+d
+i
+)
+}
+\text{PD}(I)=\{(b_{i},d_{i})\}
+. The bottleneck distance
+d
+B
+​
+(
+PD
+1
+,
+PD
+2
+)
+=
+inf
+γ
+sup
+p
+‖
+p
+−
+γ
+​
+(
+p
+)
+‖
+∞
+d_{B}(\text{PD}_{1},\text{PD}_{2})=\inf_{\gamma}\sup_{p}\|p-\gamma(p)\|_{\infty}
+measures dissimilarity between two PDs via an optimal matching
+γ
+\gamma
+[
+11
+]
+. We employ cubical PH
+[
+42
+]
+, extracting topological signatures from the pixel intensities of images.
+Previous work applied PH to medical imaging for texture analysis
+[
+38
+]
+, segmentation
+[
+10
+,
+19
+,
+1
+]
+, tumor grading
+[
+31
+,
+24
+]
+, and supervised classification with architectures like PersLay
+[
+6
+]
+and PHG-Net
+[
+30
+]
+. These methods predominantly use topology as auxiliary losses or in labeled settings. Unlike these methods, our work integrates PH into contrastive self-supervised learning, introducing a Hierarchical Topology Encoder with cross-attention to capture relationships between
+H
+0
+H_{0}
+and
+H
+1
+H_{1}
+and designing topology-aware augmentations that control structural perturbations.
+Feature Fusion Strategies.
+Effective integration of heterogeneous features is critical for representation learning
+[
+45
+,
+25
+]
+. Common strategies include concatenation
+[
+29
+]
+, bilinear pooling
+[
+16
+]
+, cross-attention
+[
+41
+]
+, gated fusion
+[
+2
+]
+, and Transformer-based fusion
+[
+28
+]
+. However, these fixed strategies assume that one approach is optimal for all inputs.
+Mixture-of-Experts (MoE) methods
+[
+36
+,
+15
+]
+provide a framework for adaptive computation by routing inputs to specialized sub-networks. While successful in language models and Vision Transformers
+[
+34
+]
+, to the best of our knowledge, MoE has not been explored for fusing visual and topological features. Our work introduces the first MoE architecture for visual-topological feature fusion.
+3
+Method
+Fig.
+2
+illustrates our TopoCL framework. Our approach enhances standard CL by incorporating topological features: We independently pretrain the visual and topology encoders, and then jointly fine-tune them with adaptive MoE fusion. Specifically, we present an overview of the framework in Section
+3.1
+, the topology-aware augmentations in Section
+3.2
+, hierarchical topology encoder in Section
+3.3
+, and MoE fusion module in Section
+3.4
+.
+3.1
+Overview
+Given unlabeled medical images,
+𝒟
+=
+{
+x
+i
+}
+i
+=
+1
+N
+\mathcal{D}=\{x_{i}\}_{i=1}^{N}
+, and a base CL method
+ℳ
+\mathcal{M}
+(e.g., SimCLR, MoCo-v3, BYOL), TopoCL enhances
+ℳ
+\mathcal{M}
+by incorporating topological features to learn effective representations. We adopt a pretraining-then-fusion strategy: We independently pretrain visual encoder
+f
+v
+f_{v}
+and topology encoder
+f
+t
+f_{t}
+, both using contrastive objective
+ℒ
+ℳ
+\mathcal{L}_{\mathcal{M}}
+but with different augmentations. For visual pretraining, we apply standard augmentations (random crop, color jitter, Gaussian blur) to generate
+x
+vis
+w
+x_{\text{vis}}^{w}
+and
+x
+vis
+s
+x_{\text{vis}}^{s}
+(superscripts
+w
+w
+and
+s
+s
+indicate weak and strong views). For topology pretraining and joint fine-tuning, we apply topology-aware augmentations (Section
+3.2
+) to generate
+x
+topo
+w
+x_{\text{topo}}^{w}
+and
+x
+topo
+s
+x_{\text{topo}}^{s}
+. Independent pretraining ensures that each encoder learns feature-specific representations without interference, while joint fine-tuning aligns feature spaces for fusion.
+Visual Encoder Pretraining.
+We generate
+x
+vis
+w
+x_{\text{vis}}^{w}
+and
+x
+vis
+s
+x_{\text{vis}}^{s}
+, and optimize the encoder parameters
+θ
+v
+\theta_{v}
+through a 3-layer MLP projection head
+g
+v
+g_{v}
+:
+θ
+v
+∗
+=
+arg
+⁡
+min
+θ
+v
+⁡
+𝔼
+x
+∼
+𝒟
+​
+[
+ℒ
+ℳ
+​
+(
+g
+v
+​
+(
+f
+v
+​
+(
+x
+vis
+w
+)
+)
+,
+g
+v
+​
+(
+f
+v
+​
+(
+x
+vis
+s
+)
+)
+)
+]
+.
+\theta_{v}^{*}=\arg\min_{\theta_{v}}\mathbb{E}_{x\sim\mathcal{D}}[\mathcal{L}_{\mathcal{M}}(g_{v}(f_{v}(x_{\text{vis}}^{w})),g_{v}(f_{v}(x_{\text{vis}}^{s})))].
+Topology Encoder Pretraining.
+We generate
+x
+topo
+w
+x_{\text{topo}}^{w}
+and
+x
+topo
+s
+x_{\text{topo}}^{s}
+and compute their PDs via persistent homology:
+topo
+w
+=
+PD
+​
+(
+x
+topo
+w
+)
+\text{topo}^{w}=\text{PD}(x_{\text{topo}}^{w})
+and
+topo
+s
+=
+PD
+​
+(
+x
+topo
+s
+)
+\text{topo}^{s}=\text{PD}(x_{\text{topo}}^{s})
+. We optimize the encoder parameters
+θ
+t
+\theta_{t}
+through a 3-layer MLP projection head
+g
+t
+g_{t}
+:
+θ
+t
+∗
+=
+arg
+⁡
+min
+θ
+t
+⁡
+𝔼
+x
+∼
+𝒟
+​
+[
+ℒ
+ℳ
+​
+(
+g
+t
+​
+(
+f
+t
+​
+(
+topo
+w
+)
+)
+,
+g
+t
+​
+(
+f
+t
+​
+(
+topo
+s
+)
+)
+)
+]
+.
+\theta_{t}^{*}=\arg\min_{\theta_{t}}\mathbb{E}_{x\sim\mathcal{D}}[\mathcal{L}_{\mathcal{M}}(g_{t}(f_{t}(\text{topo}^{w})),g_{t}(f_{t}(\text{topo}^{s})))].
+Joint Fine-tuning.
+After pretraining, we integrate both encoders via an adaptive MoE module (TopoCL MoE in Fig.
+2
+(a)) and jointly fine-tune all parameters, including the pretrained encoders
+f
+v
+f_{v}
+and
+f
+t
+f_{t}
+.
+We project both encoder outputs to a shared 256-dimensional embedding space
+through separate 3-layer MLP projection heads, yielding visual features
+𝐟
+w
+/
+s
+\mathbf{f}^{w/s}
+and topological features
+𝐭
+w
+/
+s
+\mathbf{t}^{w/s}
+. These features are then fused through the MoE module and optimized using the contrastive loss
+ℒ
+ℳ
+\mathcal{L}_{\mathcal{M}}
+.
+3.2
+Topology-Aware Augmentations
+Existing CL methods
+[
+8
+,
+9
+,
+17
+]
+use standard visual augmentation strategies designed to preserve visual appearances but do not explicitly control their effects on topological structures. However, topological features such as lesion boundaries and tissue connectivity are critical for medical image analysis
+[
+31
+,
+24
+,
+26
+]
+, and visual-only augmentations can inadvertently alter these medically-relevant structures. To address this lack of topological control, we introduce topology-weak and topology-strong augmentations, which maintain structural similarity for positive pairs while providing sufficient topological diversity for CL methods.
+Designing such topology-aware augmentations involves three challenges. (1) We need to define a quantitative measure for topological changes after augmentations. (2) We need to identify which augmentation operations and their parameter settings produce controllable topological changes. (3) We need to establish optimal
+measure ranges for topology-weak versus topology-strong augmentations that balance topological similarity with sufficient diversity for effective TopoCL training.
+For the first challenge, we define a relative bottleneck distance to quantify topological changes:
+d
+B
+rel
+​
+(
+𝒜
+,
+x
+)
+=
+d
+B
+​
+(
+PD
+​
+(
+x
+)
+,
+PD
+​
+(
+𝒜
+​
+(
+x
+)
+)
+)
+span
+​
+(
+PD
+​
+(
+x
+)
+)
+,
+d_{B}^{\text{rel}}(\mathcal{A},x)=\frac{d_{B}(\text{PD}(x),\text{PD}(\mathcal{A}(x)))}{\text{span}(\text{PD}(x))},
+where
+PD
+​
+(
+x
+)
+\text{PD}(x)
+denotes the persistence diagram of image
+x
+x
+,
+𝒜
+\mathcal{A}
+is an augmentation operator,
+𝒜
+​
+(
+x
+)
+\mathcal{A}(x)
+is the augmented version of image
+x
+x
+,
+d
+B
+d_{B}
+is the bottleneck distance between PDs, and
+span
+​
+(
+PD
+​
+(
+x
+)
+)
+=
+max
+(
+b
+,
+d
+)
+∈
+PD
+​
+(
+x
+)
+⁡
+|
+d
+−
+b
+|
+\text{span}(\text{PD}(x))=\max_{(b,d)\in\text{PD}(x)}|d-b|
+provides normalization to enable comparison across images with different topological scales, where
+(
+b
+,
+d
+)
+(b,d)
+denotes the birth and death times of topological features. We compute
+d
+B
+rel
+d_{B}^{\text{rel}}
+separately for the
+H
+0
+H_{0}
+and
+H
+1
+H_{1}
+homology dimensions, and take the maximum as the overall topological change. Our
+d
+B
+rel
+d_{B}^{\text{rel}}
+measure is grounded in the stability theorem
+[
+11
+]
+, which guarantees that augmentations with bounded intensity produce bounded changes in PDs.
+To apply this measure effectively, we consider where to compute PDs. Computing
+d
+B
+rel
+d_{B}^{\text{rel}}
+on full medical images can include background noise and artifacts that obscure
+relevant topological changes. Thus, we compute PDs on regions of interest (ROIs) rather than on the full images. We extract ROIs using the Segment Anything Model (SAM)
+[
+23
+]
+, which automatically identifies foreground regions containing relevant structures. Consistent with previous observations
+[
+31
+,
+10
+]
+, we find that persistent topological features concentrate within ROIs. This ROI-focused approach ensures that
+d
+B
+rel
+d_{B}^{\text{rel}}
+captures diagnostically relevant structural changes while filtering out background artifacts.
+Table 1
+:
+Topology-aware augmentation categories. All topological effects (except homeomorphism) are parameter-dependent.
+Category
+Operations
+Topological Effect
+Homeomorphism
+Flips, rotations
+Topology-preserving (
+d
+B
+rel
+≈
+0
+d_{B}^{\text{rel}}\!\approx\!0
+)
+Boundary perturb.
+Gaussian noise
+Perturb boundary structures
+Smoothing
+Gaussian blur
+Merge/separate features
+Intensity
+Contrast, brightness
+Shift feature prominence
+Morphological
+Dilation, erosion
+Modify connectivity and holes
+For the second challenge, we identify which operations and parameter settings produce controllable topological changes. However, exhaustive testing across all possible operations is infeasible. Thus, we categorize operations based on their mechanisms and topological effects, and determine representative operations within each category. We identify five categories (Table
+1
+): homeomorphisms (flips, rotations) preserve topology by reorienting pixel grids; boundary perturbations (Gaussian noise) alter sublevel set boundaries, potentially merging or splitting components; smoothing (Gaussian blur) merges nearby features or eliminates small structures; intensity transforms (contrast, brightness) shift filtration thresholds; morphological operations (dilation, erosion) directly modify pixel connectivity, adding or removing connections.
+We systematically vary each operation’s intensity and measure
+d
+B
+rel
+d_{B}^{\text{rel}}
+across configurations, confirming positive correlation between intensity and
+d
+B
+rel
+d_{B}^{\text{rel}}
+. For example, increasing Gaussian noise can cause boundaries to fragment or merge, substantially increasing
+d
+B
+rel
+d_{B}^{\text{rel}}
+. We extend this to 2-3 operation combinations, identifying intensity ranges with varying topological changes.
+For the third challenge, having determined how operations affect topology with
+d
+B
+rel
+d_{B}^{\text{rel}}
+, we identify optimal intensity ranges for topology-weak vs topology-strong augmentations. We consider various weak-strong range pairs by training TopoCL and measuring downstream linear probe performance (e.g., weak: 0-10%, strong: 10-20%; weak: 5-15%, strong: 15-25%). With systematic evaluations, we find that topology-weak augmentations should use operation intensities producing
+d
+B
+rel
+d_{B}^{\text{rel}}
+of 5-15%, and topology-strong augmentations should use intensities giving
+d
+B
+rel
+d_{B}^{\text{rel}}
+of 15-25%. This yields optimal performance across the datasets. Complete ablation results are given in Supplementary Material.
+During training, we randomly select an operation combination and sample each operation’s intensity from validated ranges corresponding to the desired augmentation type: topology-weak augmentations use ranges producing
+d
+B
+rel
+d_{B}^{\text{rel}}
+of 5-15%, while topology-strong augmentations use 15-25%. For example, on ISIC2019, applying Flip with Gaussian noise
+σ
+∈
+[
+0.05
+,
+0.15
+]
+\sigma\in[0.05,0.15]
+and contrast in [0.1, 0.2] produces topology-weak augmentations. When this combination is selected, we sample noise and contrast from these ranges without computing
+d
+B
+rel
+d_{B}^{\text{rel}}
+at training time.
+3.3
+Hierarchical Topology Encoder
+Having designed topology-aware augmentations, we consider how to encode PDs into learnable representations for contrastive learning. PDs are unordered sets of birth-death pairs, presenting a permutation invariance challenge similar to point cloud processing
+[
+32
+]
+. Moreover, persistent homology (PH) produces two types of features with distinct geometric semantics:
+H
+0
+H_{0}
+captures connected components while
+H
+1
+H_{1}
+captures holes;
+H
+0
+H_{0}
+and
+H
+1
+H_{1}
+exhibit geometric dependencies (e.g., holes are always bounded by connected components). We design a hierarchical topology encoder (H-Topo. Encoder) that addresses permutation invariance while respecting such structural distinctions and geometric relationships. Fig.
+2
+(b) shows our H-Topo. Encoder architecture. Given a PD containing
+H
+0
+H_{0}
+and
+H
+1
+H_{1}
+features, we encode point sets through a PH Encoder, apply self-attention within each homology dimension, model inter-dimensional relationships via bidirectional cross-attention, aggregate features with max and mean pooling, and project to the final representation
+𝐭
+∈
+ℝ
+256
+\mathbf{t}\in\mathbb{R}^{256}
+.
+To process PDs, we adopt a PointNet-like network
+[
+32
+]
+, called the PH Encoder. Since PDs have variable sizes, we select the top-
+k
+k
+most persistent features (
+k
+H
+0
+=
+48
+k_{H_{0}}=48
+,
+k
+H
+1
+=
+96
+k_{H_{1}}=96
+), which capture nearly all significant topological structures across our benchmarks. We represent each selected birth-death pair as
+𝐩
+i
+=
+(
+b
+i
+,
+d
+i
+)
+\mathbf{p}_{i}=(b_{i},d_{i})
+, where
+i
+∈
+{
+1
+,
+…
+,
+144
+}
+i\in\{1,\ldots,144\}
+indexes the sequence of
+H
+0
+H_{0}
+and
+H
+1
+H_{1}
+features. To enable the encoder to distinguish between homology dimensions, we augment each pair with one-hot encoding:
+𝐞𝐧
+i
+=
+[
+1
+,
+0
+]
+\mathbf{en}_{i}=[1,0]
+for the first 48 points (
+H
+0
+H_{0}
+) and
+𝐞𝐧
+i
+=
+[
+0
+,
+1
+]
+\mathbf{en}_{i}=[0,1]
+for the remaining 96 points (
+H
+1
+H_{1}
+), giving
+𝐩
+~
+i
+=
+[
+𝐩
+i
+;
+𝐞𝐧
+i
+]
+∈
+ℝ
+4
+\tilde{\mathbf{p}}_{i}=[\mathbf{p}_{i};\mathbf{en}_{i}]\in\mathbb{R}^{4}
+. The PH Encoder processes all 144
+𝐩
+~
+i
+\tilde{\mathbf{p}}_{i}
+independently through four fully-connected layers (4→64→128→256→384). We then separate the encoded features into
+𝐡
+0
+∈
+ℝ
+48
+×
+384
+\mathbf{h}_{0}\in\mathbb{R}^{48\times 384}
+and
+𝐡
+1
+∈
+ℝ
+96
+×
+384
+\mathbf{h}_{1}\in\mathbb{R}^{96\times 384}
+for the two homology dimensions.
+Given the embeddings
+𝐡
+0
+\mathbf{h}_{0}
+and
+𝐡
+1
+\mathbf{h}_{1}
+from the PH Encoder, we effectively learn topological representations that capture structural patterns. Medical image analysis commonly relies on two key characteristics. (1) Certain anatomical regions are more medically significant than others. For example, in tissue analysis, tumor regions are more diagnostically relevant than background tissues
+[
+27
+]
+. This requires our model to distinguish the importance of topological features within each homology dimension (e.g.,
+H
+0
+H_{0}
+features representing tumor regions vs background tissues). (2) Structural relationships among different types of anatomical features provide critical diagnostic information. For example, glandular lumens occurring within tumor regions indicate malignancy, while similar lumens within healthy tissues are benign
+[
+31
+]
+. Thus, our model should capture geometric dependencies between
+H
+0
+H_{0}
+features (e.g., representing tumor regions or healthy tissues) and
+H
+1
+H_{1}
+features (e.g., representing glandular lumens). We address both requirements through hierarchical attention mechanisms: self-attention within each dimension distinguishes feature importance, and cross-attention between dimensions captures geometric dependencies.
+Specifically, as shown in Fig.
+2
+(b), we first apply self-attention within each homology dimension with weighted residual connections:
+𝐡
+0
+′
+=
+𝐡
+0
++
+λ
+0
+⋅
+SelfAttn
+​
+(
+𝐡
+0
+)
+,
+𝐡
+1
+′
+=
+𝐡
+1
++
+λ
+1
+⋅
+SelfAttn
+​
+(
+𝐡
+1
+)
+,
+\mathbf{h}^{\prime}_{0}=\mathbf{h}_{0}+\lambda_{0}\cdot\text{SelfAttn}(\mathbf{h}_{0}),\,\mathbf{h}^{\prime}_{1}=\mathbf{h}_{1}+\lambda_{1}\cdot\text{SelfAttn}(\mathbf{h}_{1}),
+where
+λ
+0
+=
+λ
+1
+=
+0.5
+\lambda_{0}=\lambda_{1}=0.5
+balance learned attention with the original features. Bidirectional cross-attention then models geometric relationships:
+𝐡
+0
+↔
+=
+CrossAttn
+​
+(
+𝐡
+0
+′
+,
+𝐡
+1
+′
+)
+,
+𝐡
+1
+↔
+=
+CrossAttn
+​
+(
+𝐡
+1
+′
+,
+𝐡
+0
+′
+)
+,
+\mathbf{h}^{\leftrightarrow}_{0}=\text{CrossAttn}(\mathbf{h}^{\prime}_{0},\mathbf{h}^{\prime}_{1}),\,\mathbf{h}^{\leftrightarrow}_{1}=\text{CrossAttn}(\mathbf{h}^{\prime}_{1},\mathbf{h}^{\prime}_{0}),
+where
+H
+0
+H_{0}
+features serve as query and
+H
+1
+H_{1}
+as key and value in
+𝐡
+0
+↔
+\mathbf{h}^{\leftrightarrow}_{0}
+, and vice versa in
+𝐡
+1
+↔
+\mathbf{h}^{\leftrightarrow}_{1}
+, modeling topological dependencies such as hole containment within components. We concatenate the cross-attention outputs as
+𝐡
+cross
+=
+[
+𝐡
+0
+↔
+;
+𝐡
+1
+↔
+]
+∈
+ℝ
+144
+×
+384
+\mathbf{h}_{\text{cross}}=[\mathbf{h}^{\leftrightarrow}_{0};\mathbf{h}^{\leftrightarrow}_{1}]\in\mathbb{R}^{144\times 384}
+, where [
+⋅
+\cdot
+;
+⋅
+\cdot
+] denotes concatenation (Cross-Attn in Fig.
+2
+(b)). Both self-attention and cross-attention use 4-head multi-head attention.
+We aggregate features from self-attention (
+𝐡
+0
+′
+\mathbf{h}^{\prime}_{0}
+,
+𝐡
+1
+′
+\mathbf{h}^{\prime}_{1}
+) and cross-attention (
+𝐡
+cross
+\mathbf{h}_{\text{cross}}
+) using max and mean pooling. Max pooling captures the most salient topological structures, while mean pooling preserves global distributional information. Applying both pooling operations to each of these three feature sets yields six pooled vectors of 384 dimensions each, denoted as
+𝐡
+pool
+∈
+ℝ
+6
+×
+384
+\mathbf{h}_{\text{pool}}\in\mathbb{R}^{6\times 384}
+(Max & Mean Pooling in Fig.
+2
+(b)). A projection head (a three-layer MLP: 2304→768→512→256) then maps the flattened
+𝐡
+pool
+\mathbf{h}_{\text{pool}}
+to the final representation
+𝐭
+∈
+ℝ
+256
+\mathbf{t}\in\mathbb{R}^{256}
+(Proj Head in Fig.
+2
+(b)). During pretraining, the H-Topo. Encoder is trained with the contrastive loss
+ℒ
+ℳ
+\mathcal{L}_{\mathcal{M}}
+.
+Table 2
+:
+Dataset statistics for the five medical image datasets.
+Dataset
+Modality
+Classes
+Train / Test
+PathMNIST
+Colon Pathology
+9
+89,996 / 7,180
+OCTMNIST
+Retinal OCT
+4
+97,477 / 1,000
+OrganSMNIST
+Abdominal CT (Sagittal)
+11
+13,940 / 8,829
+ISIC2019
+Skin Lesion Dermoscopy
+8
+25,331 / 8,238
+Kvasir
+GI Endoscopy
+8
+3,200 / 800
+Table 3
+:
+Performance comparison across five medical image datasets. The results show mean
+±
+\pm
+standard deviation over five independent runs. Statistical significance is assessed via paired t-tests:
+∗∗∗
+:
+p
+<
+0.001
+p<0.001
+,
+∗∗
+:
+p
+<
+0.01
+p<0.01
+,
+∗
+:
+p
+<
+0.05
+p<0.05
+.
+†
+indicates
+performance decrease. The Avg. columns report dataset-averaged metric values.
+Path
+OrganS
+OCT
+ISIC
+Kvasir
+Avg.
+Method
+ACC
+AUC
+ACC
+AUC
+ACC
+AUC
+ACC
+AUC
+ACC
+AUC
+ACC
+AUC
+SimCLR
+[
+8
+]
+92.57
+±
+0.31
+92.57_{\pm 0.31}
+99.12
+±
+0.11
+99.12_{\pm 0.11}
+77.12
+±
+0.26
+77.12_{\pm 0.26}
+96.41
+±
+0.26
+96.41_{\pm 0.26}
+69.41
+±
+0.56
+69.41_{\pm 0.56}
+91.83
+±
+0.43
+91.83_{\pm 0.43}
+66.04
+±
+2.29
+66.04_{\pm 2.29}
+88.01
+±
+1.11
+88.01_{\pm 1.11}
+74.33
+±
+1.28
+74.33_{\pm 1.28}
+95.89
+±
+0.76
+95.89_{\pm 0.76}
+75.89
+±
+0.51
+75.89_{\pm 0.51}
+94.25
+±
+0.11
+94.25_{\pm 0.11}
++TopoCL
+93.21
+±
+0.14
+∗
+93.21_{\pm 0.14}^{*}
+99.28
+±
+0.05
+99.28_{\pm 0.05}
+78.62
+±
+0.06
+∗
+⁣
+∗
+∗
+78.62_{\pm 0.06}^{***}
+96.75
+±
+0.33
+∗
+96.75_{\pm 0.33}^{*}
+73.10
+±
+0.21
+∗
+⁣
+∗
+∗
+73.10_{\pm 0.21}^{***}
+93.41
+±
+0.26
+∗
+∗
+93.41_{\pm 0.26}^{**}
+71.62
+±
+0.21
+∗
+∗
+71.62_{\pm 0.21}^{**}
+89.82
+±
+0.77
+∗
+∗
+89.82_{\pm 0.77}^{**}
+78.61
+±
+0.41
+∗
+∗
+78.61_{\pm 0.41}^{**}
+97.11
+±
+0.32
+∗
+97.11_{\pm 0.32}^{*}
+79.03
+±
+0.10
+∗
+⁣
+∗
+∗
+79.03_{\pm 0.10}^{***}
+95.27
+±
+0.15
+∗
+⁣
+∗
+∗
+95.27_{\pm 0.15}^{***}
+MoCo-v3
+[
+9
+]
+93.13
+±
+0.42
+93.13_{\pm 0.42}
+99.07
+±
+0.09
+99.07_{\pm 0.09}
+78.02
+±
+0.34
+78.02_{\pm 0.34}
+99.57
+±
+0.31
+99.57_{\pm 0.31}
+80.02
+±
+0.34
+80.02_{\pm 0.34}
+96.01
+±
+0.04
+96.01_{\pm 0.04}
+74.98
+±
+2.01
+74.98_{\pm 2.01}
+92.86
+±
+1.12
+92.86_{\pm 1.12}
+88.42
+±
+2.01
+88.42_{\pm 2.01}
+97.37
+±
+2.01
+97.37_{\pm 2.01}
+82.91
+±
+0.66
+82.91_{\pm 0.66}
+96.98
+±
+0.60
+96.98_{\pm 0.60}
++TopoCL
+94.55
+±
+0.20
+∗
+∗
+94.55_{\pm 0.20}^{**}
+99.24
+±
+0.09
+∗
+∗
+99.24_{\pm 0.09}^{**}
+80.58
+±
+0.09
+∗
+⁣
+∗
+∗
+80.58_{\pm 0.09}^{***}
+98.75
+±
+0.21
+†
+98.75_{\pm 0.21}^{\dagger}
+82.09
+±
+0.26
+∗
+⁣
+∗
+∗
+82.09_{\pm 0.26}^{***}
+97.09
+±
+0.13
+∗
+⁣
+∗
+∗
+97.09_{\pm 0.13}^{***}
+78.44
+±
+0.83
+∗
+78.44_{\pm 0.83}^{*}
+93.26
+±
+0.97
+93.26_{\pm 0.97}
+91.17
+±
+0.83
+∗
+91.17_{\pm 0.83}^{*}
+98.81
+±
+0.46
+98.81_{\pm 0.46}
+85.37
+±
+0.11
+∗
+⁣
+∗
+∗
+85.37_{\pm 0.11}^{***}
+97.43
+±
+0.27
+97.43_{\pm 0.27}
+BYOL
+[
+17
+]
+93.42
+±
+0.09
+93.42_{\pm 0.09}
+99.31
+±
+0.14
+99.31_{\pm 0.14}
+76.41
+±
+0.19
+76.41_{\pm 0.19}
+97.33
+±
+0.08
+97.33_{\pm 0.08}
+76.02
+±
+0.26
+76.02_{\pm 0.26}
+95.89
+±
+0.25
+95.89_{\pm 0.25}
+73.82
+±
+3.19
+73.82_{\pm 3.19}
+90.75
+±
+0.79
+90.75_{\pm 0.79}
+85.67
+±
+0.98
+85.67_{\pm 0.98}
+96.91
+±
+0.13
+96.91_{\pm 0.13}
+81.07
+±
+0.49
+81.07_{\pm 0.49}
+96.04
+±
+0.20
+96.04_{\pm 0.20}
++TopoCL
+94.89
+±
+0.19
+∗
+⁣
+∗
+∗
+94.89_{\pm 0.19}^{***}
+99.41
+±
+0.06
+99.41_{\pm 0.06}
+79.53
+±
+0.12
+∗
+⁣
+∗
+∗
+79.53_{\pm 0.12}^{***}
+98.03
+±
+0.21
+∗
+∗
+98.03_{\pm 0.21}^{**}
+79.13
+±
+0.24
+∗
+⁣
+∗
+∗
+79.13_{\pm 0.24}^{***}
+96.18
+±
+0.16
+∗
+96.18_{\pm 0.16}^{*}
+77.18
+±
+0.62
+77.18_{\pm 0.62}
+91.52
+±
+0.46
+91.52_{\pm 0.46}
+88.83
+±
+0.88
+∗
+∗
+88.83_{\pm 0.88}^{**}
+97.55
+±
+0.48
+∗
+97.55_{\pm 0.48}^{*}
+83.91
+±
+0.14
+∗
+⁣
+∗
+∗
+83.91_{\pm 0.14}^{***}
+96.54
+±
+0.20
+∗
+96.54_{\pm 0.20}^{*}
+DINO
+[
+5
+]
+91.92
+±
+0.15
+91.92_{\pm 0.15}
+98.99
+±
+0.18
+98.99_{\pm 0.18}
+71.11
+±
+0.31
+71.11_{\pm 0.31}
+95.39
+±
+0.08
+95.39_{\pm 0.08}
+61.21
+±
+0.33
+61.21_{\pm 0.33}
+91.27
+±
+0.16
+91.27_{\pm 0.16}
+63.24
+±
+2.45
+63.24_{\pm 2.45}
+85.28
+±
+0.89
+85.28_{\pm 0.89}
+71.42
+±
+1.86
+71.42_{\pm 1.86}
+96.99
+±
+0.27
+96.99_{\pm 0.27}
+71.78
+±
+0.50
+71.78_{\pm 0.50}
+93.58
+±
+0.19
+93.58_{\pm 0.19}
++TopoCL
+94.57
+±
+0.08
+∗
+⁣
+∗
+∗
+94.57_{\pm 0.08}^{***}
+99.38
+±
+0.05
+∗
+∗
+99.38_{\pm 0.05}^{**}
+77.21
+±
+0.17
+∗
+⁣
+∗
+∗
+77.21_{\pm 0.17}^{***}
+96.96
+±
+0.13
+∗
+⁣
+∗
+∗
+96.96_{\pm 0.13}^{***}
+65.03
+±
+0.19
+∗
+⁣
+∗
+∗
+65.03_{\pm 0.19}^{***}
+93.87
+±
+0.15
+∗
+⁣
+∗
+∗
+93.87_{\pm 0.15}^{***}
+67.08
+±
+0.17
+∗
+67.08_{\pm 0.17}^{*}
+88.38
+±
+0.59
+∗
+∗
+88.38_{\pm 0.59}^{**}
+77.99
+±
+1.27
+∗
+∗
+77.99_{\pm 1.27}^{**}
+98.31
+±
+0.25
+∗
+∗
+98.31_{\pm 0.25}^{**}
+76.38
+±
+0.30
+∗
+⁣
+∗
+∗
+76.38_{\pm 0.30}^{***}
+95.38
+±
+0.17
+∗
+⁣
+∗
+∗
+95.38_{\pm 0.17}^{***}
+Barlow
+[
+44
+]
+93.09
+±
+0.11
+93.09_{\pm 0.11}
+99.41
+±
+0.06
+99.41_{\pm 0.06}
+76.76
+±
+0.26
+76.76_{\pm 0.26}
+98.13
+±
+0.09
+98.13_{\pm 0.09}
+78.08
+±
+0.49
+78.08_{\pm 0.49}
+96.91
+±
+0.15
+96.91_{\pm 0.15}
+62.70
+±
+1.41
+62.70_{\pm 1.41}
+87.11
+±
+0.26
+87.11_{\pm 0.26}
+73.41
+±
+1.29
+73.41_{\pm 1.29}
+97.57
+±
+0.22
+97.57_{\pm 0.22}
+76.81
+±
+0.37
+76.81_{\pm 0.37}
+95.83
+±
+0.08
+95.83_{\pm 0.08}
++TopoCL
+94.91
+±
+0.05
+∗
+⁣
+∗
+∗
+94.91_{\pm 0.05}^{***}
+99.52
+±
+0.04
+99.52_{\pm 0.04}
+79.69
+±
+0.09
+∗
+⁣
+∗
+∗
+79.69_{\pm 0.09}^{***}
+98.75
+±
+0.11
+∗
+⁣
+∗
+∗
+98.75_{\pm 0.11}^{***}
+80.51
+±
+0.28
+∗
+⁣
+∗
+∗
+80.51_{\pm 0.28}^{***}
+97.28
+±
+0.18
+∗
+97.28_{\pm 0.18}^{*}
+67.22
+±
+0.23
+∗
+∗
+67.22_{\pm 0.23}^{**}
+89.02
+±
+0.45
+∗
+∗
+89.02_{\pm 0.45}^{**}
+78.08
+±
+1.08
+∗
+∗
+78.08_{\pm 1.08}^{**}
+98.13
+±
+0.41
+∗
+98.13_{\pm 0.41}^{*}
+80.08
+±
+0.20
+∗
+⁣
+∗
+∗
+80.08_{\pm 0.20}^{***}
+96.54
+±
+0.08
+∗
+⁣
+∗
+∗
+96.54_{\pm 0.08}^{***}
+3.4
+Mixture-of-Experts Fusion
+After independently pretraining the visual and topology encoders (Section
+3.1
+), we jointly fine-tune them with a fusion module using contrastive learning. Existing fusion strategies include concatenation
+[
+29
+]
+, gated fusion
+[
+2
+]
+, cross-attention
+[
+41
+]
+, etc., each assuming that a single strategy is optimal for all samples. However, medical images often exhibit substantial heterogeneity: texture-dominated samples (e.g., in dermoscopy images, pigmentation patterns are diagnostic) may benefit more from visual features, while structure-dominated samples (e.g., in histopathology, glandular connectivity is critical) require stronger topological signals
+[
+27
+]
+. Such diversities motivate the use of a Mixture-of-Experts (MoE) approach
+[
+36
+]
+, which combines multiple fusion strategies rather than committing to a single strategy. We design five fusion experts covering diverse paradigms (vision-only, topology-only, concatenation, gated blending, and cross-modal interaction), enabling the model to learn sample-specific expert weights.
+Fig.
+2
+(a) illustrates the joint fine-tuning workflow with MoE fusion. Given an input image
+x
+x
+, we apply topology-aware augmentations (Section
+3.2
+) to generate two views
+x
+topo
+w
+x_{\text{topo}}^{w}
+and
+x
+topo
+s
+x_{\text{topo}}^{s}
+, and compute their PDs
+topo
+w
+=
+PD
+​
+(
+x
+topo
+w
+)
+\text{topo}^{w}=\text{PD}(x_{\text{topo}}^{w})
+and
+topo
+s
+=
+PD
+​
+(
+x
+topo
+s
+)
+\text{topo}^{s}=\text{PD}(x_{\text{topo}}^{s})
+. The two pretrained encoders
+f
+v
+f_{v}
+and
+f
+t
+f_{t}
+process the augmented images and PDs, respectively. We project both encoder outputs to a shared 256-dimensional embedding space through separate 3-layer MLP projection heads, yielding visual features
+𝐟
+w
+,
+𝐟
+s
+\mathbf{f}^{w},\mathbf{f}^{s}
+and topological features
+𝐭
+w
+,
+𝐭
+s
+\mathbf{t}^{w},\mathbf{t}^{s}
+(Vis.-Topo. Embed in Fig.
+2
+(a)). A multi-gating network processes the concatenated features
+[
+𝐟
+;
+𝐭
+]
+[\mathbf{f};\mathbf{t}]
+to compute sample-specific weights,
+gate
+w
+,
+gate
+s
+∈
+ℝ
+5
+\text{gate}^{w},\text{gate}^{s}\in\mathbb{R}^{5}
+. In parallel, the five fusion experts process the features based on their respective strategies (detailed below). The expert outputs are combined through weighted summation using the gate weights (Weighted Sum in Fig.
+2
+(a)), and a projection head produces the final embeddings
+𝐳
+w
+,
+𝐳
+s
+∈
+ℝ
+256
+\mathbf{z}^{w},\mathbf{z}^{s}\in\mathbb{R}^{256}
+.
+To enable this sample-adaptive fusion, we design five expert networks with distinct fusion strategies. For clarity, we describe the operations for a single view; the same approach applies to both views. All experts have access to both projected visual features
+𝐟
+\mathbf{f}
+and topological features
+𝐭
+\mathbf{t}
+(corresponding to
+𝐟
+w
+,
+𝐭
+w
+\mathbf{f}^{w},\mathbf{t}^{w}
+or
+𝐟
+s
+,
+𝐭
+s
+\mathbf{f}^{s},\mathbf{t}^{s}
+), but process them with their own strategies.
+Expert 1
+, Vis.-Only (
+𝐞
+1
+\mathbf{e}_{1}
+), and
+Expert 2
+, Topo.-Only (
+𝐞
+2
+\mathbf{e}_{2}
+), process single feature types:
+𝐞
+1
+=
+MLP
+​
+(
+𝐟
+)
+,
+𝐞
+2
+=
+MLP
+​
+(
+𝐭
+)
+,
+\mathbf{e}_{1}=\text{MLP}(\mathbf{f}),\,\mathbf{e}_{2}=\text{MLP}(\mathbf{t}),
+allowing the model to rely solely on visual or topological information.
+Expert 3
+, Concat (
+𝐞
+3
+\mathbf{e}_{3}
+), processes concatenated features:
+𝐞
+3
+=
+MLP
+​
+(
+[
+𝐟
+;
+𝐭
+]
+)
+,
+\mathbf{e}_{3}=\text{MLP}([\mathbf{f};\mathbf{t}]),
+capturing additive interactions.
+Expert 4
+, Gated Blending (
+𝐞
+4
+\mathbf{e}_{4}
+), learns sample-specific blending:
+𝐠
+=
+σ
+​
+(
+MLP
+​
+(
+[
+𝐟
+;
+𝐭
+]
+)
+)
+,
+𝐞
+4
+=
+MLP
+​
+(
+𝐠
+⊙
+𝐟
++
+(
+1
+−
+𝐠
+)
+⊙
+𝐭
+)
+,
+\mathbf{g}=\sigma(\text{MLP}([\mathbf{f};\mathbf{t}])),\,\mathbf{e}_{4}=\text{MLP}(\mathbf{g}\odot\mathbf{f}+(1-\mathbf{g})\odot\mathbf{t}),
+where
+σ
+\sigma
+is sigmoid and
+⊙
+\odot
+denotes element-wise multiplication.
+Expert 5
+, Cross-Attn (
+𝐞
+5
+\mathbf{e}_{5}
+), applies bidirectional cross-attention with residual connections:
+𝐟
+′
+=
+𝐟
++
+CrossAttn
+​
+(
+Q
+=
+𝐟
+,
+K
+​
+V
+=
+𝐭
+)
+,
+𝐭
+′
+=
+𝐭
++
+CrossAttn
+​
+(
+Q
+=
+𝐭
+,
+K
+​
+V
+=
+𝐟
+)
+,
+𝐞
+5
+=
+MLP
+​
+(
+[
+𝐟
+′
+;
+𝐭
+′
+]
+)
+,
+\mathbf{f}^{\prime}=\mathbf{f}+\text{CrossAttn}(Q=\mathbf{f},KV=\mathbf{t}),\,\mathbf{t}^{\prime}=\mathbf{t}+\text{CrossAttn}(Q=\mathbf{t},KV=\mathbf{f}),\,\mathbf{e}_{5}=\text{MLP}([\mathbf{f}^{\prime};\mathbf{t}^{\prime}]),
+where
+Q
+Q
+denotes query and
+K
+​
+V
+KV
+denotes key-value pairs in the attention mechanism. All experts use 3-layer MLPs and output 512-dimensional representations
+𝐞
+i
+∈
+ℝ
+512
+\mathbf{e}_{i}\in\mathbb{R}^{512}
+.
+These expert outputs are combined with a gating mechanism. A multi-gating network (a 3-layer MLP: 512→256→128→5) takes concatenated features
+[
+𝐟
+;
+𝐭
+]
+[\mathbf{f};\mathbf{t}]
+as input and produces normalized weights:
+gate
+=
+softmax
+​
+(
+Multi-Gating
+​
+(
+[
+𝐟
+;
+𝐭
+]
+)
+)
+∈
+ℝ
+5
+.
+\text{gate}=\text{softmax}(\text{Multi-Gating}([\mathbf{f};\mathbf{t}]))\in\mathbb{R}^{5}.
+The fused representation is obtained via weighted sum:
+𝐡
+=
+∑
+i
+=
+1
+5
+gate
+i
+⋅
+𝐞
+i
+∈
+ℝ
+512
+,
+\mathbf{h}=\sum_{i=1}^{5}\text{gate}_{i}\cdot\mathbf{e}_{i}\in\mathbb{R}^{512},
+which a projection head then maps to
+𝐳
+∈
+ℝ
+256
+\mathbf{z}\in\mathbb{R}^{256}
+(Proj Head in Fig.
+2
+(a)). During joint fine-tuning, both views produce embeddings
+𝐳
+w
+,
+𝐳
+s
+\mathbf{z}^{w},\mathbf{z}^{s}
+, optimized using the contrastive objective in Section
+3.1
+. During inference, given a single image, we extract its ROIs, compute the PD without augmentations, process the image through
+f
+v
+f_{v}
+and the PD through
+f
+t
+f_{t}
+respectively, and fuse the projected features through the gating mechanism and experts to produce the final representation for downstream tasks.
+4
+Experiments
+Datasets.
+We evaluate on five medical image classification datasets covering diverse modalities and anatomical regions (Table
+2
+): PathMNIST, OCTMNIST, OrganSMNIST, ISIC2019, and Kvasir. All images are preprocessed to
+224
+×
+224
+224\times 224
+following MedMNIST v2 protocols
+[
+43
+]
+.
+Baseline Methods.
+We integrate TopoCL with five representative CL methods: SimCLR
+[
+8
+]
+, MoCo-v3
+[
+9
+]
+, BYOL
+[
+17
+]
+, DINO
+[
+5
+]
+, and Barlow Twins
+[
+44
+]
+. All methods use ResNet-50 as the visual encoder backbone and are trained for 150 epochs.
+Evaluation Protocol.
+Following standard self-supervised evaluation
+[
+8
+,
+5
+]
+, we assess representation quality via linear probing: a linear classifier is trained on frozen encoder features for 100 epochs and evaluated on the test set. We report accuracy (ACC) and macro-averaged AUC, averaged over five runs with statistical significance via paired t-tests.
+Implementation Details.
+We apply SAM-ViT-H
+[
+23
+]
+to extract ROIs and compute PDs with GUDHI
+[
+12
+]
+, retaining top-48
+H
+0
+H_{0}
+and top-96
+H
+1
+H_{1}
+features. The Hierarchical Topology Encoder uses 4-head attention with dimension 384. Models are trained on H100 GPUs with batch size 256, AdamW optimizer (learning rate
+3
+×
+10
+−
+4
+3\times 10^{-4}
+), and cosine annealing. Full details are in Supplementary Material.
+4.1
+Main Results
+Table
+3
+presents comprehensive results on integrating our TopoCL with five CL methods and five medical image datasets. Averaged across all datasets, TopoCL consistently improves the baseline performance, with ACC gains ranging from +2.46% to +4.60% and AUC gains from +0.45% to +1.80%, giving overall average improvements of +3.26% ACC and +0.90% AUC. Statistical analysis via paired t-tests shows strong statistical significance: 86% (43/50) of individual dataset-metric comparisons and 90% (9/10) of dataset-averaged metrics achieve statistical significance (p
+<
+<
+0.05), with 80% of the averaged metrics reaching p
+<
+<
+0.001. Importantly, observe that TopoCL benefits all five CL methods, with
+every baseline showing positive average improvements in both ACC and AUC.
+TopoCL yields particularly strong results with DINO, achieving the largest average gains (+4.60% ACC, +1.80% AUC) with statistical significance across all ten dataset-metric combinations. Dataset-wise, OCT and Kvasir show substantial improvements (average gains of +3.02% and +4.29% ACC, respectively), with beneficial structural patterns from topological features. ISIC exhibits higher variance due to skin lesion heterogeneity, yielding some moderate improvements despite consistent positive trends.
+One notable exception occurs with MoCo-v3 on OrganSMNIST, where AUC decreases from 99.57% to 98.75% (p
+=
+=
+0.023) despite a considerable ACC improvement (+2.56%, p
+<
+<
+0.001). This suggests a trade-off in the near-saturated situations (baseline AUC
+>
+>
+99.5%), where topological features help optimize classification
+performance at the expense of ranking confidence. Nevertheless, these results validate that TopoCL provides robust and statistically significant improvements across diverse CL methods and medical imaging modalities.
+4.2
+Topology-Aware Augmentation Design Choices
+Table 4
+:
+Ablation of topology-aware augmentation configurations using MoCo-v3+TopoCL.
+ACC results (%) are reported.
+Configuration
+OrganS
+ISIC
+Kvasir
+TopoCL (weak+strong)
+75.51
+±1.56
+72.92
+±2.32
+84.63
+±1.85
+TopoCL (full image)
+76.34
+±1.46
+74.35
+±1.58
+87.41
+±1.88
+TopoCL (topo-weak+topo-weak)
+78.98
+±0.37
+76.39
+±0.55
+90.01
+±0.28
+TopoCL (topo-strong+topo-strong)
+78.02
+±0.68
+75.99
+±1.02
+89.64
+±0.91
+TopoCL (topo-weak+topo-strong)
+80.58
+±0.99
+78.44
+±0.83
+91.17
+±0.43
+We evaluate topology-aware augmentation design choices using MoCo-v3+TopoCL on three datasets. We compare five configurations:
+(a)
+weak+strong
+: standard visual weak/strong augmentations (as in the
+baseline MoCo-v3);
+(b)
+full image
+: topology-aware weak/strong augmentations with PDs
+computed on the entire images instead of SAM-extracted ROIs;
+(c)
+topo-weak+topo-weak
+and (d)
+topo-strong+topo-strong
+:
+symmetric topology-aware augmentation pairs (both views use the same
+augmentation strength) on SAM-extracted ROIs;
+(e)
+topo-weak+topo-strong
+: mixed topology-aware augmentation pairs
+(different augmentation strengths) on SAM-extracted ROIs.
+In Table
+4
+, we observe:
+(1) Replacing standard visual augmentations with topology-aware augmentations yields substantial gains; the mixed
+topo-weak+topo-strong
+pairing achieves the best results across the datasets. This supports our premise that explicitly controlling topological perturbations preserves semantically meaningful structures.
+(2) Computing PDs on SAM-extracted ROIs outperforms computing them on full images, indicating that focusing topology measurements on relevant anatomy (rather than background) enables more precise topological control.
+(3) Symmetric topology-aware pairs (
+topo-weak+topo-weak
+or
+topo-strong+topo-strong
+) improve over standard visual augmentations, but the mixed pairing provides the most informative contrast, likely because it exposes the encoder to controlled yet complementary topology variations.
+4.3
+Ablation Studies
+Table 5
+:
+Ablation
+with SimCLR+TopoCL on three
+datasets. We
+evaluate: (1) pretraining strategies (rows 1-3); (2) hierarchical topology encoder components (rows 4-6); (3) MoE expert choices (rows 7-11). ACCs (%) averaged over five runs are reported.
+Configuration
+Path
+OrganS
+OCT
+w/o pretraining
+68.98
+±
+1.43
+68.98_{\pm 1.43}
+50.61
+±
+0.87
+50.61_{\pm 0.87}
+48.72
+±
+1.77
+48.72_{\pm 1.77}
+w/o vis. pretrain
+81.53
+±
+0.98
+81.53_{\pm 0.98}
+64.72
+±
+1.21
+64.72_{\pm 1.21}
+66.98
+±
+0.83
+66.98_{\pm 0.83}
+w/o topo. pretrain
+87.64
+±
+0.92
+87.64_{\pm 0.92}
+72.56
+±
+1.11
+72.56_{\pm 1.11}
+69.37
+±
+0.89
+69.37_{\pm 0.89}
+w/o hier. attn
+86.51
+±
+0.93
+86.51_{\pm 0.93}
+72.85
+±
+0.76
+72.85_{\pm 0.76}
+67.62
+±
+1.03
+67.62_{\pm 1.03}
+w/o self-attn
+91.24
+±
+0.85
+91.24_{\pm 0.85}
+76.03
+±
+0.56
+76.03_{\pm 0.56}
+70.28
+±
+0.66
+70.28_{\pm 0.66}
+w/o cross-attn
+87.59
+±
+0.85
+87.59_{\pm 0.85}
+74.66
+±
+0.71
+74.66_{\pm 0.71}
+69.38
+±
+0.57
+69.38_{\pm 0.57}
+w/o vis-only expert
+92.59
+±
+0.43
+92.59_{\pm 0.43}
+77.47
+±
+0.51
+77.47_{\pm 0.51}
+71.85
+±
+0.34
+71.85_{\pm 0.34}
+w/o topo-only expert
+93.01
+±
+0.18
+93.01_{\pm 0.18}
+78.15
+±
+0.11
+78.15_{\pm 0.11}
+72.53
+±
+0.25
+72.53_{\pm 0.25}
+w/o concat expert
+92.88
+±
+0.58
+92.88_{\pm 0.58}
+78.05
+±
+0.43
+78.05_{\pm 0.43}
+72.68
+±
+0.41
+72.68_{\pm 0.41}
+w/o gated expert
+92.05
+±
+0.56
+92.05_{\pm 0.56}
+76.89
+±
+0.47
+76.89_{\pm 0.47}
+71.63
+±
+0.66
+71.63_{\pm 0.66}
+w/o cross-attn expert
+91.75
+±
+0.48
+91.75_{\pm 0.48}
+76.03
+±
+0.56
+76.03_{\pm 0.56}
+70.95
+±
+0.48
+70.95_{\pm 0.48}
+Full model
+93.21
+±
+0.14
+93.21_{\pm 0.14}
+78.62
+±
+0.06
+78.62_{\pm 0.06}
+73.10
+±
+0.21
+73.10_{\pm 0.21}
+Figure 3
+:
+Expert gating analysis for TopoCL integrated with BYOL on five datasets. Error bars show standard deviation across test samples. Five experts: visual-only (Vis), topology-only (Topo), concatenation (Conc), gated blending (Gate), and cross-attention (Attn).
+To validate the effect of each design component, we conduct systematic ablations with SimCLR+TopoCL on three datasets (Table
+5
+). We evaluate the pretraining strategies, topology encoder architecture, and MoE expert choices.
+Pretraining Strategies.
+Visual and topological pretraining are both essential; their
+removal causes severe degradation (68.98% vs 93.21% on PathMNIST). Visual pretraining has a much larger impact (performance drops to 81.53%) than topological pretraining (87.64%), confirming that visual features provide primary representations and topological features offer complementary structural information.
+Topology Encoder Architecture.
+The hierarchical design is critical; its complete removal drops the performance by 6.70% on PathMNIST. Cross-attention (87.59%) is more important than self-attention (91.24%), as it captures relationships between connected components (
+H
+0
+H_{0}
+) and
+holes (
+H
+1
+H_{1}
+), validating our hierarchical integration strategy.
+MoE Expert Effects.
+All five experts contribute to the performance, with fusion-based experts being most effective: Cross-attention expert (1.73% average drop when removed), gated expert (1.45%), visual-only expert (1.01%), concat expert (0.44%), and topology-only expert (0.41%). The finding of fusion experts outweighing feature-specific experts validates our MoE design, in which topological information is effectively leveraged when adaptively integrated with visual features rather than used in isolation.
+4.4
+Computational Cost Analysis
+Table 6
+:
+Computational cost comparison on ISIC2019.
+Method
+Train (h)
+Params (M)
+FLOPs (G)
+Tput.
+Overhead
+SimCLR
+1.58
+24.89
+4.11
+668
+-
++TopoCL
+1.84
+31.08
+6.11
+574
++16%
+BYOL
+1.72
+53.28
+2.88
+614
+-
++TopoCL
+1.96
+60.48
+4.58
+539
++14%
+DINO
+1.79
+45.16
+5.23
+590
+-
++TopoCL
+1.99
+51.00
+7.03
+531
++11%
+Barlow
+1.28
+24.89
+4.57
+825
+-
++TopoCL
+1.51
+31.08
+6.54
+700
++18%
+MoCo-v3
+1.72
+52.89
+3.09
+614
+-
++TopoCL
+1.83
+59.73
+5.33
+577
++6%
+Table 7
+:
+Training and inference cost breakdown for SimCLR+TopoCL on ISIC2019.
+Component
+Training
+Inference
+Time (h)
+%
+Params (M)
+FLOPs (G)
+Visual Encoder
+1.06
+57.61
+24.03
+4.11
+Topo Encoder
+0.35
+19.02
+3.83
+1.99
+MoE+Proj
+0.43
+23.37
+3.23
+0.01
+Total
+1.84
+100.0
+31.08
+6.11
+Table
+6
+analyzes the computational overhead of TopoCL with the five CL methods. Integrating topology-aware augmentation and MoE fusion adds modest overhead: Training time increases by 6-18%, depending on the method (13% average), with SimCLR+TopoCL completing 150 epochs in 1.84 hours on H100. The parameter count increases by 6.5M on average (17%), while FLOPs increase by
+∼
+\sim
+2 GFLOPs (51% average increase). The throughput reduction averages 12%, which is acceptable for medical imaging applications where training is typically conducted once.
+Table
+7
+provides cost breakdown for SimCLR+TopoCL. The Visual Encoder (24.03M parameters) refers to the ResNet-50 backbone shared with the baseline SimCLR. The baseline’s parameter count of 24.89M in Table
+6
+includes an additional 0.86M projection head, which TopoCL replaces with the Topo Encoder (3.83M) and MoE+Proj (3.23M) modules. The visual encoder dominates both training time (57.61%) and inference cost (67% of FLOPs), while the topology encoder contributes 19% of training time and 33% of inference FLOPs. For deployment, topology features can be precomputed offline (0.64 h for ISIC2019), reducing inference overhead to primarily the MoE+Proj component and making TopoCL practical for clinical applications.
+4.5
+Expert Gating Analysis
+Fig.
+3
+reveals dataset-specific gating patterns for BYOL. PathMNIST strongly prefers topology-only and cross-attention experts, indicating histopathology benefits from both standalone topological features and their integration with visual features. OCTMNIST and OrganSMNIST exhibit balanced gating, indicating retinal OCT and abdominal CT structures require diverse fusion strategies. ISIC2019 demonstrates the strongest topology-only preference, likely because skin lesion boundaries encoded by PH are particularly discriminative. Kvasir shows balanced weights with a slight emphasis on concatenation and visual-only experts.
+The topology-only expert receives varying importance across the datasets (high on ISIC2019, lower on the others), demonstrating adaptive determination of when standalone topological features are most valuable vs when integration through fusion experts is preferred. While Table
+3
+shows that topological features improve all methods, this analysis reveals that an optimized fusion strategy is dataset-dependent. The multi-gating network learns these preferences without supervision, validating TopoCL’s adaptive design. Similar patterns for other CL methods (see Supplementary Material) demonstrate broad generalization.
+5
+Conclusions
+In this paper, we introduced TopoCL, a new general topological contrastive learning framework for medical imaging that augments standard contrastive learning with explicit topological preservation. Our method combines topology-aware augmentations calibrated via relative bottleneck distance of persistence diagrams, a Hierarchical Topology Encoder that captures both
+H
+0
+H_{0}
+and
+H
+1
+H_{1}
+topological features, and an adaptive Mixture-of-Experts module that fuses visual and topological representations. Extensive experiments on five medical image benchmarks using five representative CL baselines (SimCLR, MoCo-v3, BYOL, DINO, and Barlow Twins) showed that TopoCL improves the average accuracy by +3.26% with strong statistical significance, confirming that topological cues provide complementary and robust supervisory signals.
+References
+[1]
+D. Adame, J. A. Nunez, F. Vazquez, N. Gurrola, H. Li, H. Tang, B. Fu, and P. Gu
+(2025)
+Topo-VM-UNetV2: encoding topology into vision Mamba UNet for polyp segmentation
+.
+In
+Proceedings of the IEEE 38th International Symposium on Computer-Based Medical Systems
+,
+pp. 258–263
+.
+Cited by:
+§2
+.
+[2]
+J. Arevalo, T. Solorio, M. Montes-y-Gómez, and F. A. González
+(2017)
+Gated multimodal units for information fusion
+.
+arXiv preprint arXiv:1702.01992
+.
+Cited by:
+§2
+,
+§3.4
+.
+[3]
+S. Azizi, B. Mustafa, F. Ryan, Z. Beaver, J. Freyberg, J. Deaton, A. Loh, A. Karthikesalingam, S. Kornblith, T. Chen, V. Natarajan, and M. Norouzi
+(2021-10)
+Big self-supervised models advance medical image classification
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+,
+pp. 3478–3488
+.
+Cited by:
+§1
+,
+§2
+.
+[4]
+G. Campanella, M. G. Hanna, L. Geneslaw, A. Miraflor, V. Werneck Krauss Silva, K. J. Busam, E. Brogi, V. E. Reuter, D. S. Klimstra, and T. J. Fuchs
+(2019)
+Clinical-grade computational pathology using weakly supervised deep learning on whole slide images
+.
+Nature Medicine
+25
+(
+8
+),
+pp. 1301–1309
+.
+Cited by:
+§1
+.
+[5]
+M. Caron, H. Touvron, I. Misra, H. Jégou, J. Mairal, P. Bojanowski, and A. Joulin
+(2021)
+Emerging properties in self-supervised Vision Transformers
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+,
+pp. 9650–9660
+.
+Cited by:
+§1
+,
+§1
+,
+§2
+,
+Table 3
+,
+§4
+,
+§4
+.
+[6]
+M. Carrière, F. Chazal, Y. Ike, T. Lacombe, M. Royer, and Y. Umeda
+(2020)
+PersLay: a neural network layer for persistence diagrams and new graph topological signatures
+.
+In
+Proceedings of the International Conference on Artificial Intelligence and Statistics
+,
+pp. 2786–2796
+.
+Cited by:
+§2
+.
+[7]
+E. W. Chambers and G. Meng
+(2025)
+A stable and theoretically grounded Gromov-Wasserstein distance for Reeb graph comparison using persistence images
+.
+arXiv preprint arXiv:2507.01171
+.
+Cited by:
+§2
+.
+[8]
+T. Chen, S. Kornblith, M. Norouzi, and G. Hinton
+(2020)
+A simple framework for contrastive learning of visual representations
+.
+In
+Proceedings of the International Conference on Machine Learning
+,
+pp. 1597–1607
+.
+Cited by:
+§1
+,
+§1
+,
+§2
+,
+§3.2
+,
+Table 3
+,
+§4
+,
+§4
+.
+[9]
+X. Chen, S. Xie, and K. He
+(2021)
+An empirical study of training self-supervised Vision Transformers
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+,
+pp. 9640–9649
+.
+Cited by:
+Figure 1
+,
+Figure 1
+,
+§1
+,
+§2
+,
+§3.2
+,
+Table 3
+,
+§4
+.
+[10]
+J. R. Clough, N. Byrne, I. Oksuz, V. A. Zimmer, J. A. Schnabel, and A. P. King
+(2020)
+A topological loss function for deep-learning based image segmentation using persistent homology
+.
+IEEE Transactions on Pattern Analysis and Machine Intelligence
+44
+(
+12
+),
+pp. 8766–8778
+.
+Cited by:
+§2
+,
+§3.2
+.
+[11]
+D. Cohen-Steiner, H. Edelsbrunner, and J. Harer
+(2005)
+Stability of persistence diagrams
+.
+In
+Proceedings of the 21st Annual Symposium on Computational Geometry
+,
+pp. 263–271
+.
+Cited by:
+§2
+,
+§3.2
+.
+[12]
+P. Dlotko
+(2025)
+Cubical complex
+.
+In
+GUDHI User and Reference Manual
+,
+External Links:
+Link
+Cited by:
+§4
+.
+[13]
+H. Edelsbrunner and J. Harer
+(2010)
+Computational topology: an introduction
+.
+American Mathematical Society
+.
+Cited by:
+§2
+.
+[14]
+C. W. Elston and I. O. Ellis
+(1991)
+Pathological prognostic factors in breast cancer. I. the value of histological grade in breast cancer: experience from a large study with long-term follow-up
+.
+Histopathology
+19
+(
+5
+),
+pp. 403–410
+.
+Cited by:
+§2
+.
+[15]
+W. Fedus, B. Zoph, and N. Shazeer
+(2022)
+Switch Transformers: scaling to trillion parameter models with simple and efficient sparsity
+.
+Journal of Machine Learning Research
+23
+(
+120
+),
+pp. 1–39
+.
+Cited by:
+§2
+.
+[16]
+Y. Gao, O. Beijbom, N. Zhang, and T. Darrell
+(2016)
+Compact bilinear pooling
+.
+In
+Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition
+,
+pp. 317–326
+.
+Cited by:
+§2
+.
+[17]
+J. Grill, F. Strub, F. Altché, C. Tallec, P. H. Richemond, E. Buchatskaya, C. Doersch, B. A. Pires, Z. D. Guo, M. G. Azar,
+et al.
+(2020)
+Bootstrap Your Own Latent: a new approach to self-supervised learning
+.
+In
+Proceedings of the Conference on Neural Information Processing Systems
+,
+Vol.
+33
+,
+pp. 21271–21284
+.
+Cited by:
+§1
+,
+§2
+,
+§3.2
+,
+Table 3
+,
+§4
+.
+[18]
+P. Gu, H. Li, H. Tang, D. Xu, E. Enriquez, D. Kim, B. Fu, and D. Z. Chen
+(2026)
+Integrating multi-scale and multi-filtration topological features for medical image classification
+.
+In
+Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision
+,
+pp. 8660–8669
+.
+Cited by:
+§2
+.
+[19]
+P. Gu, H. Li, Y. Zhang, C. Wang, and D. Z. Chen
+(2025)
+Self pre-training with topology-and spatiality-aware masked autoencoders for 3D medical image segmentation
+.
+In
+Proceedings of the IEEE International Conference on Bioinformatics and Biomedicine
+,
+pp. 3608–3613
+.
+Cited by:
+§2
+.
+[20]
+P. Gu, H. Wang, Y. Zhang, H. Li, C. Wang, and D. Z. Chen
+(2025)
+TopoImages: incorporating local topology encoding into deep learning models for medical image classification
+.
+In
+Proceedings of the 33rd ACM International Conference on Multimedia
+,
+pp. 1938–1947
+.
+Cited by:
+§2
+.
+[21]
+K. He, H. Fan, Y. Wu, S. Xie, and R. Girshick
+(2020)
+Momentum contrast for unsupervised visual representation learning
+.
+In
+Proceedings of the IEEE/CVF Computer Vision and Pattern Recognition
+,
+pp. 9729–9738
+.
+Cited by:
+§1
+,
+§1
+.
+[22]
+J. Irvin, P. Rajpurkar, M. Ko, Y. Yu, S. Ciurea-Ilcus, C. Chute, H. Marklund, B. Haghgoo, R. Ball, K. Shpanskaya,
+et al.
+(2019)
+CheXpert: a large chest radiograph dataset with uncertainty labels and expert comparison
+.
+In
+Proceedings of the AAAI Conference on Artificial Intelligence
+,
+Vol.
+33
+,
+pp. 590–597
+.
+Cited by:
+§1
+.
+[23]
+A. Kirillov, E. Mintun, N. Ravi, H. Mao, C. Rolland, L. Gustafson, T. Xiao, S. Whitehead, A. C. Berg, W. Lo,
+et al.
+(2023)
+Segment anything
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+,
+pp. 4015–4026
+.
+Cited by:
+§3.2
+,
+§4
+.
+[24]
+P. Lawson, A. B. Sholl, J. Q. Brown, B. T. Fasy, and C. Wenk
+(2019)
+Persistent homology for the quantitative evaluation of architectural features in prostate cancer histology
+.
+Scientific Reports
+9
+(
+1
+),
+pp. 1–12
+.
+Cited by:
+§2
+,
+§2
+,
+§3.2
+.
+[25]
+P. P. Liang, A. Zadeh, and L. Morency
+(2024)
+Foundations & trends in multimodal machine learning: principles, challenges, and open questions
+.
+ACM Computing Surveys
+56
+(
+10
+),
+pp. 1–42
+.
+Cited by:
+§2
+.
+[26]
+P. Liang, Y. Ding, Y. Zhang, J. Chen, H. Zheng, H. Wang, Y. Zhang, G. Meng, T. Weninger, M. Niemier, X. Sharon Hu, and D. Z. Chen
+(2025)
+Cell instance segmentation: the devil is in the boundaries
+.
+IEEE Transactions on Medical Imaging
+(
+),
+pp. 1–1
+.
+External Links:
+Document
+Cited by:
+§3.2
+.
+[27]
+G. Litjens, T. Kooi, B. E. Bejnordi, A. A. A. Setio, F. Ciompi, M. Ghafoorian, J. A. Van Der Laak, B. Van Ginneken, and C. I. Sánchez
+(2017)
+A survey on deep learning in medical image analysis
+.
+Medical Image Analysis
+42
+,
+pp. 60–88
+.
+Cited by:
+§1
+,
+§3.3
+,
+§3.4
+.
+[28]
+J. Lu, D. Batra, D. Parikh, and S. Lee
+(2019)
+ViLBERT: pretraining task-agnostic visiolinguistic representations for vision-and-language tasks
+.
+Advances in Neural Information Processing Systems
+32
+.
+Cited by:
+§2
+.
+[29]
+J. Ngiam, A. Khosla, M. Kim, J. Nam, H. Lee, A. Y. Ng,
+et al.
+(2011)
+Multimodal deep learning
+.
+In
+Proceedings of the International Conference on Machine Learning
+,
+Vol.
+11
+,
+pp. 689–696
+.
+Cited by:
+§2
+,
+§3.4
+.
+[30]
+Y. Peng, H. Wang, M. Sonka, and D. Z. Chen
+(2024)
+PHG-Net: persistent homology guided medical image classification
+.
+In
+Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision
+,
+pp. 7583–7592
+.
+Cited by:
+§2
+,
+§2
+.
+[31]
+T. Qaiser, Y. Tsang, D. Taniyama, N. Sakamoto, K. Nakane, D. Epstein, and N. Rajpoot
+(2019)
+Fast and accurate tumor segmentation of histology images using persistent homology and deep convolutional features
+.
+Medical Image Analysis
+55
+,
+pp. 1–14
+.
+Cited by:
+§2
+,
+§3.2
+,
+§3.2
+,
+§3.3
+.
+[32]
+C. R. Qi, H. Su, K. Mo, and L. J. Guibas
+(2017)
+PointNet: deep learning on point sets for 3D classification and segmentation
+.
+In
+Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition
+,
+pp. 652–660
+.
+Cited by:
+§3.3
+,
+§3.3
+.
+[33]
+P. Rajpurkar, J. Irvin, K. Zhu, B. Yang, H. Mehta, T. Duan, D. Ding, A. Bagul, C. Langlotz, K. Shpanskaya,
+et al.
+(2017)
+CheXNet: radiologist-level pneumonia detection on chest X-rays with deep learning
+.
+arXiv preprint arXiv:1711.05225
+.
+Cited by:
+§1
+.
+[34]
+C. Riquelme, J. Puigcerver, B. Mustafa, M. Neumann, R. Jenatton, A. Susano Pinto, D. Keysers, and N. Houlsby
+(2021)
+Scaling vision with sparse mixture of experts
+.
+Advances in Neural Information Processing Systems
+34
+,
+pp. 8583–8595
+.
+Cited by:
+§2
+.
+[35]
+R. R. Selvaraju, M. Cogswell, A. Das, R. Vedantam, D. Parikh, and D. Batra
+(2017)
+Grad-CAM: visual explanations from deep networks via gradient-based localization
+.
+In
+Proceedings of the IEEE International Conference on Computer Vision
+,
+pp. 618–626
+.
+Cited by:
+Figure 1
+,
+Figure 1
+.
+[36]
+N. Shazeer, A. Mirhoseini, K. Maziarz, A. Davis, Q. Le, G. Hinton, and J. Dean
+(2017)
+Outrageously large neural networks: the sparsely-gated mixture-of-experts layer
+.
+arXiv preprint arXiv:1701.06538
+.
+Cited by:
+§2
+,
+§3.4
+.
+[37]
+S. Shurrab and R. Duwairi
+(2022)
+Self-supervised learning methods and applications in medical imaging analysis: a survey
+.
+PeerJ Computer Science
+8
+,
+pp. e1045
+.
+Cited by:
+§1
+,
+§2
+.
+[38]
+Y. Singh, C. M. Farrelly, Q. A. Hathaway, T. Leiner, J. M. Jagtap, G. E. Carlsson, and B. J. Erickson
+(2023)
+Topological data analysis in medical imaging: current state of the art
+.
+Insights into Imaging
+14
+(
+1
+),
+pp. 58
+.
+Cited by:
+§2
+.
+[39]
+P. Tschandl, C. Rosendahl, and H. Kittler
+(2018)
+The HAM10000 dataset, a large collection of multi-source dermatoscopic images of common pigmented skin lesions
+.
+Scientific Data
+5
+,
+pp. 180161
+.
+Cited by:
+Figure 1
+,
+Figure 1
+.
+[40]
+T. Tu, S. Azizi, D. Driess, M. Schaekermann, M. Amin, P. Chang, A. Carroll, C. Lau, R. Tanno, I. Ktena,
+et al.
+(2024)
+Towards generalist biomedical AI
+.
+NEJM AI
+1
+(
+3
+),
+pp. AIoa2300138
+.
+Cited by:
+§2
+.
+[41]
+A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, Ł. Kaiser, and I. Polosukhin
+(2017)
+Attention is all you need
+.
+Advances in Neural Information Processing Systems
+30
+.
+Cited by:
+§2
+,
+§3.4
+.
+[42]
+H. Wagner, C. Chen, and E. Vuçini
+(2011)
+Efficient computation of persistent homology for cubical data
+.
+In
+Proceedings of the Topological Methods in Data Analysis and Visualization II: Theory, Algorithms, and Applications
+,
+pp. 91–106
+.
+Cited by:
+§2
+.
+[43]
+J. Yang, R. Shi, D. Wei, Z. Liu, L. Zhao, B. Ke, H. Pfister, and B. Ni
+(2023)
+MedMNIST v2-a large-scale lightweight benchmark for 2D and 3D biomedical image classification
+.
+Scientific Data
+10
+(
+1
+),
+pp. 41
+.
+Cited by:
+§4
+.
+[44]
+J. Zbontar, L. Jing, I. Misra, Y. LeCun, and S. Deny
+(2021)
+Barlow Twins: self-supervised learning via redundancy reduction
+.
+In
+Proceedings of the International Conference on Machine Learning
+,
+pp. 12310–12320
+.
+Cited by:
+§1
+,
+§2
+,
+Table 3
+,
+§4
+.
+[45]
+C. Zhang, Z. Yang, X. He, and L. Deng
+(2020)
+Multimodal intelligence: representation learning, information fusion, and applications
+.
+IEEE Journal of Selected Topics in Signal Processing
+14
+(
+3
+),
+pp. 478–493
+.
+Cited by:
+§2
+.
+[46]
+S. Zhou, H. Xu, Z. Zheng, J. Chen, Z. Li, J. Bu, J. Wu, X. Wang, W. Zhu, and M. Ester
+(2024)
+A comprehensive survey on deep clustering: taxonomy, challenges, and future directions
+.
+ACM Computing Surveys
+57
+(
+3
+),
+pp. 1–38
+.
+Cited by:
+§1
+.

@@ -1,0 +1,18 @@
+{
+  "id": "2503.12284",
+  "title": "REdiSplats: Ray Tracing for Editable Gaussian Splatting",
+  "subtitle_ja": "フラットGSを八角形メッシュ＋OptiXで光線追跡し、影・鏡・ガラス・物理シミュレーションを実現",
+  "subtitle_en": "Flat Gaussians as octagon meshes with OptiX ray tracing — enabling shadows, mirrors, glass, and physics.",
+  "date": "2025-03-01",
+  "date_ja": "2025年3月",
+  "date_en": "Mar 2025",
+  "thumbnail": "images/fig-01.jpg",
+  "tags": ["3D Gaussian Splatting", "Ray Tracing", "Mesh Representation", "NVIDIA OptiX", "Scene Editing", "Physical Simulation", "レイトレーシング"],
+  "card_tags": [
+    {"label": "3D Gaussian Splatting"},
+    {"label": "Ray Tracing"},
+    {"label": "NVIDIA OptiX", "type": "alt"},
+    {"label": "Scene Editing", "type": "neutral"}
+  ],
+  "search_extra": "REdiSplats フラット3DGS 八角形メッシュ OptiX レイトレーシング 影 鏡面反射 ガラス 物理シミュレーション Blender"
+}

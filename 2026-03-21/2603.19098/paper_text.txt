@@ -1,0 +1,1750 @@
+1
+1
+institutetext:
+University of Bath, BA2 7AY, United Kingdom
+2
+2
+institutetext:
+University of Washington, WA 98105, USA
+3
+3
+institutetext:
+City of Carmel, Indiana, USA
+4
+4
+institutetext:
+Starwit GmbH, Germany
+TAU-R1: Visual Language Model for Traffic Anomaly Understanding
+Yuqiang Lin
+Kehua Chen
+Sam Lockyer
+Arjun Yadav
+Mingxuan Sui
+Shucheng Zhang
+Yan Shi
+Bingzhang Wang
+Yuang Zhang
+Markus Zarbock
+Florain Stanek
+Adrian Evans
+Wenbin Li
+Yinhai Wang
+Nic Zhang
+Abstract
+Traffic Anomaly Understanding (TAU) is important for traffic safety in Intelligent Transportation Systems. Recent vision-language models (VLMs) demonstrate strong capabilities in video understanding. However, progress on TAU remains limited due to the lack of benchmarks and task specific methodologies. To address this limitation, we introduce
+Roundabout-TAU
+, constructed from real-world roundabout videos collected in collaboration with the city of Carmel, Indiana. The dataset contains 342 clips and is annotated with 2,000+ question–answer pairs covering multiple aspects. Building on this benchmark, we propose
+TAU-R1
+, a two-layer vision–language framework for TAU. The first layer is a lightweight anomaly classifier that performs coarse anomaly categorisation, while the second layer is a larger anomaly reasoner that generates detailed event summarisation. To improve task-specific reasoning, a two-stage training strategy is introduced consisting of decomposed-QA enhanced supervised fine-tuning followed by TAU-GRPO, a GRPO-based post-training method with TAU task specific reward functions. Experimental results demonstrate that TAU-R1 achieves strong performance on both anomaly classification and reasoning tasks while maintaining deployment efficiency. The dataset and code is released in:
+https://github.com/siri-rouser/TAU-R1
+.
+1
+Introduction
+Traffic safety remains a central concern in modern intelligent transportation systems. Detecting and understanding traffic anomalies can support faster incident response, reduce secondary harm, improve public safety, and enhance transportation efficiency
+[
+zhang2011data
+,
+xu2021sutd
+]
+. However, most existing vision-based traffic anomaly research
+[
+song2025real
+,
+bao2020ustring
+,
+yao2019unsupervised
+,
+fang2022ssc
+]
+focuses on detection or prediction, where the output is usually only an anomaly score or a coarse event label. While useful for screening, such outputs provide limited semantic understanding of what happened, why it happened, and which road users were involved.
+Recent advances in vision–language models (VLMs)
+[
+Qwen3-VL
+,
+achiam2023gpt
+,
+lin2023video
+,
+feng2025video
+,
+xiao2023florence
+]
+have enabled increasingly nuanced video understanding. By combining visual perception with language reasoning, VLMs achieve strong performance on general video understanding tasks
+[
+cheng2024videollama2
+,
+Maaz2024VideoGPT+
+,
+guo2025deepseek
+]
+. However, applying general-purpose VLMs to roadside TAU presents challenges. While general video understanding often wider open-world knowledge, TAU requires fine-grained reasoning on specific scene (e.g. vehicle behaviours and interactions) that determine whether an event is anomalous. This requires domain-specific knowledge of traffic rules, scene context, and the relationships underlying anomalous traffic events. Such capabilities require domain-specific datasets that accurately capture the characteristics of these real-world traffic scenes.
+This leads to the second challenge, the lack of suitable data. Existing anomaly understanding studies
+[
+xing2025echotraffic
+,
+huang2025vad
+,
+zhang2025holmes
+,
+chen2025aligning
+]
+mostly rely on open-source datasets, web-mined videos, or datasets later extended with text annotations. Although useful, these resources are often biased toward edited or visually obvious events and rarely focus on fixed roadside surveillance scenes. Consequently, existing datasets provide limited support for fine-grained understanding of real-world traffic anomalies in city-scale surveillance settings, especially for question answering and summary generation grounded in scene context, object interactions, and anomaly causes.
+To address these limitations,
+Roundabout-TAU
+is introduced as a benchmark for traffic anomaly understanding, built from real-world roundabout surveillance videos collected in collaboration with the City of Carmel. Roundabouts represent a particularly challenging traffic environment due to dense vehicle interactions, subtle lane-use behaviour, and the coexistence of both subtle and extreme anomaly events. Minor behavioural anomalies—such as incorrect yielding, improper lane usage, or hesitation within circulating traffic—often occur alongside more obvious events such as collisions or abrupt manoeuvrers. This combination creates a complex setting that requires models to develop more fine-grained insights. This dataset contains 342 video clips captured from 28 roadside cameras across diverse viewpoints and traffic conditions, including both anomalous and normal events. To support language-based training and evaluation, the dataset is annotated with 2,064 multi-aspect question–answer pairs covering environment perception, object grounding, anomaly classification, event description, temporal localisation, and event reasoning. To the best of our knowledge, Roundabout-TAU is the first real-world roadside traffic anomaly benchmark with comprehensive QA-style annotations, and the first benchmark specifically dedicated to roundabout-centric TAU.
+Building on this benchmark, we propose
+TAU-R1
+, a two-layer framework for efficient traffic anomaly understanding. The first layer is a lightweight anomaly classifier that predicts a coarse traffic anomaly label and serves as an efficient screening stage for deployment under constrained resources. The second layer is a larger anomaly reasoner that generates detailed event summaries for anomalous clips, enabling deeper interpretation of the anomaly event. This hierarchical design reflects the needs for real-world deployment where the system is supposed to quickly filter normal traffic streams, and only pay extra attention to anomaly clips.
+To further improve task-specific reasoning, we introduce a two-stage training strategy. First, we use
+decomposed-QA enhanced supervised fine-tuning
+, which decomposes TAU into several question–answer sub-tasks so that the model can learn the prior scene knowledge required for traffic anomaly understanding. Second, we propose
+TAU-GRPO
+, a TAU-oriented extension of GRPO with task specific reward functions for anomaly classification and summarisation.
+Our main contributions are summarized as follows:
+•
+We introduce
+Roundabout-TAU
+, a real-world benchmark for traffic anomaly understanding built from roadside roundabout surveillance videos, with QA-style annotations for fine-grained scene and event understanding.
+•
+We propose
+TAU-R1
+, a two-layer framework that combines classification with deeper anomaly reasoning for practical traffic anomaly understanding.
+•
+We develop a task-specific training strategy that combines
+decomposed-QA enhanced supervised fine-tuning
+with
+TAU-GRPO
+, a TAU-specific GRPO-based post-training method to further improve reasoning ability.
+•
+Experiments show that the proposed framework achieves strong performance on both anomaly classification and anomaly summarization, while the hierarchical design supports real-time edge deployment.
+2
+Related Works
+2.1
+Video Anomaly Dataset
+Video anomaly datasets
+[
+ucf-crime
+,
+xd-violence
+,
+ucsd-ped1
+,
+CUHK_Avenue
+,
+yao2022dota
+,
+shanghaitech
+,
+UBnormal
+,
+MSAD
+,
+DAD
+,
+A3D
+,
+TAD
+]
+were typically designed for anomaly detection, not understanding, and therefore provide coarse supervision such as binary labels or anomaly categories. These datasets are useful for detection benchmarking, but they do not support deeper understanding of what happened, why it happened, or which road users were involved. More recently, several works
+[
+yuan2024towards
+,
+chen2023tevad
+,
+zhang2024holmes
+,
+lv2024video
+,
+bose2023mm
+,
+xing2025echotraffic
+]
+have started to move toward anomaly understanding by adding textual descriptions or QA-style annotations, enabling tasks like event description, reasoning, and question answering.
+Within these datasets, multi-category benchmarks such as HIVAU-70k
+[
+zhang2025holmes
+]
+which built upon previous open-source anomaly dataset like UCF-Crime
+[
+ucf-crime
+]
+and XD-Violence
+[
+xd-violence
+]
+) include a small number of traffic-related incidents, but traffic is not their main focus and the number of traffic samples is limited. Only a few existing dataset are traffic specific
+[
+bose2023mm
+,
+xing2025echotraffic
+]
+; however, most of them are collected in dash-cam or ego-centric settings instead of fixed roadside surveillance views. Furthermore, many traffic anomaly datasets are constructed from web-mined videos (e.g., news, social media, and video-sharing platforms), which are often short, edited, and biased toward visually salient incidents. This bias limits coverage of subtle but safety-critical anomalies and makes it difficult to support fine-grained QA relating to causes, rule violations, and interactions. Consequently, QA-supervised roadside traffic anomaly resources remain limited in both scale and consistency, motivating the need for real-world fixed-camera benchmarks with comprehensive language annotations.
+2.2
+Video Anomaly Understanding
+With the rapid development of Multi-Modal Large Language Model(MLLM), researchers start to utilise their advanced reasoning ability to solve the VAU task. Among those methods, there are two main categories, the first category is prompt-based training-free methods
+[
+yang2024follow
+,
+zanella2024harnessing
+,
+li2025vadtree
+,
+lin2025unified
+,
+ahn2025anyanomaly
+,
+shao2025eventvad
+,
+yang2025monitor
+]
+where a MLLM is used directly via prompts—for example as an anomaly scorer
+[
+shao2025eventvad
+,
+zanella2024harnessing
+]
+, or a rule-based reasoning agent with few-shot examples
+[
+yang2024follow
+]
+. These methods are simple to deploy, but often struggle when applied to traffic video as it requires very detailed domain specific prior knowledge. The second category is the training-based approach
+[
+zhang2025holmes
+,
+tang2024hawk
+,
+ye2025vera
+,
+zhanglvlms
+,
+chen2025aligning
+,
+ding2025slowfastvad
+,
+li2025lad
+,
+huang2025vad
+,
+xing2025echotraffic
+]
+that improves general VLM’s anomaly understanding ability by using supervised fine-tuning or RL-based post-training. Among those training-based methods, some
+[
+chen2025aligning
+,
+tang2024hawk
+,
+ding2025slowfastvad
+]
+improve visual grounding by extracting more representative visual tokens, while others
+[
+zhang2025holmes
+]
+decompose anomalies into hierarchical levels or subtasks to make learning more structured. The only benchmark that is applied specifically to TAU tasks is EchoTraffic
+[
+xing2025echotraffic
+]
+, which focuses mainly on dash-cam scenarios and emphasises audio-visual fusion rather than fixed roadside surveillance.
+3
+Roundabout-TAU Dataset
+In this section, we introduce the Roundabout-TAU dataset by first defining the TAU task, and then describing the dataset construction and labelling process, followed by dataset statistics. To the best of our knowledge, Roundabout-TAU is the first traffic anomaly understanding dataset dedicated to roundabout scenes and the first TAU dataset collected from real-world traffic cameras.
+3.1
+TAU Task Definition
+We define the traffic anomaly understanding task by considering the practical needs of a real-world traffic anomaly understanding system. In real deployments, city managers generally expect a TAU system to answer two key questions:
+(1) Is there an anomaly?
+(2) If so, what happens?
+We consider the first question as a classification problem that serves as the first step of TAU. The second question goes beyond anomaly detection. Given that an anomaly has already been detected, the goal is to understand the event in detail and answer what, why, and how questions about the anomaly.
+3.1.1
+Classification
+For the anomaly event classification task, followed by previous widely used benchmarks such as UCF-Crime
+[
+ucf-crime
+]
+and XD-Violence
+[
+xd-violence
+]
+, we pre-define four anomaly classes and ask the model to choose one of them. Those four classes are:
+(A) No anomaly
+;
+(B) Direction or manoeuvrer violation
+, including wrong-way driving, illegal or unsafe turns, and illegal or unsafe lane changes;
+(C) Near-collision or collision event
+, including cut-offs that force hard braking or evasive action, near-misses, and crashes;
+(D) Abnormal road use
+, including stopping in an active lane or mid-road (breakdown, yielding to emergency vehicles, letting pedestrians cross) and driving or parking in non-vehicle areas (sidewalk, shoulder, etc.).
+3.1.2
+Summarisation
+For the anomaly event summarisation, instead of following previous benchmarks such as EchoTraffic
+[
+xing2025echotraffic
+]
+and CUVA
+[
+du2024uncovering
+]
+, which decompose video anomaly understanding into multiple questions including what, why, when, and how, we argue that a real-world traffic anomaly system only needs one comprehensive summary that clearly describes the anomaly event and explains its underlying factors. Therefore, we define our main TAU task as a single QA task, where the model is asked to provide a comprehensive event summary in a few sentences for anomaly events. The summary is designed to cover four perspectives:
+(1) Environment Perception
+, including time of day, weather, road surface condition, and road topology;
+(2) Object grounding
+, including vehicle type, color, location in the scene (e.g. entry lane), and location in the frame (e.g. top-left) of the main anomalous objects;
+(3) Event description
+, covering the main movements and interactions of the anomalous objects; and
+(4) Event analysis
+, explaining the underlying reason behind the anomaly.
+3.2
+Dataset Construction and Labelling
+3.2.1
+Video Source Collection
+We collect all traffic anomaly videos in collaboration with the City of Carmel, Indiana. The anomaly clips in our dataset come from two sources: (1) 147 anomaly clips from archived traffic incident videos collected during 2024–2026, and (2) 129 anomaly clips mined from an existing edge traffic anomaly detector deployed in real-world traffic scenes. The second set of clips was collected by the
+[
+starwit_movement_predictor_2025
+]
+detector, which uses a traditional object-centric unsupervised method to identify video clips that deviate from normal traffic patterns. We retrieve 1,000 candidate videos from this process, manually inspect them, and finally select 129 high-quality clips. To improve generalisation and mitigate false positives, videos containing no anomalous events were also included. Normal clips were sampled for each site in proportion to the number of anomalous clips in the anomaly set, while ensuring that each site contributed at least two clips captured under different times of day and weather conditions. In total, 66 normal video clips were selected. Overall, our dataset contains 342 video clips from 28 different cameras, covering diverse resolutions and viewing angles in real-world traffic scenes.
+3.2.2
+Question-Answer Pair Labelling
+For the data-labelling process, we develop a multi-stage annotation pipeline that combines human annotation with MLLM-assisted enrichment to ensure high-quality annotations. Instead of labelling only the anomaly class and a single event summary, we also provide decomposed annotations for environment, object grounding, event description, and event analysis, so that the dataset can support finer-grained traffic anomaly understanding.
+In
+Stage 1
+, we manually inspect every video, assign an anomaly category, and write a brief event summary. We choose to start from human annotation because traffic anomalies in roundabout scenes are often subtle and complex, making it difficult even for strong commercial MLLMs to capture all details reliably. These human-labeled annotations are then used as prior context for the following stages. In
+Stage 2
+, we use GPT-5
+[
+openai_gpt5_2025_08_07
+]
+to enrich the annotations and generate structured labels for multiple aspects of the event, including: (1) environment information; (2) anomaly object grounding; (3) event information; and (4) a refined event summary. In
+Stage 3
+, we further manually inspect and correct inaccurate machine-generated annotations to ensure label quality. In
+Stage 4
+, we again use GPT-5 to refine and enrich the final event summary, using the verified decomposed annotations as grounding information so that the summary consistently covers environment, object grounding, event description, and event analysis. Following this pipeline, we finally construct 2,064 QA pairs.
+3.3
+Dataset statistics
+Figure 1
+:
+Roundabout-TAU dataset statistics.
+(a) Overview of Roundabout-TAU, including the map of 28 camera sites and one example video. (1b) Distribution of video lengths in Roundabout-TAU. (2b) Proportion of different QA categories in Roundabout-TAU. (c) Distribution of anomaly classes.
+Roundabout-TAU is a real-world traffic scene dataset designed for traffic anomaly understanding, as illustrated in
+Fig.
+˜
+1
+. It contains 342 videos collected from 28 different sites, covering diverse camera viewpoints and real-world traffic conditions, as shown in
+Fig.
+˜
+1
+(a). In total, the dataset includes around 150 minutes of video, with clips of varying lengths
+Fig.
+˜
+1
+(1b). To support anomaly classification, we group the videos into four anomaly categories representing different types of traffic events
+Fig.
+˜
+1
+(c). To support deeper traffic anomaly understanding, we further annotate the videos with multiple QA categories that cover different aspects of the scene and event
+Fig.
+˜
+1
+(2b).
+4
+Method: TAU-R1
+In this section, we propose TAU-R1, a novel two-layer hierarchical framework for traffic anomaly understanding. TAU-R1 is designed to support efficient inference on real-world edge-deployed systems. To further improve the model’s reasoning ability for traffic anomaly understanding, we introduce a two-stage training strategy: (1) decomposed-enhanced supervised fine-tuning (SFT) and (2) TAU-GRPO, a task-driven reinforcement learning based post-training method for traffic anomaly understanding.
+4.1
+TAU-R1 Framework
+Figure 2
+:
+TAU-R1 framework and training pipeline.
+Top:
+the two-layer framework, where a lightweight classifier filters the video stream and a larger reasoner summarises anomalous clips.
+Bottom:
+the two-stage training strategy for both modules, including decomposed-QA enhanced SFT followed by TAU-GRPO post-training.
+TAU-R1 is a two-layer hierarchical framework for traffic anomaly understanding, consisting of (1) an anomaly classifier and (2) an anomaly summariser. The overall structure is shown in
+Fig.
+˜
+2
+. We design this framework for real-world deployment on resource-constrained edge devices, where continuous traffic monitoring requires efficient and stable inference. Under such constraints, only lightweight VLMs, typically smaller than 8B parameters
+[
+guan2025roadscenevqa
+]
+, are practical candidates for real-time deployment.
+Based on this observation, we assign different subtasks to models with different capabilities. In the first layer, a lightweight model performs anomaly classification, which requires less reasoning and supports fast inference. This layer provides an initial judgment by classifying the input video into one of four predefined categories. If the event is classified as anomalous, the raw video together with the predicted anomaly class is passed to the second layer. In the second layer, a larger model performs anomaly summarisation, leveraging stronger reasoning ability to generate a detailed understanding of the event.
+4.2
+Decomposed-QA Enhanced SFT
+When humans perceive a traffic anomaly, they typically make a direct judgement when the anomaly occurs, or slightly before it occurs, rather than reasoning sequentially. We argue that this is because humans are very familiar with traffic scenes and have a good prior understanding of the traffic environment, traffic rules, typical vehicle behaviour, and the interactions among road users.
+Motivated by this observation, we argue that directly asking a VLM to generate anomaly understanding outputs without explicitly learning these priors is difficult. Therefore, instead of training the model only on the final tasks, we decompose traffic anomaly understanding into five question-answer tasks: environment QA, object grounding QA, anomaly time window QA, anomaly reasoning QA, and anomaly description QA. We further illustrate these five question types with one example each in
+Fig.
+˜
+3
+. Overall, this design encourages the model to learn the intermediate scene knowledge required for anomaly reasoning, thereby improving its final anomaly understanding performance.
+Figure 3
+:
+Decomposed-QA enhanced SFT.
+To help the model learn the intermediate scene knowledge required for traffic anomaly understanding, we decompose the task into five question-answer types: environment QA, object grounding QA, anomaly time window QA, anomaly reasoning QA, and anomaly description QA. The figure shows one example for each question type.
+4.3
+TAU-GRPO
+To further improve reasoning for traffic anomaly understanding, we apply reinforcement-learning-based post-training on top of supervised fine-tuning. We adopt Group Relative Policy Optimisation (GRPO)
+[
+shao2024deepseekmath
+]
+due to its strong reasoning gains and efficient group-based optimisation. However, directly applying vanilla GRPO to TAU is suboptimal, because TAU includes both structured classification and open-ended summarisation that cannot be evaluated by simple binary correctness. Therefore, we propose
+TAU-GRPO
+, a TAU-oriented extension of GRPO with customised reward functions for anomaly classification and anomaly summarisation.
+4.3.1
+GRPO Overview
+GRPO has shown strong capability in enhancing the reasoning performance of large language models. In GRPO, for each input question
+q
+q
+, the model samples a group of responses
+O
+=
+{
+o
+i
+}
+i
+=
+1
+G
+O=\{o_{i}\}_{i=1}^{G}
+, and a reward function is applied to obtain a reward set
+R
+=
+{
+r
+i
+}
+i
+=
+1
+G
+R=\{r_{i}\}_{i=1}^{G}
+. The relative advantage of each response is then estimated by comparing its reward with the rewards of the other responses in the same group.
+The policy is updated by maximising a clipped surrogate objective, while constraining the updated policy to remain close to a reference policy through a KL regularisation term. We first define the policy ratio as
+r
+i
+​
+(
+θ
+)
+=
+π
+θ
+​
+(
+o
+i
+|
+q
+)
+π
+θ
+old
+​
+(
+o
+i
+|
+q
+)
+.
+r_{i}(\theta)=\frac{\pi_{\theta}(o_{i}|q)}{\pi_{\theta_{\mathrm{old}}}(o_{i}|q)}.
+(1)
+The GRPO objective can then be written as
+ℒ
+GRPO
+(
+θ
+)
+=
+𝔼
+{
+q
+,
+O
+}
+[
+1
+G
+∑
+i
+=
+1
+G
+min
+(
+r
+i
+(
+θ
+)
+A
+i
+,
+clip
+(
+r
+i
+(
+θ
+)
+,
+1
+−
+ϵ
+,
+1
++
+ϵ
+)
+A
+i
+)
+\displaystyle\mathcal{L}_{\mathrm{GRPO}}(\theta)=\mathbb{E}_{\{q,O\}}\Bigg[\frac{1}{G}\sum_{i=1}^{G}\min\!\Big(r_{i}(\theta)A_{i},\,\mathrm{clip}(r_{i}(\theta),1-\epsilon,1+\epsilon)A_{i}\Big)
+(2)
+−
+β
+D
+KL
+(
+π
+θ
+∥
+π
+ref
+)
+]
+.
+\displaystyle-\beta D_{\mathrm{KL}}(\pi_{\theta}\,\|\,\pi_{\mathrm{ref}})\Bigg].
+Here,
+r
+i
+​
+(
+θ
+)
+r_{i}(\theta)
+denotes the probability ratio between the current policy and the old policy for response
+o
+i
+o_{i}
+under question
+q
+q
+.
+π
+θ
+\pi_{\theta}
+is the current policy,
+π
+θ
+old
+\pi_{\theta_{\mathrm{old}}}
+is the old policy used for ratio clipping, and
+π
+ref
+\pi_{\mathrm{ref}}
+is the reference policy used for KL regularisation. Overall, GRPO improves reasoning quality by encouraging higher-reward responses while preventing the policy from drifting too far from the reference model.
+4.3.2
+TAU-GRPO Reward Function
+For TAU, we design separate reward functions for anomaly classification and anomaly summarisation, since the two tasks require different forms of supervision.
+For anomaly classification, we design the reward according to four objectives: (1) improving four-class classification accuracy, (2) improving binary classification(normal/abnormal) accuracy, (3) penalising false negatives more heavily than false positives because missing an abnormal event is typically more costly than incorrectly flagging a normal event as abnormal in real-world deployment, (4) enforcing valid output formatting. Let
+y
+y
+and
+y
+^
+\hat{y}
+denote the ground-truth and predicted labels, respectively, and let
+A
+A
+denote the normal class while
+B
+B
+,
+C
+C
+, and
+D
+D
+denote different abnormal classes. The classification reward is defined as
+R
+cls
+​
+(
+y
+^
+,
+y
+)
+=
+{
+−
+2.0
+,
+y
+^
+∉
+{
+A
+,
+B
+,
+C
+,
+D
+}
+​
+invalid format
+,
+−
+1.50
+,
+y
+∈
+{
+B
+,
+C
+,
+D
+}
+,
+y
+^
+=
+A
+​
+false negative
+,
+−
+1.25
+,
+y
+=
+A
+,
+y
+^
+∈
+{
+B
+,
+C
+,
+D
+}
+​
+false positive
+,
+−
+0.75
+,
+y
+,
+y
+^
+∈
+{
+B
+,
+C
+,
+D
+}
+,
+y
+^
+≠
+y
+​
+wrong abnormal subtype
+,
+1.5
+,
+y
+^
+=
+y
+​
+exact class match
+.
+R_{\mathrm{cls}}(\hat{y},y)=\begin{cases}-2.0,&\hat{y}\notin\{A,B,C,D\}\ \text{invalid format},\\
+-1.50,&y\in\{B,C,D\},\ \hat{y}=A\ \text{false negative},\\
+-1.25,&y=A,\ \hat{y}\in\{B,C,D\}\ \text{false positive},\\
+-0.75,&y,\hat{y}\in\{B,C,D\},\ \hat{y}\neq y\ \text{wrong abnormal subtype},\\
+1.5,&\hat{y}=y\ \text{exact class match}.\end{cases}
+(3)
+For anomaly summarisation, traditional natural language processing metrics such as BLEU
+[
+papineni2002bleu
+]
+and METEOR
+[
+banerjee2005meteor
+]
+are insufficient, since they mainly reflect surface text-level similarity rather than the actual quality of anomaly understanding. To provide a reward that better matches the TAU task, we follow the Reinforcement Learning from AI Feedback (RLAF) paradigm
+[
+bai2022constitutional
+]
+, where an LLM judge evaluates the generated summary against the ground-truth summary from multiple aspects(The full prompt template is provided in the supplementary material):
+R
+sum
+​
+(
+y
+^
+,
+y
+)
+=
+R
+env
++
+R
+ground
++
+R
+desc
++
+R
+reason
+−
+P
+hall
+−
+P
+verb
+.
+R_{\mathrm{sum}}(\hat{y},y)=R_{\mathrm{env}}+R_{\mathrm{ground}}+R_{\mathrm{desc}}+R_{\mathrm{reason}}-P_{\mathrm{hall}}-P_{\mathrm{verb}}.
+(4)
+Specifically,
+R
+env
+∈
+[
+0
+,
+1
+]
+R_{\mathrm{env}}\in[0,1]
+evaluates environment correctness,
+R
+ground
+∈
+[
+0
+,
+2
+]
+R_{\mathrm{ground}}\in[0,2]
+evaluates object grounding quality,
+R
+desc
+∈
+[
+0
+,
+5
+]
+R_{\mathrm{desc}}\in[0,5]
+evaluates event description quality, and
+R
+reason
+∈
+[
+0
+,
+2
+]
+R_{\mathrm{reason}}\in[0,2]
+evaluates anomaly reasoning quality. The penalty terms
+P
+hall
+∈
+[
+0
+,
+3
+]
+P_{\mathrm{hall}}\in[0,3]
+and
+P
+verb
+∈
+[
+0
+,
+1
+]
+P_{\mathrm{verb}}\in[0,1]
+discourage hallucinated content and unnecessary verbosity, respectively. We assign the largest weight to
+R
+desc
+R_{\mathrm{desc}}
+because event description captures the core anomaly content in the summary. Overall, this design aligns the reward more closely with the actual objectives of TAU summarisation and improves the reasoning capability of our model.
+4.4
+Training Pipeline
+For TAU-R1, we adopt a two-stage training pipeline for both the anomaly classifier and the anomaly summariser, as illustrated in
+Fig.
+˜
+2
+. The design follows the intuition introduced in decompose-QA section: traffic anomaly understanding should first acquire prior traffic knowledge, rather than learned only from the final task output.
+4.4.1
+Stage1: Supervised Fine-Tuning
+In Stage 1, we first perform full-parameter supervised fine-tuning on decomposed QA tasks so that the model can acquire the prior knowledge required for traffic anomaly understanding. For the anomaly classifier, we train the model on anomaly time-window QA, anomaly description QA, and anomaly reasoning QA for three epochs. These three tasks provide the most relevant priors for classification, while avoiding less essential supervision that may be less beneficial for a lightweight model with limited reasoning capacity. We then further fine-tune the classifier on the anomaly category classification QA set for six epochs to adapt it to the target label space and output format.
+For the anomaly summariser, we follow a similar strategy but include a broader set of decomposed QA tasks. Specifically, we perform full-parameter fine tune on all decomposed QA components, including environment QA, object grounding QA, anomaly time-window QA, anomaly description QA, and anomaly reasoning QA, for three epochs, since anomaly summarisation requires richer scene understanding and stronger reasoning ability than classification. We then further fine-tune the summariser on the summarisation QA set for four epochs to adapt it to the final summary generation task and response style.
+4.4.2
+Stage2: GRPO-based Post-Training
+In Stage 2, we further conduct full-parameter TAU-GRPO post-training on both models on their respective final-task datasets for one epoch, in order to enhance task-specific reasoning and improve alignment with the target objectives.
+5
+Experiment
+5.1
+Experimental Settings
+5.1.1
+Datasets
+The Roundabout-TAU dataset contains 342 video clips in total, with anomaly class distributions shown in
+Fig.
+˜
+1
+(c). For evaluation, we construct a test set of 42 videos by random sampling while maintaining the overall class distribution of the full dataset. The remaining 300 videos are used for training. We report anomaly classification performance on all 42 test videos. For anomaly summarization, we evaluate only the anomalous samples in the test set, since normal videos do not require anomaly summaries. This results in 34 videos used for summarization evaluation.
+5.1.2
+Evaluation Metrics
+We evaluate TAU-R1 on the two tasks defined in Roundabout-TAU: anomaly classification and anomaly summarization. For classification, we report both four-class and binary classification performance using Average Precision (AP) and F1 score. For summarization, following prior video anomaly understanding work
+[
+zhang2025holmes
+,
+xing2025echotraffic
+]
+, we use standard text-generation metrics including BLEU
+[
+papineni2002bleu
+]
+, METEOR
+[
+banerjee2005meteor
+]
+and ROUGE-L
+[
+lin2004rouge
+]
+. In addition to those traditional text-based method, we further introduce GPT-Eval to better assess semantic accuracy and reasoning quality, following recent VLM evaluation practice
+[
+liu2023visual
+,
+tang2024hawk
+]
+. Specifically, we prompt ChatGPT-5 to score each prediction from 0 to 10 from four aspects: environment correctness (0–1), object grounding (0–2), description quality (0–5), and reasoning quality (0–2). Full prompt templates and detailed scoring instructions will be included in the supplementary material.
+5.1.3
+Implementation Detail
+We build TAU-R1 based on Qwen3-VL
+[
+Qwen3-VL
+]
+. For the lightweight first layer, we use Qwen3-VL-2B, while for the larger second layer, we use Qwen3-VL-8B. Model training and the main task performance evaluation are conducted on two NVIDIA A40 GPUs. The inference efficiency and deployment experiments are conducted on an NVIDIA Jetson AGX Orin(64GB). More implementation details will be included in supplementary materials.
+5.2
+Main Task Performance
+We compare the results of classification and summarization on mutiple state-of-arts benchmarks, includes Open-Source MLLMs Qwen3-VL
+[
+Qwen3-VL
+]
+, Intern-VL3
+[
+zhu2025internvl3
+]
+, Open-Source video reasoning MLLMs includes Video-LLaVA
+[
+lin2024video
+]
+, Video-R1
+[
+feng2025video
+]
+, video anomaly specific MLLM includes Hawk
+[
+tang2024hawk
+]
+, VAD-R1
+[
+huang2025vad
+]
+and EchoTraffic
+[
+xing2025echotraffic
+]
+, Commercial MLLMs API includes GPT-5
+[
+openai_gpt5_2025_08_07
+]
+, Qwen-3.5
+[
+qwen3.5
+]
+and Gemini-3.1-pro
+[
+google_gemini_2026
+]
+. The results is shown in
+Sec.
+˜
+5.2
+.
+Table 1
+:
+Comparison of different approaches on the task of traffic anomaly understanding over Roundabout-TAU dataset.
+Bold
+values indicate the best performance, while
+underlined values
+indicate the second-best performance.
+Model
+Params.
+Classification
+Summarization
+4-cls AP
+4-cls F1
+2-cls AP
+2-cls F1
+BLEU
+ROUGE-L
+METEOR
+G-Score
+\rowcolor
+gray!20
+Commercial MLLMs
+GPT-5
+[
+openai_gpt5_2025_08_07
+]
+N/A
+0.2143
+0.1115
+0.2857
+0.2367
+0.0353
+0.2539
+0.2842
+3.5485
+Qwen3.5-Plus
+[
+qwen3.5
+]
+N/A
+0.2143
+0.1074
+0.2143
+0.1085
+0.0313
+0.2295
+0.2801
+2.2947
+Gemini-3.1-pro
+[
+google_gemini_2026
+]
+N/A
+0.4048
+0.4086
+0.5952
+0.6372
+0.0417
+0.2423
+0.2660
+2.5598
+\rowcolor
+gray!20
+Open-Source MLLMs
+Qwen3-VL
+[
+Qwen3-VL
+]
+8B
+0.2381
+0.1760
+0.2381
+0.1858
+0.0325
+0.2534
+0.2756
+2.7583
+Intern-VL3
+[
+zhu2025internvl3
+]
+8B
+0.1905
+0.1008
+0.1905
+0.1005
+0.0349
+0.2367
+0.2686
+2.7220
+\rowcolor
+gray!20
+Open-Source Video Reasoning MLLMs
+Video-LLaVA
+[
+lin2023video
+]
+7B
+0.1667
+0.0606
+0.1905
+0.0610
+0.0192
+0.1825
+0.1858
+1.3775
+Video-R1
+[
+feng2025video
+]
+7B
+0.2143
+0.1087
+0.2381
+0.1534
+0.0198
+0.2108
+0.2333
+2.2157
+\rowcolor
+gray!20
+Video Anomaly Specific MLLMs
+Hawk
+[
+tang2024hawk
+]
+7B
+0.0952
+0.0938
+0.5952
+0.6274
+0.0118
+0.1596
+0.2154
+0.3990
+VAD-R1
+[
+huang2025vad
+]
+7B
+0.2381
+0.1345
+0.7619
+0.7001
+0.1331
+0.2463
+0.1788
+2.4907
+EchoTraffic
+[
+xing2025echotraffic
+]
+7B
+N/A
+N/A
+N/A
+N/A
+0.0000
+0.1877
+0.1958
+0.9118
+TAU-R1 (Ours)
+2B/8B
+0.7381
+0.7310
+0.9286
+0.9218
+0.2091
+0.4234
+0.4252
+4.6441
+As shown in
+Sec.
+˜
+5.2
+, TAU-R1 achieves the best overall performance on both anomaly classification and anomaly summarization, outperforming general-purpose MLLMs as well as prior anomaly-specific methods. This demonstrates the effectiveness of our two-layer framework and task-specific training strategy for traffic anomaly understanding. We also observe that most existing methods perform poorly on Roundabout-TAU, indicating that real-world roadside roundabout scenes remain challenging for current models. Notably, the other TAU-specific method EchoTraffic, is also falls behind TAU-R1. A possible explanation is limited cross-domain generalization: EchoTraffic is trained and evaluated primarily in a dash-cam–centric setting with different supervision patterns, which may not transfer well to our fixed roadside QA-style benchmark. Overall, these results proves the effectiveness of our proposed methodology while also highlight the need for benchmarks and training strategies specifically designed for roadside traffic anomaly understanding.
+5.3
+Inference Efficiency and Deployment Performance
+We evaluate inference efficiency on a resource-constrained edge device using an NVIDIA Jetson AGX Orin (64GB). We deploy our proposed two-layer framework and measure inference time on Roundabout-TAU. Specifically, the classifier processes all 342 videos (approximate 150 minutes), and the summarizer is applied to the 276 anomalous videos (approximate 130 minutes). The results are reported in
+Tab.
+˜
+2
+.
+Table 2
+:
+Jetson AGX Orin deployment efficiency on Roundabout-TAU.
+Metric
+Classifier
+Summarizer
+End-to-End
+Total runtime (sec)
+809.13
+3441.92
+4251.05
+Avg latency per clip (sec/clip)
+2.37
+12.47
+12.43
+Real-Time Factor (runtime/video_time)
+0.09
+0.44
+0.47
+Overall, the lightweight classifier requires only 2.37 seconds per clip on average, making it suitable as a first-stage filter. And even the end-to-end pipeline achieves a real-time factor (RTF) of 0.47, which is about 2.1
+×
+\times
+faster than real time. These results prove the advantage of our hierarchical design: the majority of videos can be handled by the low-cost classifier, while the more expensive summarizer is involved only when anomaly been classified. This makes our framework promising for real-world TAU deployment, and also suggests feasibility on even more cost-efficient devices (e.g., Orin Nano) with appropriate model and precision settings.
+5.4
+Ablation Study
+We ablate the proposed training strategy by progressively adding its components (
+Tab.
+˜
+3
+). Overall, both proposed tasks benefit consistently from the proposed training strategy. Overall, both anomaly classification and anomaly summarization improve consistently. For classification, all major metrics increase step by step, and TAU-GRPO further reduces binary false negatives from 2 to 0, consistent with our reward design that encourages classifying uncertain cases as abnormal rather than missing potentially anomalous events as the latter are more costly in real-world deployment. For summarization, SFT stages also improves the performance consistently, while TAU-GRPO mainly improves GPT-Score rather than BLEU/METEOR, which is expected because TAU-GRPO targets reasoning quality instead of text-based overlap.
+Table 3
+:
+Ablation study of the proposed training pipeline on the Roundabout-TAU dataset. The classification ablation is performed on the 2B model, whereas the summarization ablation is performed on the 8B model. FP and FN denote the false positives and false negatives of binary classification, respectively.
+Method
+Classification
+Summarization
+4-cls AP
+4-cls F1
+2-cls AP
+2-cls F1
+FP
+FN
+BLEU
+ROUGE-L
+METEOR
+G-Score
+Qwen3-VL
+0.2381
+0.1967
+0.6190
+0.6452
+6
+10
+0.0325
+0.2534
+0.2756
+2.7583
++SFT
+0.5476
+0.5121
+0.8810
+0.8580
+5
+0
+0.1749
+0.4050
+0.4104
+3.7858
++Decomposed-QA SFT
+0.6429
+0.6400
+0.9048
+0.9048
+2
+2
+0.2110
+0.4171
+0.4298
+4.4480
++TAU-GRPO
+0.7381
+0.7310
+0.9286
+0.9218
+3
+0
+0.2091
+0.4234
+0.4252
+4.6441
+5.5
+Qualitative Comparison
+We qualitatively compare TAU-R1 with other video anomaly specific MLLMs on Roundabout-TAU in
+Fig.
+˜
+4
+. Overall, TAU-R1 gives more accurate outputs for both classification and summarization. Compared to the baselines, TAU-R1 can capture and understand the key anomaly event with very limited hallucination, while other models more or less hallucinate details and sometimes fail to catch the key anomaly event.
+Figure 4
+:
+Qualitative comparison on Roundabout-TAU dataset.
+6
+Conclusion
+In conclusion, we introduce Roundabout-TAU, a real-world roadside benchmark for traffic anomaly understanding built from roundabout surveillance videos, with 342 clips and 2,000+ multi-aspect QA pairs enabling fine-grained evaluation beyond coarse anomaly labels. We further propose TAU-R1, a deployment-oriented two-layer VLM framework trained via decomposed-QA enhanced SFT and TAU-GRPO post-training, which achieves the best overall performance on both anomaly classification and anomaly summarization among diverse baselines, while remaining practical for edge deployment on Jetson AGX Orin. We hope Roundabout-TAU and TAU-R1 will facilitate future research on reliable and interpretable VLM-based traffic safety systems for real-world roadside deployment.
+References
+Appendix 0.A
+Overview of the Appendix
+This appendix provides supplementary materials that could not be included in the main paper due to space limitations. First, we provide additional details of the proposed Roundabout-TAU dataset, including a comparison with existing video anomaly detection and video anomaly understanding datasets, privacy considerations of video sources and the detailed prompt templates used to construct the QA pairs. Second, we provide additional experimental details to improve reproducibility, including training and inference details, the full GPT-based evaluation and TAU-GRPO summarization reward function prompt template. Third, we include two more experiment results to further validate the main findings of the paper. We compare LoRA-based training with full-parameter based training to justify our choice of full-parameter training, and another experiment to examine the effectiveness of two-layer hierarchical framework. Finally, it presents more qualitative results on both in-domain and out-of-domain traffic scenes, followed by a discussion of limitations and future research directions.
+Appendix 0.B
+Roundabout-TAU Dataset
+0.B.1
+Dataset Comparison
+In this section, we compare Roundabout-TAU with existing open-source VAD and VAU datasets collected from real-world videos, as shown in
+Tab.
+˜
+4
+. Since many existing VAU datasets are mainly based on web-mined videos, we focus here on real-world collected datasets to better highlight the data collection contribution of Roundabout-TAU.
+Roundabout-TAU contains 342 video clips, including 276 anomalous clips, collected from 28 fixed roadside cameras, with a total duration of over 2.5 hours. As shown in
+Tab.
+˜
+4
+, Roundabout-TAU contains more anomalous clips among open-source datasets listed here. It also covers a relatively diverse set of sites, second only to MSAD dataset
+[
+MSAD
+]
+. In addition, the dataset maintains a practical total video duration for traffic anomaly analysis. More importantly, unlike these prior datasets, Roundabout-TAU additionally provides text-based annotations, making it suitable not only for anomaly detection but also for video-language-model training and traffic anomaly understanding tasks.
+Overall, Roundabout-TAU helps fill an important gap in traffic anomaly research, particularly the lack of real-world roadside traffic videos captured by fixed cameras. This dataset is the result of a dedicated two-year effort to collect and organize real-world traffic anomaly videos.
+Table 4
+:
+Comparison of video anomaly detection/understanding datasets using real-world collected video sources.
+Dataset
+Sites
+Scenes
+Anom. Clips
+Total Clips
+Hours
+Text Ann.
+ShanghaiTech
+[
+shanghaitech
+]
+13
+Campus
+130
+437
+-
+×
+\times
+UCSD-Ped
+[
+ucsd-ped
+]
+2
+Campus
+48
+98
+-
+×
+\times
+CUHK Avenue
+[
+cuhk
+]
+1
+Campus
+21
+37
+0.3h
+×
+\times
+MSAD
+[
+MSAD
+]
+500
+Multiple
+240
+720
+-
+×
+\times
+Roundabout-TAU
+28
+Traffic
+276
+342
+2.5h
+✓
+0.B.2
+Data Privacy
+Privacy protection was considered throughout the construction of Roundabout-TAU. The videos were collected from fixed roadside cameras with relatively long viewing distances and side-angled perspectives, which naturally limit the visibility of personally identifiable information. In particular, human faces and vehicle number plates are generally unrecognizable in the recorded footage. To further minimize privacy risks, we manually reviewed the videos and confirmed that no clearly recognizable face or readable number plate was contained in the released data. Therefore, the dataset preserves the traffic scene information required for anomaly understanding while avoiding the exposure of directly identifiable personal details.
+0.B.3
+Detailed Prompts for Dataset Construction
+In this section, we present the full prompt templates used to construct and organize the QA pairs in Roundabout-TAU, with the aim of improving the reproducibility of our dataset construction pipeline. Specifically, we include the prompt templates for the two main tasks, anomaly classification and anomaly summarization in
+Fig.
+˜
+5
+, as well as the complete prompt templates for all decomposed QA tasks in
+Figs.
+˜
+7
+and
+6
+.
+Figure 5
+:
+Prompt templates for classification and summarization task.
+Figure 6
+:
+Prompt template for other decomposed-QA tasks.
+Figure 7
+:
+Prompt template for the object grounding task.
+Appendix 0.C
+More Experimental Details
+0.C.1
+Training and Inference Details
+All experiments were conducted on two NVIDIA A40 GPUs. During the supervised fine-tuning (SFT) stage, including the decomposed-QA training phase, the learning rate was set to
+5
+×
+10
+−
+6
+5\times 10^{-6}
+for the anomaly classifier and
+3
+×
+10
+−
+6
+3\times 10^{-6}
+for the anomaly summarizer. During the second-stage TAU-GRPO training, both models used a learning rate of
+1
+×
+10
+−
+6
+1\times 10^{-6}
+. Across all training stages, the per-device batch size was set to 1, with gradient accumulation over 4 steps. The complete training pipeline for the two models takes approximately 27.5 hours.
+To improve memory efficiency, we adopted DeepSpeed ZeRO-3 with CPU offloading. For video input processing, the maximum number of visual tokens was set to
+1.28
+×
+10
+4
+1.28\times 10^{4}
+, the maximum number of input frames was set to 180, and the frame sampling rate was set to 2 FPS. The number of video tokens was constrained to the range of 32 to 256.
+For GPT-based evaluation and the reward function, we consistently used
+gpt-5-mini-2025-08-07
+with the reasoning level set to
+low
+. This setting was chosen to improve output consistency and reduce the effect of variance across repeated evaluations.
+For inference efficiency and deployment performance experiment, we set our Nvidia Jetson AGX Orin with JetPack 6.2.1 as base environment. For inference, we use bf16 precision and PyTorch scaled dot-product attention (SDPA), without FlashAttention-2 or additional deployment-specific optimizations such as quantization or TensorRT conversion. At inference time, each sample is processed using a video and a text query as input. We break the
+runtime
+into several stages, including prompt construction, visual input processing, input encoding, model generation, and output decoding. We record both the runtime of each stage and the total runtime for each sample.
+0.C.2
+GPT-Based Evaluation and TAU-GRPO Reward Function
+In this section, we provide the full prompts used for GPT-based evaluation and for the TAU-GRPO reward function in the anomaly summarization task. The GPT-based evaluation prompt is shown in
+Fig.
+˜
+8
+, while TAU-GRPO reward prompt is illustrated in
+Fig.
+˜
+9
+.
+0.C.2.1
+GPT-Based Evaluation
+The goal of GPT-based evaluation is to quantify the quality of the anomaly summary generated by the summarizer. Therefore, we evaluate each candidate summary from four aspects: (1) environment correctness, (2) object grounding, (3) event description accuracy, and (4) anomaly reasoning. Among these four aspects, environment correctness and object grounding can be defined more explicitly and scored in a structured manner. We formulate them as follows.
+Environment correctness.
+Let
+ℱ
+=
+{
+time
+,
+weather
+,
+surface
+,
+road
+}
+\mathcal{F}=\{\text{time},\text{weather},\text{surface},\text{road}\}
+denote the set of environment factors, with weights
+w
+time
+=
+1
+w_{\text{time}}=1
+,
+w
+weather
+=
+1
+w_{\text{weather}}=1
+,
+w
+surface
+=
+1
+w_{\text{surface}}=1
+, and
+w
+road
+=
+3
+w_{\text{road}}=3
+. For each factor
+f
+∈
+ℱ
+f\in\mathcal{F}
+, let
+s
+f
+∈
+{
+0
+,
+1
+}
+s_{f}\in\{0,1\}
+indicate whether that factor is specified in the ground truth (GT), and let
+c
+f
+∈
+{
+0
+,
+1
+}
+c_{f}\in\{0,1\}
+indicate whether the candidate summary (CAND) matches GT on that factor. The environment correctness score is defined as
+EnvScore
+=
+{
+1
+,
+∑
+f
+∈
+ℱ
+w
+f
+​
+s
+f
+=
+0
+,
+∑
+f
+∈
+ℱ
+w
+f
+​
+s
+f
+​
+c
+f
+∑
+f
+∈
+ℱ
+w
+f
+​
+s
+f
+,
+otherwise
+.
+\mathrm{EnvScore}=\begin{cases}1,&\sum\limits_{f\in\mathcal{F}}w_{f}s_{f}=0,\\[6.0pt]
+\dfrac{\sum\limits_{f\in\mathcal{F}}w_{f}s_{f}c_{f}}{\sum\limits_{f\in\mathcal{F}}w_{f}s_{f}},&\text{otherwise}.\end{cases}
+Object grounding.
+The object grounding score consists of two components, namely anomalous-agent identity grounding and anomalous-agent location grounding,
+GroundingScore
+=
+B
+1
++
+B
+2
+\mathrm{GroundingScore}=B_{1}+B_{2}
+, where
+B
+1
+B_{1}
+denotes identity grounding and
+B
+2
+B_{2}
+denotes location grounding.
+For identity grounding, the evaluation measures whether the candidate summary correctly identifies the anomalous agent’s
+type
+and
+color
+. Let
+ℐ
+=
+{
+type
+,
+color
+}
+\mathcal{I}=\{\text{type},\text{color}\}
+denote the set of identity attributes. For each attribute
+a
+∈
+ℐ
+a\in\mathcal{I}
+, let
+s
+a
+∈
+{
+0
+,
+1
+}
+s_{a}\in\{0,1\}
+indicate whether that attribute is specified in GT, and let
+c
+a
+∈
+{
+0
+,
+1
+}
+c_{a}\in\{0,1\}
+indicate whether CAND matches GT on that attribute under the predefined compatibility rules. Since each attribute contributes equally, the identity grounding score is defined as
+B
+1
+=
+{
+0.5
+,
+∑
+a
+∈
+ℐ
+s
+a
+=
+0
+,
+∑
+a
+∈
+ℐ
+s
+a
+​
+c
+a
+∑
+a
+∈
+ℐ
+s
+a
+,
+otherwise
+.
+B_{1}=\begin{cases}0.5,&\sum\limits_{a\in\mathcal{I}}s_{a}=0,\\[6.0pt]
+\dfrac{\sum\limits_{a\in\mathcal{I}}s_{a}c_{a}}{\sum\limits_{a\in\mathcal{I}}s_{a}},&\text{otherwise}.\end{cases}
+For location grounding, the evaluation measures whether the candidate summary correctly identifies the anomalous agent’s position in both the image frame and the road environment. Let
+ℒ
+=
+{
+frame
+,
+environment
+}
+\mathcal{L}=\{\text{frame},\text{environment}\}
+denote the set of location fields. For each field
+ℓ
+∈
+ℒ
+\ell\in\mathcal{L}
+, let
+s
+ℓ
+∈
+{
+0
+,
+1
+}
+s_{\ell}\in\{0,1\}
+indicate whether that field is specified in GT, and let
+c
+ℓ
+∈
+{
+0
+,
+1
+}
+c_{\ell}\in\{0,1\}
+indicate whether CAND matches GT on that field under the predefined compatibility rules. Since each location field contributes equally, the location grounding score is defined as
+B
+2
+=
+{
+0.5
+,
+∑
+ℓ
+∈
+ℒ
+s
+ℓ
+=
+0
+,
+∑
+ℓ
+∈
+ℒ
+s
+ℓ
+​
+c
+ℓ
+∑
+ℓ
+∈
+ℒ
+s
+ℓ
+,
+otherwise
+.
+B_{2}=\begin{cases}0.5,&\sum\limits_{\ell\in\mathcal{L}}s_{\ell}=0,\\[6.0pt]
+\dfrac{\sum\limits_{\ell\in\mathcal{L}}s_{\ell}c_{\ell}}{\sum\limits_{\ell\in\mathcal{L}}s_{\ell}},&\text{otherwise}.\end{cases}
+If multiple annotated phases are provided for a location field, the corresponding match variable is determined by aggregating phase-level matches according to the prompt rules.
+For the remaining two aspects,
+event description accuracy
+and
+anomaly reasoning
+, it is difficult to design a reliable deterministic metric because both involve open-ended semantic alignment. Therefore, instead of defining them with explicit equations, we instruct GPT to make a careful judgment based on consistency with GT, event-level correctness, and the absence of unsupported details.
+0.C.2.2
+TAU-GRPO Summarization Reward Function
+The TAU-GRPO reward function follows the overall design of the GPT-based evaluation prompt, using the same four aspects as the basis of positive reward. However, compared with GPT-based evaluation, the reward function is intentionally designed to be more conservative and stricter for event description accuracy and anomaly reasoning. In addition, two extra penalty terms, namely
+hallucination penalty
+and
+verbosity penalty
+, are introduced into the final reward. The main motivation for this stricter design is that reinforcement learning requires a sharper reward signal than post-hoc evaluation. In particular, we seek to minimize reward leakage to hallucinated, weakly aligned, or partially incorrect summaries, while encouraging concise and faithful outputs. By contrast, the GPT-based evaluation metric is intended to measure summary quality more comprehensively and therefore still assigns partial credit to partially correct predictions.
+Figure 8
+:
+Prompt template for GPT-based evaluation.
+Figure 9
+:
+Prompt template for GRPO reward function.
+0.C.3
+LoRA vs. Full-Parameter Training
+In this section, we compare LoRA-based training
+[
+hu2022lora
+]
+with full-parameter fine-tuning to justify our choice of adopting full-parameter optimization for Roundabout-TAU. To ensure a fair comparison, we use the same two-stage training pipeline and identical hyperparameter settings for both strategies, except that the LoRA setting uses
+r
+=
+64
+r=64
+and
+α
+=
+128
+\alpha=128
+. We evaluate both approaches on the main anomaly classification and anomaly summarization tasks, and report the results in
+Tab.
+˜
+5
+.
+Table 5
+:
+Comparison between LoRA-based training and full-parameter fine-tuning on classification and summarization tasks.
+Classification
+Summarization
+Training Strategy
+4-cls AP
+4-cls F1
+2-cls AP
+2-cls F1
+BLEU
+ROUGE-L
+METEOR
+G_Score
+LoRA
+0.4523
+0.4251
+0.6904
+0.7150
+0.1316
+0.3704
+0.3639
+3.1869
+Full Parameter
+0.7381
+0.7310
+0.9286
+0.9218
+0.2091
+0.4234
+0.4252
+4.6441
+As shown in
+Tab.
+˜
+5
+, full-parameter fine-tuning consistently and obviously outperforms LoRA across both classification and summarization metrics. These results suggest that, for traffic anomaly understanding, parameter-efficient adaptation may be insufficient to fully capture the domain-specific visual cues, temporal interactions, and reasoning patterns required by the task. In contrast, full-parameter fine-tuning provides greater adaptation capacity, allowing the model to better align with the complex supervision introduced by our decomposed QA tasks and the downstream anomaly understanding objectives.
+Given that Roundabout-TAU is a specialized domain with fine-grained anomaly categories and challenging real-world traffic scenes, we therefore adopt full-parameter fine-tuning in all main experiments.
+0.C.4
+Evaluation of the TAU-R1 Two-Stage Pipeline
+In the proposed two-layer hierarchical pipeline, the anomaly summarizer receives the predicted anomaly category from the classifier as prior information. This design is intended to provide high-level semantic guidance and help the summarizer generate more accurate and category-consistent anomaly descriptions. To evaluate the effectiveness of this design, we compare summarization performance with and without the prior anomaly label. The result in
+Tab.
+˜
+6
+shows that providing the prior anomaly label consistently improves performance across all summarization metrics. This suggest that our two-layer hierarchical framework helps the summarizer to better catch the anomaly clue and thus generate more accurate summarization.
+Table 6
+:
+Effect of using prior anomaly labels on summarization performance.
+Method
+BLEU
+ROUGE-L
+METEOR
+G_Score
+TAU-R1 summarizer (without prior label)
+0.1914
+0.3976
+0.3967
+4.1922
+TAU-R1 summarizer (with prior label)
+0.2091
+0.4234
+0.4252
+4.6441
+0.C.5
+Additional Qualitative Results
+We present two additional cases in
+Fig.
+˜
+10
+and
+Fig.
+˜
+11
+, to further illustrates both the strengths and limitations of TAU-R1 under different levels of scene difficulty. The first example, shown in
+Fig.
+˜
+10
+, is a long video clip (210 seconds) containing relatively short time of anomaly(32 seconds). In this example, TAU-R1 successfully identifies and summarizes the anomalous event, while the other VAU models fail to capture the key anomaly. The second example, shown in
+Fig.
+˜
+11
+, is substantially more challenging. The anomaly occurs in the far field of the camera view, making the anomalous objects very small. In addition, the event is partially affected by occlusion due to the camera viewing angle. Under this challenging setting, TAU-R1 fails to fully identify the key anomaly event, and the competing models also do not capture it correctly.
+0.C.6
+Out-of-Domain Traffic Scenes Qualitative Experiment
+We provide three additional qualitative examples on traffic anomaly videos captured in the City of Carmel but outside the roundabout scenes included in Roundabout-TAU in
+Fig.
+˜
+12
+. Example 1 corresponds to a roadside camera capturing a collision event with limited anomaly candidates. In this example, our TAU-R1 identifies and summarize the event correctly which demonstrate its ability of summarizing out-of-domain traffic anomaly. Example 2 is a more challenging case, involving a less common environment(garage tunnel) and a relatively subtle anomaly(truck strike tunnel entrance). Here, the model captures the main event correctly, but also introduces several hallucinated details, indicating reduced reliability under more ambiguous conditions. Example 3 is even more challenging: the anomaly occurs in a residential-area-like scene rather than on the main roadway, and the primary agents involve a pedestrian or cyclist instead of vehicles. Despite this substantial domain shift, TAU-R1 still captures part of the key event semantics. Overall, these zero-shot examples suggest that TAU-R1 learns transferable traffic-scene reasoning patterns rather than overfitting to the roundabout scenarios seen during training.
+Appendix 0.D
+Limitations and Future Work
+In this paper, we introduce the Roundabout-TAU dataset and the TAU-R1 framework to solve the traffic anomaly understanding task. We also evaluate its deployment efficiency by deploying the model to Nvidia Jetson edge device, highlighting its potential for future real-world ITS applications.
+Despite its strong performance over existing baselines, TAU-R1 still has several limitations. First, the model may struggle with complex and challenging traffic events, especially when the anomalous objects are far from the roadside cameras and therefore appear very small. Second, although Roundabout-TAU provides a realistic benchmark for roadside traffic anomaly understanding, it is still focused on roundabout-centered scenes, which may limit generalization to other traffic environments with substantially different layouts, object compositions, or activity patterns.
+In future work, we plan to improve the robustness of TAU-R1 for more complex anomaly scenarios and broaden its generalization ability across diverse traffic scenes. We also aim to move beyond a single TAU task but also integrating TAU-R1 with other ITS modules, such as multi-camera tracking, traffic monitoring, and decision-support systems, to support safer and smarter real-world intelligent transportation system.
+Figure 10
+:
+Additional qualitative example where TAU-R1 successfully identifies the anomaly in a long video, while competing VAU models fail to capture the key event.
+Figure 11
+:
+Additional qualitative example in a challenging far-field and partially occluded scene, where all models fail to fully capture the anomaly event.
+Figure 12
+:
+Out-of-domain traffic scene qualitative examples for TAU-R1.

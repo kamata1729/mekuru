@@ -1,0 +1,18 @@
+{
+  "id": "2603.19228",
+  "title": "SAMA: Factorized Semantic Anchoring and Motion Alignment for Instruction-Guided Video Editing",
+  "subtitle_ja": "意味的アンカリングとモーションアライメントを分離した指示ベース動画編集",
+  "subtitle_en": "Factorized semantic anchoring and motion alignment for instruction-guided video editing",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Video Editing", "Diffusion Model", "Semantic Anchoring", "Motion Alignment", "Video Diffusion Transformer", "Self-supervised Learning", "動画編集", "拡散モデル", "ゼロショット"],
+  "card_tags": [
+    {"label": "Video Editing"},
+    {"label": "Diffusion Model", "type": "alt"},
+    {"label": "Semantic Anchoring", "type": "neutral"},
+    {"label": "Zero-shot", "type": "neutral"}
+  ],
+  "search_extra": "SAMA instruction-guided video editing semantic anchoring motion alignment factorized pre-training VIE-Bench Wan2.1 DiT SigLIP flow matching 指示ベース動画編集 モーションアライメント 意味的アンカリング ゼロショット編集"
+}

@@ -1,0 +1,83 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 2 : Pipeline of our clear object boundary segmentation method for 3DGS.\nOn the left, we present our two-stage mask generation method, which utilizes SAM2 perform mask prediction on image sequences based on text prompt to obtain masks for regions of interest. Images and masks serve as supervision for 3DGS refinement. On the right, for the reconstructed 3DGS scene, we jointly and alternately optimize the mask and texture. For the mask optimization, boundary-adaptive Gaussian splitting is performed to refine boundary structure."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 3 : Supervision based solely on texture results in large Gaussians due to the similarity in textures between objects. However, object-level mask supervision facilitates the differentiation of object edges. This allows 3D Gaussians to split along object edges, while also guiding the correct restoration of scene textures."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 4 : Visualization of different processing phases.\n(a) Optimizing the mask labels without Gaussian splitting results in unclear boundary segmentation. (b) Jointly optimizing masks and textures with boundary-adaptive Gaussian splitting effectively reduces large ambiguous Gaussians while still leaving tiny ones at the boundaries. (c) Extract and refine tiny ambiguous boundary Gaussians obtained by non-convergent splitting. These tiny Gaussians have little impact on visual quality but affect boundary clarity in 3D segmentation."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 5 : Qualitative result of single-object segmentation.\nThe results show that our method segments the boundaries of the object more clearly, without blurred Gaussians, and the background is cleaner after the object removal."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 6 : Qualitative result of multi-object segmentation.\nOur method gets more accurate segmentation results and clearer background quality after object removal compared to contrast method."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-06.png"
+    ],
+    "caption": "Figure 7 : Visualization results in the Trex scene.\n“Vanilla” indicates the original result; “M.O” indicates mask-optimized; “T.O” indicates texture-optimized; “M+T” indicates M.O and T.O."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-07.png"
+    ],
+    "caption": "Figure 8 : Ablation results in the Fortress scene.\nAs δ 𝛿 \\delta italic_δ increases, the number of ambiguous boundary Gaussians decreases; however, the total number of Gaussians increases rapidly."
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-08.png"
+    ],
+    "caption": "Figure 9 : Visualization of the LERF-mask dataset [ 44 ] .\nThe result of the segmentation is obtained under the specified text prompt."
+  },
+  {
+    "num": 9,
+    "paper_fig_num": "10",
+    "files": [
+      "fig-09.png"
+    ],
+    "caption": "Figure 10 : Visualization of 3DGS segmentation.\nWe utilize text prompts to obtain object masks and perform 3D segmentation across multiple scenes, including Horns, Orchids and Fortress from the LLFF dataset, Garden from MIP-360, Bear from the IN2N dataset, and Pinecone from NeRF."
+  },
+  {
+    "num": 10,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-10.jpg"
+    ],
+    "caption": "Figure 1 : Problems on 3DGS segmentation.\nOur task is to achieve high-quality 3D segmentation on 3DGS, including foreground and background. Take foreground as an example: (a) unclear segmentation result of existing methods; (b) blurry boundary Gaussians; (c) segmentation results from joint optimization; (d) tiny ambiguous Gaussians due to incorrect masks from pre-trained models; (e) final segmentation results after improving robustness from COB-GS.",
+    "source": "eprint:images/teaser.pdf"
+  }
+]

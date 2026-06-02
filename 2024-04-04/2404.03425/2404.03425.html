@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: ChangeMamba: Remote Sensing Change Detection with Spatio-Temporal State Space Model</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2404.03425 | Remote Sensing / Computer Vision | 2024-04-04</div>
+    <h1>ChangeMamba: Remote Sensing Change Detection with Spatio-Temporal State Space Model</h1>
+    <div class="subtitle">
+      <span class="ja-only">Mamba アーキテクチャを変化検出に初適用し、CNN・Transformer を5つのベンチマークで上回る</span>
+      <span class="en-only">First application of Mamba architecture to remote sensing change detection, surpassing CNN and Transformer methods on five benchmarks</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Hongruixuan Chen, Jian Song, Chengxi Han, Junshi Xia, Naoto Yokoya（東京大学 / 武漢大学 / RIKEN AIP）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">State Space Model</span>
+      <span class="tag">Mamba</span>
+      <span class="tag">Change Detection</span>
+      <span class="tag">Remote Sensing</span>
+      <span class="tag">Semantic Change Detection</span>
+      <span class="tag">Building Damage Assessment</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2404.03425</span>
+      <div class="paper-info-text">
+        <h3>ChangeMamba: Remote Sensing Change Detection with Spatio-Temporal State Space Model</h3>
+        <p>東京大学 / 武漢大学 / RIKEN AIP | Remote Sensing, Computer Vision | 2024</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">83.11</div>
+        <div class="stat-label"><span class="ja-only">F1スコア（SYSU BCD）</span><span class="en-only">F1 Score (SYSU BCD)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">88.58</div>
+        <div class="stat-label"><span class="ja-only">F1総合（xBD BDA）</span><span class="en-only">F1 Overall (xBD BDA)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">+4.39%</div>
+        <div class="stat-label"><span class="ja-only">BDA改善（vs DamFormer）</span><span class="en-only">BDA Gain (vs DamFormer)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">5</div>
+        <div class="stat-label"><span class="ja-only">ベンチマーク数</span><span class="en-only">Benchmark Datasets</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>
+        CNN は受容野の限界から長距離依存を捉えにくく、Transformer は入力サイズに対して二乗の計算量がかかる。本論文は、この両方の課題に対処するため、<strong>Mamba</strong>（状態空間モデルに基づくアーキテクチャ）を衛星画像の変化検出（CD）に初めて導入する。
+      </p>
+      <p>
+        提案する ChangeMamba は、2値変化検出（BCD）向けの <strong>MambaBCD</strong>、意味的変化検出（SCD）向けの <strong>MambaSCD</strong>、建物被害評価（BDA）向けの <strong>MambaBDA</strong> の3つのフレームワークから成る。エンコーダには VMamba の Visual State Space Model（VSS）を採用し、デコーダでは多時期画像間の時空間関係を3種類のメカニズムでモデル化する。5つのベンチマークデータセット（SYSU-CD, LEVIR-CD+, WHU-CD, SECOND, xBD）で既存の CNN・Transformer ベース手法を上回る結果を示した。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        CNN architectures are constrained by limited receptive fields, while Transformers incur quadratic computational cost with image size. This paper introduces the <strong>Mamba</strong> architecture (based on state space models) to remote sensing change detection (CD) for the first time.
+      </p>
+      <p>
+        The proposed ChangeMamba consists of three frameworks: <strong>MambaBCD</strong> for binary change detection (BCD), <strong>MambaSCD</strong> for semantic change detection (SCD), and <strong>MambaBDA</strong> for building damage assessment (BDA). All use the VMamba Visual State Space Model as encoder and propose three spatio-temporal relationship modeling mechanisms in the decoder. The methods outperform existing CNN and Transformer approaches on five benchmark datasets (SYSU-CD, LEVIR-CD+, WHU-CD, SECOND, xBD).
+      </p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">Mamba は線形の計算量でグローバルなコンテキストを学習できるため、受容野に制限がある CNN と計算コストが高い Transformer の両方の弱点を克服できる。ChangeMamba はこの特性を変化検出の時空間モデリングに活かした最初の試みである。</span>
+      <span class="en-only">Mamba's linear-complexity global context modeling overcomes the limitations of both CNNs (limited receptive field) and Transformers (quadratic cost). ChangeMamba is the first work to exploit this property for spatio-temporal relationship modeling in change detection.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>衛星画像の変化検出は、異なる時期に撮影された多時期画像のペアから地表の変化を検出するタスクである。タスクは難易度に応じて以下の3種類に分類される。</p>
+    </div>
+    <div class="en-only">
+      <p>Remote sensing change detection identifies changes on Earth's surface from multi-temporal image pairs acquired at different times. The task is categorized into three subtasks by complexity.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">2値変化検出（BCD）</span><span class="en-only">Binary Change Detection (BCD)</span></h4>
+        <p><span class="ja-only">「どこで」変化が起きたかを二値マップで出力する最も基本的なタスク。都市拡大・建物変化・植生変化などが対象。</span><span class="en-only">The most basic task: output a binary map indicating "where" changes occurred. Targets include urban expansion, building changes, and vegetation change.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">意味的変化検出（SCD）</span><span class="en-only">Semantic Change Detection (SCD)</span></h4>
+        <p><span class="ja-only">「どこで」に加えて「何が何に変わったか」という "from-to" の意味情報を出力する。BCD より難しいが実用価値が高い。</span><span class="en-only">Outputs not just "where" but also "from-to" semantic change information — which class changed to which. More challenging but practically valuable.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">建物被害評価（BDA）</span><span class="en-only">Building Damage Assessment (BDA)</span></h4>
+        <p><span class="ja-only">災害前後の画像から建物の位置を特定し、「被害なし」「軽微」「深刻」「倒壊」の4段階で被害レベルを分類する。SCD の特殊ケースと位置づけられる。</span><span class="en-only">Localizes buildings and classifies damage into four levels: "no damage," "minor damage," "major damage," and "destroyed" using pre/post-disaster image pairs.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">既存手法の限界</span><span class="en-only">Limitations of Existing Methods</span></h4>
+        <p><span class="ja-only">CNN は局所受容野による長距離依存の捕捉が困難。Transformer はトークン数に対して O(N²) の計算量となり、高解像度衛星画像への適用でボトルネックになる。</span><span class="en-only">CNNs struggle to capture long-range dependencies due to limited receptive fields. Transformers have O(N²) complexity in sequence length, creating a bottleneck for high-resolution remote sensing imagery.</span></p>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 Mamba が解決策となる理由</span><span class="en-only">💡 Why Mamba Is the Answer</span></div>
+      <span class="ja-only">Mamba（S6 モデル）はシーケンス長に対して線形の計算量 O(N) でグローバルコンテキストを学習できる。入力依存の選択メカニズムにより関連情報を選択的に記憶し、ハードウェア対応実装によって実際の推論速度も速い。</span>
+      <span class="en-only">Mamba (S6 model) learns global context with O(N) linear complexity in sequence length. An input-dependent selection mechanism allows selective retention of relevant information, and hardware-aware implementation ensures practical inference speed.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Main Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">Mamba の変化検出への初適用</span><span class="en-only">First Application of Mamba to Change Detection</span></strong>
+          <p><span class="ja-only">衛星画像の変化検出分野における Mamba アーキテクチャの可能性を初めて探求した。CNNとTransformerの弱点を補う形で高精度・高効率な検出を達成した。</span><span class="en-only">First exploration of the Mamba architecture for remote sensing change detection, achieving high accuracy and efficiency by compensating for the weaknesses of both CNNs and Transformers.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">3タスク対応フレームワーク（MambaBCD / MambaSCD / MambaBDA）</span><span class="en-only">Three Task-Specific Frameworks (MambaBCD / MambaSCD / MambaBDA)</span></strong>
+          <p><span class="ja-only">BCD・SCD・BDA それぞれの特性に合わせた専用ネットワークフレームワークを設計した。すべて VMamba をエンコーダとして共有し、タスクに応じたデコーダを持つ。</span><span class="en-only">Task-specific network frameworks designed for BCD, SCD, and BDA respectively, all sharing a VMamba encoder with task-appropriate decoders.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">3種類の時空間関係モデリング機構</span><span class="en-only">Three Spatio-Temporal Relationship Modeling Mechanisms</span></strong>
+          <p><span class="ja-only">多時期特徴の時空間関係を学習する「逐次（Sequential）」「交差（Cross）」「並列（Parallel）」の3つのメカニズムを提案した。Mamba の特性と自然に組み合わさり、3つ同時使用で最高精度を達成する。</span><span class="en-only">Three mechanisms — Sequential, Cross, and Parallel modeling — for learning spatio-temporal relationships from multi-temporal features. Each complements Mamba's attributes, and using all three simultaneously achieves the best accuracy.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">5つのベンチマークで SOTA または競合する精度</span><span class="en-only">SOTA or Competitive Performance on Five Benchmarks</span></strong>
+          <p><span class="ja-only">特殊な学習戦略やトリックを使わずに、SYSU-CD, LEVIR-CD+, WHU-CD, SECOND, xBD の5データセットで CNN・Transformer ベース手法を上回った。</span><span class="en-only">Without complex training strategies or tricks, the proposed methods surpass CNN and Transformer baselines on all five datasets: SYSU-CD, LEVIR-CD+, WHU-CD, SECOND, and xBD.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Proposed Method</span></h2>
+
+    <h3><span class="ja-only">全体アーキテクチャ</span><span class="en-only">Overall Architecture</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="ChangeMamba network framework for BCD, SCD, and BDA">
+      <div class="figure-caption">
+        <span class="ja-only">図1: MambaBCD（2値変化検出）、MambaSCD（意味的変化検出）、MambaBDA（建物被害評価）のネットワーク構成。3つのアーキテクチャはシャムエンコーダを共有し、タスク別デコーダを持つ。</span>
+        <span class="en-only">Figure 1: Network frameworks of MambaBCD (binary CD), MambaSCD (semantic CD), and MambaBDA (building damage assessment). All three share a siamese encoder with task-specific decoders.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>
+        3つのアーキテクチャはいずれも、重み共有のシャムエンコーダとして VMamba を採用する。多時期画像ペア（$\mathbf{X}^{T_1}$, $\mathbf{X}^{T_2}$）をそれぞれ独立してエンコーダに入力し、4段階の多スケール特徴 $\{\mathbf{F}^{T_k}_{j}\}_{j=1}^{4}$ を得る。これらの特徴を変化デコーダと（SCD/BDA では）意味デコーダに渡す。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        All three architectures use VMamba as a weight-sharing siamese encoder. Each temporal image ($\mathbf{X}^{T_1}$, $\mathbf{X}^{T_2}$) is encoded independently to produce four-stage multi-scale features $\{\mathbf{F}^{T_k}_{j}\}_{j=1}^{4}$, which are passed to the change decoder and (for SCD/BDA) additional semantic decoders.
+      </p>
+    </div>
+
+    <h3><span class="ja-only">VMamba エンコーダ</span><span class="en-only">VMamba Encoder</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="Encoder structure based on Visual State Space Model">
+      <div class="figure-caption">
+        <span class="ja-only">図2: VSS ブロックで構成されるエンコーダの詳細構造。4つのステージで段階的にダウンサンプリングし特徴を抽出する。</span>
+        <span class="en-only">Figure 2: Detailed encoder structure composed of VSS blocks, progressively downsampling through four stages.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>
+        VMamba の核心は <strong>2D Cross-Scan Mechanism（CSM）</strong> だ。画像パッチを「左上から右下」「右下から左上」「右上から左下」「左下から右上」の4方向に展開して S6 モデルに入力し、出力をマージする。これにより、任意のピクセルが全方向から空間コンテキスト情報を得られる。計算量は Transformer の O(N²) に対して O(N) のまま。
+      </p>
+      <p>
+        VSS（Visual State Space）ブロックの構造は、入力を線形埋め込み後に2つの情報フローに分岐する。一方は 3×3 深さ方向畳み込み（DWConv）と SiLU 活性化を経て SS2D モジュール（S6 モデル＋CSM）に入力され、LayerNorm を経てもう一方のフローと加算される。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        The core of VMamba is the <strong>2D Cross-Scan Mechanism (CSM)</strong>, which unfolds image patches in four spatial directions (top-left to bottom-right, bottom-right to top-left, top-right to bottom-left, bottom-left to top-right), feeds them into the S6 model, and merges the outputs. This allows every pixel to receive spatial context from all directions while maintaining O(N) complexity vs. Transformer's O(N²).
+      </p>
+      <p>
+        Each VSS (Visual State Space) block splits its linearly embedded input into two flows: one passes through 3×3 depthwise convolution (DWConv) and SiLU activation into the SS2D module (S6 + CSM), then through LayerNorm before being summed with the other flow.
+      </p>
+    </div>
+
+    <h3><span class="ja-only">時空間関係モデリング機構</span><span class="en-only">Spatio-Temporal Relationship Modeling</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="Three mechanisms for learning spatio-temporal relationships">
+      <div class="figure-caption">
+        <span class="ja-only">図5: 3種類の時空間関係モデリング機構の図解。逐次（Sequential）、交差（Cross）、並列（Parallel）の各メカニズム。</span>
+        <span class="en-only">Figure 5: Illustration of the three spatio-temporal relationship modeling mechanisms: Sequential, Cross, and Parallel.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>変化デコーダには以下の3つのメカニズムが組み合わさる。</p>
+      <ul>
+        <li><strong>逐次（Sequential）モデリング</strong>：時刻 $T_1$ のトークンと $T_2$ のトークンを時間順に並べて S6 モデルに入力する。前後の時期を一つのシーケンスとして扱い、時間的な変化を逐次的に捕捉する。</li>
+        <li><strong>交差（Cross）モデリング</strong>：$T_1$ のトークンをスキャン方向として $T_2$ の対応トークンに交互に挿入する。2つの時期の特徴が直接交差するように配置し、時空間関係を強調する。</li>
+        <li><strong>並列（Parallel）モデリング</strong>：$T_1$ と $T_2$ の特徴を空間次元で並列に処理し、それぞれが互いのコンテキストを参照できるようにする。</li>
+      </ul>
+      <p>アブレーション実験（Table XI）では、3つすべてを組み合わせた場合に最高精度を達成し、SYSU で F1=82.83、SECOND で F1=55.72、xBD で F1_overall=81.14 を記録した。</p>
+    </div>
+    <div class="en-only">
+      <p>The change decoder combines three mechanisms:</p>
+      <ul>
+        <li><strong>Sequential modeling</strong>: Tokens from $T_1$ and $T_2$ are arranged in temporal order and fed into the S6 model, treating the two time steps as one long sequence.</li>
+        <li><strong>Cross modeling</strong>: Tokens from $T_1$ are interleaved with corresponding $T_2$ tokens, enabling direct cross-temporal interaction within the scan.</li>
+        <li><strong>Parallel modeling</strong>: Features from $T_1$ and $T_2$ are processed in parallel along the spatial dimension, allowing each to reference the other's context.</li>
+      </ul>
+      <p>Ablation (Table XI) confirms that combining all three achieves the best results: F1=82.83 on SYSU, F1=55.72 on SECOND, and F1_overall=81.14 on xBD.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="Change decoder structure">
+      <div class="figure-caption">
+        <span class="ja-only">図4: MambaBCD・MambaSCD・MambaBDA で共通して使われる変化デコーダの詳細構造。</span>
+        <span class="en-only">Figure 4: Detailed structure of the change decoder used in MambaBCD, MambaSCD, and MambaBDA.</span>
+      </div>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 設計の要点</span><span class="en-only">🔧 Design Rationale</span></div>
+      <span class="ja-only">S6 モデルは本来因果的（causal）なシーケンス処理を行うため、画像のような非因果データへの適用は工夫が必要だった。VMamba の CSM がその課題を解決し、変化デコーダの3メカニズムが多時期特徴間の時空間関係を自然な形でモデル化する。</span>
+      <span class="en-only">The S6 model is inherently causal, making adaptation to non-causal image data non-trivial. VMamba's CSM addresses this at the encoder level, while the three decoder mechanisms naturally model spatio-temporal relationships between multi-temporal features in a way that aligns with Mamba's sequential scanning attribute.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experimental Results</span></h2>
+
+    <h3><span class="ja-only">2値変化検出（BCD）</span><span class="en-only">Binary Change Detection (BCD)</span></h3>
+
+    <div class="ja-only">
+      <p>
+        3つの BCD データセット（SYSU-CD、LEVIR-CD+、WHU-CD）でMambaBCDを評価した。MambaBCD-Small と MambaBCD-Base はそれぞれ最高・2番目の OA/F1/IoU/KC を達成した。
+      </p>
+      <p>
+        特に MambaBCD-Tiny は、パラメータ数や計算量が近い BIT-18 と比較して GFLOPs が 56.9% 少ないにもかかわらず、3データセットで F1 をそれぞれ 0.88%、1.33%、3.00% 上回った。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        MambaBCD was evaluated on three BCD datasets (SYSU-CD, LEVIR-CD+, WHU-CD). MambaBCD-Base and MambaBCD-Small achieved the highest and second-highest OA/F1/IoU/KC scores.
+      </p>
+      <p>
+        Notably, MambaBCD-Tiny used 56.9% fewer GFLOPs than the comparable BIT-18 while improving F1 by 0.88%, 1.33%, and 3.00% on the three datasets respectively.
+      </p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">モデル</span><span class="en-only">Model</span></th>
+            <th>OA</th>
+            <th>F1</th>
+            <th>IoU</th>
+            <th>KC</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>MambaBCD-Tiny</td>
+            <td>91.36</td>
+            <td>81.29</td>
+            <td>68.48</td>
+            <td>75.68</td>
+          </tr>
+          <tr>
+            <td>MambaBCD-Small</td>
+            <td>92.35</td>
+            <td>82.83</td>
+            <td>70.70</td>
+            <td>77.94</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>MambaBCD-Base</td>
+            <td>92.30</td>
+            <td>83.11</td>
+            <td>71.10</td>
+            <td>78.13</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="ja-only"><p style="font-size:0.85rem;color:var(--text-muted);">表: SYSU-CD データセットでの BCD 精度比較（ハイライト行が最高精度）</p></div>
+    <div class="en-only"><p style="font-size:0.85rem;color:var(--text-muted);">Table: BCD accuracy on SYSU-CD dataset (highlighted row achieves top performance)</p></div>
+
+    <div class="figure">
+      <img src="images/fig-08.png" alt="Binary change maps on three BCD datasets">
+      <div class="figure-caption">
+        <span class="ja-only">図7: 3つの BCD データセットのテストセットで得られた2値変化マップの可視化。</span>
+        <span class="en-only">Figure 7: Visualization of binary change maps on the test sets of three BCD datasets.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">意味的変化検出（SCD）</span><span class="en-only">Semantic Change Detection (SCD)</span></h3>
+
+    <div class="ja-only">
+      <p>
+        SECOND データセットでの SCD 評価では、MambaSCD-Small が Transformer ベースの SOTA 手法 ScanNet を4指標すべてで上回った。特別な損失関数を使わずにこの精度を達成している点が注目される。MambaSCD-Base は F1=55.32、mIoU=73.68、SeK=22.92 を記録した。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        On the SECOND dataset, MambaSCD-Small surpassed the Transformer-based SOTA method ScanNet on all four metrics without using any task-specific loss functions. MambaSCD-Base recorded F1=55.32, mIoU=73.68, SeK=22.92.
+      </p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-13.png" alt="Semantic change maps on SECOND dataset">
+      <div class="figure-caption">
+        <span class="ja-only">図9: SECOND データセットのテストセットでの意味的変化マップの可視化。変化した領域の土地被覆カテゴリを "from-to" 形式で表示。</span>
+        <span class="en-only">Figure 9: Semantic change maps on the SECOND dataset test set, showing "from-to" land cover categories for changed regions.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">建物被害評価（BDA）</span><span class="en-only">Building Damage Assessment (BDA)</span></h3>
+
+    <div class="ja-only">
+      <p>
+        xBD データセットでは、MambaBDA が Transformer ベースの SOTA 手法 DamFormer を大きく上回った。MambaBDA-Tiny/Small/Base はそれぞれ F1_overall で 2.64%/4.12%/4.39% の改善を達成した。精度向上の主な要因は建物位置特定よりも被害分類タスクにあり、時空間関係モデリングの有効性を示している。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        On the xBD dataset, MambaBDA substantially outperformed the Transformer-based SOTA DamFormer. MambaBDA-Tiny/Small/Base achieved 2.64%/4.12%/4.39% improvements in F1_overall respectively. The gain comes primarily from the damage classification subtask rather than building localization, demonstrating the effectiveness of spatio-temporal relationship modeling.
+      </p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-20.png" alt="Building damage assessment results on xBD dataset">
+      <div class="figure-caption">
+        <span class="ja-only">図11: xBD データセットのテストセットでの建物被害評価結果の可視化。上から台風・津波・山火事による被害。</span>
+        <span class="en-only">Figure 11: Building damage assessment results on xBD test set. From top: typhoon, tsunami, and wildfire damage.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">ロバスト性の検証</span><span class="en-only">Robustness Analysis</span></h3>
+
+    <div class="ja-only">
+      <p>
+        LEVIR-CD+ データセットを使って劣化入力に対するロバスト性を検証した。ガウスブラー（標準偏差 0→2）を加えると、CNN ベースの SiamCRNN-101 や DSIFN は F1 が約 60% 低下した。Transformer ベース手法（SwinTransUNet: 14.83%低下、ChangeFormerV5: 18.43%低下）よりも、MambaBCD の低下幅は 8.73% にとどまった。
+      </p>
+      <p>
+        ガウスノイズに対してもMambaBCDは 8.26% の低下にとどまり、スケール変動（1.5倍拡大）では 2.88% の低下にとどまった。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        Robustness to degraded input was tested on LEVIR-CD+. Under Gaussian blur (std 0→2), CNN-based SiamCRNN-101 and DSIFN dropped ~60% in F1. Transformer-based methods dropped 14.83% (SwinTransUNet) and 18.43% (ChangeFormerV5). MambaBCD dropped by only 8.73%.
+      </p>
+      <p>
+        Against Gaussian noise, MambaBCD dropped only 8.26%. Under scale change (1.5× upscaling), the F1 drop was just 2.88%.
+      </p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-21.png" alt="Feature visualization of MambaBCD">
+      <div class="figure-caption">
+        <span class="ja-only">図12: MambaBCD の各レイヤーからの特徴マップの可視化。デコーダで時空間モデリングを経た後、変化領域が高応答値を示すようになる。</span>
+        <span class="en-only">Figure 12: Feature visualization from different layers of MambaBCD. Changed regions progressively show high response values after spatio-temporal modeling in the decoder.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-22.png" alt="GPU memory footprint comparison">
+      <div class="figure-caption">
+        <span class="ja-only">図13: 入力サイズを変えた場合の各モデルの GPU メモリフットプリント比較。MambaBCD-Small は CNN と同程度のメモリ消費で Transformer を精度で上回る。</span>
+        <span class="en-only">Figure 13: GPU memory footprint comparison with varying input sizes. MambaBCD-Small matches CNN-level memory usage while outperforming Transformers in accuracy.</span>
+      </div>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 実験のまとめ</span><span class="en-only">✅ Experimental Summary</span></div>
+      <span class="ja-only">MambaBCD-Base は SYSU で F1=83.11（GFLOPs=179.32）、LEVIR-CD+ で F1=88.39 を達成した。MambaSCD-Small は SECOND で ScanNet を全指標で上回った。MambaBDA-Base は xBD で DamFormer より 4.39% 高い F1_overall=88.58 を記録した。</span>
+      <span class="en-only">MambaBCD-Base achieved F1=83.11 (GFLOPs=179.32) on SYSU and F1=88.39 on LEVIR-CD+. MambaSCD-Small surpassed ScanNet on all SECOND metrics. MambaBDA-Base recorded F1_overall=88.58 on xBD, a 4.39% gain over DamFormer.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>
+        本論文は、状態空間モデルに基づく Mamba アーキテクチャを衛星画像の変化検出に初めて適用し、BCD・SCD・BDA の3タスク向けフレームワーク ChangeMamba を提案した。VMamba エンコーダが線形計算量でグローバルコンテキストを学習し、提案する3種類の時空間関係モデリング機構が多時期特徴間の関係を効果的に捉える。5つのベンチマークで CNN・Transformer ベース手法を特殊トリックなしで上回り、劣化データに対するロバスト性でも優位性を示した。
+      </p>
+      <p>
+        特に BDA タスクでは DamFormer に対して最大 4.39% の F1_overall 改善を達成した。混乱行列の分析から、「軽微な被害」と「深刻な被害」の判別が光学画像では根本的に困難であることも明らかになっており、高さ情報や多視点画像の活用が次の課題として挙げられている。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        This paper presents ChangeMamba, the first application of the Mamba architecture to remote sensing change detection across BCD, SCD, and BDA subtasks. The VMamba encoder learns global context with linear complexity, and three proposed spatio-temporal relationship modeling mechanisms effectively capture dependencies between multi-temporal features. Results on five benchmarks surpass CNN and Transformer baselines without any special tricks, and robustness to degraded inputs is also superior.
+      </p>
+      <p>
+        For BDA, the proposed method achieves up to 4.39% F1_overall improvement over DamFormer. Analysis of confusion matrices reveals that distinguishing "minor damage" from "major damage" is fundamentally difficult with optical imagery, pointing toward auxiliary data such as height information or multi-view imagery as a next research direction.
+      </p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 この論文のポジション</span><span class="en-only">📌 Paper's Position</span></div>
+      <span class="ja-only">CNNとTransformerの中間として Mamba を捉えるのではなく、「線形計算量でグローバルスキャンが可能な新しいパラダイム」として変化検出に特化した設計を加えた点が本論文の独自性である。コードは <a href="https://github.com/ChenHongruixuan/MambaCD" target="_blank">GitHub</a> で公開されている。</span>
+      <span class="en-only">Rather than viewing Mamba as a middle ground between CNN and Transformer, this paper positions it as a new paradigm that enables linear-complexity global scanning, and adds CD-specific design on top. Code is publicly available at <a href="https://github.com/ChenHongruixuan/MambaCD" target="_blank">GitHub</a>.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

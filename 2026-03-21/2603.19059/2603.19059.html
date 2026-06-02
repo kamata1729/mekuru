@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: SignAgent: Agentic LLMs for Linguistically-Grounded Sign Language Annotation and Dataset Curation</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.19059 | 手話処理 / Sign Language Processing | 2026-03-21</div>
+    <h1>SignAgent: Agentic LLMs for Linguistically-Grounded Sign Language Annotation and Dataset Curation</h1>
+    <div class="subtitle">
+      <span class="ja-only">LLMを使った手話アノテーション自動化フレームワーク：グロス対応付けとID-グロッシングの両タスクで従来手法を上回る</span>
+      <span class="en-only">An agentic LLM framework for scalable sign language annotation that outperforms rule-based and learned baselines on pseudo-gloss alignment and ID glossing</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Oliver Cory, Ozge Mercanoglu Sincan, Richard Bowden（University of Surrey, UK）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Sign Language</span>
+      <span class="tag">LLM Agent</span>
+      <span class="tag">Pseudo-Glossing</span>
+      <span class="tag">ID Glossing</span>
+      <span class="tag">Knowledge Graph</span>
+      <span class="tag">Multimodal</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.19059</span>
+      <div class="paper-info-text">
+        <h3>SignAgent: Agentic LLMs for Linguistically-Grounded Sign Language Annotation and Dataset Curation</h3>
+        <p>University of Surrey, Centre for Vision, Speech and Signal Processing | 手話処理・LLMエージェント | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">59.4%</div>
+        <div class="stat-label"><span class="ja-only">擬似グロスLCS（複合）</span><span class="en-only">Pseudo-gloss LCS (Combined)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0.343</div>
+        <div class="stat-label"><span class="ja-only">Kendall τ（複合）</span><span class="en-only">Kendall τ (Combined)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">2.3</div>
+        <div class="stat-label"><span class="ja-only">ID数/グロス（クラスタ削減）</span><span class="en-only">IDs/gloss (vs 4.8 baseline)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">1,130</div>
+        <div class="stat-label"><span class="ja-only">評価グロス数</span><span class="en-only">Glosses evaluated</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>手話（SL）の大規模データセット構築は、精緻な言語アノテーションを手作業で付けるコストの高さが長年の障壁になっている。手話データ1分のアノテーションに1時間以上かかるとされ、音韻情報付きの大規模データはほぼ存在しない。</p>
+      <p>本論文は <strong>SignAgent</strong> を提案する。LLMをオーケストレーターとして、言語ツール群と知識グラフ（SignGraph）を組み合わせたエージェント型フレームワークで、手話アノテーションとデータセットキュレーションをスケーラブルに行う。</p>
+      <p>評価は2タスクで実施した。擬似グロス対応付け（Pseudo-gloss Annotation）では、入力映像と翻訳文からグロスラベルを抽出し正しい順序に並べる。ID-グロッシング（ID Glossing）では、同一グロスの映像を語彙変異ごとにクラスタリングする。いずれのタスクでも、固定パイプラインや学習ベースラインを上回る結果を示した。</p>
+    </div>
+    <div class="en-only">
+      <p>Building large-scale sign language (SL) datasets has long been bottlenecked by the cost of manual linguistic annotation—one minute of SL video requires over an hour to annotate even at a superficial level.</p>
+      <p>This paper introduces <strong>SignAgent</strong>, an agentic framework that uses a reasoning LLM (SignAgent Orchestrator) coordinating a suite of linguistic tools alongside SignGraph, a knowledge-grounded LLM with lexical and phonological graphs.</p>
+      <p>The system is evaluated on two downstream tasks: Pseudo-gloss Annotation, where glosses from a translated sentence are extracted and ordered against the signed video; and ID Glossing, where within-gloss video clusters are refined into lexical variant groups. SignAgent consistently outperforms rule-based and learned baselines on both tasks.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">LLMオーケストレーターが音韻・視覚・意味の証拠を統合して推論することで、固定の機械学習パイプラインでは解決できなかった困難なアノテーション事例（順序の誤りや断片化したクラスタ）を正しく処理できる。</span>
+      <span class="en-only">By integrating phonological, visual, and semantic evidence through LLM-based reasoning, SignAgent resolves ambiguous annotation cases that fixed ML pipelines cannot handle—particularly difficult reordering and fragmented cluster scenarios.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>手話研究の計算的アプローチは長年、グロスレベルの処理にとどまってきた。グロスとは手話の語彙単位を文字で表したラベルで、音韻情報（手形・動き・位置）を含まない。この粗粒度なアノテーションでは、実際の手話が持つ豊かな音韻構造を捉えることができない。</p>
+    </div>
+    <div class="en-only">
+      <p>Computational SL research has largely operated at the gloss level—written labels for lexical units without phonological detail. This coarse granularity misses the rich phonological structure (handshape, movement, location) that characterizes real sign language production.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">アノテーションコストの壁</span><span class="en-only">Annotation Cost Barrier</span></h4>
+        <p><span class="ja-only">手話映像1分に対して専門家が1時間以上かけてアノテーションする必要がある。音韻情報付きの大規模データセットはほぼ存在せず、深層モデルの学習に必要なデータ量を確保できない。</span><span class="en-only">One minute of SL video requires over one hour of expert annotation. Phonologically annotated large-scale datasets are virtually absent, blocking training of phonology-aware deep models.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">グロスレベル処理の限界</span><span class="en-only">Gloss-Level Processing Limits</span></h4>
+        <p><span class="ja-only">既存の計算手法はグロス単位での認識・翻訳が中心で、手形・動き・位置などの音韻素性を考慮した推論を行えない。言語的な根拠に基づく判断が欠如している。</span><span class="en-only">Existing computational methods focus on gloss-level recognition and translation, lacking the ability to reason over phonological features like handshape, movement, and location.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">クラス内の語彙変異</span><span class="en-only">Intra-class Lexical Variation</span></h4>
+        <p><span class="ja-only">同じグロスでも片手・両手など複数の変異形（ID-グロス）が存在する。視覚的埋め込みだけでは変異形を適切にグループ化できず、ASL Citizenのような大規模データセットにラベルノイズが生じる。</span><span class="en-only">The same sign gloss can have multiple production variants (e.g., one-handed vs. two-handed basketball). Visual embeddings alone cannot reliably group variants, causing label noise in large datasets like ASL Citizen.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">マルチモーダル証拠の統合困難</span><span class="en-only">Difficulty Integrating Multimodal Evidence</span></h4>
+        <p><span class="ja-only">擬似グロス対応付けには視覚・音韻・意味・時間的整合性の複数証拠を同時に扱う推論が必要で、固定パイプラインでは証拠の矛盾を解消できない。</span><span class="en-only">Pseudo-gloss alignment requires simultaneously reasoning over visual, phonological, semantic, and temporal evidence. Fixed pipelines cannot resolve conflicting evidence across these modalities.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">手話アノテーションへのエージェント推論の初適用</span><span class="en-only">First Agentic Reasoning System for SL Annotation</span></strong>
+          <p><span class="ja-only">ツール拡張型マルチモーダル証拠収集と知識グラフによる言語的根拠付けを組み合わせた、手話アノテーション・データキュレーション向けの最初のエージェント型フレームワークを構築した。</span><span class="en-only">The first application of agentic reasoning to SL annotation and dataset curation, combining tool-augmented multimodal evidence with knowledge-grounded retrieval via SignGraph.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">2タスクでの段階的評価と性能向上の実証</span><span class="en-only">Incremental Evaluation on Two Complementary Tasks</span></strong>
+          <p><span class="ja-only">擬似グロス対応付けとID-グロッシングの2タスクで評価し、段階的アブレーションにより各構成要素（多モーダル証拠統合、LLMオーケストレーター）の貢献を個別に示した。</span><span class="en-only">Evaluated on pseudo-gloss alignment and ID glossing with incremental baselines that isolate the contribution of multimodal evidence aggregation and LLM-based orchestrator reasoning.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">キュレーション済みデータの公開</span><span class="en-only">Public Release of Curated Data</span></strong>
+          <p><span class="ja-only">フレームワークによってキュレーションされたデータを公開し、言語的根拠のある手話研究を支援する。</span><span class="en-only">The resulting curated dataset is made publicly available to support linguistically grounded SL research.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Proposed Method</span></h2>
+
+    <div class="ja-only">
+      <p>SignAgentは3つのコア要素で構成される。</p>
+    </div>
+    <div class="en-only">
+      <p>SignAgent comprises three core components.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="SignAgent architecture and downstream task pipeline">
+      <div class="figure-caption">
+        <span class="ja-only">図1: SignAgentのアーキテクチャ（左）と擬似グロッシング・ID-グロッシングのパイプライン（右）。SignAgent Orchestratorが言語ツール群とSignGraphを調整する。Base Tools（赤）が音韻・視覚の基礎情報を抽出し、Enhanced Tools（黄）がそれを統合して構造化された証拠を生成する。</span>
+        <span class="en-only">Figure 1: SignAgent architecture (left) and pipeline for downstream tasks (right). The SignAgent Orchestrator coordinates linguistic tools and SignGraph. Base Tools (red) extract foundational SL information; Enhanced Tools (yellow) integrate outputs into structured, task-ready evidence.</span>
+      </div>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 SignAgent Orchestrator</span><span class="en-only">🔧 SignAgent Orchestrator</span></div>
+      <span class="ja-only">デコーダー型LLMがReActスタイルの推論ループを実行する。入力プロンプト $x_0$ に対して、推論ステップ $y_t$、ツール呼び出し $i_t$、状態更新 $x_{t+1}$ を繰り返す。出力はJSON形式で構造化され、各決定が監査可能な証拠と共に記録される。</span>
+      <span class="en-only">A decoder-only LLM runs a ReAct-style reasoning loop: $x_t \rightarrow y_t \rightarrow i_t \rightarrow x_{t+1}$. At each step it generates reasoning trace $y_t$, determines whether to call a tool or query SignGraph, and updates its internal state. All outputs are structured JSON with auditable evidence.</span>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 SignGraph（知識グラフ検索）</span><span class="en-only">🔧 SignGraph (Knowledge-Grounded Retrieval)</span></div>
+      <span class="ja-only">LexicalKnowledgeGraph（辞書エントリと音韻素性のノード）と LinguisticKnowledgeGraph（言語概念と参照資料から抽出した特徴）の2種類のグラフを持つ。SignGraphエージェントが両グラフを検索し、オーケストレーターに語彙・言語的な根拠を提供する。</span>
+      <span class="en-only">Implements two directed knowledge graphs: LexicalKnowledgeGraph (dictionary entries linked to phonological components) and LinguisticKnowledgeGraph (linguistic concepts extracted from reference materials). SignGraph reasons over both to supply lexical and phonological grounding to the Orchestrator.</span>
+    </div>
+
+    <h3><span class="ja-only">Base Tools（基礎ツール群）</span><span class="en-only">Base Tools</span></h3>
+
+    <div class="ja-only">
+      <p>手話映像のポーズデータと映像データを処理し、音韻素性を抽出する7つのモジュールで構成される。</p>
+      <ul>
+        <li><strong>Handshape Classifier</strong>：3D手部キーポイントから手形を分類（k-NNによるプロトタイプ照合）</li>
+        <li><strong>Movement Classifier</strong>：手首軌跡のDFTとベロシティ統計から動きを分類</li>
+        <li><strong>Location Classifier</strong>：体部位相対のキーポイントから署名位置を特定</li>
+        <li><strong>Sign Segmentor</strong>：学習済み分割モデルでグロス境界を検出</li>
+        <li><strong>Glosser</strong>：大規模データで学習した視覚バックボーンで辞書検索（埋め込み距離）</li>
+        <li><strong>SignLemma</strong>：テキストを語形還元して擬似グロス候補を生成</li>
+        <li><strong>Handedness Detector</strong>：利き手情報を推定</li>
+      </ul>
+    </div>
+    <div class="en-only">
+      <p>Seven modules process pose and video data to extract foundational phonological features.</p>
+      <ul>
+        <li><strong>Handshape Classifier</strong>: k-NN classification on 3D hand keypoints against prototypes</li>
+        <li><strong>Movement Classifier</strong>: DFT-based spectro-temporal features and velocity statistics, classified via k-NN with cosine distance</li>
+        <li><strong>Location Classifier</strong>: body-relative keypoints with frame-level consensus voting</li>
+        <li><strong>Sign Segmentor</strong>: learned model for temporal gloss boundary detection</li>
+        <li><strong>Glosser</strong>: dictionary retrieval via embedding distance nearest-neighbor matching</li>
+        <li><strong>SignLemma</strong>: text lemmatization to generate pseudo-gloss candidates</li>
+        <li><strong>Handedness Detector</strong>: per-sample handedness inference</li>
+      </ul>
+    </div>
+
+    <h3><span class="ja-only">Enhanced Tools（拡張ツール群）</span><span class="en-only">Enhanced Tools</span></h3>
+
+    <div class="ja-only">
+      <p>Base Toolsの出力を統合し、オーケストレーターが推論に使える構造化証拠を生成する。設計の3原則は「カバレッジ（単一ソースの失敗を避けるハイブリッド候補生成）」「較正（セグメント間で比較可能なスコア）」「解釈可能性（人間が検査できる少数の特徴と決定）」。</p>
+    </div>
+    <div class="en-only">
+      <p>Enhanced Tools integrate Base Tool outputs into structured, task-ready evidence. Three design principles: coverage (hybrid candidate generation), calibration (comparable scores across segments), and interpretability (small, human-inspectable feature sets).</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 Gloss Evidence Collector</span><span class="en-only">💡 Gloss Evidence Collector</span></div>
+      <span class="ja-only">入力映像の各セグメントに対し、較正済み関連度スコア付きのグロス候補ランキングを返す。視覚的候補（Glosserによる埋め込み距離）と音韻的候補（手形・動き・位置の一致）を融合し、音韻一致スコア $s_{\text{phono}}(g) = \sum_c w_c \sum_{r=1}^{k} \frac{\mathbf{1}[\ell_r^c = g_c]}{r} p_r^c$ を計算後、GBDTで最終スコアを学習する。</span>
+      <span class="en-only">Returns a ranked list of gloss candidates with calibrated relevance scores for each segment. Fuses visual retrieval with phonological matching: phonological agreement score $s_{\text{phono}}(g) = \sum_c w_c \sum_{r=1}^{k} \frac{\mathbf{1}[\ell_r^c = g_c]}{r} p_r^c$, then a GBDT learns the final relevance ranking.</span>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 Visual ID Glossing</span><span class="en-only">💡 Visual ID Glossing</span></div>
+      <span class="ja-only">SignRep埋め込みを使い、コサイン距離と閾値付き貪欲割り当てで初期視覚クラスタを生成する。距離行列・重心・孤立変異形フラグをオーケストレーターに渡す。</span>
+      <span class="en-only">Generates initial visual clusters from SignRep embeddings using cosine distance with a thresholded greedy assignment scheme, returning cluster assignments, centroids, pairwise distance matrix, and flagged lone variants.</span>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 Clustered Phonological Analysis</span><span class="en-only">💡 Clustered Phonological Analysis</span></div>
+      <span class="ja-only">クラスタ間の音韻的重複をJaccard係数 $J_\phi(C_i, C_j) = |P_\phi(C_i) \cap P_\phi(C_j)| / |P_\phi(C_i) \cup P_\phi(C_j)|$ で定量化する。3つ以上の特徴タイプで閾値を超えた場合にマージを推奨する。</span>
+      <span class="en-only">Quantifies inter-cluster phonological agreement via Jaccard overlap $J_\phi(C_i, C_j) = |P_\phi(C_i) \cap P_\phi(C_j)| / |P_\phi(C_i) \cup P_\phi(C_j)|$. Recommends merges when at least three feature types exceed the overlap threshold.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experimental Results</span></h2>
+
+    <h3><span class="ja-only">タスク1：擬似グロス対応付け</span><span class="en-only">Task 1: Pseudo-gloss Annotation</span></h3>
+
+    <div class="ja-only">
+      <p>BSLCorpusのテストセットから、従来手法が苦手とする困難サンプルを抽出して評価した（Fair: 比較的易しい群、Poor: 困難な群）。メトリクスは最長共通部分列（LCS、参照系列長に対する割合）とKendallのτ順位相関。</p>
+      <p>段階的アブレーションにより各要素の寄与を分離した。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluated on a hard subset of BSLCorpus test data where traditional pseudo-gloss methods struggle (Fair: moderately difficult; Poor: hardest cases). Metrics: LCS as percentage of reference length, and Kendall's τ rank correlation.</p>
+      <p>An incremental ablation isolates contributions of each component.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th colspan="2">Fair</th>
+            <th colspan="2">Poor</th>
+            <th colspan="2">Combined</th>
+          </tr>
+          <tr>
+            <th></th>
+            <th>LCS%↑</th>
+            <th>τ↑</th>
+            <th>LCS%↑</th>
+            <th>τ↑</th>
+            <th>LCS%↑</th>
+            <th>τ↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Guo et al. Lemma.</td>
+            <td>23.98</td>
+            <td>0.280</td>
+            <td>14.78</td>
+            <td>-0.333</td>
+            <td>23.02</td>
+            <td>0.216</td>
+          </tr>
+          <tr>
+            <td>Sign2GPT Lemma.</td>
+            <td>57.26</td>
+            <td>0.232</td>
+            <td>34.52</td>
+            <td>-0.333</td>
+            <td>54.87</td>
+            <td>0.173</td>
+          </tr>
+          <tr>
+            <td>GBDT + fuzzy</td>
+            <td>58.00</td>
+            <td>0.297</td>
+            <td>38.69</td>
+            <td>-0.083</td>
+            <td>55.97</td>
+            <td>0.257</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>SignAgent（提案）</strong></td>
+            <td><strong>60.85</strong></td>
+            <td><strong>0.374</strong></td>
+            <td><strong>47.02</strong></td>
+            <td><strong>0.083</strong></td>
+            <td><strong>59.40</strong></td>
+            <td><strong>0.343</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>SignAgentは語形還元ベースライン（Sign2GPT）に対してLCSで4.53ポイント、τで0.17改善した。GBDTに対してはLCSで3.43ポイント、τで0.086の上乗せ。最も顕著なのはPoor群で、ベースラインでτが-0.333（系統的な逆転）だったのに対し、SignAgentは0.083まで引き上げた。アノテーションが困難なサンプルでこそ、エージェント推論の価値が出ている。</p>
+    </div>
+    <div class="en-only">
+      <p>SignAgent improves over Sign2GPT Lemmatization by 4.53 LCS points and 0.17 τ, and over GBDT+fuzzy by 3.43 LCS points and 0.086 τ. The largest gains appear on Poor-set sentences: τ rises from -0.333 to 0.083, eliminating the systematic ordering inversions that plague fixed-pipeline baselines.</p>
+    </div>
+
+    <h3><span class="ja-only">タスク2：ID-グロッシング</span><span class="en-only">Task 2: ID Glossing</span></h3>
+
+    <div class="ja-only">
+      <p>ASL Citizenの1,130グロスを対象に、SignRepベースラインの視覚クラスタをSignAgentが精製する効果を測定した。評価はSkeletonVAE（ポーズデータのみで学習）の埋め込み空間で行い、視覚エンコーダへのバイアスを排除した。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluated on 1,130 glosses from ASL Citizen. Clustering metrics were computed in the SkeletonVAE embedding space (trained on pose data only) to avoid bias toward the RGB features used by the baseline.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th><span class="ja-only">ID数/グロス↓</span><span class="en-only">IDs/gloss↓</span></th>
+            <th><span class="ja-only">総ID数↓</span><span class="en-only">Total IDs↓</span></th>
+            <th>H (bits)↓</th>
+            <th>Silhouette↑</th>
+            <th>Calinski-H↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>SignRep（ベースライン）</td>
+            <td>4.81</td>
+            <td>5431</td>
+            <td>1.910</td>
+            <td>-0.0402</td>
+            <td>6.75</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>SignAgent（提案）</strong></td>
+            <td><strong>2.30</strong></td>
+            <td><strong>2602</strong></td>
+            <td><strong>0.764</strong></td>
+            <td><strong>0.0582</strong></td>
+            <td><strong>7.58</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>SignAgentはID数/グロスをベースラインの4.81から2.30に半減させた。クラスタサイズ分布のエントロピーも1.910→0.764に低下し、断片化の解消を示す。シルエット係数は-0.040→0.058に改善（コンパクトかつ分離したクラスタ）、Calinski-Harabasz比も6.75→7.58に上昇した。</p>
+    </div>
+    <div class="en-only">
+      <p>SignAgent reduces IDs/gloss from 4.81 to 2.30, cutting total IDs from 5,431 to 2,602. Cluster-size entropy drops from 1.910 to 0.764 (less fragmentation). Silhouette coefficient improves from -0.040 to 0.058, and Calinski-Harabasz ratio rises from 6.75 to 7.58.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="UMAP of SignRep embeddings for 'Basketball' gloss">
+      <div class="figure-caption">
+        <span class="ja-only">図2: 「Basketball」グロスのSignRep埋め込みのUMAP。破線がSignRepのベースラインクラスタ、光る境界がSignAgentの割り当て。視覚的に分散していた右手ク紫クラスタを、音韻特徴の一致に基づきSignAgentが正しく統合している。</span>
+        <span class="en-only">Figure 2: UMAP of SignRep embeddings for the gloss 'Basketball'. Dashed borders show baseline SignRep clusters; glowing borders show SignAgent's assignments. The right-hand purple cluster, which baseline fails to group due to visual variance, is correctly merged by SignAgent based on shared phonological features.</span>
+      </div>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 成果</span><span class="en-only">✅ Result</span></div>
+      <span class="ja-only">SignAgentは音韻特徴が一致する視覚的に分散したクラスタを統合できる。Basketballの例では、SignRepが視覚的バラツキで分離していたクラスタを、手形・動き・位置の一致に基づきSignAgentが正しくまとめた。</span>
+      <span class="en-only">SignAgent successfully merges visually scattered clusters that share phonological features. For Basketball, it correctly groups variants that SignRep separates due to visual variance, guided by handshape, movement, and location agreement.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>SignAgentは手話アノテーションをエージェント推論問題として定式化し、LLMオーケストレーターが言語ツールとSignGraphRAGを組み合わせることで、擬似グロス対応付けとID-グロッシングの両タスクで固定パイプラインや学習ベースラインを上回った。各決定は明示的な証拠（距離行列・音韻重複・利き手情報）に基づき監査可能な形で記録される。</p>
+      <p>現状の制約として、既存の辞書リソースへの依存、非手動要素・韻律構造の部分的なカバレッジが挙げられる。低リソース手話への拡張、非手動・形態統語解析ツールの追加、ツールとコントローラーの共同最適化が今後の方向性となる。</p>
+    </div>
+    <div class="en-only">
+      <p>SignAgent frames sign language annotation as an agentic reasoning problem. An LLM orchestrator combining linguistic tools and SignGraphRAG outperforms rule-based and learned baselines on both pseudo-gloss alignment and ID glossing, while keeping every decision grounded in explicit, auditable evidence.</p>
+      <p>Current limitations include dependence on existing lexical resources and partial coverage of non-manual and prosodic structure. Extensions to low-resource sign languages, richer non-manual and morpho-syntactic toolsets, and joint optimization of tools and controller are identified as next steps.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">SignAgentは言語学者やデータキュレーターの補助ツールとして設計されており、専門家の判断を代替するものではない。エージェント型LLMがスケーラブルで監査可能な手話アノテーションの協働者として機能できることを示した。</span>
+      <span class="en-only">SignAgent is designed as an assistive tool for linguists and dataset curators, not as a replacement for expert judgment. The results demonstrate that agentic LLMs can serve as scalable, auditable collaborators for sign language annotation tasks.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

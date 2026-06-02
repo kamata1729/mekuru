@@ -1,0 +1,1722 @@
+1
+1
+institutetext:
+Technical University of Munich
+2
+2
+institutetext:
+Computing Systems Lab, Huawei Technologies, Switzerland
+https://liu115.github.io/diff3r
+Diff3R: Feed-forward 3D Gaussian Splatting with Uncertainty-aware Differentiable Optimization
+Yueh-Cheng Liu
+Jozef Hladký
+Matthias Nießner
+Angela Dai
+Abstract
+Recent advances in 3D Gaussian Splatting (3DGS) present two main directions: feed-forward models offer fast inference in sparse-view settings, while per-scene optimization yields high-quality renderings but is computationally expensive.
+To combine the benefits of both, we introduce Diff3R, a novel framework that explicitly bridges feed-forward prediction and test-time optimization. By incorporating a differentiable 3DGS optimization layer directly into the training loop, our network learns to predict an optimal initialization for test-time optimization rather than a conventional zero-shot result.
+To overcome the computational cost of backpropagating through the optimization steps, we propose computing analytical gradients via the Implicit Function Theorem and a scalable, matrix-free PCG solver tailored for 3DGS optimization.
+Additionally, we incorporate a data-driven uncertainty model into the optimization process by adaptively controlling how much the parameters are allowed to change during optimization. This approach effectively mitigates overfitting in under-constrained regions and increases robustness against input outliers.
+Since our proposed optimization layer is model-agnostic, we show that it can be seamlessly integrated into existing feed-forward 3DGS architectures for both pose-given and pose-free methods, providing improvements for test-time optimization.
+1
+Introduction
+Novel view synthesis (NVS) from a set of unposed or posed images is a fundamental and longstanding challenge in 3D computer vision. Recently, 3D Gaussian Splatting (3DGS)
+[
+kerbl20233d
+]
+has revolutionized the field by achieving real-time, high-fidelity rendering through an unstructured, explicit point-based representation. However, the standard 3DGS pipeline requires computationally expensive, per-scene optimization, limiting its applicability. To circumvent this, a recent wave of feed-forward 3DGS frameworks has emerged. By leveraging large-scale datasets, these models learn to directly predict 3D Gaussian parameters from multiple input views, operating in both pose-given
+[
+charatan2024pixelsplat
+,
+chen2024mvsplat
+,
+liu2024mvsgaussian
+,
+zhang2024gs
+,
+xu2025depthsplat
+,
+kang2025ilrm
+]
+and pose-free
+[
+ye2025yonosplat
+,
+ye2024no
+,
+lin2025depth
+,
+jiang2025anysplat
+,
+smart2024splatt3r
+]
+settings, even with only a few images.
+While feed-forward models demonstrate impressive generalization and fast inference, they fundamentally rely on learned priors. Consequently, they often struggle to reconstruct scene-specific, high-frequency details, leading to blurry or over-smoothed renderings. A natural strategy to bridge this domain gap is Test-Time Optimization (TTO), where the predicted Gaussians are fine-tuned using the available context views. However, in the highly under-constrained sparse-view setting, standard TTO frequently falls into a critical failure mode: catastrophic overfitting. Because the optimization lacks sufficient multi-view supervision, the model can easily manipulate the Gaussians to perfectly reconstruct the context views while severely corrupting the underlying geometry (
+e.g
+.
+, generating floaters or cheated view-dependent effects), drastically degrading novel view synthesis performance.
+To address this issue, we propose Diff3R, a novel method to train feed-forward 3DGS models. Instead of training a network to predict the final set of 3D Gaussians directly, we propose training it explicitly to predict the optimal initialization for test-time optimization. Drawing inspiration from meta-learning and hyperparameter optimization
+[
+finn2017model
+,
+franceschi2018bilevel
+]
+, we formulate this as a bilevel optimization problem. During training, our model predicts an initial set of Gaussians, which undergo a brief inner-loop optimization to fit the context views. The network weights are then updated in the outer loop based on the novel-view rendering quality of the optimized Gaussians.
+Key to our success is efficiently backpropagating through this optimization during training. To solve this, we propose a tailored, differentiable optimization strategy. By leveraging the Implicit Function Theorem and Gauss-Newton approximations, we analytically compute the implicit gradients
+[
+rajeswaran2019meta
+,
+lorraine2020optimizing
+]
+of the outer novel-view loss with respect to the initial Gaussian parameters. This formulation completely avoids unrolling the optimization trajectory (
+e.g
+.
+, differentiating through every optimization step), enabling memory-efficient, end-to-end training of the entire pipeline.
+Furthermore, to explicitly tackle the overfitting problem during TTO, we introduce an uncertainty-aware optimization mechanism.
+We observe that feed-forward predictions are not uniformly reliable for downstream optimization.
+Therefore, Diff3R is designed to predict learnable per-Gaussian, per-attribute regularization weights (
+i.e
+.
+, uncertainty), alongside the initial 3D Gaussians. These weights dynamically regulate the inner optimization: the model learns to penalize deviations from the feed-forward prior strictly for highly confident predictions, while granting heavily uncertain Gaussians the freedom to adapt. Remarkably, because our implicit gradients flow back through these meta-parameters, the network learns to quantify its own uncertainty purely from outer-loop novel-view supervision, requiring no ground-truth uncertainty labels.
+Since our proposed method is model agnostic, we build our model based on DepthSplat
+[
+xu2025depthsplat
+]
+and Depth Anything v3
+[
+lin2025depth
+]
+to support both pose-given and pose-free settings. Our method achieves improvements over feed-forward baselines after test-time optimization, gaining over 0.25 dB PSNR in RealEstate10K and 0.35 dB PSNR on ScanNet++. Ablation studies confirm that both the differentiable optimization framework and the learned uncertainty regularization are essential for these gains.
+In summary, our main contributions are as follows:
+•
+We propose a novel bilevel optimization framework for feed-forward 3DGS. By analytically computing implicit gradients via a matrix-free approach, we enable efficient, end-to-end backpropagation through the test-time optimization process.
+•
+We introduce a adaptive uncertainty modeling strategy. By predicting per-parameter regularization weights, our model learns to penalize overfitting to sparse context views during optimization, balancing the feed-forward prior with new information from test-time observations.
+Figure 1
+:
+Optimization-Aware 3D Gaussian Splatting.
+(a) Standard feed-forward 3DGS models directly predict Gaussian parameters, frequently resulting in blurry novel views. Applying test-time optimization (TTO) to these predictions in sparse-view settings is highly unconstrained, which makes it easily overfits to the input views, trapping the solution in poor local minima with severe visual artifacts. (b) By training through the optimization process via implicit gradients, our method learns an optimization-aware initialization, tailored for 3DGS post-optimization.
+2
+Related Work
+2.1
+Feed-forward 3DGS
+While the original 3D Gaussian Splatting (3DGS)
+[
+kerbl20233d
+]
+achieves impressive real-time rendering, it relies on dense multi-view images and time-consuming per-scene optimization. To overcome this, recent works use feed-forward neural networks to predict 3DGS parameters directly from just a few input images. These feed-forward methods can be broadly categorized into two groups based on their reliance on camera information.
+Pose-given methods
+[
+charatan2024pixelsplat
+,
+chen2024mvsplat
+,
+liu2024mvsgaussian
+,
+zhang2024gs
+,
+xu2025depthsplat
+,
+kang2025ilrm
+]
+leverage known camera intrinsics and extrinsics to construct multi-view geometry priors. By utilizing epipolar attention mechanisms or 3D cost volumes, these networks aggregate features across views to predict the geometry (means, scales, rotations) and appearance (opacity, spherical harmonics) of the Gaussians for each pixel (
+i.e
+.
+, per-pixel Gaussians).
+Pose-free methods
+rely on recent advances in two-view
+[
+wang2024dust3r
+,
+leroy2024grounding
+]
+or multi-view
+[
+wang2025vggt
+,
+keetha2025mapanything
+,
+lin2025depth
+]
+feed-forward reconstruction models, which directly predict 3D geometry via global attention transformers. Building on these foundations, several approaches
+[
+ye2024no
+,
+huang2025no
+,
+jiang2025anysplat
+,
+ye2025yonosplat
+,
+lin2025depth
+]
+are now capable of estimating both the camera poses and the Gaussian attributes directly from unposed images.
+However, the methods above are trained to minimize zero-shot reconstruction error. As a result, their predictions often act as poor starting points for further refinement. When subjected to standard test-time optimization, they easily suffer from catastrophic overfitting in sparse-view settings, getting trapped in suboptimal local minima. We address this by training through the optimization process itself and learning an optimization-aware initialization for 3DGS.
+2.2
+Differentiable Optimization
+Differentiable optimization enables end-to-end learning by backpropagating through geometric solvers. Prior works have successfully differentiated through Gauss-Newton steps for non-rigid tracking
+[
+liLearningOptimizeNonRigid2020
+]
+, Levenberg-Marquardt alignment
+[
+vonstumbergLMRelocLevenbergMarquardtBased2020
+]
+, and bundle adjustment
+[
+tangBANetDenseBundle2019
+,
+roessle2023e2emultiviewmatching
+]
+using implicit differentiation. More recently, VGGSfM
+[
+wang2024vggsfm
+]
+extended these concepts to full Structure-from-Motion (SfM) pipelines using differentiable Cholesky solvers
+[
+pineda2022theseus
+]
+.
+While these methods successfully integrate geometric computation into deep learning for sparse point clouds and camera poses, differentiating through the optimization of 3D Gaussian Splatting remains a largely under-explored area. This is primarily due to the sheer scale of the representation. A typical 3DGS scene consists of hundreds of thousands to millions of Gaussians, each with multiple attributes (position, scale, rotation, opacity, and spherical harmonics). This massive number of parameters, combined with millions of per-pixel rendering residuals, makes standard backpropagation through auto-differentiation expensive and memory-intensive. In this work, we address this gap by deriving a memory-efficient implicit gradient formulation specifically tailored to handle the massive parameter space of 3DGS.
+2.3
+Meta-Learning for 3D Reconstruction
+Meta-learning, often framed as “learning to learn,” focuses on training models that can rapidly adapt to new tasks using minimal data. A foundational approach in this domain is MAML
+[
+finn2017model
+]
+, which employs bilevel optimization to discover an optimal network initialization for fast downstream adaptation. To reduce the memory burden of backpropagating through unrolled gradient steps, subsequent works introduced efficient alternatives by first-order approximation
+[
+nichol2018first
+,
+nichol2018reptile
+]
+or Implicit Function Theorem
+[
+rajeswaran2019meta
+]
+. Furthermore, methods like Meta-SGD
+[
+li2017meta
+]
+expanded this paradigm by learning both the initialization and per-parameter adaptation rates.
+In the context of 3D vision, these bilevel optimization strategies have been successfully applied to coordinate-based neural representations. For example, MetaSDF
+[
+sitzmann2019metasdf
+]
+and meta-learned NeRFs
+[
+tancik2020meta
+]
+optimize global initial network weights to speed up per-scene convergence. More recently, similar ideas have been adapted for 3D Gaussian Splatting. Works such as G3R
+[
+chen2024g3r
+]
+and QuickSplat
+[
+liu2025quicksplat
+]
+train iterative refinement networks to update Gaussian parameters. However, these methods rely on backpropagating directly through unrolled optimization steps or custom networks to predict the updates resulting in a large memory footprint. In contrast, our framework predicts an optimization-aware initialization and utilizes implicit differentiation to compute exact analytical gradients at convergence. This completely bypasses the need to unroll iterations, enabling the memory-efficient, end-to-end training of our adaptive uncertainty regularizers.
+3
+Method
+Figure 2
+:
+Overview of our Uncertainty-Aware Differentiable 3DGS Framework.
+Given a sparse set of context views (with optional camera parameters), our feed-forward network predicts an initial set of 3D Gaussian parameters (
+Θ
+0
+\Theta_{0}
+). Our proposed differentiable optimization layer refines these parameters via gradient descent to yield the optimized Gaussians (
+Θ
+∗
+\Theta^{*}
+). To train the network end-to-end, we introduce an efficient analytical solution for the backward pass using implicit gradients and a matrix-free PCG solver. Additionally, to make the optimization more robust in sparse-view settings, we predict learnable uncertainty weights (
+𝚲
+\boldsymbol{\Lambda}
+). These weights act as an adaptive proximal bound on the optimization trajectory, preventing the model from overfitting to the context views.
+3.1
+Preliminaries: 3D Gaussian Splatting
+3D Gaussian splatting
+3D Gaussian Splatting (3DGS)
+[
+kerbl20233d
+]
+represents a 3D scene using an unstructured set of 3D Gaussians. Each Gaussian is parameterized by a center position (mean)
+μ
+∈
+ℝ
+3
+\mu\in\mathbb{R}^{3}
+, a 3D covariance matrix
+Σ
+\Sigma
+, an opacity value
+α
+∈
+[
+0
+,
+1
+]
+\alpha\in[0,1]
+, and the color
+c
+c
+, represented by spherical harmonics (SH) coefficients. To ensure positive semi-definiteness during optimization, the covariance matrix is decomposed into a scaling matrix
+S
+S
+and a rotation matrix
+R
+R
+, such that
+Σ
+=
+R
+​
+S
+​
+S
+⊤
+​
+R
+⊤
+\Sigma=RSS^{\top}R^{\top}
+. We denote the full set of 3D Gaussian parameters as
+Θ
+=
+{
+μ
+i
+,
+S
+i
+,
+R
+i
+,
+α
+i
+,
+c
+i
+}
+i
+=
+1
+N
+\Theta=\{\mu_{i},S_{i},R_{i},\alpha_{i},c_{i}\}_{i=1}^{N}
+.
+To render an image from a specific camera pose
+P
+P
+, the 3D Gaussians are projected onto the 2D image plane. The final pixel color
+C
+C
+is computed via volumetric alpha-blending of
+N
+N
+sorted overlapping Gaussians:
+C
+=
+∑
+i
+=
+1
+N
+c
+i
+​
+α
+i
+′
+​
+∏
+j
+=
+1
+i
+−
+1
+(
+1
+−
+α
+j
+′
+)
+,
+C=\sum_{i=1}^{N}c_{i}\alpha^{\prime}_{i}\prod_{j=1}^{i-1}(1-\alpha^{\prime}_{j}),
+(1)
+where
+α
+i
+′
+\alpha^{\prime}_{i}
+evaluates the 2D projected opacity of the
+i
+i
+-th Gaussian. For brevity, we denote the entire differentiable rendering process mapping the Gaussian parameters to an image under a camera pose
+P
+P
+as
+I
+=
+f
+​
+(
+Θ
+,
+P
+)
+I=f(\Theta,P)
+, or simply
+f
+​
+(
+Θ
+)
+f(\Theta)
+when the pose is implicit.
+Feed-forward 3D Gaussian Splatting.
+Standard 3DGS requires computationally expensive per-scene optimization. Feed-forward 3DGS aims to circumvent this by predicting the parameters
+Θ
+\Theta
+directly from a set of context views
+{
+I
+c
+​
+t
+​
+x
+,
+P
+c
+​
+t
+​
+x
+}
+\{I_{ctx},P_{ctx}\}
+. Generally, a neural network
+g
+ϕ
+g_{\phi}
+, parameterized by weights
+ϕ
+\phi
+, extracts image features to build a 3D cost volume or predict per-view depth maps. These are back-projected into 3D space to establish the initial Gaussian means
+μ
+\mu
+. Subsequent network layers predict the remaining attributes (scale, rotation, opacity, and SH coefficients) for each point. We formulate this feed-forward prediction as the initialization for our Gaussians:
+Θ
+0
+=
+g
+ϕ
+​
+(
+{
+I
+c
+​
+t
+​
+x
+,
+P
+c
+​
+t
+​
+x
+}
+)
+\Theta_{0}=g_{\phi}(\{I_{ctx},P_{ctx}\})
+.
+3.2
+Differentiable 3DGS Optimization
+While feed-forward models produce fast initializations
+Θ
+0
+\Theta_{0}
+, they often lack high-frequency detail. Our goal is to train a feed-forward 3DGS model that outputs 3D Gaussians designed for downstream test-time optimization. Therefore, we propose a bilevel optimization framework. The
+inner loop
+performs a brief test-time optimization (TTO) to fit the context views, while the
+outer loop
+updates the network weights
+ϕ
+\phi
+by rendering novel views.
+The inner optimization objective minimizes the photometric loss against the context views, regularized by a proximal term. Letting
+r
+​
+(
+Θ
+)
+=
+f
+​
+(
+Θ
+)
+−
+I
+c
+​
+t
+​
+x
+r(\Theta)=f(\Theta)-I_{ctx}
+denote the rendering residual (
+i.e
+.
+, the pixel difference between the rendering and the GT for each pixel), the inner loss is formulated as:
+ℒ
+inner
+​
+(
+Θ
+)
+=
+ℒ
+photo
+​
+(
+Θ
+)
++
+ℒ
+proximal
+​
+(
+Θ
+)
+=
+1
+2
+​
+‖
+r
+​
+(
+Θ
+)
+‖
+2
+2
++
+λ
+2
+​
+‖
+Θ
+−
+Θ
+0
+‖
+2
+2
+,
+\mathcal{L}_{\text{inner}}(\Theta)=\mathcal{L}_{\text{photo}}(\Theta)+\mathcal{L}_{\text{proximal}}(\Theta)=\frac{1}{2}\|r(\Theta)\|_{2}^{2}+\frac{\lambda}{2}\|\Theta-\Theta_{0}\|_{2}^{2},
+(2)
+where
+λ
+\lambda
+is a global regularization scalar. We denote the converged parameters of this inner optimization as
+Θ
+∗
+=
+arg
+⁡
+min
+Θ
+⁡
+ℒ
+inner
+​
+(
+Θ
+)
+\Theta^{*}=\arg\min_{\Theta}\mathcal{L}_{\text{inner}}(\Theta)
+.
+We include the proximal term
+ℒ
+proximal
+​
+(
+Θ
+)
+\mathcal{L}_{\text{proximal}}(\Theta)
+[
+rajeswaran2019meta
+]
+for two critical reasons. First, it bounds the optimization, ensuring the Gaussians do not deviate excessively from the prior learned by the feed-forward network, which is particularly helpful for training differentiable optimization. Secondly, it ensures the optimality condition such that it has gradients w.r.t. the initial
+Θ
+0
+\Theta_{0}
+(see next paragraph).
+The outer optimization trains the feed-forward network by penalizing novel view rendering errors using the optimized parameters
+Θ
+∗
+\Theta^{*}
+:
+ℒ
+outer
+​
+(
+Θ
+∗
+)
+=
+ℒ
+mse
+​
+(
+f
+​
+(
+Θ
+∗
+)
+,
+I
+n
+​
+v
+)
++
+λ
+lpips
+​
+ℒ
+LPIPS
+​
+(
+f
+​
+(
+Θ
+∗
+)
+,
+I
+n
+​
+v
+)
+.
+\mathcal{L}_{\text{outer}}(\Theta^{*})=\mathcal{L}_{\text{mse}}\left(f(\Theta^{*}),I_{nv}\right)+\lambda_{\text{lpips}}\mathcal{L}_{\text{LPIPS}}\left(f(\Theta^{*}),I_{nv}\right).
+(3)
+For each training iteration, the network outputs initial Gaussian parameters
+Θ
+0
+\Theta_{0}
+. These are optimized for a fixed number of steps using
+Eq.
+˜
+2
+to yield
+Θ
+∗
+\Theta^{*}
+. We then compute the outer loss (
+Eq.
+˜
+3
+) and backpropagate the error to update the feed-forward model parameters
+ϕ
+\phi
+.
+Implicit Gradient.
+To update the network weights
+ϕ
+\phi
+, we must compute the total derivative of the outer loss with respect to
+ϕ
+\phi
+using the chain rule:
+∂
+ℒ
+outer
+∂
+ϕ
+=
+(
+∂
+ℒ
+outer
+∂
+Θ
+∗
+)
+​
+(
+∂
+Θ
+∗
+∂
+Θ
+0
+)
+​
+(
+∂
+Θ
+0
+∂
+ϕ
+)
+.
+\frac{\partial\mathcal{L}_{\text{outer}}}{\partial\phi}=\Big(\frac{\partial\mathcal{L}_{\text{outer}}}{\partial\Theta^{*}}\Big)\Big(\frac{\partial\Theta^{*}}{\partial\Theta_{0}}\Big)\Big(\frac{\partial\Theta_{0}}{\partial\phi}\Big).
+(4)
+The first term (
+∂
+ℒ
+outer
+/
+∂
+Θ
+∗
+\partial\mathcal{L}_{\text{outer}}/\partial\Theta^{*}
+) is standard rendering backpropagation, and the third term (
+∂
+Θ
+0
+/
+∂
+ϕ
+\partial\Theta_{0}/\partial\phi
+) is standard network backpropagation. The central challenge lies in computing the middle term,
+∂
+Θ
+∗
+/
+∂
+Θ
+0
+\partial\Theta^{*}/\partial\Theta_{0}
+, which requires differentiating through the inner optimization process. Unrolling the optimization steps is an option but highly memory-intensive. Instead, we compute the exact analytical gradient at the optimum using the Implicit Function Theorem (IFT)
+[
+rajeswaran2019meta
+,
+lorraine2020optimizing
+,
+bai2019deep
+]
+.
+At convergence, the inner optimization satisfies the optimality condition, meaning the gradient of the inner loss is zero:
+∇
+Θ
+ℒ
+inner
+​
+(
+Θ
+∗
+)
+=
+∇
+Θ
+ℒ
+photo
+​
+(
+Θ
+∗
+)
++
+λ
+​
+(
+Θ
+∗
+−
+Θ
+0
+)
+=
+𝟎
+.
+\nabla_{\Theta}\mathcal{L}_{\text{inner}}(\Theta^{*})=\nabla_{\Theta}\mathcal{L}_{\text{photo}}(\Theta^{*})+\lambda(\Theta^{*}-\Theta_{0})=\mathbf{0}.
+(5)
+To find
+∂
+Θ
+∗
+∂
+Θ
+0
+\frac{\partial\Theta^{*}}{\partial\Theta_{0}}
+, we differentiate this optimality condition on both sides with respect to
+Θ
+0
+\Theta_{0}
+. Applying the chain rule, we obtain:
+∇
+Θ
+2
+ℒ
+photo
+​
+(
+Θ
+∗
+)
+​
+∂
+Θ
+∗
+∂
+Θ
+0
++
+λ
+​
+∂
+Θ
+∗
+∂
+Θ
+0
+−
+λ
+​
+I
+=
+𝟎
+.
+\nabla^{2}_{\Theta}\mathcal{L}_{\text{photo}}(\Theta^{*})\frac{\partial\Theta^{*}}{\partial\Theta_{0}}+\lambda\frac{\partial\Theta^{*}}{\partial\Theta_{0}}-\lambda I=\mathbf{0}.
+(6)
+Let
+H
+photo
+=
+∇
+Θ
+2
+ℒ
+photo
+​
+(
+Θ
+∗
+)
+H_{\text{photo}}=\nabla^{2}_{\Theta}\mathcal{L}_{\text{photo}}(\Theta^{*})
+denote the exact Hessian of the photometric loss. Rearranging the terms yields the closed-form Jacobian of the optimal parameters with respect to the initialization:
+∂
+Θ
+∗
+∂
+Θ
+0
+=
+λ
+​
+(
+H
+photo
++
+λ
+​
+I
+)
+−
+1
+.
+\frac{\partial\Theta^{*}}{\partial\Theta_{0}}=\lambda(H_{\text{photo}}+\lambda I)^{-1}.
+(7)
+Computing the exact Hessian
+H
+photo
+H_{\text{photo}}
+involves second-order rendering derivatives, which is computationally prohibitive for 3DGS. Key to our method is to define the photometric loss as a function of the rendering residuals
+r
+​
+(
+Θ
+)
+r(\Theta)
+. We can then use the Gauss-Newton approximation to estimate the Hessian as
+H
+photo
+≈
+J
+⊤
+​
+J
+H_{\text{photo}}\approx J^{\top}J
+, safely avoiding second-order derivatives. Here,
+J
+=
+∂
+r
+​
+(
+Θ
+∗
+)
+∂
+Θ
+∗
+J=\frac{\partial r(\Theta^{*})}{\partial\Theta^{*}}
+is the Jacobian of the residual with respect to the Gaussian parameters.
+Explicitly instantiating and inverting the massive matrix
+(
+J
+⊤
+​
+J
++
+λ
+​
+I
+)
+(J^{\top}J+\lambda I)
+is intractable. Instead, we formulate this as a linear system by introducing an auxiliary vector
+v
+v
+:
+(
+J
+⊤
+​
+J
++
+λ
+​
+I
+)
+​
+v
+=
+∇
+Θ
+∗
+ℒ
+outer
+.
+(J^{\top}J+\lambda I)v=\nabla_{\Theta^{*}}\mathcal{L}_{\text{outer}}.
+(8)
+Because the matrix
+(
+J
+⊤
+​
+J
++
+λ
+​
+I
+)
+(J^{\top}J+\lambda I)
+is symmetric and positive-definite, we can solve for
+v
+v
+efficiently using the matrix-free Preconditioned Conjugate Gradient (PCG) algorithm. PCG only requires matrix-vector products. Once PCG converges to a solution for
+v
+v
+, the final gradient passed back to the network is simply
+∇
+Θ
+0
+ℒ
+outer
+=
+λ
+​
+v
+\nabla_{\Theta_{0}}\mathcal{L}_{\text{outer}}=\lambda v
+.
+Discussion
+. It is worth noting the mathematical similarity between our implicit gradient formulation and standard second-order optimization techniques. The left-hand side of our linear system in
+Eq.
+˜
+8
+is structurally identical to the normal equations solved during a Levenberg-Marquardt (LM) optimization step
+[
+more2006levenberg
+]
+. Therefore, we can leverage the efficient CUDA based LM solver for 3DGS
+[
+hollein20253dgs
+]
+to speed up our implementation.
+In LM, the
+(
+J
+⊤
+​
+J
++
+λ
+​
+I
+)
+(J^{\top}J+\lambda I)
+is computed for the update steps, where
+λ
+\lambda
+acts as a damping factor blending Gauss-Newton and gradient descent directions. In our bilevel framework, computing the backward pass of the outer loss through the proximal inner optimization mimics this exact damped step. The proximal weight
+λ
+\lambda
+from our inner loss elegantly translates into the LM damping factor during the backward pass, ensuring that the gradient flow back to the feed-forward network remains well-conditioned and robust, even when the outer novel-view supervision is noisy or sparse.
+Furthermore, analyzing the extreme values of
+λ
+\lambda
+provides a clear physical intuition for how the gradient behaves during backpropagation:
+•
+Strong prior (Large
+λ
+\lambda
+):
+The optimization is heavily restricted, forcing the final Gaussians
+Θ
+∗
+\Theta^{*}
+to stay near their initialization
+Θ
+0
+\Theta_{0}
+. The gradient passes almost directly through to the network (
+∇
+Θ
+0
+ℒ
+outer
+≈
+∇
+Θ
+∗
+ℒ
+outer
+\nabla_{\Theta_{0}}\mathcal{L}_{\text{outer}}\approx\nabla_{\Theta^{*}}\mathcal{L}_{\text{outer}}
+), effectively bypassing the inner optimization loop.
+•
+Weak prior (
+λ
+→
+0
+\lambda\to 0
+):
+The Gaussians freely fit the context views and “forget” their initialization. Because the final outcome becomes independent of the starting point, the gradient vanishes (
+∇
+Θ
+0
+ℒ
+outer
+→
+𝟎
+\nabla_{\Theta_{0}}\mathcal{L}_{\text{outer}}\to\mathbf{0}
+), cutting off the learning signal entirely.
+3.3
+Uncertainty-Aware 3DGS Differentiable Optimization
+As highlighted by our physical interpretation, a critical limitation of standard TTO is the use of a rigid, global regularization
+λ
+\lambda
+. It forces a stark compromise: it either overly constrains the test-time adaptation or severs the gradient flow required to train the network.
+Furthermore, a global scalar fails to account for varying confidence levels across the feed-forward predictions; some regions of the scene may be predicted perfectly, while others are highly uncertain. We would like to account for this “uncertainty” when regularizing the Gaussian parameters during optimization.
+We resolve this by reformulating the inner loss with a per-Gaussian, per-attribute parameter regularizer
+𝚲
+∈
+ℝ
+N
+Θ
+\boldsymbol{\Lambda}\in\mathbb{R}^{N_{\Theta}}
+, which are data-dependent meta-parameters predicted alongside
+Θ
+0
+\Theta_{0}
+by the feed-forward network
+g
+ϕ
+g_{\phi}
+:
+ℒ
+inner
+​
+(
+Θ
+)
+=
+1
+2
+​
+‖
+r
+​
+(
+Θ
+)
+‖
+2
+2
++
+1
+2
+​
+(
+Θ
+−
+Θ
+0
+)
+⊤
+​
+diag
+​
+(
+𝚲
+)
+​
+(
+Θ
+−
+Θ
+0
+)
+.
+\mathcal{L}_{\text{inner}}(\Theta)=\frac{1}{2}\|r(\Theta)\|_{2}^{2}+\frac{1}{2}(\Theta-\Theta_{0})^{\top}\text{diag}(\boldsymbol{\Lambda})(\Theta-\Theta_{0}).
+(9)
+Here,
+𝚲
+\boldsymbol{\Lambda}
+replaces the global
+λ
+\lambda
+. If the network is highly uncertain about a specific Gaussian’s initial position or color, it predicts a small penalty value in
+𝚲
+\boldsymbol{\Lambda}
+, allowing that parameter to adapt freely during TTO. Conversely, well-predicted Gaussians are anchored strongly to their initialization
+Θ
+0
+\Theta_{0}
+.
+To enable end-to-end training of this uncertainty module, we derive the gradients for the new regularizer by revisiting the Implicit Function Theorem. Because
+𝚲
+\boldsymbol{\Lambda}
+is a vector of parameter-specific weights, it acts as a diagonal matrix in our linear system. The modified Hessian approximation becomes
+J
+⊤
+​
+J
++
+diag
+​
+(
+𝚲
+)
+J^{\top}J+\text{diag}(\boldsymbol{\Lambda})
+. We solve the linear system
+(
+J
+⊤
+​
+J
++
+diag
+​
+(
+𝚲
+)
+)
+​
+v
+=
+∇
+Θ
+∗
+ℒ
+outer
+(J^{\top}J+\text{diag}(\boldsymbol{\Lambda}))v=\nabla_{\Theta^{*}}\mathcal{L}_{\text{outer}}
+via PCG for
+v
+v
+, and the modified gradients are:
+∇
+Θ
+0
+ℒ
+outer
+\displaystyle\nabla_{\Theta_{0}}\mathcal{L}_{\text{outer}}
+=
+𝚲
+⊙
+v
+,
+\displaystyle=\boldsymbol{\Lambda}\odot v,
+(10)
+∇
+𝚲
+ℒ
+outer
+\displaystyle\nabla_{\boldsymbol{\Lambda}}\mathcal{L}_{\text{outer}}
+=
+−
+v
+⊙
+(
+Θ
+∗
+−
+Θ
+0
+)
+,
+\displaystyle=-v\odot(\Theta^{*}-\Theta_{0}),
+where
+⊙
+\odot
+denotes the element-wise product.
+These analytical gradients offer a straightforward intuition. Consider the gradient for the uncertainty weights,
+∇
+𝚲
+\nabla_{\boldsymbol{\Lambda}}
+. If the desired update from the outer loss (
+v
+v
+) points in the same direction as the actual movement during TTO (
+Θ
+∗
+−
+Θ
+0
+\Theta^{*}-\Theta_{0}
+), their product is positive. The resulting negative gradient reduces
+𝚲
+\boldsymbol{\Lambda}
+, relaxing the penalty to give that Gaussian more freedom to adapt in future iterations. Through this simple alignment check, the network learns an optimal, per-parameter uncertainty representation directly from novel-view supervision, without requiring explicit ground-truth labels.
+3.4
+Implementation
+Model
+The proposed methods are agnostic to the design of the feed-forward 3DGS models. In this work, we explore two variations: we build our method on DepthSplat
+[
+xu2025depthsplat
+]
+for the feed-forward 3DGS with camera information (
+e.g
+.
+, intrinsics and poses), and Depth Anything v3
+[
+lin2025depth
+]
+for the setting with multiple images only (
+i.e
+.
+, pose-free).
+Both methods rely on DPT head
+[
+ranftl2021vision
+]
+to predict per-pixel 3D Gaussians and their attributes. Therefore, we add a small MLP to predict Gaussian parameter regularizer
+Λ
+\Lambda
+from the intermediate features in DPT. For both methods, we initialize from the official pretrained weights.
+Residuals
+In practice, rather than a pure L2 loss, we employ a combination of L1 and SSIM losses for the inner TTO objective, following the standard 3DGS optimization, to improve visual fidelity and preserve high-frequency structures. The definition of the residual
+r
+​
+(
+Θ
+)
+r(\Theta)
+and its corresponding Jacobian
+J
+J
+are adjusted accordingly via chain rules.
+Two-stage training
+Furthermore, to ensure stable convergence and avoid degenerate solutions early in training, we adopt a two-stage training strategy. We first pretrain the feed-forward network
+g
+ϕ
+g_{\phi}
+purely on the outer loss without the differentiable optimization (equivalent to setting
+Θ
+∗
+=
+Θ
+0
+\Theta^{*}=\Theta_{0}
+). Once the model generates a reasonable initialization, we activate the inner TTO loop and fine-tune the Gaussian DPT head and the uncertainty modules.
+To ensure training stability, we apply an auxiliary rendering loss directly to the feed-forward predictions
+Θ
+0
+\Theta_{0}
+, prior to the differentiable optimization layer. Although the optimal initialization for test-time optimization may not perfectly align with the best zero-shot rendering, this proxy loss anchors the network’s predictions. Scaled by a down-weighting factor of
+λ
+proxy
+=
+0.1
+\lambda_{\text{proxy}}=0.1
+, this supervision prevents the model from generating degenerate or unrecoverable Gaussian configurations early in training.
+Backward path details.
+We implement our matrix-free PCG solver utilizing the efficient CUDA kernels from 3DGS-LM
+[
+hollein20253dgs
+]
+. To ensure stable gradients within the linear system, we normalize the Jacobian matrix
+J
+J
+by the total number of rendering residuals.
+In practice, the attributes of a 3D Gaussian (e.g., position, scale, and spherical harmonics) exhibit vastly different scales and gradient magnitudes.
+To properly balance the regularization across these heterogeneous parameter types, we modulate the proximal weight using a Levenberg-Marquardt heuristic. Specifically, the effective proximal term used in our system is formulated as
+λ
+⋅
+diag
+​
+(
+𝚲
+⊙
+M
+)
+\lambda\cdot\text{diag}(\boldsymbol{\Lambda}\odot M)
+, where
+M
+∈
+ℝ
+N
+Θ
+M\in\mathbb{R}^{N_{\Theta}}
+tracks the moving average of the diagonal of
+J
+⊤
+​
+J
+J^{\top}J
+during training. This ensures a parameter-aware scaling: attributes that dictate strong changes in the photometric loss, such as the Gaussian means, produce larger values in
+M
+M
+, thereby receiving a proportionally stronger regularization bound.
+4
+Experiments
+Table 1
+:
+Novel view synthesis on RE10K with known poses.
+We report PSNR, SSIM, and LPIPS before and after test-time optimization (TTO) with two input views. While DepthSplat and ours achieve similar zero-shot performance, our method exhibits substantially larger gains after optimization (+0.27 dB vs. +0.03 dB) and attains the highest final scores, demonstrating that our optimization-aware initialization effectively balances prior preservation with adaptation flexibility.
+PSNR
+SSIM
+LPIPS
+Before
+After
+Before
+After
+Before
+After
+PixelSplat
+[
+charatan2024pixelsplat
+]
+25.856
+26.144
+(
++
++
+0.288)
+0.848
+0.854
+0.150
+0.145
+MVSplat
+[
+chen2024mvsplat
+]
+26.654
+26.649
+(
+−
+-
+0.005)
+0.864
+0.866
+0.132
+0.131
+DepthSplat
+[
+xu2025depthsplat
+]
+27.665
+27.694
+(
++
++
+0.029)
+0.886
+0.888
+0.117
+0.116
+Ours
+27.675
+27.949
+(
++
++
+0.274)
+0.887
+0.891
+0.116
+0.112
+Figure 3
+:
+Qualitative results on RE10K dataset with pose-given setting.
+We compare ours with feed-forward 3DGS methods such as PixelSplat
+[
+charatan2024pixelsplat
+]
+, MVSplat
+[
+chen2024mvsplat
+]
+, and DepthSplat
+[
+xu2025depthsplat
+]
+with two input views. As shown in the zoom-in regions, ours generates sharper result, and is more robust to exposure noises in the input views during optimization thanks to the adaptive regularization.
+Dataset
+For the pose-given experiments, we train and evaluate the methods on RealEstate10K (RE10K) dataset
+[
+zhou2018stereo
+]
+. We follow previous methods and use the PixelSplat
+[
+charatan2024pixelsplat
+]
+processed train-test split. For the pose-free methods, we fine-tune the Depth Anything v3 using the combination of multiple datasets: RE10K
+[
+zhou2018stereo
+]
+, ScanNet
+[
+dai2017scannet
+]
+, ScanNet++
+[
+yeshwanth2023scannet++
+]
+, DL3DV
+[
+ling2024dl3dv
+]
+, Hypersim
+[
+roberts2021hypersim
+]
+, and ArkitScenes
+[
+baruch2021arkitscenes
+]
+. We evaluate the pose-free methods on RE10K dataset using the same protocol as pose-given experiments, and ScanNet++ on the official validation split.
+Baselines
+For pose-given setting, we compare our method with PixelSplat
+[
+charatan2024pixelsplat
+]
+, MVSplat
+[
+chen2024mvsplat
+]
+, and DepthSplat
+[
+xu2025depthsplat
+]
+with two input views. For the pose-free experiments, we compare our method with AnySplat
+[
+jiang2025anysplat
+]
+and Depth Anything v3
+[
+lin2025depth
+]
+with four input views. We use
+256
+×
+256
+256\times 256
+resolution for the baselines and our method for all the experiments.
+Metrics
+We evaluate the standard novel view synthesis metrics: PSNR, SSIM, and LPIPS after running the test-time optimization on the input views. For the pose-given evaluation, we run 50 steps of test-time optimization as we notice that most of the methods have converged after that. For the pose-free evaluation, we firstly align the target poses to the predicted camera poses by estimating the global scale using Umeyama method
+[
+umeyama2002least
+]
+, and then optimize for the target pose while keeping the 3DGS parameters fixed, following previous works
+[
+jiang2025anysplat
+,
+ye2025yonosplat
+,
+ye2024no
+]
+to make sure that the target view poses are aligned with the reconstructed 3D scenes. Then, we run 300 steps of test-time optimization.
+4.1
+Novel view synthesis
+Pose given.
+Quantitative and qualitative results are presented in
+Tab.
+˜
+1
+and
+Fig.
+˜
+3
+, respectively. Our method consistently outperforms baseline approaches following test-time optimization (TTO). This performance gain is fundamentally driven by our bilevel formulation: rather than strictly maximizing zero-shot rendering fidelity, the network learns to predict optimization-aware initializations that are more favorable for TTO. Furthermore, our adaptive proximal regularizer ensures the optimization process is highly robust against overfitting in under-constrained, sparse-view settings. For instance, as shown in the bottom row of
+Fig.
+˜
+3
+, baseline methods degrade severely when exposed to inconsistent color shifts in the context views. Conversely, our approach mitigates these dramatic illumination changes during TTO. By training end-to-end to maximize post-optimization novel view quality, our model learns data-dependent uncertainty bounds that effectively discount such unreliable observations.
+Table 2
+:
+Pose-free feed-forward 3DGS on RE10K.
+Comparison of feed-forward methods using four input views without camera information. We report PSNR, SSIM, and LPIPS before and after test-time optimization (TTO). Notably, AnySplat suffers from catastrophic overfitting (PSNR degrades by 0.2 dB) due to poor initialization, while our method achieves the largest performance gains (+0.76 dB vs. +0.60 dB for DA3) and attains the best final scores across all metrics.
+PSNR
+SSIM
+LPIPS
+Before
+After
+Before
+After
+Before
+After
+AnySplat
+[
+jiang2025anysplat
+]
+17.762
+17.546
+(
+−
+-
+0.216)
+0.603
+0.585
+0.325
+0.328
+DA3
+[
+lin2025depth
+]
+21.981
+22.582
+(
++
++
+0.601)
+0.741
+0.764
+0.223
+0.205
+Ours
+22.043
+22.806
+(
++
++
+0.763)
+0.742
+0.767
+0.221
+0.202
+Table 3
+:
+Pose-free evaluation on ScanNet++ (DSLR & iPhone) with four input views.
+Results on the official validation split using four unposed input views. We compare against AnySplat and Depth Anything v3 (DA3), reporting metrics before and after TTO. Our method consistently outperforms baselines after optimization across both capture modalities, achieving particularly strong gains on the challenging DSLR split (+0.35 dB PSNR against DA3).
+ScanNet++ (DSLR)
+ScanNet++ (iPhone)
+PSNR
+SSIM
+LPIPS
+PSNR
+SSIM
+LPIPS
+Before
+After
+Before
+After
+Before
+After
+Before
+After
+Before
+After
+Before
+After
+AnySplat
+[
+jiang2025anysplat
+]
+18.84
+18.66
+0.675
+0.654
+0.307
+0.312
+18.21
+18.08
+0.671
+0.655
+0.304
+0.299
+DA3
+[
+lin2025depth
+]
+23.54
+24.29
+0.820
+0.844
+0.193
+0.174
+23.23
+24.43
+0.840
+0.878
+0.171
+0.152
+Ours
+23.78
+24.64
+0.824
+0.850
+0.182
+0.162
+23.15
+24.57
+0.840
+0.881
+0.167
+0.145
+Figure 4
+:
+Qualitative results on ScanNet++.
+We compare our pose-free methods against Depth Anything v3 (DA3)
+[
+lin2025depth
+]
+after optimization on ScanNet++ with four input views. Our method is able to reduce the artifacts during optimization and provides sharper renderings.
+Pose free.
+For pose-free reconstruction, we build upon Depth Anything v3 (DA3) as our base feed-forward model. As shown in
+Tab.
+˜
+2
+(RE10K) and
+Tab.
+˜
+3
+(ScanNet++), our uncertainty-aware optimization outperforms standard TTO applied to vanilla DA3, achieving larger performance gains after optimization (+0.76 dB vs. +0.60 dB on RE10K) while producing higher-quality initializations.
+As shown in
+Fig.
+˜
+4
+, Diff3R can generate sharper details with fewer artifacts caused by overfitting to the input views.
+4.2
+Ablations
+Table 4
+:
+Ablation study on Diff3R.
+We compare our full method and other variations on RE10K, pose-given, two-view settings. Without proximal term, the method is still benefiting from learning a better initialization but becomes worse due to unconstrained optimization. On the other hand, without the learnable parameter regularization, the global bound makes the optimization too conservative.
+PSNR
+SSIM
+LPIPS
+Before
+After
+Before
+After
+Before
+After
+(a)
+DepthSplat
+[
+xu2025depthsplat
+]
+27.665
+27.694
+(
++
++
+0.029)
+0.886
+0.888
+0.117
+0.116
+(b)
+Ours w/o
+ℒ
+proximal
+\mathcal{L}_{\text{proximal}}
+27.675
+27.828
+(
++
++
+0.153)
+0.887
+0.890
+0.116
+0.115
+(c)
+Ours w/o
+Λ
+\Lambda
+27.630
+27.746
+(
++
++
+0.116)
+0.888
+0.889
+0.116
+0.115
+(d)
+Ours
+27.675
+27.949
+(
++
++
+0.274)
+0.887
+0.891
+0.116
+0.112
+Is the proximal term effective?
+We drop the proximal term during test-time optimization after training. The result is shown in
+Tab.
+˜
+4
+(b). Compared to vanilla DepthSplat it still improves due to better initialization. However, it is worse than the full method (d) since the optimization is less constrained and still suffers from overfitting to the input views.
+Are the learnable regularization weights effective?
+The parameters are bounded by a single lambda value uniformly without the learnable regularization weights. Therefore, the optimization becomes more conservative. As shown in
+Tab.
+˜
+4
+(c), the initializations are forced to behave like a standard feed-forward, and the improvements from the optimization are limited.
+Figure 5
+:
+Visualization of learned uncertainty weights.
+We visualize the regularization weights applied to the mean of the per-pixel Gaussians (
+Λ
+mean
+\Lambda_{\text{mean}}
+).
+Notably, the network intrinsically learns to predict higher anchoring weights for regions lacking multi-view constraints (
+e.g
+.
+, the left third of Input 1, which is not visible in Input 2) without explicit supervision. This helps to prevent overfitting during the test-time optimization process.
+4.3
+Limitation
+Similar to differentiable bundle-adjustment in VGG-SfM
+[
+wang2024vggsfm
+]
+, a notable limitation in our differentiable formulation is increased training time. This increases the training time for each step from
+4
+×
+4\times
+to
+5
+×
+5\times
+compared to the original feed-forward training. Note that our training implementation remains unoptimized for speed (where the forward pass constitutes the majority of the time, as it runs the gradient descent for 50-100 steps or 65% of the additional time), and there is no resulting increase in runtime at test time.
+5
+Conclusion
+In this work, we presented Diff3R, a novel framework that bridges the speed of feed-forward 3D Gaussian Splatting and the high-fidelity reconstruction of per-scene test-time optimization (TTO). At its core is an efficient, differentiable 3DGS optimization layer powered by the Implicit Function Theorem and a matrix-free PCG solver. This formulation enables end-to-end training through the TTO process, driving the network to predict an optimal initialization specifically tailored for downstream refinement. Furthermore, we showed that by modeling uncertainty through learnable regularization weights, our framework adaptively determines the anchoring strength for each Gaussian parameter, effectively preventing overfitting to sparse context views. Although this bilevel training process is computationally heavier than standard feed-forward approaches, our differentiable formulation opens exciting avenues for future research. We believe this work can inspire new methods for learning to refine 3DGS on-the-fly (
+e.g
+.
+, in 3DGS SLAM) or extending uncertainty-aware optimization to dynamic 4D scenes and transient objects.

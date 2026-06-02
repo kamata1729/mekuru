@@ -1,0 +1,26 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.jpg"
+    ],
+    "caption": "Figure 1: Illustration of the defined dynamic difficulty levels, progressing from static (Level 0) to stochastic and abrupt dynamics (Level 3). Dynamic awareness requires capturing historical context and anticipating future motion. Performance of SOTA models degrades when shifting from static to dynamic environments."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.jpg"
+    ],
+    "caption": "Figure 2: . We present dataset of 117,000 dynamic manipulation trajectories, covering 35 distinct tasks across five robot embodiments."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.jpg"
+    ],
+    "caption": "Figure 3: processes historical motion flows, current observations, and instructions to encode scene-centric historical dynamics. It employs a dual-query mechanism where Action Queries decode continuous action chunks and World Queries aggregate dynamic representations. During training, world queries are supervised via a similarity loss against future features extracted by DINO to predict object-centric dynamics."
+  }
+]

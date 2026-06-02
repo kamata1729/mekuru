@@ -1,0 +1,18 @@
+{
+  "id": "2503.19443",
+  "title": "COB-GS: Clear Object Boundaries in 3DGS Segmentation Based on Boundary-Adaptive Gaussian Splitting",
+  "subtitle_ja": "マスク勾配統計による境界ガウシアン分割で、3DGSセグメンテーションの境界精度を向上",
+  "subtitle_en": "Boundary-adaptive Gaussian splitting using mask gradient statistics for precise 3DGS segmentation.",
+  "date": "2025-03-01",
+  "date_ja": "2025年3月",
+  "date_en": "Mar 2025",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["3D Gaussian Splatting", "3D Segmentation", "Boundary-Adaptive Splitting", "SAM2", "Joint Optimization", "セグメンテーション"],
+  "card_tags": [
+    {"label": "3D Gaussian Splatting"},
+    {"label": "セグメンテーション"},
+    {"label": "SAM2", "type": "neutral"},
+    {"label": "Boundary-Adaptive", "type": "neutral"}
+  ],
+  "search_extra": "COB-GS 境界ガウシアン分割 マスク勾配 SAM2 segmentation boundary CVPR 2025"
+}

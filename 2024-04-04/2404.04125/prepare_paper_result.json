@@ -1,0 +1,301 @@
+{
+  "arxiv_id": "2404.04125",
+  "date": "2024-04-04",
+  "paper_dir": "/Users/Hiromichi.Kamata/arxiv_claude/2024-04-04/2404.04125",
+  "images_dir": "/Users/Hiromichi.Kamata/arxiv_claude/2024-04-04/2404.04125/images",
+  "paper_text_path": "/Users/Hiromichi.Kamata/arxiv_claude/2024-04-04/2404.04125/paper_text.txt",
+  "source_type": "html",
+  "license": {
+    "url": "http://creativecommons.org/licenses/by/4.0/",
+    "type": "CC BY 4.0",
+    "status": "free",
+    "display": "本論文は CC BY 4.0 ライセンスのもとで公開されています（商用・改変・再配布可）。"
+  },
+  "images": [
+    "fig-01.png",
+    "fig-02.png",
+    "fig-03.png",
+    "fig-04.png",
+    "fig-05.png",
+    "fig-06.png",
+    "fig-07.png",
+    "fig-08.png",
+    "fig-09.png",
+    "fig-10.png",
+    "fig-11.png",
+    "fig-12.png",
+    "fig-13.png",
+    "fig-14.png",
+    "fig-15.png",
+    "fig-16.png",
+    "fig-17.png",
+    "fig-18.png",
+    "fig-19.png",
+    "fig-20.png",
+    "fig-21.png",
+    "fig-22.png",
+    "fig-23.png",
+    "fig-24.png",
+    "fig-25.png",
+    "fig-26.jpg",
+    "fig-27.png",
+    "fig-28.png",
+    "fig-29.png",
+    "fig-30.jpg",
+    "fig-31.jpg",
+    "fig-32.jpg",
+    "fig-33.jpg"
+  ],
+  "captions": [
+    {
+      "num": 1,
+      "paper_fig_num": "1",
+      "files": [
+        "fig-01.png"
+      ],
+      "caption": "Figure 1 : Concept Extraction and Frequency Estimation. ( left ) We compile 4 , 029 4 029 4,029 4 , 029 concepts from 27 27 27 27 evaluation datasets. ( right ) We construct efficient indices for text-search (unigram indexing (1) ) and image-search (RAM++ (2) ); intersecting hits from both gives (3) image-text matched frequencies."
+    },
+    {
+      "num": 2,
+      "paper_fig_num": "2",
+      "files": [
+        "fig-02.png"
+      ],
+      "caption": "Figure 2 : Log-linear relationships between concept frequency and CLIP zero-shot performance. Across all tested architectures (RN50, RN101, ViT-B-32, ViT-B-16, ViT-L-14) and pretraining datasets (CC-3M, CC-12M, YFCC-15M, LAION-400M), we observe a consistent linear relationship between CLIP’s zero-shot performance on a concept and the log-scaled pretraining concept frequency. This trend holds for both zero-shot classification (results averaged across 17 datasets) and image-text retrieval (results averaged across 2 datasets). ** indicates that the result is significant ( p < 0.05 𝑝 0.05 p<0.05 italic_p < 0.05 with a two-tailed t-test [ 118 ] ), and thus we show Pearson correlation ( ρ 𝜌 \\rho italic_ρ ) [ 73 ] as well."
+    },
+    {
+      "num": 3,
+      "paper_fig_num": "3",
+      "files": [
+        "fig-03.png"
+      ],
+      "caption": "Figure 3 : Log-linear relationships between concept frequency and T2I aesthetic scores. Across all tested T2I models pretrained on LAION-Aesthetics, we observe a consistent linear relationship between aesthetic score (averaged across 8 datasets) on a concept and the log-scaled concept frequency."
+    },
+    {
+      "num": 4,
+      "paper_fig_num": "4",
+      "files": [
+        "fig-04.png"
+      ],
+      "caption": "Figure 4 : Stress-testing the log-linear scaling trends. We provide further evidence for the log-linear relationship between performance and concept frequency, across different scenarios: ( left ) we control for “similarity” between downstream test sets and pretraining datasets, and ( right ) we conduct experiments on an entirely synthetic pretraining distribution with no real-world images or captions."
+    },
+    {
+      "num": 7,
+      "paper_fig_num": "5",
+      "files": [
+        "fig-05.png",
+        "fig-06.png",
+        "fig-07.png"
+      ],
+      "caption": "(a) Text search counts"
+    },
+    {
+      "num": 8,
+      "paper_fig_num": "6",
+      "files": [
+        "fig-08.png"
+      ],
+      "caption": "Figure 6 : Large-drops in accuracy on “ Let It Wag! ”. Across 40 tested CLIP models, we note large performance drops compared to ImageNet. Further, the performance gap seems to decrease for high-capacity models as demonstrated by larger positive slope (1.58) for those models."
+    },
+    {
+      "num": 9,
+      "paper_fig_num": "7",
+      "files": [
+        "fig-09.png"
+      ],
+      "caption": "Figure 7 : Qualitative results on “Let It Wag!” concepts demonstrate failure cases of T2I models on the long-tail. We created 4 prompts for each concept using Gemini [ 121 ] and GPT-4 [ 12 ] which are fed to 3 Stable Diffusion [ 104 ] models. Generations with red border are incorrect, green border are correct and yellow border are ambiguous. Despite advances in high-fidelity image generation, there is large scope for improvement for such long-tail concepts (quantitative results in Sec. N.1 )."
+    },
+    {
+      "num": 10,
+      "paper_fig_num": "8",
+      "files": [
+        "fig-10.png"
+      ],
+      "caption": "Figure 8 : Log-linear relationships between concept frequency and CLIP zero-shot performance. Across all tested architectures (RN50, RN101, ViT-B-32, ViT-B-16, ViT-L-14) and pretraining datasets (CC-3M, CC-12M, YFCC-15M, LAION-400M), we observe a consistent linear relationship between CLIP’s zero-shot classification accuracy on a concept and the log-scaled concept pretraining frequency. This trend holds for both “A photo of a {classname}” prompting style and 80 prompt ensembles [ 98 ] . ** indicates that the result is significant ( p < 0.05 𝑝 0.05 p<0.05 italic_p < 0.05 with a two-tailed t-test.), and thus we show Pearson correlation ( ρ 𝜌 \\rho italic_ρ ) as well."
+    },
+    {
+      "num": 11,
+      "paper_fig_num": "9",
+      "files": [
+        "fig-11.png"
+      ],
+      "caption": "Figure 9 : Log-linear relationships between concept frequency and CLIP I2T retrieval performance. Across all tested architectures (RN50, RN101, ViT-B-32, ViT-B-16, ViT-L-14) and pretraining datasets (CC-3M, CC-12M, YFCC-15M, LAION-400M), we observe a consistent linear relationship between CLIP’s retrieval performance (measured using image-to-text metrics) on a concept and the log-scaled concept pretraining frequency. ** indicates that the result is significant ( p < 0.05 𝑝 0.05 p<0.05 italic_p < 0.05 with a two-tailed t-test.), and thus we show Pearson correlation ( ρ 𝜌 \\rho italic_ρ ) as well."
+    },
+    {
+      "num": 12,
+      "paper_fig_num": "10",
+      "files": [
+        "fig-12.png"
+      ],
+      "caption": "Figure 10 : Log-linear relationships between concept frequency and CLIP T2I retrieval performance. Across all tested architectures (RN50, RN101, ViT-B-32, ViT-B-16, ViT-L-14) and pretraining datasets (CC-3M, CC-12M, YFCC-15M, LAION-400M), we observe a consistent linear relationship between CLIP’s retrieval performance (measured using text-to-image metrics) on a concept and the log-scaled concept pretraining frequency. ** indicates that the result is significant ( p < 0.05 𝑝 0.05 p<0.05 italic_p < 0.05 with a two-tailed t-test.), and thus we show Pearson correlation ( ρ 𝜌 \\rho italic_ρ ) as well."
+    },
+    {
+      "num": 13,
+      "paper_fig_num": "11",
+      "files": [
+        "fig-13.png"
+      ],
+      "caption": "Figure 11 : Log-linear relationships between concept frequency and T2I Max aesthetic scores. Across all tested models pretrained on the LAION-Aesthetics dataset, we observe a consistent linear relationship between T2I zero-shot performance on a concept and the log-scaled concept pretraining frequency."
+    },
+    {
+      "num": 14,
+      "paper_fig_num": "12",
+      "files": [
+        "fig-14.png"
+      ],
+      "caption": "Figure 12 : Log-linear relationships between concept frequency and T2I human aesthetic scores. Across all tested models pretrained on the LAION-Aesthetics dataset, we observe a consistent linear relationship between T2I zero-shot performance on a concept and the log-scaled concept pretraining frequency."
+    },
+    {
+      "num": 15,
+      "paper_fig_num": "13",
+      "files": [
+        "fig-15.png"
+      ],
+      "caption": "Figure 13 : Log-linear relationships between concept frequency and T2I human alignment scores. Across all tested models pretrained on the LAION-Aesthetics dataset, we observe a consistent linear relationship between T2I zero-shot performance on a concept and the log-scaled concept pretraining frequency."
+    },
+    {
+      "num": 16,
+      "paper_fig_num": "14",
+      "files": [
+        "fig-16.png"
+      ],
+      "caption": "Figure 14 : Log-linear relationships between concept frequency and T2I Avg. CLIP scores. Across all tested models pretrained on the LAION-Aesthetics dataset, we observe a consistent linear relationship between T2I zero-shot performance on a concept and the log-scaled concept pretraining frequency."
+    },
+    {
+      "num": 17,
+      "paper_fig_num": "15",
+      "files": [
+        "fig-17.png"
+      ],
+      "caption": "Figure 15 : Log-linear relationships between concept frequency and T2I Max CLIP scores. Across all tested models pretrained on the LAION-Aesthetics dataset, we observe a consistent linear relationship between T2I zero-shot performance on a concept and the log-scaled concept pretraining frequency."
+    },
+    {
+      "num": 18,
+      "paper_fig_num": "16",
+      "files": [
+        "fig-18.png"
+      ],
+      "caption": "Figure 16 : User Interface for T2I human evaluation for text-image alignment for people concepts. See Appx. C for further details."
+    },
+    {
+      "num": 19,
+      "paper_fig_num": "17",
+      "files": [
+        "fig-19.png"
+      ],
+      "caption": "Figure 17 : Log-linear relationship between concept frequency and T2I human evaluation for text-image alignment for people concepts. We observe a consistent linear relationship between T2I zero-shot performance on a concept and the log-scaled concept pretraining frequency."
+    },
+    {
+      "num": 20,
+      "paper_fig_num": "18",
+      "files": [
+        "fig-20.png"
+      ],
+      "caption": "Figure 18 : Log-linear relationships between image concept frequency and CLIP performance. Across all tested architectures (RN50, RN101, ViT-B-32, ViT-B-16, ViT-L-14) and pretraining datasets (CC-3M, CC-12M, YFCC-15M, LAION-400M), we observe a consistent linear relationship between CLIP’s zero-shot accuracy and retrieval performance on a concept and the log-scaled concept pretraining frequency (searched using only pretraining images). ** indicates that the result is significant ( p < 0.05 𝑝 0.05 p<0.05 italic_p < 0.05 with a two-tailed t-test.), and thus we show Pearson correlation ( ρ 𝜌 \\rho italic_ρ ) as well."
+    },
+    {
+      "num": 21,
+      "paper_fig_num": "19",
+      "files": [
+        "fig-21.png"
+      ],
+      "caption": "Figure 19 : Log-linear relationships between text concept frequency and CLIP performance. Across all tested architectures (RN50, RN101, ViT-B-32, ViT-B-16, ViT-L-14) and pretraining datasets (CC-3M, CC-12M, YFCC-15M, LAION-400M), we observe a consistent linear relationship between CLIP’s zero-shot accuracy and retrieval performance on a concept and the log-scaled concept pretraining frequency (searched using only pretraining text captions). ** indicates that the result is significant ( p < 0.05 𝑝 0.05 p<0.05 italic_p < 0.05 with a two-tailed t-test.), and thus we show Pearson correlation ( ρ 𝜌 \\rho italic_ρ ) as well."
+    },
+    {
+      "num": 22,
+      "paper_fig_num": "20",
+      "files": [
+        "fig-22.png"
+      ],
+      "caption": "Figure 20 : Log-linear scaling trends for SLIP and CyCLIP models"
+    },
+    {
+      "num": 23,
+      "paper_fig_num": "21",
+      "files": [
+        "fig-23.png"
+      ],
+      "caption": "Figure 21 : Histogram of concept frequencies for Let-It-Wag! Dataset"
+    },
+    {
+      "num": 24,
+      "paper_fig_num": "22",
+      "files": [
+        "fig-24.png"
+      ],
+      "caption": "Figure 22 : Qualitative Results comparing OWL-v2, RAM++ and CLIP. We show qualitative examples across three different models: OWL-v2, RAM++ and CLIP on fine-grained concepts."
+    },
+    {
+      "num": 25,
+      "paper_fig_num": "23",
+      "files": [
+        "fig-25.png"
+      ],
+      "caption": "Figure 23 : Qualitative Results with different RAM++ thresholds. We show qualitative examples across three different thresholds: {0.5, 0.6, 0.7} for estimating concept frequency using the RAM++ model. We note the significantly better concepts identified by the higher threshold (0.7) compared to the lower thresholds (0.5, 0.6). The images are sourced from the CC-3M dataset."
+    },
+    {
+      "num": 26,
+      "paper_fig_num": "24",
+      "files": [
+        "fig-26.jpg"
+      ],
+      "caption": "Figure 24 : Effect of different thresholds for determining concept frequency using RAM++. We test three different thresholds: {0.5, 0.6, 0.7} for estimating concept frequency using the RAM++ model. Note that the lower the threshold, the lower precision are the tagged concepts since lower thresholds (0.5, 0.6) lead to noisier images being counted as hits, hence reducing the hit precision for determining frequency.\nDespite this added noise at lower thresholds, we note that all the correlations are significantly positive across all thresholds. This further signifies the robustness of our log-linear scaling trends inspite of our frequency estimates being noisy. ** indicates that the result is significant ( p < 0.05 𝑝 0.05 p<0.05 italic_p < 0.05 with two-tailed t-test.), and thus we show Pearson correlation ( ρ 𝜌 \\rho italic_ρ ) too."
+    },
+    {
+      "num": 27,
+      "paper_fig_num": "25",
+      "files": [
+        "fig-27.png"
+      ],
+      "caption": "Figure 25 : Main Results with 0 0 -frequency concepts. We re-plot all our main classification results from Fig. 2 by including concepts which have zero-frequencies. Note that the 0 0 -frequency points are assimilated into the 10 0 superscript 10 0 10^{0} 10 start_POSTSUPERSCRIPT 0 end_POSTSUPERSCRIPT bin—in each plot, the 10 0 superscript 10 0 10^{0} 10 start_POSTSUPERSCRIPT 0 end_POSTSUPERSCRIPT bin (leftmost) consists of about 60 − 70 % 60 percent 70 60-70\\% 60 - 70 % 0 0 -frequency concepts. We find that our main log-linear scaling trends are retained."
+    },
+    {
+      "num": 28,
+      "paper_fig_num": "26",
+      "files": [
+        "fig-28.png"
+      ],
+      "caption": "Figure 26 : Qualitative examples of misaligned image-text pairs identified. We present 4 samples from the CC-3M pretraining dataset that are identified as misaligned by our analysis. Here, the text captions clearly do not entail the images, and hence do not provide a meaningful signal for learning."
+    },
+    {
+      "num": 29,
+      "paper_fig_num": "27",
+      "files": [
+        "fig-29.png"
+      ],
+      "caption": "Figure 27 : Variance in performance per point in the zero-shot classification plots"
+    },
+    {
+      "num": 30,
+      "paper_fig_num": "28",
+      "files": [
+        "fig-30.jpg"
+      ],
+      "caption": "Figure 28 : Qualitative results on the Aircraft cluster ."
+    },
+    {
+      "num": 31,
+      "paper_fig_num": "29",
+      "files": [
+        "fig-31.jpg"
+      ],
+      "caption": "Figure 29 : Qualitative results on the Activity cluster."
+    },
+    {
+      "num": 32,
+      "paper_fig_num": "30",
+      "files": [
+        "fig-32.jpg"
+      ],
+      "caption": "Figure 30 : Qualitative results on the Animal cluster."
+    },
+    {
+      "num": 33,
+      "paper_fig_num": "31",
+      "files": [
+        "fig-33.jpg"
+      ],
+      "caption": "Figure 31 : Qualitative results for other selected failure cases."
+    }
+  ]
+}

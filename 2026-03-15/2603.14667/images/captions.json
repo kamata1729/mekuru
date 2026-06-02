@@ -1,0 +1,50 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1: Overview of the two super-resolution pipelines. (a) The 3D model (best-performing) extracts volumetric patches,\nprocesses them through a 3D U-Net with 20-step Euler sampling, and\nblends overlapping patches to reconstruct the full HR volume. (b) The 2.5D model extracts individual slices with one\nneighboring slice as context, processes each through a 2D U-Net with\none-step Heun sampling, and stacks results."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2: PSNR and SSIM comparison across methods for 2 × 2\\times MRI SR\non the NKI test set. The 3D EDM model achieves the strongest PSNR and\nSSIM among the evaluated methods."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3: Visual comparison of all methods on a mid-sagittal slice\n(sub_2642). Top row: full slice. Bottom row: zoomed region of\ninterest (red box) showing cortical folds and gray/white matter\nboundaries. The 3D EDM model recovers the sharpest anatomical detail,\nwhile EDSR and Swin2SR produce smoother outputs. Bicubic\ninterpolation exhibits visible blurring."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 4: Per-slice PSNR across the sagittal axis for subject sub_2642\n(2.5D model)."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 5: 3D EDM model visual comparison across sagittal, axial, and\ncoronal views. Each panel shows (left to right): ground truth HR,\n3D model prediction, and trilinear baseline. The 3D model recovers\nfine cortical detail and inter-slice continuity lost in interpolation."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-06.png"
+    ],
+    "caption": "Figure 6: Per-pixel absolute error heatmaps for a mid-sagittal slice.\nDarker regions indicate lower reconstruction error. The EDM models\nshow reduced error in cortical folds and gray/white matter boundaries\ncompared to bicubic and trilinear interpolation; the 3D model achieves\nthe lowest overall error (see Table I )."
+  }
+]

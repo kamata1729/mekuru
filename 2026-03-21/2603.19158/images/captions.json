@@ -1,0 +1,138 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1 : When the target concept lies in a low-density region, the generated samples tend to drift toward semantically dominant, high-density concepts [ 33 ] in the learned score space, resulting in the suppression of rare or compositional attributes. Our proposed adaptive coefficient γ t ∗ \\gamma_{t}^{*} , derived from auxiliary prompt blending between c ~ T \\tilde{c}_{T} and its anchor c ~ A \\tilde{c}_{A} , dynamically corrects this bias and produces target-faithful results. Unlike a fixed coefficient γ t \\gamma_{t} , the adaptive γ t ∗ \\gamma_{t}^{*} adjusts per timestep to maintain a target-aligned denoising trajectory."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2 : Toy Example of the target concept generation. (a) Training distributions: frequent samples 𝒩 ​ ( ( 0 , − 6 ) , I ) \\mathcal{N}((0,-6),I) (orange) and rare-prior samples 𝒩 ​ ( ( 0 , 3 ) , 1.5 ​ I ) \\mathcal{N}((0,3),1.5I) (purple) with mean positions marked by crosses; (b) Generated samples using fixed linear interpolation p lerp ​ ( x | c ~ A , c ~ T ; γ t = 0.8 ) p_{\\text{lerp}}(x|\\tilde{c}_{A},\\tilde{c}_{T};\\gamma_{t}=0.8) ; (c) Generated samples using adaptive interpolation p ​ ( x | c ~ A , c ~ T ; γ t ∗ ) p(x|\\tilde{c}_{A},\\tilde{c}_{T};\\gamma^{*}_{t}) ; (d) 2-Wasserstein distance between generated distributions and the target 𝒩 ​ ( ( 0 , 3 ) , 1.5 ​ I ) \\mathcal{N}((0,3),1.5I) as a function of interpolation parameter γ t \\gamma_{t} (blue line). The distance curve shows that while fixed interpolation achieves a minimum distance around γ t ≈ 0.8 \\gamma_{t}\\approx 0.8 , the adaptive method (red dashed line) consistently outperforms any fixed interpolation choice."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3 : Qualitative comparison with state-of-the-art diffusion models on RareBench. All models are executed with the same random seed. Our method achieves stronger text-to-image alignment without additional training."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 4 : Qualitative comparison of image editing results using FlowEdit [ 15 ] and our method. All edits are performed with the same random seed. Compared to FlowEdit, our approach better preserves source content while faithfully applying the instructed edits."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 5 : Comparison between fixed γ t \\gamma_{t} , R2F [ 21 ] , and our adaptive coefficient on RareBench. The blue line denotes fixed γ t \\gamma_{t} , the green line denotes R2F, and the red line represents our adaptive approach, which consistently outperforms the fixed baseline."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-06.png"
+    ],
+    "caption": "Figure 6 : Trade-off between structure preservation (CLIP-I) and text alignment (CLIP-T) across different fixed γ t \\gamma_{t} values in FlowEdit dataset.\nOur method consistently resides in a Pareto-favorable region, balancing structural preservation and text alignment more effectively than fixed baselines."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-07.png"
+    ],
+    "caption": "Figure 7 : Qualitative comparison on different pre-trained diffusion baselines, SDXL, SD3.0, and IterComp. Comparing our method integrated with these pre-trained models."
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-08.png"
+    ],
+    "caption": "Figure 8 : Quantitative comparison on varying classifier-free guidance scale w w on the FlowEdit dataset."
+  },
+  {
+    "num": 9,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-09.png"
+    ],
+    "caption": "Figure 9 : Evolution of the adaptive coefficient γ t ∗ \\gamma_{t}^{*} across diffusion timesteps in image editing (FlowEdit). The coefficient exhibits clear saturation in later steps as structural guidance from the source image becomes dominant."
+  },
+  {
+    "num": 10,
+    "paper_fig_num": "10",
+    "files": [
+      "fig-10.png"
+    ],
+    "caption": "Figure 10 : Evolution of the adaptive coefficient γ t ∗ \\gamma_{t}^{*} across diffusion timesteps in rare concept generation (RareBench). Unlike image editing, γ t ∗ \\gamma_{t}^{*} maintains stable values throughout the denoising process, reflecting continuous need for anchor stabilization."
+  },
+  {
+    "num": 11,
+    "paper_fig_num": "11",
+    "files": [
+      "fig-11.png"
+    ],
+    "caption": "Figure 11 : Comparison of prompt reconstruction between R2F and our method.\nR2F often collapses multiple rare concepts into a single entity, leading to entangled generations.\nIn contrast, our method explicitly preserves each rare concept by directly pairing it with its frequent counterpart, resulting in disentangled and faithful generations."
+  },
+  {
+    "num": 12,
+    "paper_fig_num": "12",
+    "files": [
+      "fig-12.png"
+    ],
+    "caption": "Figure 12 : Qualitative results for face-accessory image editing. We extract the source prompt using GPT and augment the target prompt by adding “glasses” as an accessory. Our method preserves facial details more faithfully than FlowEdit."
+  },
+  {
+    "num": 13,
+    "paper_fig_num": "13",
+    "files": [
+      "fig-13.png"
+    ],
+    "caption": "Figure 13 : Failure results on RareBench where both ours and R2F exhibit attribute-object mismatches. This behaviors aligns with previously reported limitations in CLIP’s ability to bind compositional concpets faithfully [ 16 ] ."
+  },
+  {
+    "num": 14,
+    "paper_fig_num": "14",
+    "files": [
+      "fig-14.png"
+    ],
+    "caption": "Figure 14 : User study interface for evaluating text-to-image alignment. Participants were asked to rate how well each generated image matched the given text prompt based on semantic accuracy and visual consistency. The image order was randomized, and model identities were hidden to avoid bias."
+  },
+  {
+    "num": 15,
+    "paper_fig_num": "15",
+    "files": [
+      "fig-15.png"
+    ],
+    "caption": "Figure 15 : Ablation study with varying classifier-free guidance scale w w ."
+  },
+  {
+    "num": 16,
+    "paper_fig_num": "16",
+    "files": [
+      "fig-16.png"
+    ],
+    "caption": "Figure 16 : Uncurated qualitative visualizations of our method on RareBench, generated from eight randomly selected prompts across all categories and eight random seeds."
+  },
+  {
+    "num": 17,
+    "paper_fig_num": "17",
+    "files": [
+      "fig-17.png"
+    ],
+    "caption": "Figure 17 : Qualitative results of the image editing."
+  }
+]

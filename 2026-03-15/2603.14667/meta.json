@@ -1,0 +1,18 @@
+{
+  "id": "2603.14667",
+  "title": "Comparative Analysis of 3D Convolutional and 2.5D Slice-Conditioned U-Net Architectures for MRI Super-Resolution via Elucidated Diffusion Models",
+  "subtitle_ja": "EDMフレームワークによる脳MRI超解像：3D U-Netと2.5D U-Netの比較研究",
+  "subtitle_en": "Brain MRI Super-Resolution with EDM: Comparing 3D and 2.5D U-Net Architectures",
+  "date": "2026-03-15",
+  "date_ja": "2026年3月15日",
+  "date_en": "Mar 15, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["MRI超解像", "拡散モデル", "3D U-Net", "医用画像", "EDM"],
+  "card_tags": [
+    {"label": "MRI超解像"},
+    {"label": "拡散モデル", "type": "alt"},
+    {"label": "3D U-Net"},
+    {"label": "医用画像", "type": "alt"}
+  ],
+  "search_extra": "brain MRI super resolution elucidated diffusion model EDM 3D convolutional U-Net 2.5D slice conditioned PSNR SSIM LPIPS NKI FOMO60K EDSR Swin2SR DIAMOND Karras"
+}

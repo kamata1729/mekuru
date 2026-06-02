@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Cubic Discrete Diffusion: Discrete Visual Generation on High-Dimensional Representation Tokens</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.19232 | Computer Vision | 2026-03-21</div>
+    <h1>Cubic Discrete Diffusion: Discrete Visual Generation on High-Dimensional Representation Tokens</h1>
+    <div class="subtitle">
+      <span class="ja-only">768次元の表現トークンを直接離散拡散で生成する初めてのモデル</span>
+      <span class="en-only">The first discrete diffusion model that generates directly from 768-dimensional representation tokens</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Yuqing Wang, Chuofan Ma, Zhijie Lin, Yao Teng, Lijun Yu, Shuai Wang, Jiaming Han, Jiashi Feng, Yi Jiang, Xihui Liu（香港大学・ByteDance Seed・CMU 他）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Discrete Diffusion</span>
+      <span class="tag">Image Generation</span>
+      <span class="tag">Visual Tokenization</span>
+      <span class="tag">DINOv2</span>
+      <span class="tag">ImageNet</span>
+      <span class="tag">Multimodal</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.19232</span>
+      <div class="paper-info-text">
+        <h3>Cubic Discrete Diffusion: Discrete Visual Generation on High-Dimensional Representation Tokens</h3>
+        <p>香港大学・ByteDance Seed・Carnegie Mellon University 他 | Computer Vision | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">1.88</div>
+        <div class="stat-label"><span class="ja-only">gFID（CubiD-XXL）</span><span class="en-only">gFID (CubiD-XXL)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">768次元</div>
+        <div class="stat-label"><span class="ja-only">表現トークンの次元数</span><span class="en-only">Token Dimensionality</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">3.7B</div>
+        <div class="stat-label"><span class="ja-only">最大モデルパラメータ</span><span class="en-only">Max Parameters</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">256ステップ</div>
+        <div class="stat-label"><span class="ja-only">生成に必要なイテレーション数</span><span class="en-only">Generation Iterations</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>離散トークンによる視覚生成は、言語モデルと同じトークン予測パラダイムを共有できるため注目を集めている。しかし既存の離散生成手法は低次元の潜在トークン（8〜32次元）に限られており、理解タスクに不可欠な高次元の表現能力を犠牲にしていた。</p>
+      <p>本論文では <strong>CubiD（Cubic Discrete Diffusion）</strong> を提案する。DINOv2やSigLIP2のような事前学習済み視覚エンコーダが出力する768次元の連続特徴を次元ごとの量子化で離散化し、得られた $h \times w \times d$ の3次元テンソル全体にわたって細粒度のマスクを施す離散拡散モデルだ。</p>
+      <p>従来の離散拡散は空間位置単位でマスクをかけるため、位置内部の次元間依存関係を捉えられない。CubiDは各次元を独立にマスク・予測できるため、空間方向と次元方向の両方にわたる複雑な依存関係を双方向アテンションで学習できる。生成ステップ数はテンソルの次元数 $d$ によらず固定の $T$ に抑えられ、自己回帰の $O(hwd)$ ステップ問題を回避する。</p>
+      <p>ImageNet 256×256 クラス条件付き生成で CubiD-XXL は gFID 1.88 を達成し、離散生成モデルの中で最高水準に達した。また離散化された高次元トークンが連続特徴と同等の理解性能（GQA: 63.1 vs 63.2、TextVQA: 59.8 vs 59.6）を保つことも検証されており、同一トークンで生成と理解の両方を担える統合アーキテクチャへの道を開く。</p>
+    </div>
+    <div class="en-only">
+      <p>Discrete visual generation has attracted attention for sharing the token-prediction paradigm with language models. However, existing approaches are constrained to low-dimensional latent tokens (8–32 dims), sacrificing the semantic richness needed for understanding tasks.</p>
+      <p>This paper introduces <strong>CubiD (Cubic Discrete Diffusion)</strong>, which discretizes 768-dimensional features from frozen pretrained encoders (DINOv2, SigLIP2) via dimension-wise quantization, then applies fine-grained masking across the entire $h \times w \times d$ tensor.</p>
+      <p>Unlike conventional discrete diffusion that masks entire spatial positions, CubiD masks and predicts at the individual element level, enabling bidirectional attention to capture dependencies both within and across spatial locations. Generation requires a fixed number of steps $T$ regardless of dimensionality $d$, avoiding the $O(hwd)$ sequential bottleneck of autoregressive methods.</p>
+      <p>CubiD-XXL achieves a gFID of 1.88 on class-conditional ImageNet 256×256, establishing state-of-the-art among discrete models. Discretized tokens also preserve understanding performance near-identically to continuous features (GQA: 63.1 vs 63.2), opening a path toward unified multimodal architectures.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">196,608個（16×16×768）もの離散トークンを、わずか数百ステップの並列反復で生成できる。同じトークンが画像理解にも生成にも使えるため、視覚と言語を統合したアーキテクチャの構成要素になりうる。</span>
+      <span class="en-only">196,608 discrete tokens (16×16×768) can be generated in just hundreds of parallel iterations. Since the same tokens serve both visual understanding and generation, they are a viable building block for unified vision-language architectures.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>視覚トークナイザには「理解向き」と「生成向き」の二種類がある。DINOv2やSigLIPなどの視覚基盤モデルは768〜1024次元の高次元特徴を出力し、理解タスクで高い性能を発揮する。一方、VAEベースのトークナイザは4〜32次元程度の低次元潜在空間を使い、生成モデルでは主にこちらが採用されてきた。</p>
+      <p>高次元表現を離散生成モデルに導入しようとすると、二つの障壁が現れる。</p>
+    </div>
+    <div class="en-only">
+      <p>Visual tokenizers come in two varieties: understanding-oriented (high-dimensional, e.g., DINOv2 at 768–1024 dims) and generation-oriented (low-dimensional VAE tokens at 4–32 dims). Bridging these requires overcoming two obstacles.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">高次元の離散化が困難</span><span class="en-only">Discretization at High Dimensions</span></h4>
+        <p><span class="ja-only">従来のベクトル量子化（VQ）は「次元の呪い」のせいで768次元では機能しない。コードブックが空間をカバーしきれず、量子化後の特徴が元の表現から大きくずれる。SigLIP2-VQ は LLaVA ベンチマークで GQA 54.9（連続特徴は 63.2）まで性能が落ちる。</span><span class="en-only">Conventional VQ fails at 768 dims due to the curse of dimensionality — codebooks cannot cover the high-dimensional space, causing semantic drift. SigLIP2-VQ drops to 54.9 GQA vs. 63.2 for continuous features.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">高次元トークンの生成が計算困難</span><span class="en-only">Intractable Generation Complexity</span></h4>
+        <p><span class="ja-only">次元ごとに量子化すると $h \times w \times d = 16 \times 16 \times 768 = 196,608$ 個の離散トークンが生まれる。自己回帰で逐次生成するには196,608ステップを要し非現実的。既存の離散拡散は空間位置を原子単位とするため、位置内部の次元間依存を捉えられない。</span><span class="en-only">Dimension-wise quantization yields 196,608 discrete tokens ($16\times16\times768$). Autoregressive generation would require 196,608 sequential steps — intractable. Standard discrete diffusion masks spatial positions atomically, ignoring intra-position dimensional dependencies.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">理解と生成の断絶</span><span class="en-only">Fragmentation Between Understanding and Generation</span></h4>
+        <p><span class="ja-only">現状は理解に高次元特徴、生成に低次元トークンという二重構造になっており、真の統合マルチモーダルアーキテクチャを妨げている。同一のトークン表現で両タスクをこなせる手法が必要だ。</span><span class="en-only">Current systems use separate token spaces for understanding (high-dim) and generation (low-dim), preventing true unification. A method that uses the same token space for both tasks is needed.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">既存の並列化手法では不十分</span><span class="en-only">Existing Parallel Methods Are Insufficient</span></h4>
+        <p><span class="ja-only">MaskGITのような標準的な離散拡散は空間位置ごとにマスクをかける。高次元テンソルに適用すると位置内部の次元依存が無視され生成品質が大幅に低下する（gFID 22.22 vs 本手法の 5.33）。</span><span class="en-only">Standard discrete diffusion (e.g., MaskGIT) masks per spatial position. Applied to high-dim tokens, intra-position dependencies are ignored, yielding gFID 22.22 vs. 5.33 for the proposed approach.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">高次元離散表現の理解・生成両立性の検証</span><span class="en-only">Viability of High-Dimensional Discrete Representations for Both Tasks</span></strong>
+          <p><span class="ja-only">次元ごとの量子化（DQ）が元の高次元特徴の意味的品質を保つことを示した。SigLIP2-DQ は LLaVA ベンチマークで連続特徴とほぼ同等の性能を発揮し（GQA 63.1 vs 63.2）、ベクトル量子化（VQ）とは対照的だ。</span><span class="en-only">Demonstrates that dimension-wise quantization (DQ) preserves the semantic quality of high-dimensional features. SigLIP2-DQ achieves near-identical performance to continuous features on LLaVA benchmarks (GQA 63.1 vs 63.2), in stark contrast to VQ.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">Cubic Discrete Diffusion（CubiD）の提案</span><span class="en-only">Proposal of Cubic Discrete Diffusion (CubiD)</span></strong>
+          <p><span class="ja-only">$h \times w \times d$ テンソルを統一的なモデリング空間として扱い、任意の位置・次元の要素を独立にマスク・予測する手法。生成ステップ数を次元数 $d$ に依存しない固定値 $T$ に抑えながら、空間方向・次元方向の両依存関係を学習できる。</span><span class="en-only">Treats the $h \times w \times d$ tensor as a unified modeling space, masking and predicting individual elements independently. Fixes generation steps at $T$ regardless of $d$, while learning dependencies along both spatial and dimensional axes.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">ImageNet 256×256 での最高水準の離散生成結果</span><span class="en-only">State-of-the-Art Discrete Generation on ImageNet 256×256</span></strong>
+          <p><span class="ja-only">CubiD-XXL（3.7B パラメータ）は gFID 1.88 を達成し、VAE ベースの離散手法をすべて上回った。モデルサイズ 946M〜3.7B にわたって一貫したスケーリング改善（gFID 2.37 → 2.04 → 1.88）を示す。</span><span class="en-only">CubiD-XXL (3.7B parameters) achieves gFID 1.88, surpassing all VAE-based discrete methods. Consistent scaling improvement is observed from 946M to 3.7B parameters (gFID 2.37 → 2.04 → 1.88).</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="ja-only">
+      <p>CubiD は二段階で構成される。まず高次元連続特徴を次元ごとの量子化で離散化し、次に得られた3次元テンソルに対して細粒度のマスク拡散を行う。</p>
+    </div>
+    <div class="en-only">
+      <p>CubiD consists of two stages: discretizing high-dimensional continuous features via dimension-wise quantization, then applying fine-grained masked diffusion over the resulting 3D tensor.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="CubiD の概要：高次元トークン離散化と次元ごとのマスクモデリング">
+      <div class="figure-caption">
+        <span class="ja-only">図3: CubiD の概要。(a) 事前学習済みエンコーダから抽出した連続特徴を次元ごとの量子化で $h \times w \times d$ の離散トークンに変換する。(b) 学習時は空間・次元の両軸にまたがってランダムにマスクをかけ、Transformer がマスクされたトークンを予測する。</span>
+        <span class="en-only">Fig. 3: Overview of CubiD. (a) Continuous features from a frozen encoder are discretized into $h\times w\times d$ tokens via dimension-wise quantization. (b) During training, tokens are randomly masked across spatial and dimensional axes; the transformer predicts masked tokens from unmasked context.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">ステップ1：次元ごとの量子化</span><span class="en-only">Step 1: Dimension-wise Quantization</span></h3>
+
+    <div class="ja-only">
+      <p>事前学習済みエンコーダ $E$（DINOv2-B または SigLIP2-B）に 256×256 の入力画像を通すと、$\mathbf{z} \in \mathbb{R}^{h \times w \times d}$ の特徴マップが得られる（16×16×768）。</p>
+      <p>次元ごとの量子化は各スカラー値を独立に $L$ レベルに離散化する：</p>
+    </div>
+    <div class="en-only">
+      <p>A pretrained encoder $E$ (DINOv2-B or SigLIP2-B) maps a 256×256 image to $\mathbf{z} \in \mathbb{R}^{h \times w \times d}$ (16×16×768). Dimension-wise quantization discretizes each scalar independently into $L$ levels:</p>
+    </div>
+
+    <div class="math-block">$$q_{x,y,i} = \text{Quantize}(z_{x,y,i}; L)$$</div>
+
+    <div class="ja-only">
+      <p>ベクトル全体をまとめて量子化するVQと違い、各次元を独立に扱うため高次元空間での分布疎化問題（次元の呪い）を回避できる。追加学習なしで凍結済み特徴にそのまま適用できる点も利点だ。DINOv2 では $L=8$、SigLIP2 では $L=16$ で連続特徴と同等の再構成品質（rFID 0.57）を達成する。</p>
+    </div>
+    <div class="en-only">
+      <p>Unlike VQ which quantizes entire vectors jointly, each dimension is treated independently, avoiding the curse of dimensionality. No retraining is required. $L=8$ for DINOv2 and $L=16$ for SigLIP2 achieve continuous-level reconstruction quality (rFID 0.57).</p>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 次元ごとの量子化 vs ベクトル量子化</span><span class="en-only">🔧 Dimension-wise vs Vector Quantization</span></div>
+      <span class="ja-only">VQは768次元のベクトルを固定サイズのコードブックに割り当てる。次元が高くなるほど必要なコードブックサイズが指数的に増え、カバレッジ不足で量子化誤差が大きくなる。次元ごとの量子化は各次元を独立に1次元の量子化問題として扱い、この問題を根本から回避する。</span>
+      <span class="en-only">VQ assigns 768-dim vectors to a fixed codebook; the exponentially growing coverage requirement leads to large quantization error at high dimensions. Dimension-wise quantization treats each dimension as an independent 1D quantization problem, sidestepping this issue entirely.</span>
+    </div>
+
+    <h3><span class="ja-only">ステップ2：Cubic Discrete Diffusion</span><span class="en-only">Step 2: Cubic Discrete Diffusion</span></h3>
+
+    <div class="ja-only">
+      <p>量子化で得られた $\mathbf{q} \in \{0,...,L-1\}^{h \times w \times d}$ に対して、CubiD はマスク拡散を行う。</p>
+      <p><strong>学習</strong>：マスク比率 $r$ をまず切断正規分布 $r \sim \text{TruncNorm}(\mu=1.0, \sigma, [0, 1])$ からサンプリングし、テンソル全体から $\lfloor r \times h \times w \times d \rfloor$ 個の要素を一様ランダムに選んでマスクする（[MASK] トークンで置換）。Transformer は可視トークンを文脈としてマスク位置のカテゴリを予測し、交差エントロピー損失で学習する：</p>
+    </div>
+    <div class="en-only">
+      <p>For the quantized tensor $\mathbf{q} \in \{0,...,L-1\}^{h \times w \times d}$, CubiD applies masked diffusion.</p>
+      <p><strong>Training</strong>: A masking ratio $r \sim \text{TruncNorm}(\mu=1.0, \sigma, [0,1])$ is sampled, then $\lfloor r \times h \times w \times d \rfloor$ positions are randomly masked with a learnable [MASK] token. The transformer predicts masked token categories from visible context via cross-entropy loss:</p>
+    </div>
+
+    <div class="math-block">$$\mathcal{L} = -\mathbb{E}_{\mathbf{q},\mathbf{M}}\left[\sum_{i\in\mathbf{M}} \log p(q_i|\mathbf{q}_{\bar{\mathbf{M}}})\right]$$</div>
+
+    <div class="ja-only">
+      <p><strong>推論</strong>：全要素をマスクした状態（0%）から始め、コサインスケジュールに従って段階的にマスクを解除していく。各イテレーションで全マスク位置のトークンを並列予測し、一部をランダムに確定させる。粗いグローバル構造から細部へと洗練される粗細生成過程が自然に生まれる。</p>
+    </div>
+    <div class="en-only">
+      <p><strong>Inference</strong>: Starting from a fully masked tensor (0%), tokens are progressively unmasked following a cosine schedule. At each iteration all masked positions are predicted in parallel and a subset is committed. This naturally yields a coarse-to-fine generation process.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="CubiD の推論プロセス：全マスクから段階的に画像を復元">
+      <div class="figure-caption">
+        <span class="ja-only">図4: CubiD の推論プロセス。上段は潜在トークン状態（白：マスク済み、ピンク：確定済み）、下段は対応する復元画像。全マスク（0%）から完全な画像（100%）まで、数百ステップで粗から細へと生成が進む。</span>
+        <span class="en-only">Fig. 4: Inference process of CubiD. Top row: latent token state (white: masked, pink: unmasked). Bottom row: corresponding decoded images. Generation progresses from fully masked (0%) to complete image (100%) through coarse-to-fine refinement in hundreds of steps.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">モデルアーキテクチャ</span><span class="en-only">Model Architecture</span></h3>
+
+    <div class="ja-only">
+      <p>各空間位置の $d$ 個の離散トークンを1つのトークンとして Transformer に入力する。具体的には $d$ 個のトークンをスカラーに逆量子化して連結し $d$ 次元の特徴ベクトルを作る。これにより Transformer のシーケンス長は $h \times w$（＝256）に固定され、次元数 $d$ に依存しない。各出力トークンから $d \times L$ ロジットを持つ MLP ヘッドが全次元の予測を同時に行う。</p>
+    </div>
+    <div class="en-only">
+      <p>Each spatial position's $d$ discrete tokens are treated as a single token for the transformer. The $d$ tokens are dequantized to scalars and concatenated into a $d$-dimensional feature vector, fixing the transformer sequence length to $h \times w$ (256) regardless of $d$. A per-position MLP head produces $d \times L$ logits for simultaneous prediction of all $d$ dimensions.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 モデルサイズ</span><span class="en-only">💡 Model Sizes</span></div>
+      <span class="ja-only">CubiD-L（隠れ次元1536、32ブロック、946M）、CubiD-XL（1920次元、1.4B）、CubiD-XXL（3072次元、3.7B）の3サイズを評価。全モデルで16アテンションヘッド、MLPレシオ4を使用。</span>
+      <span class="en-only">Three sizes are evaluated: CubiD-L (hidden dim 1536, 32 blocks, 946M), CubiD-XL (1920 dim, 1.4B), and CubiD-XXL (3072 dim, 3.7B). All use 16 attention heads and MLP ratio of 4.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <h3><span class="ja-only">マスキング戦略のアブレーション</span><span class="en-only">Masking Strategy Ablation</span></h3>
+
+    <div class="ja-only">
+      <p>$h \times w \times d$ テンソルに対する3種類のマスキング戦略を比較した。</p>
+      <ul>
+        <li><strong>Per-dim マスキング</strong>：ある次元のすべての空間位置を一括マスク → gFID 120.03（深刻なテクスチャ破綻）</li>
+        <li><strong>Per-spatial マスキング</strong>：ある空間位置のすべての次元を一括マスク → gFID 22.22（局所的不整合とぼけ）</li>
+        <li><strong>Per-element マスキング（CubiD）</strong>：各要素を独立にマスク → gFID 5.33</li>
+      </ul>
+      <p>各空間位置の768次元は意味情報を共同でエンコードしており、それらを一括してマスクすると位置内部の相関が学習できない。Per-dim マスキングは空間的一貫性を完全に破壊する。CubiD の要素単位マスキングだけが両軸の依存関係を同時に学習できる。</p>
+    </div>
+    <div class="en-only">
+      <p>Three masking strategies over the $h \times w \times d$ tensor were compared.</p>
+      <ul>
+        <li><strong>Per-dim masking</strong>: All spatial positions masked per dimension → gFID 120.03 (severe texture artifacts)</li>
+        <li><strong>Per-spatial masking</strong>: All dimensions masked per spatial position → gFID 22.22 (local inconsistencies, blurriness)</li>
+        <li><strong>Per-element masking (CubiD)</strong>: Each element masked independently → gFID 5.33</li>
+      </ul>
+      <p>The 768 dimensions at each position jointly encode semantic information; masking them together prevents the model from learning within-position correlations. Only per-element masking allows simultaneous learning of dependencies along both axes.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="異なるマスキング戦略の定性的比較">
+      <div class="figure-caption">
+        <span class="ja-only">図5: マスキング戦略の定性的比較。上段：Per-dim マスキングは深刻なテクスチャ様のアーティファクトを生む。中段：Per-spatial マスキングは局所的な不整合とぼけた詳細を示す。下段：CubiD の Per-element マスキングはクリアでコヒーレントな画像を生成する。</span>
+        <span class="en-only">Fig. 5: Qualitative comparison of masking strategies. Top: Per-dim masking produces severe texture artifacts. Middle: Per-spatial masking yields local inconsistencies and blur. Bottom: CubiD's per-element masking generates clear, coherent images.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">スケーリングと推論ステップ数</span><span class="en-only">Scaling and Inference Steps</span></h3>
+
+    <div class="ja-only">
+      <p>196,608 個のトークンを生成するにもかかわらず、512ステップで性能が飽和（gFID 5.25）する。自己回帰の 196,608 ステップと比べると 383倍の削減だ。モデルスケールでは 946M → 1.4B → 3.7B と一貫してgFIDが改善（5.25 → 4.91 → 4.68）し、スケーリング則に従う。</p>
+    </div>
+    <div class="en-only">
+      <p>Despite needing to generate 196,608 tokens, performance saturates at ~512 steps (gFID 5.25) — a 383× reduction compared to autoregressive's 196,608 steps. Model scaling shows consistent improvement: 946M → 1.4B → 3.7B gives gFID 5.25 → 4.91 → 4.68.</p>
+    </div>
+
+    <h3><span class="ja-only">ImageNet 256×256 メイン結果</span><span class="en-only">Main Results on ImageNet 256×256</span></h3>
+
+    <div class="ja-only">
+      <p>CubiD は 768 次元の離散トークンで直接生成する唯一の手法だ。他のすべての離散手法は 8〜128 次元の低次元トークンを使う。</p>
+    </div>
+    <div class="en-only">
+      <p>CubiD is the only method generating directly with 768-dimensional discrete tokens. All other discrete methods use low-dimensional tokens (8–128 dims).</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th><span class="ja-only">潜在次元</span><span class="en-only">Latent Dim</span></th>
+            <th><span class="ja-only">パラメータ</span><span class="en-only">Params</span></th>
+            <th>gFID↓ (w/o cfg)</th>
+            <th>gFID↓ (w/ cfg)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>MaskGIT</td>
+            <td>16</td>
+            <td>227M</td>
+            <td>6.18</td>
+            <td>4.02</td>
+          </tr>
+          <tr>
+            <td>VAR</td>
+            <td>32</td>
+            <td>2.0B</td>
+            <td>2.16</td>
+            <td>1.97</td>
+          </tr>
+          <tr>
+            <td>VFMTok-XXL</td>
+            <td>12</td>
+            <td>1.4B</td>
+            <td>1.95</td>
+            <td>2.19</td>
+          </tr>
+          <tr>
+            <td>VFMTok-3B</td>
+            <td>12</td>
+            <td>3.1B</td>
+            <td>2.04</td>
+            <td>2.07</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>CubiD-L</td>
+            <td>768</td>
+            <td>946M</td>
+            <td>2.38</td>
+            <td>2.37</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>CubiD-XL</td>
+            <td>768</td>
+            <td>1.4B</td>
+            <td>2.06</td>
+            <td>2.04</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>CubiD-XXL</strong></td>
+            <td>768</td>
+            <td>3.7B</td>
+            <td>2.02</td>
+            <td><strong>1.88</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>CubiD-XXL は cfg 使用で gFID 1.88 を達成し、離散拡散モデルの中で最高水準に達した。CFG なし（gFID 2.02）でも VAE ベースの多くの手法を上回る。VFMTok は表現特徴を使いながらも 12 次元の VQ トークンに再編成するため、スケールアップしても性能改善が見られない（1.4B で 1.95、3.1B で 2.04）。CubiD は元の高次元空間で直接生成しながら、スケールに応じた一貫した改善を示す。</p>
+    </div>
+    <div class="en-only">
+      <p>CubiD-XXL achieves gFID 1.88 with CFG, reaching state-of-the-art among discrete models. Without CFG (gFID 2.02), it already outperforms most VAE-based methods. VFMTok reorganizes representation features into 12-dim VQ tokens and shows no scaling benefit (1.95 at 1.4B, 2.04 at 3.1B). CubiD generates directly in the native high-dimensional space and improves consistently with scale.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="離散視覚生成アプローチの比較">
+      <div class="figure-caption">
+        <span class="ja-only">図1: 離散視覚生成アプローチの比較。(a) 低次元トークン生成：自己回帰は $h \times w$ ステップを要し、標準的な離散拡散は $T < h \times w$ の並列生成を達成する。(b) 高次元トークン生成：自己回帰は $h \times w \times d$ ステップで計算困難になり、標準的な離散拡散は位置内部の依存関係をモデル化できない。CubiD は3次元テンソル全体にわたる細粒度マスキングで $T \ll h \times w \times d$ の効率的な生成を実現する。</span>
+        <span class="en-only">Fig. 1: Comparison of discrete visual generation approaches. (a) Low-dim: autoregressive requires $h\times w$ steps; standard discrete diffusion achieves parallel generation in $T < h\times w$ iterations. (b) High-dim: autoregressive becomes intractable at $h\times w\times d$ steps; standard discrete diffusion cannot model intra-position dependencies. CubiD's fine-grained cubic masking enables generation in $T \ll h\times w\times d$ iterations.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="CubiD による ImageNet 256×256 生成サンプル">
+      <div class="figure-caption">
+        <span class="ja-only">図2: CubiD による ImageNet 256×256 の生成サンプル。DINOv2-B エンコーダの高次元表現トークンを用いたクラス条件付き生成結果。多様なカテゴリにわたって細部とテクスチャが精緻に表現されている。</span>
+        <span class="en-only">Fig. 2: Generated samples from CubiD on ImageNet 256×256 using high-dimensional representation tokens from DINOv2-B. Class-conditional results demonstrate fine details and textures across diverse categories.</span>
+      </div>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 成果</span><span class="en-only">✅ Result</span></div>
+      <span class="ja-only">CubiD-XXL は gFID 1.88 で離散生成の最高水準を達成した。同じ離散トークンが LLaVA ベンチマークで連続特徴と同等の理解性能も示しており、理解と生成を統合するトークン表現として機能することが確認された。</span>
+      <span class="en-only">CubiD-XXL achieves gFID 1.88, setting a new state of the art for discrete generation. The same discrete tokens match continuous features on LLaVA benchmarks, confirming their viability as a unified token representation for both understanding and generation.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>CubiD は高次元表現トークンを直接生成する初めての離散拡散モデルだ。$h \times w \times d$ テンソルへの細粒度マスキングにより、196,608 トークンの逐次生成という計算困難な問題を数百ステップの並列反復に変換した。標準的なクロスエントロピー損失だけで、高次元トークンという難しい条件下でも最高水準の FID を達成できることを示した。</p>
+      <p>離散化後も元の表現能力を保つトークンが理解・生成の両方に使えることで、タスクごとに別のトークン化スキームを用意する必要がなくなる。視覚と言語を共通のトークン予測パラダイムで扱う統合マルチモーダルアーキテクチャへ向けた、一つの具体的な実装例となった。</p>
+    </div>
+    <div class="en-only">
+      <p>CubiD is the first discrete diffusion model to generate directly from high-dimensional representation tokens. Fine-grained masking over the $h \times w \times d$ tensor transforms the intractable $O(hwd)$-step sequential generation problem into manageable parallel iterations, requiring only hundreds of steps regardless of dimensionality.</p>
+      <p>The preservation of native representation ability in discretized tokens — enabling the same tokens to serve both understanding and generation without separate tokenization — is a concrete step toward unified multimodal architectures that share a single token prediction paradigm across vision and language.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 補足：将来の方向性</span><span class="en-only">💡 Note: Future Directions</span></div>
+      <span class="ja-only">現在の実験は ImageNet 256×256 のクラス条件付き生成に限定されている。テキスト条件付き生成や、生成・理解の両方で同一トークンを活用する真の統合マルチモーダルシステムへの応用が次の課題だ。</span>
+      <span class="en-only">Current experiments focus on class-conditional generation at ImageNet 256×256. Text-conditioned generation and building truly unified multimodal systems that leverage the same tokens for both generation and understanding are natural next steps.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

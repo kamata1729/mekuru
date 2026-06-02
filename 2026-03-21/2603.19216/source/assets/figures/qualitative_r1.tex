@@ -1,0 +1,14 @@
+\begin{figure*}[t!]
+    \centering
+    \vspace{-8pt}
+    \setlength{\tabcolsep}{30pt}
+    \begin{tabular}{cccc}
+        \textbf{Ground Truth} & \textbf{HoloPart} & \textbf{PartCrafter} & \modelnamegradient \\
+    \end{tabular}
+    \vspace{-8pt}
+    \includegraphics[width=0.95\linewidth]{assets/figures/qual_results_1.pdf}
+    \vspace{4pt}
+    \caption{\textbf{Qualitative comparison on part-level 3D generation.} Across diverse object categories, \modelnamegradient yields the most faithful decompositions, preserving clear part boundaries, correct topology, and consistent spatial alignment. Baselines frequently exhibit assembly failures such as missing or detached parts (\eg wing/head), spatial drift of small components (\eg wheels/mechanical parts floating off the chassis), and unstable attachments that create surface tearing or holes around high-contact regions (neck, torso, shoulders, limb joints).}
+    \label{fig:qualitative_r1}
+    \vspace{-0.1cm}
+\end{figure*}

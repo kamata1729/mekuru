@@ -1,0 +1,17 @@
+{
+  "id": "2604.01030",
+  "title": "Diff3R: Feed-forward 3D Gaussian Splatting with Uncertainty-aware Differentiable Optimization",
+  "subtitle_ja": "TTO後の品質を訓練目標にして過学習に強い3DGS初期値を学習",
+  "subtitle_en": "Learning optimization-aware 3DGS initializations via bilevel training with implicit gradients",
+  "date": "2026-04-01",
+  "date_ja": "2026年4月1日",
+  "date_en": "Apr 1, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["3DGS", "Novel View Synthesis", "Bilevel Optimization", "Implicit Gradients", "Sparse-View"],
+  "card_tags": [
+    {"label": "3D Gaussian Splatting"},
+    {"label": "Bilevel Optimization", "type": "alt"},
+    {"label": "Sparse-View NVS", "type": "neutral"}
+  ],
+  "search_extra": "3DGS テスト時最適化 TTO 不確かさ 過学習 陰関数定理 PCG DepthSplat ScanNet RealEstate10K novel view synthesis differentiable optimization implicit function theorem uncertainty regularization"
+}

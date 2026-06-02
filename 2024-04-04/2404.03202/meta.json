@@ -1,0 +1,17 @@
+{
+  "id": "2404.03202",
+  "title": "OmniGS: Fast Radiance Field Reconstruction using Omnidirectional Gaussian Splatting",
+  "subtitle_ja": "360度カメラ画像を直接3D Gaussian Splattingで処理するリアルタイム全方位シーン再構築",
+  "subtitle_en": "Omnidirectional Gaussian Splatting for real-time radiance field reconstruction from 360-degree images",
+  "date": "2024-04-04",
+  "date_ja": "2024年4月4日",
+  "date_en": "Apr 04, 2024",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["3D Gaussian Splatting", "360-degree", "Novel View Synthesis", "Real-time"],
+  "card_tags": [
+    {"label": "3D Gaussian Splatting"},
+    {"label": "360-degree", "type": "alt"},
+    {"label": "cs.CV", "type": "neutral"}
+  ],
+  "search_extra": "全方位 3D Gaussian Splatting 360度カメラ 正距円筒 リアルタイムレンダリング NeRF 新規視点合成 OmniGS omnidirectional gaussian splatting novel view synthesis equirectangular radiance field"
+}

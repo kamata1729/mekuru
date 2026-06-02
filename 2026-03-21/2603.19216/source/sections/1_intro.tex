@@ -1,0 +1,23 @@
+\section{Introduction}
+Many text prompts for 3D generation specify not only \emph{what} parts an object has, but \emph{how} they relate (\eg a handle \emph{attached to} a mug, wheels \emph{symmetric} on a chassis, a lid \emph{on top of} a box). 
+Capturing these part-level relations is crucial for controllable generation and downstream use cases such as part editing and articulated synthesis~\cite{mitra2014structure,yu2025part, laga2013geometry}. 
+However, most text-to-3D methods operate on {monolithic} latents that entangle geometry, appearance, and semantics, with no explicit representation of part identities or inter-part relations~\cite{poole2022dreamfusion, wang2023prolificdreamer, liang2024luciddreamer, lin2023magic3d, chen2023fantasia3d, liu2023zero, shi2023mvdream}. Recent part-aware methods take a step forward by synthesizing objects from part primitives guided by part segmentations or bounding boxes~\cite{liu2024part123, chen2025partgen, yang2025holopart, gao2024partgs, koo2023salad}. 
+Although these approaches improve geometric granularity, they are still brittle to segmentation noise and can be difficult to scale across diverse categories and prompts. More importantly, many part-based frameworks still treat parts as geometrically isolated units. They do not model inter-part relations as explicit variables, and language remains largely non-operational. 
+
+
+Part-aware text-to-3D generation requires a semantically grounded representation in which parts are meaningful entities, and language provides relational structure in addition to describing appearance. Concretely, we introduce \modelnamegradient, a language-grounded, collaborative part-latent diffusion framework that treats compositional semantics as an explicit representation during denoising.
+Each object is encoded into \textcolor{CustomTeal}{Duplex Part Latents (DPLs)}, paired 3D and 2D latent sequences that jointly capture a part’s geometry and appearance, whereas a learnable identifier embedding preserves slot identity across timesteps and instances, keeping parts trackable throughout diffusion. In parallel, we introduce \textcolor{CustomPurple}{Relational Semantic Latents (RSLs)}, compact text-derived latents that encode part-level attributes and inter-part relations. Rather than using language only as one-shot conditioning, \modelname performs synchronized co-denoising: DPLs and RSLs co-evolve through part-level and object-level synchronization so that geometry and appearance are refined under persistent, language-derived relational guidance, enforcing mutual geometric–semantic consistency.
+
+
+
+To enable supervision at scale, we curate \datasetnamegradient, a large-scale relational dataset that augments each object with canonicalized functional and spatial triplets linking parts through explicit semantic predicates. These canonicalized relations are encoded into RSLs, allowing the model to learn assembly-level consistency directly from language. Trained on \datasetname, \modelname surpasses prior text-to-3D and part-aware baselines, achieving substantial improvements in geometric fidelity ($\downarrow$53\% CD, $\downarrow$33\% EMD) and text–shape alignment ($\geq$ 20\%$\uparrow$ CLIP/ULIP). We also evaluate generalization to rare parts and held-out relation predicates, improving over prior part-based baselines (\,$14.7\text{--}16.3\%\downarrow$ Render-FID, $68.2\text{--}71.2\%\downarrow$ CD, $39.6\text{--}47.9\%\uparrow$ ULIP-T\,).
+In summary, our contributions are:
+\begin{itemize}[parsep=0pt, topsep=-1.5pt, itemsep=0pt, leftmargin=0.4cm]
+    \item We introduce \textbf{\modelnamegradient}, a language-grounded collaborative diffusion framework that unifies geometric, visual, and relational reasoning for coherent and interpretable part-level text-to-3D synthesis.
+    \item We introduce \textcolor{CustomTeal}{\textbf{DPLs}} and \textcolor{CustomPurple}{\textbf{RSLs}} as complementary representations that jointly encode part geometry, appearance, and inter-part relations and are refined together via synchronized co-denoising.
+    \item We curate \textbf{\datasetnamegradient}, a large-scale relational dataset with 300K functional and spatial triplets for explicit language-based supervision of inter-part relations across 175 object categories.
+    \item Across benchmarks, \modelnamegradient achieves substantial gains in fidelity, language alignment, and controllable part-aware generation. 
+\end{itemize}
+
+
+

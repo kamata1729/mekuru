@@ -1,0 +1,18 @@
+{
+  "id": "2603.19059",
+  "title": "SignAgent: Agentic LLMs for Linguistically-Grounded Sign Language Annotation and Dataset Curation",
+  "subtitle_ja": "LLMエージェントによる手話アノテーション自動化：擬似グロッシングとID-グロッシングで従来手法を上回る",
+  "subtitle_en": "Agentic LLM framework for scalable sign language annotation, outperforming baselines on pseudo-gloss alignment and ID glossing",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Sign Language", "LLM Agent", "Pseudo-Glossing", "ID Glossing", "Knowledge Graph", "Multimodal", "Annotation", "Dataset Curation", "手話", "エージェント"],
+  "card_tags": [
+    {"label": "Sign Language"},
+    {"label": "LLM Agent", "type": "alt"},
+    {"label": "Pseudo-Glossing", "type": "neutral"},
+    {"label": "Knowledge Graph", "type": "neutral"}
+  ],
+  "search_extra": "手話アノテーション グロス 音韻 BSL ASL SignAgent SignGraph ReAct clustering phonological"
+}

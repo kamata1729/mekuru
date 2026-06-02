@@ -1,0 +1,17 @@
+{
+  "id": "2603.11047",
+  "title": "LiTo: Surface Light Field Tokenization",
+  "subtitle_ja": "表面ライトフィールドを潜在表現にトークン化し視点依存な外観を統合モデリング",
+  "subtitle_en": "Tokenizing surface light fields into a compact latent space for geometry and view-dependent appearance",
+  "date": "2026-03-11",
+  "date_ja": "2026年3月11日",
+  "date_en": "Mar 11, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Surface Light Field", "3D Generation", "3D Gaussian Splatting", "Flow Matching", "Image-to-3D", "Latent Representation"],
+  "card_tags": [
+    {"label": "3D生成"},
+    {"label": "ライトフィールド", "type": "alt"},
+    {"label": "画像→3D", "type": "neutral"}
+  ],
+  "search_extra": "LiTo Jen-Hao Rick Chang Xiaoming Zhao Dorian Chan Oncel Tuzel Apple TRELLIS Perceiver IO Gaussian Splatting 球面調和関数 視点依存 フロー・マッチング DiT 3DTopia TripoSG"
+}

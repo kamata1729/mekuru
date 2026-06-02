@@ -1,0 +1,129 @@
+\documentclass[11pt,letterpaper,twocolumn,teaser]{planstyle}
+\input{macro} % All commands that are not paper-specific such as modelnames
+
+%Example with model logo 
+\definecolor{logoBlue}{HTML}{1A4E8A}
+\definecolor{logoCyan}{HTML}{56BBCC}
+\definecolor{VTMaroon}{HTML}{630031}
+
+% ---------------------------------------------------------------
+% Joey's package
+\usepackage{colortbl}
+\usepackage{wrapfig}
+
+\usepackage{array}
+\usepackage{placeins}
+\usepackage[percent]{overpic}
+% Import additional packages in the preamble file, before hyperref
+
+\definecolor{cayenne}{RGB}{183, 55, 35}         
+\definecolor{espresso}{RGB}{88, 41, 0}
+\definecolor{IllinoisBlue}{HTML}{13294B}
+\definecolor{IllinoisOrange}{HTML}{FF5F05}
+\definecolor{SoftBeige}{HTML}{FEF5E7}
+\definecolor{YaleBlue}{HTML}{2A5487}
+\definecolor{CustomRed}{RGB}{233, 93, 34}      % #E95D22
+\definecolor{CustomOrange}{RGB}{245, 132, 38}  % #F58426
+\definecolor{CustomPeach}{RGB}{255, 165, 82}   % #FFA552
+\definecolor{CustomLightOrange}{RGB}{255, 204, 128} % #FFCC80
+\definecolor{CustomYellow}{RGB}{255, 220, 148} % #FFD28E
+\definecolor{CustomDarkGray}{RGB}{80, 80, 80}
+% \definecolor{CustomTeal}{RGB}{0, 128, 128}          % classic teal (#008080)
+\definecolor{CustomTeal}{HTML}{1BA1E2} 
+\definecolor{BrightTeal}{RGB}{0, 166, 166}          % bright teal (#00A6A6)
+\definecolor{CustomMint}{RGB}{80, 201, 154}         % mint (#50C99A)
+\definecolor{CustomPink}{RGB}{255, 130, 143}        % pink (#FF828F)
+\definecolor{CustomPurple}{RGB}{136, 74, 178}       % purple (#884AB2)
+\definecolor{CustomLightPurple}{RGB}{196, 151, 255} % light purple (#C497FF)
+\definecolor{CustomLightLightPurple}{RGB}{230, 222, 255} % very light purple (#E6DEFF)
+\newcommand{\modelname}{DreamPartGen\xspace}
+\newcommand{\modelnamenc}{DreamPartGen\xspace}
+% \newcommand{\modelnamegradient}
+% {\textbf{\gradientRGB{DreamPartGen}{0, 128, 128}{136, 74, 178}}\xspace}
+\newcommand{\modelnamegradient}
+{\textbf{\gradientRGB{DreamPartGen}{27, 161, 226}{136, 74, 178}}\xspace}
+
+\newcommand{\benchmarkname}{\textsc{DATASETNAME}}
+% \newcommand{\datasetnamegradient}
+% {\textbf{\gradientRGB{PartRel3D}{136, 74, 178}{0, 128, 128}}\xspace}
+\newcommand{\datasetnamegradient}
+{\textbf{\gradientRGB{PartRel3D}{136, 74, 178}{27, 161, 226}}\xspace}
+
+
+\newcommand{\datasetname}{PartRel3D\xspace}
+
+% ---------------------------------------------------------------
+
+
+\newcommand{\dponame}{{fDPO}}
+\newcommand{\mctsname}{M3CTS}
+
+\title{\modelnamegradient: Semantically Grounded Part-Level 3D Generation via Collaborative Latent Denoising}
+
+
+
+\author{
+\vspace{-0.3cm}
+\begin{tabular}{c}
+Tianjiao Yu, 
+Xinzhuo Li,
+Muntasir Wahed,
+Jerry Xiong,
+Yifan Shen, 
+Ying Shen, 
+Ismini Lourentzou \\
+{{\tt\{ty41,lourent2\}@illinois.edu}}
+\end{tabular}
+}
+
+
+\affil{\large \textcolor{IllinoisOrange}{University of Illinois Urbana - Champaign}
+\vspace{-0.3cm}
+}
+
+\correspondingauthor{
+$^*$ Preprint. Work in progress.
+%\\ $^*$ These authors contributed equally. 
+}
+
+\begin{document}
+
+\setabstractlogo[9mm]{assets/logos/plan-logo-full.pdf} 
+\begin{abstract}
+    Understanding and generating 3D objects as compositions of meaningful parts is fundamental to human perception and reasoning. However, most text-to-3D methods overlook the semantic and functional structure of parts. While recent part-aware approaches introduce decomposition, they remain largely geometry-focused, lacking semantic grounding and failing to model how parts align with textual descriptions or their inter-part relations. We propose \modelnamegradient, a framework for semantically grounded, part-aware text-to-3D generation. \modelname introduces Duplex Part Latents (DPLs) that jointly model each part's geometry and appearance, and Relational Semantic Latents (RSLs) that capture inter-part dependencies derived from language. A synchronized co-denoising process enforces mutual geometric and semantic consistency, enabling coherent, interpretable, and text-aligned 3D synthesis. Across multiple benchmarks, \modelnamegradient delivers state-of-the-art performance in geometric fidelity ($\downarrow$53\% Chamfer Distance) and text–shape alignment ($\geq\uparrow$20\% CLIP/ULIP), while producing compositionally consistent and controllable parts.
+    
+\textbf{\url{https://plan-lab.github.io/dreampartgen}}
+\vspace{-2mm}
+\end{abstract}
+
+\renewcommand{\insertteaserfigure}{
+    \vspace{-0.9cm}
+  \begin{center}
+    \centering
+    \makebox[\linewidth]{\includegraphics[width=0.99\linewidth]{assets/figures/teaser.pdf}}
+    \vspace{-0.4cm}
+    \captionof{figure}{\modelnamegradient connects part-level geometry and appearance with language-driven relational semantics, providing precise control over how parts are modified, arranged, and contextualized. This unified representation enables a wide range of downstream applications, including fine-grained part editing, articulated object generation, and mini-scene synthesis.}
+    \label{fig:teaser}
+  \end{center}
+}
+
+\maketitle
+
+\input{sections/1_intro}
+\input{sections/2_related_works}
+
+\input{sections/4_method}
+\input{sections/4_dataset}
+\input{sections/5_experiments}
+
+\input{sections/6_conclusions}
+\bibliographystyle{plainnat}
+\bibliography{main}
+
+\newpage
+\appendix
+\input{sections/7_supp}
+
+\end{document}
+
+

@@ -1,0 +1,17 @@
+{
+  "id": "2604.00416",
+  "title": "Learning Humanoid Navigation from Human Data",
+  "subtitle_ja": "5時間の人間歩行データだけで二足歩行ロボットの自律ナビゲーションを実現",
+  "subtitle_en": "Zero-shot humanoid navigation from 5 hours of human walking data — no robot data required",
+  "date": "2026-04-01",
+  "date_ja": "2026年4月1日",
+  "date_en": "Apr 1, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Humanoid Navigation", "Diffusion Model", "Human Data Transfer", "Visual Memory", "DINOv3", "Zero-shot"],
+  "card_tags": [
+    {"label": "Humanoid Navigation"},
+    {"label": "Diffusion Model", "type": "alt"},
+    {"label": "Zero-shot Transfer", "type": "neutral"}
+  ],
+  "search_extra": "EgoNav ヒューマノイド ナビゲーション 拡散モデル 視覚的記憶 DINOv3 人間データ転用 ゼロショット Unitree G1 軌跡予測 DDIM DDPM Stanford"
+}

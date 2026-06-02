@@ -1,0 +1,18 @@
+{
+  "id": "2602.17901",
+  "title": "MeDUET: Disentangled Unified Pretraining for 3D Medical Image Synthesis and Analysis",
+  "subtitle_ja": "VAE潜在空間でコンテンツとスタイルを分離し、3D医用画像の合成と解析を単一フレームワークで統一",
+  "subtitle_en": "Content-style disentanglement in VAE latent space unifies 3D medical image synthesis and analysis in a single framework.",
+  "date": "2026-02-19",
+  "date_ja": "2026年2月19日",
+  "date_en": "Feb 19, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Medical Image Synthesis", "Self-Supervised Learning", "Disentangled Representation", "Diffusion Models", "3D Medical Imaging", "Domain Generalization", "医用画像"],
+  "card_tags": [
+    {"label": "Medical Imaging"},
+    {"label": "Diffusion Models"},
+    {"label": "Disentangled SSL", "type": "alt"},
+    {"label": "Domain Generalization", "type": "neutral"}
+  ],
+  "search_extra": "MeDUET VAE潜在空間 コンテンツ スタイル分離 拡散モデル 合成 セグメンテーション ドメイン汎化 SSL"
+}

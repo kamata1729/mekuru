@@ -1,0 +1,66 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1: Comparison of TTA, vanilla ATTA, and EviATTA. (a) TTA suffers from unreliable adaptation due to unreliable self-supervision. (b) Vanilla ATTA partially improves adaptation but still struggles with unreliable uncertainty estimation and inefficient utilization of sparse annotations. (c) EviATTA employs decoupled uncertainty for more reliable uncertainty estimation and leverages dual consistency regularization to exploit sparse annotations."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2: Framework of EviATTA. It comprises three components: (a) Dirichlet-based Evidential Modeling, which formulates categorical prediction as following a Dirichlet distribution; (b) Hierarchical Evidential Sampling, which decomposes overall uncertainty into distribution and data uncertainties, selects samples via image-wise distribution uncertainty, and annotates pixels using pixel-wise data uncertainty; (c) Dual Consistency Regularization, which enforces progressive prompt consistency to leverage sparse annotations and variational feature consistency to stabilize adaptation."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3: Visualization of uncertainty map. U U denotes predictive uncertainty. U d ​ i ​ s U_{dis} and U d ​ a ​ t ​ a U_{data} represent distribution and data uncertainties."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 4: Effect of pixel annotation budgets on BraTS-SSA."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 5: Effect of buffer size on BraTS-SSA."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-06.png"
+    ],
+    "caption": "Figure 6: Qualitative segmentation results of different methods across six medical image segmentation datasets."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-07.png"
+    ],
+    "caption": "Figure 7: Effect of initial prompt on six datasets."
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-08.png"
+    ],
+    "caption": "Figure 8: Segmentation results under different numbers of point prompts."
+  }
+]

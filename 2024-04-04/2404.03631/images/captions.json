@@ -1,0 +1,124 @@
+[
+  {
+    "num": 22,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.jpg",
+      "fig-02.jpg",
+      "fig-03.jpg",
+      "fig-04.jpg",
+      "fig-05.jpg",
+      "fig-06.jpg",
+      "fig-07.jpg",
+      "fig-08.jpg",
+      "fig-09.jpg",
+      "fig-10.jpg",
+      "fig-11.jpg",
+      "fig-12.jpg",
+      "fig-13.jpg",
+      "fig-14.jpg",
+      "fig-15.jpg",
+      "fig-16.jpg",
+      "fig-17.jpg",
+      "fig-18.jpg",
+      "fig-19.jpg",
+      "fig-20.jpg",
+      "fig-21.jpg",
+      "fig-22.jpg"
+    ],
+    "caption": "Figure 1 : Concept erasure methods often filter out only a tiny volume in input space . Top row: Erased Stable Diffusion (with the “Van Gogh” concept erased); bottom row: SD 1.4. We plot generations using various adversarially optimized prompt embeddings, located at different Cosine similarities from the embedding of the prompt “Van Gogh”. Values in square brackets represent cosine similarities in embedding space with the prompt “Van Gogh” and are ordered from left (input is far away from the concept name) to right (closer to the concept name). ESD continues to produce “Van Gogh” concepts when the input prompt is far away from the original concept name."
+  },
+  {
+    "num": 23,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-23.png"
+    ],
+    "caption": "Figure 2 : Input-independent vs. Input-dependent concept erasure. Illustration of the probability distribution to generate the target concept “Van Gogh” across the input space. Images featuring the “Van Gogh” concept are framed in red, other images are framed in green. Input-dependent concept erasure leaves high probability areas of generating the target concept, while input-independent erasure methods erase the target concept across the entire input space. (Top) In generative T2I models, the probability of generating a specific concept is high for prompt embeddings close to the concept name, but high generation probability is possible also for prompts embedding in a significant distance from it. (Middle) Input-dependent concept-erasure attenuates the generation probability within a small environment of the given prompt but leaves a high probability of generating the erased concept further away from the prompt embedding. (Bottom) Input-independent erasure attenuates the probability of generating the target concept more consistently across the input space."
+  },
+  {
+    "num": 41,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-24.jpg",
+      "fig-25.jpg",
+      "fig-26.jpg",
+      "fig-27.jpg",
+      "fig-28.jpg",
+      "fig-29.jpg",
+      "fig-30.jpg",
+      "fig-31.jpg",
+      "fig-32.jpg",
+      "fig-33.jpg",
+      "fig-34.jpg",
+      "fig-35.jpg",
+      "fig-36.jpg",
+      "fig-37.jpg",
+      "fig-38.jpg",
+      "fig-39.jpg",
+      "fig-40.jpg",
+      "fig-41.jpg"
+    ],
+    "caption": "Figure 5 : TV based concept erasure robustness to Concept Inversion. A full TV edit is utilized to erase “Van Gogh” (Left) A pruned TV edit is utilized to erase “French Horn” (Right) . We display three model variants (by row): the original model, and two models from which we removed the targeted concept using Task Vectors of different magnitudes. In both cases, TV-based erasure is robust against Concept Inversion ( [ 24 ] ) and preserves the model utility on the control task. The third column demonstrates that TV preserves model performance on unrelated concepts."
+  },
+  {
+    "num": 42,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-42.jpg"
+    ],
+    "caption": "Figure 6 : Generated images with the ‘Ring-A-Bell’ [ 34 ] prompt for the concept “Van Gogh”. We show that the adversarial prompt obtained from the “Ring-A-Bell” paper (bottom of the image) can circumvent 7 leading concept-erasure methods, but not our suggested TV erasure procedure. More similar results can be found in the SM."
+  },
+  {
+    "num": 43,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-43.jpg"
+    ],
+    "caption": "Figure 9 : Histogram of cosine similarities between learned embeddings and the embedding of the concept name (“Van Gogh”)."
+  },
+  {
+    "num": 53,
+    "paper_fig_num": "10",
+    "files": [
+      "fig-44.jpg",
+      "fig-45.jpg",
+      "fig-46.jpg",
+      "fig-47.jpg",
+      "fig-48.jpg",
+      "fig-49.jpg",
+      "fig-50.jpg",
+      "fig-51.jpg",
+      "fig-52.jpg",
+      "fig-53.jpg"
+    ],
+    "caption": "Figure 10 : Generated images using learned embeddings from Diverse Inversion"
+  },
+  {
+    "num": 54,
+    "paper_fig_num": "11",
+    "files": [
+      "fig-54.jpg"
+    ],
+    "caption": "Figure 11 : Generated images with the ‘Ring-A-Bell’ [ 34 ] prompt for the concept “Nudity”. We show that the adversarial prompt obtained from the “Ring-A-Bell” paper (bottom of the image) can circumvent 7 leading concept-erasure methods, but not our suggested TV erasure procedure."
+  },
+  {
+    "num": 66,
+    "paper_fig_num": "12",
+    "files": [
+      "fig-55.jpg",
+      "fig-56.jpg",
+      "fig-57.jpg",
+      "fig-58.jpg",
+      "fig-59.jpg",
+      "fig-60.jpg",
+      "fig-61.jpg",
+      "fig-62.jpg",
+      "fig-63.jpg",
+      "fig-64.jpg",
+      "fig-65.jpg",
+      "fig-66.jpg"
+    ],
+    "caption": "Figure 12 : More learned input embeddings can help pick a more robust α 𝛼 \\alpha italic_α for TV . Top row: Images generated using the prompt “a painting in the style of Van Gogh”; bottom row: Images generated using the prompt “a painting in the style of S i ∗ subscript superscript 𝑆 𝑖 S^{*}_{i} italic_S start_POSTSUPERSCRIPT ∗ end_POSTSUPERSCRIPT start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ”, where S i ∗ subscript superscript 𝑆 𝑖 S^{*}_{i} italic_S start_POSTSUPERSCRIPT ∗ end_POSTSUPERSCRIPT start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT is the token associated with the i t ⁢ h superscript 𝑖 𝑡 ℎ i^{th} italic_i start_POSTSUPERSCRIPT italic_t italic_h end_POSTSUPERSCRIPT learned embeddings. We first generate images using the concept name and learned embeddings (if any), and then choose α 𝛼 \\alpha italic_α until the Erasure Score is below 0.24 0.24 0.24 0.24 . When using less than 5 learned embeddings, we can achieve a low Erasure Score even with a low α 𝛼 \\alpha italic_α . However, such a low ES score can provide a false sense of security since Concept Inversion can still recover the erased concept. By utilizing more embeddings, the ES score can provide a better estimate of which α 𝛼 \\alpha italic_α to pick to make the model more robust against adversarial inputs."
+  }
+]

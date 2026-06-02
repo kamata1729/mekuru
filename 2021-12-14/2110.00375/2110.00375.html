@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Fully Spiking Variational Autoencoder | arXiv解説</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    :root {
+    --primary: #0891b2;
+    --primary-light: #22d3ee;
+    --primary-dark: #0e7490;
+    --accent: #f59e0b;
+    --hero-from: #082f49;
+    --hero-mid: #0c4a6e;
+    --hero-to: #075985;
+    --hero-sub: #bae6fd;
+    --bg: #f0f9ff;
+    --border: #e0f2fe;
+    --code-bg: #f0f9ff;
+    }
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<!-- 言語切替 -->
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2110.00375 | cs.NE | 2021年12月14日</div>
+    <h1>Fully Spiking Variational Autoencoder</h1>
+    <div class="subtitle">
+      <span class="ja-only">スパイキングニューラルネットワークだけで構成した変分オートエンコーダによる画像生成</span>
+      <span class="en-only">A fully spike-based variational autoencoder for energy-efficient image generation on neuromorphic hardware — presented at AAAI 2022</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Hiromichi Kamata（東京大学）</span>
+      <span>👤 Yusuke Mukuta（東京大学 / RIKEN）</span>
+      <span>👤 Tatsuya Harada（東京大学 / RIKEN）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Spiking Neural Network</span>
+      <span class="tag">VAE</span>
+      <span class="tag">生成モデル</span>
+      <span class="tag">ニューロモルフィックデバイス</span>
+      <span class="tag">画像生成</span>
+      <span class="tag">AAAI 2022</span>
+    </div>
+  </div>
+</div>
+
+<!-- Abstract -->
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="icon">📋</span>概要（Abstract）</h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2110.00375</span>
+      <div class="paper-info-text">
+        <h3>Fully Spiking Variational Autoencoder</h3>
+        <p>The University of Tokyo, RIKEN | cs.NE | AAAI 2022</p>
+      </div>
+    </div>
+
+    <p>
+      スパイキングニューラルネットワーク（SNN）は、バイナリかつイベント駆動な性質により、
+      ニューロモルフィックデバイス上で超高速・超低消費電力で動作できます。
+      SNNを生成モデルとして活用し、エッジデバイスで高品質な画像生成を行う応用が期待されています。
+    </p>
+    <p>
+      しかし通常の変分オートエンコーダ（VAE）では、潜在空間を正規分布で表現しており、
+      サンプリングに浮動小数点演算が必要です。これはSNNの制約（すべての特徴量がバイナリ時系列）と相容れません。
+    </p>
+
+    <div class="callout key">
+      <div class="callout-title">📌 本論文のポイント</div>
+      <strong>FSVAE（Fully Spiking Variational Autoencoder）</strong>を提案。
+      全モジュールをSNNで構成した世界初のVAEを実現。
+      自己回帰的なベルヌーイスパイクサンプリングにより、潜在変数をSNNの制約内でベルヌーイ過程として扱えるようにした。
+      複数データセットで<strong>同等以上の画像品質</strong>をANN VAEと比較して達成。
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">全SNN</div>
+        <div class="stat-label">全モジュールをSNNで構成（世界初）</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">14.8×</div>
+        <div class="stat-label">乗算回数の削減（ANN比）</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">4種</div>
+        <div class="stat-label">データセットで検証（MNIST/Fashion/CIFAR10/CelebA）</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">≥ANN</div>
+        <div class="stat-label">全データセットでANN VAE以上のInception Score</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Problem -->
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="icon">🔍</span>どんな問題を解いているのか</h2>
+
+    <p>
+      SNNは生物学的なニューロンを忠実に模倣したニューラルネットワークで、「第3世代AI」とも呼ばれます。
+      すべての情報をバイナリ時系列（スパイク列）で表現し、TrueNorth・Loihi などのニューロモルフィックデバイスで
+      超高速・超省電力に動作できます。
+    </p>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <div class="icon">🔢</div>
+        <h4>浮動小数点演算の問題</h4>
+        <p>通常のVAEは正規分布から潜在変数をサンプリングするが、SNNはバイナリ値のみ扱える</p>
+      </div>
+      <div class="problem-card">
+        <div class="icon">⚡</div>
+        <h4>再パラメータ化トリック不可</h4>
+        <p>SNNでは正規分布からのサンプリングに必要な再パラメータ化が使えない</p>
+      </div>
+      <div class="problem-card">
+        <div class="icon">🔌</div>
+        <h4>既存研究の限界</h4>
+        <p>SNNをエンコーダに使う手法はあったが、デコーダはANNのままでニューロモルフィックデバイスに実装できなかった</p>
+      </div>
+    </div>
+
+    <div class="compare-table">
+      <div class="compare-col bad">
+        <h4>❌ 従来のアプローチ</h4>
+        <ul>
+          <li>デコーダはANNを使用（ハイブリッド）</li>
+          <li>正規分布の潜在空間（浮動小数点必須）</li>
+          <li>ニューロモルフィックデバイスへ実装不可</li>
+          <li>画像生成タスクに未特化</li>
+        </ul>
+      </div>
+      <div class="compare-col good">
+        <h4>✅ FSVAE の特徴</h4>
+        <ul>
+          <li><strong>全モジュールがSNN</strong>（エンコーダ・デコーダ・事前/事後分布）</li>
+          <li>潜在変数を<strong>ベルヌーイ過程</strong>としてモデル化</li>
+          <li>ニューロモルフィックデバイスへの実装が可能</li>
+          <li>高品質な画像生成を実現</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Contributions -->
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="icon">🏆</span>主な貢献</h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div class="contrib-content">
+          <strong>自己回帰ベルヌーイスパイクサンプリングの提案</strong>
+          <p>自己回帰SNNを使ってスパイク列の潜在空間をベルヌーイ過程として構成。ニューロモルフィックデバイス上での実装が可能なサンプリング手法。</p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div class="contrib-content">
+          <strong>FSVAE の提案（全モジュールがSNN）</strong>
+          <p>エンコーダ・デコーダ・事前分布・事後分布のすべてをSNNで構成した初めてのVAE。</p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div class="contrib-content">
+          <strong>複数データセットでの検証</strong>
+          <p>MNIST・Fashion MNIST・CIFAR10・CelebA の4データセットで実験し、同一アーキテクチャのANN VAEと同等以上の品質を確認。</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<!-- Method -->
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="icon">⚙️</span>提案手法の詳細</h2>
+
+    <h3>LIF（Leaky Integrate-and-Fire）ニューロンモデル</h3>
+    <p>
+      本研究では現在最高精度のSNN学習手法に倣い、
+      <strong>反復的 LIF（Leaky Integrate-and-Fire）ニューロン</strong>をオイラー法で離散化したモデルを使用します。
+    </p>
+
+    <div class="math-block">
+      $$u_t = \tau_{\mathrm{decay}}\, u_{t-1} + x_t \tag{1}$$
+      <small>$u_t$: 膜電位、$x_t$: シナプス前入力、$\tau_{\mathrm{decay}}$: 固定減衰係数</small>
+    </div>
+
+    <p>
+      膜電位 $u_t$ が閾値 $V_{\mathrm{th}}$ を超えるとスパイク $o_t = 1$ を発火し、$u_t$ はリセットされます：
+    </p>
+
+    <div class="math-block">
+      $$u_{t,n} = \tau_{\mathrm{decay}}\, u_{t-1,n}(1 - o_{t-1,n}) + x_{t,n-1} \tag{2}$$
+      $$o_{t,n} = H(u_{t,n} - V_{\mathrm{th}}) \tag{3}$$
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-002-022.jpg" alt="LIFニューロンの動作図：入力スパイクが加重和されて膜電位を更新し、閾値Vthを超えると出力スパイクを発火する">
+      <div class="figure-caption">
+        <strong>図2.</strong> LIF ニューロンの動作。前層のスパイク列が重み付きで入力され、内部膜電位 $u_t$ を更新する（式2）。
+        $u_t$ が閾値 $V_{\mathrm{th}}$ を超えた時刻 $t_1, t_2$ に出力スパイク $o_t = 1$ を発火し、その後 $u_t$ はリセットされる。
+      </div>
+    </div>
+
+    <div class="callout insight">
+      <div class="callout-title">💡 逆伝播への対応</div>
+      式(3) のヘビサイド関数 $H$ は非微分可能なため、勾配近似を使用：
+      $$\frac{\partial o_{t,n}}{\partial u_{t,n}} = \frac{1}{a}\,\mathrm{sign}\!\left(\left|u_{t,n} - V_{\mathrm{th}}\right| < \frac{a}{2}\right) \tag{4}$$
+      これにより誤差逆伝播による SNN の学習が可能になる。
+    </div>
+
+    <h3>変分オートエンコーダ（VAE）の基礎</h3>
+    <p>
+      VAE は潜在変数 $z$ の分布を明示的に仮定する生成モデルで、対数尤度の下界（ELBO）を最大化して学習します：
+    </p>
+    <div class="math-block">
+      $$\log p(x) \geq \mathbb{E}_{q(z|x)}[\log p(x|z)] - \mathrm{KL}[q(z|x) \| p(z)] \tag{5}$$
+    </div>
+
+    <h3>FSVAE の全体構成</h3>
+    <p>
+      FSVAE の全体フローは以下の通りです。入力画像 $x$ をスパイク列 $x_{1:T}$ に変換し、
+      SNNエンコーダで特徴スパイク列 $x^E_{1:T}$ を得ます。
+      事後分布モデル（Posterior）が潜在スパイク列 $z_{1:T}$ を逐次出力し、
+      SNNデコーダで再構成画像 $\hat{x}$ を生成します。
+    </p>
+
+    <div class="figure">
+      <img src="images/fig-010-071.jpg" alt="FSVAEのネットワーク詳細アーキテクチャ：エンコーダ（畳み込み層）、事後分布モデル（FC層）、事前分布モデル（FC層）、デコーダ（逆畳み込み層）">
+      <div class="figure-caption">
+        <strong>図8.</strong> FSVAE の詳細ネットワークアーキテクチャ。
+        エンコーダは畳み込み層（stride=2, kernel=3）を4〜5層重ねたSNN。
+        事後分布（Posterior）と事前分布（Prior）はそれぞれ3層のFC-SNNで構成され、$k=20$ 倍にチャンネルを拡張してからサンプリング。
+        デコーダはエンコーダと対称な逆畳み込み構造。潜在次元 $C=128$、タイムステップ $T=16$。
+      </div>
+    </div>
+
+    <h3>自己回帰ベルヌーイスパイクサンプリング</h3>
+    <p>
+      SNNでは浮動小数点演算が使えないため、通常の再パラメータ化トリックでの正規分布サンプリングは不可能です。
+      代わりに、潜在変数をベルヌーイ分布に従うものとしてモデル化します：
+    </p>
+    <div class="math-block">
+      $$q(z_{1:T} | x_{1:T}) = \prod_{t=1}^{T} q(z_t | x_{\leq t}, z_{<t}) \tag{8}$$
+      $$p(z_{1:T}) = \prod_{t=1}^{T} p(z_t | z_{<t}) \tag{9}$$
+    </div>
+
+    <p>
+      自己回帰SNN $f_q$（事後分布）と $f_p$（事前分布）の出力から、
+      各次元 $c$ ごとに $k$ 個の候補からランダムに1つ選ぶことでサンプリングします：
+    </p>
+    <div class="math-block">
+      $$\zeta_{q,t} := f_q(z_{q,t-1},\, x^E_t;\, \Theta_{q,t}) \in \{0,1\}^{kC} \tag{10}$$
+      $$z_{q,t,c} = \mathrm{random\_select}(\zeta_{q,t}[k(c-1):kc]) \tag{12}$$
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title">🔑 なぜこれがベルヌーイ分布と等価なのか</div>
+      $k$ 個の候補からランダムに1つ選ぶ操作は、その $k$ 個の平均を確率パラメータとする
+      ベルヌーイ分布 $\mathrm{Ber}(\pi_{q,t})$ からのサンプリングと等価です。
+      乱数生成はニューロモルフィックデバイス（TrueNorthなど）上でも実装可能なため、
+      この手法はハードウェア実装が可能です。
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-005-060.jpg" alt="自己回帰ベルヌーイスパイクサンプリングの図：SNN（膜電位更新）がkC次元のスパイクを出力し、各C次元につきk個からランダムに1つ選んでz_tを生成する">
+      <div class="figure-caption">
+        <strong>図4.</strong> 自己回帰ベルヌーイスパイクサンプリングの概要。
+        SNN が $kC$ 次元のスパイクを出力し、$C$ 次元それぞれについて $k$ 個の候補からランダムに1つを選択することで
+        $z_t \in \{0,1\}^C$ をサンプリングする。サンプルされた $z_t$ は次のステップへフィードバックされる（青点線）。
+        事後分布では $(z_{t-1}, x^E_t)$ を、事前分布では $z_{t-1}$ のみを入力とする。
+      </div>
+    </div>
+
+    <h3>スパイクから画像へのデコード</h3>
+    <p>
+      SNNデコーダの出力スパイク列 $\hat{x}_{1:T}$ を実値画像 $\hat{x}$ へ変換するために、
+      出力ニューロンの膜電位を利用します。最終タイムステップ $T$ での膜電位は：
+    </p>
+    <div class="math-block">
+      $$u^{\mathrm{out}}_T = \sum_{t=1}^{T} \tau_{\mathrm{out}}^{T-t}\, \hat{x}_t \tag{19}$$
+      $$\hat{x} = \tanh(u^{\mathrm{out}}_T)$$
+    </div>
+
+    <h3>損失関数（MMD + 再構成誤差）</h3>
+    <p>
+      スパイク列間の距離には KL ダイバージェンスではなく
+      <strong>MMD（Maximum Mean Discrepancy）</strong>を採用します。
+      KL ダイバージェンスではスパイク列に自己励起が発生する恐れがあるためです。
+      PSP（シナプス後電位）カーネルを使ったMMDは解析的に計算でき：
+    </p>
+    <div class="math-block">
+      $$\mathrm{MMD}^2[q(z_{1:T}|x_{1:T}),\, p(z_{1:T})] = \sum_{t=1}^{T} \left\| \mathrm{PSP}(\pi_{q,\leq t}) - \mathrm{PSP}(\pi_{p,\leq t}) \right\|^2 \tag{24}$$
+      $$\mathcal{L} = \mathrm{MSE}(x, \hat{x}) + \sum_{t=1}^{T} \left\| \mathrm{PSP}(\pi_{q,\leq t}) - \mathrm{PSP}(\pi_{p,\leq t}) \right\|^2 \tag{25}$$
+    </div>
+  </section>
+</div>
+
+<!-- Experiments -->
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="icon">📊</span>実験結果</h2>
+
+    <p>
+      MNIST・Fashion MNIST・CIFAR10・CelebA の4データセットで実験。
+      同一アーキテクチャのANN VAEと比較評価しました（GPU: RTX A6000相当、150エポック、AdamW）。
+    </p>
+
+    <h3>定量的結果</h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>データセット</th>
+            <th>モデル</th>
+            <th>再構成損失 ↓</th>
+            <th>Inception Score ↑</th>
+            <th>FID ↓</th>
+            <th>AE距離 ↓</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td rowspan="2">MNIST</td>
+            <td>ANN VAE</td>
+            <td>0.048</td>
+            <td>5.947</td>
+            <td>112.5</td>
+            <td>17.09</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>FSVAE（提案）</strong></td>
+            <td><strong>0.031</strong></td>
+            <td><strong>6.209</strong></td>
+            <td><strong>97.06</strong></td>
+            <td>35.54</td>
+          </tr>
+          <tr>
+            <td rowspan="2">Fashion MNIST</td>
+            <td>ANN VAE</td>
+            <td>0.050</td>
+            <td>4.252</td>
+            <td>123.7</td>
+            <td>18.08</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>FSVAE（提案）</strong></td>
+            <td><strong>0.031</strong></td>
+            <td><strong>4.551</strong></td>
+            <td><strong>90.12</strong></td>
+            <td><strong>15.75</strong></td>
+          </tr>
+          <tr>
+            <td rowspan="2">CIFAR10</td>
+            <td>ANN VAE</td>
+            <td>0.105</td>
+            <td>2.591</td>
+            <td>229.6</td>
+            <td>196.9</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>FSVAE（提案）</strong></td>
+            <td><strong>0.066</strong></td>
+            <td><strong>2.945</strong></td>
+            <td><strong>175.5</strong></td>
+            <td><strong>133.9</strong></td>
+          </tr>
+          <tr>
+            <td rowspan="2">CelebA</td>
+            <td>ANN VAE</td>
+            <td>0.059</td>
+            <td>3.231</td>
+            <td>92.53</td>
+            <td>156.9</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>FSVAE（提案）</strong></td>
+            <td><strong>0.051</strong></td>
+            <td><strong>3.697</strong></td>
+            <td>101.6</td>
+            <td><strong>112.9</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout result">
+      <div class="callout-title">✅ 結果のポイント</div>
+      全データセットで <strong>Inception Score・再構成損失はANN VAEを上回る</strong>。
+      MNIST・Fashion MNISTは FID も改善。CIFAR10 は全指標で勝利。CelebA はAE距離で勝利。
+      潜在変数が離散（スパイク列）のため<strong>後段崩壊（Posterior Collapse）を防げる</strong>ことが大きな要因。
+    </div>
+
+    <h3>計算コストの比較</h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>モデル</th>
+            <th>加算回数</th>
+            <th>乗算回数</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>ANN VAE</td>
+            <td>$7.4 \times 10^9$</td>
+            <td>$7.4 \times 10^9$</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>FSVAE（提案）</strong></td>
+            <td>$5.0 \times 10^{10}$</td>
+            <td><strong>$5.6 \times 10^8$（14.8倍削減）</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      乗算はニューロモルフィックデバイスでは不要な演算（スパイクは0/1のため加算のみ）。
+      さらにニューロモルフィックデバイスでの実装時は約100倍高速化が見込まれるため、
+      スループット面でも大幅な改善が期待できます。
+    </p>
+
+    <h3>定性的結果：生成画像の比較</h3>
+
+    <div class="figure">
+      <img src="images/fig-007-062.jpg" alt="ANN VAEとFSVAEの生成画像比較：MNIST（手書き数字）、Fashion MNIST（ファッション）、CIFAR10（カラー画像）、CelebA（顔画像）の4データセットでの比較">
+      <div class="figure-caption">
+        <strong>図5.</strong> ANN VAE（左）と FSVAE（右）の生成画像比較。
+        CIFAR10・Fashion MNISTでは ANN VAE がぼやけた画像を生成するのに対し、FSVAE はより鮮明な画像を生成。
+        CelebA では FSVAE が背景をより明確に分離した画像を生成しており、潜在変数の離散性が事後分布崩壊を防いでいることを示す。
+      </div>
+    </div>
+
+    <h3>スパイク発火率の分析</h3>
+
+    <div class="figure">
+      <img src="images/fig-010-081.jpg" alt="FSVAEの各層における発火率の棒グラフ：エンコーダ（緑）・事後分布（黄）・事前分布（赤）・デコーダ（青）の各層で安定した発火率（0.2〜0.6程度）を示す">
+      <div class="figure-caption">
+        <strong>図10.</strong> CelebA における FSVAE の各層の平均発火率。
+        エンコーダ（緑）・事後分布（黄）・事前分布（赤）・デコーダ（青）の全17層で発火率が安定しており（0.2〜0.6程度）、
+        学習が安定して進行していることを示す。
+      </div>
+    </div>
+
+    <h3>アブレーション研究</h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>KLD</th>
+            <th>MMD</th>
+            <th>PSP適用</th>
+            <th>FID ↓</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>✓</td>
+            <td>—</td>
+            <td>—</td>
+            <td>114.3</td>
+          </tr>
+          <tr>
+            <td>—</td>
+            <td>✓</td>
+            <td>—</td>
+            <td>106.0</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>—</td>
+            <td><strong>✓</strong></td>
+            <td><strong>✓</strong></td>
+            <td><strong>101.6</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      MMD + PSP カーネルの組み合わせが最良。
+      KLD はスパイク列の自己励起問題から FID が悪化。
+      MMD のみより PSP を適用することでスパイク列の時系列的な特性を捉えてさらに改善。
+    </p>
+  </section>
+</div>
+
+<!-- Conclusion -->
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="icon">🎯</span>まとめと今後の展望</h2>
+
+    <p>
+      本論文では、全モジュールをSNNで構成した初めてのVAEである <strong>FSVAE</strong> を提案しました。
+      自己回帰ベルヌーイスパイクサンプリングにより、SNNの制約（バイナリ値のみ）の中で
+      ベルヌーイ過程として潜在変数を扱えるようにし、複数データセットで同等以上の画像生成品質を実現しました。
+    </p>
+
+    <div class="solution-grid">
+      <div class="solution-card">
+        <div class="icon">🧬</div>
+        <h4>生物学的妥当性</h4>
+        <p>LIF ニューロンモデルで生物の脳を模倣した完全SNN実装</p>
+      </div>
+      <div class="solution-card">
+        <div class="icon">⚡</div>
+        <h4>ハードウェア実装可能</h4>
+        <p>ニューロモルフィックデバイスへの実装が可能（乗算不要）</p>
+      </div>
+      <div class="solution-card">
+        <div class="icon">🎨</div>
+        <h4>高品質な画像生成</h4>
+        <p>後段崩壊を防ぎ、4データセット全てでANN以上のInception Score</p>
+      </div>
+    </div>
+
+    <h3>今後の課題</h3>
+    <ul style="padding-left:20px; margin-top:12px;">
+      <li style="margin-bottom:8px">
+        <strong>高解像度画像生成：</strong>最新のVAE研究（NVAE等）との統合による高解像度化
+      </li>
+      <li style="margin-bottom:8px">
+        <strong>マルチクラスへの拡張：</strong>条件付き生成モデルへの応用
+      </li>
+      <li style="margin-bottom:8px">
+        <strong>実機での評価：</strong>TrueNorth・Loihi 等への実装と速度・電力測定
+      </li>
+    </ul>
+
+    <div class="callout key">
+      <div class="callout-title">📎 <span class="ja-only">論文・コードリンク</span><span class="en-only">Paper &amp; Code</span></div>
+      arXiv: <strong>2110.00375</strong> | Hiromichi Kamata, Yusuke Mukuta, Tatsuya Harada<br>
+      The University of Tokyo, RIKEN | AAAI 2022<br>
+      Code: <code>https://github.com/kamata1729/FullySpikingVAE</code>
+    </div>
+  </section>
+</div>
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

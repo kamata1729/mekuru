@@ -1,0 +1,16 @@
+{
+  "id": "other",
+  "title": "Other Papers — Mar 21, 2026",
+  "subtitle_ja": "2026年3月21日のその他の論文（2本）",
+  "subtitle_en": "Other papers from Mar 21, 2026 (2 papers)",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "../../assets/thumb-other.svg",
+  "tags": ["cs.CV", "Other"],
+  "card_tags": [
+    {"label": "その他", "type": "neutral"},
+    {"label": "cs.CV", "type": "neutral"}
+  ],
+  "search_extra": "その他の論文 other papers restricted license DarkDriving CytoSyn autonomous driving low-light dataset histopathology diffusion model"
+}

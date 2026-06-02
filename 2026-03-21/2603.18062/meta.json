@@ -1,0 +1,18 @@
+{
+  "id": "2603.18062",
+  "title": "S3T-Former: A Purely Spike-Driven State-Space Topology Transformer for Skeleton Action Recognition",
+  "subtitle_ja": "完全スパイク駆動のTransformerで骨格行動認識をANNの10分の1の電力で実現",
+  "subtitle_en": "Purely spike-driven Transformer for skeleton action recognition at <10% ANN energy",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Spiking Neural Networks", "Skeleton Action Recognition", "Neuromorphic Computing", "State Space Models", "Energy Efficiency", "Transformer"],
+  "card_tags": [
+    {"label": "Spiking NN"},
+    {"label": "Action Recognition", "type": "alt"},
+    {"label": "Neuromorphic", "type": "neutral"},
+    {"label": "Energy Efficient", "type": "neutral"}
+  ],
+  "search_extra": "SNN LIF スパイキングニューラルネットワーク NTU RGB+D スケルトン 骨格 行動認識 省エネ ニューロモーフィック S3T-Former M-ASE LSTR S3-Engine ATG-QKV state space model"
+}

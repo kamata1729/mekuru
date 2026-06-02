@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Spectrally-Guided Diffusion Noise Schedules</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.19222 | 生成モデル / Generative Models | 2026-03-21</div>
+    <h1>Spectrally-Guided Diffusion Noise Schedules</h1>
+    <div class="subtitle">
+      <span class="ja-only">画像ごとのパワースペクトルに基づき、ノイズスケジュールをインスタンス単位で設計する手法</span>
+      <span class="en-only">Per-instance noise schedules derived from each image's power spectrum for more efficient pixel diffusion</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Carlos Esteves, Ameesh Makadia (Google)</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Diffusion Models</span>
+      <span class="tag">Noise Schedule</span>
+      <span class="tag">Spectral Analysis</span>
+      <span class="tag">Pixel Diffusion</span>
+      <span class="tag">Image Generation</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.19222</span>
+      <div class="paper-info-text">
+        <h3>Spectrally-Guided Diffusion Noise Schedules</h3>
+        <p>Google | 生成モデル・拡散モデル | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">1.32</div>
+        <div class="stat-label"><span class="ja-only">FID（256×256）</span><span class="en-only">FID (256×256)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">1.45</div>
+        <div class="stat-label"><span class="ja-only">FID（512×512）</span><span class="en-only">FID (512×512)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">256</div>
+        <div class="stat-label"><span class="ja-only">最適ステップ数（vs SiD2の512）</span><span class="en-only">Opt. steps (vs SiD2's 512)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">2</div>
+        <div class="stat-label"><span class="ja-only">スペクトルパラメータ数</span><span class="en-only">Spectrum parameters</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>拡散モデルのノイズスケジュールは通常、線形やコサイン曲線として手作りされ、解像度ごとに手動チューニングが必要だった。この論文では、各画像のパワースペクトル（RAPSD）を使ってインスタンスごとのノイズスケジュールを設計する手法を提案する。ノイズの最小・最大レベルに対して理論的な境界を導出し、無駄なステップを排除した「タイト」なスケジュールを構築する。推論時には、クラスラベルなどの条件付けからパワースペクトルパラメータをサンプリングする小さなGMMベースのサンプラーを用いる。ImageNetでの実験では、単段ピクセル拡散モデルの先行手法SiD2を上回る生成品質を、より少ないデノイズステップで達成した。</p>
+    </div>
+    <div class="en-only">
+      <p>Noise schedules in diffusion models have traditionally been handcrafted as linear or cosine curves, requiring manual tuning per resolution. This paper proposes per-instance noise schedules grounded in each image's Radially-Averaged Power Spectral Density (RAPSD). The authors derive theoretical bounds on minimum and maximum effective noise levels, yielding "tight" schedules that eliminate redundant denoising steps. At inference time, a lightweight GMM-based sampler predicts power spectrum parameters from class conditioning. Experiments on ImageNet demonstrate improved generation quality over the SiD2 baseline while requiring fewer denoising steps.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">標準的なコサインスケジュールは、パワースペクトルが偏った画像に対して多くのステップを無駄にする。各画像のスペクトルに合わせてスケジュールを「タイト」にすることで、少ないステップで同等以上の品質を実現した。</span>
+      <span class="en-only">Standard cosine schedules waste many steps on images with skewed power spectra. Per-instance "tight" schedules aligned to each image's spectrum achieve equal or better quality with fewer denoising steps.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>拡散モデルの生成品質はノイズスケジュールに依存する。スケジュールはトレーニング中のノイズレベルの分布と、サンプリング中のノイズレベルの系列を定める。従来の手法にはいくつかの問題がある。</p>
+    </div>
+    <div class="en-only">
+      <p>Diffusion model quality depends heavily on the noise schedule, which governs the distribution of noise levels during training and the sequence traversed during sampling. Existing approaches share common shortcomings.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">手作りスケジュールの非効率</span><span class="en-only">Inefficient Handcrafted Schedules</span></h4>
+        <p><span class="ja-only">コサインスケジュールはデータセット全体に一律に適用される。低周波エネルギーが少ない画像では $t=0.5$ の時点で信号が消えてしまい、以降のステップは過剰なノイズを与える。逆に高周波エネルギーが多い画像では $t=0.1$ でもほとんどノイズが加わらず、ステップが無駄になる。</span><span class="en-only">The cosine schedule is applied uniformly across all images. For images with low low-frequency energy, the signal is destroyed by $t=0.5$, wasting the remaining steps with excessive noise. Images with high high-frequency energy see almost no change at $t=0.1$, again wasting steps.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">解像度ごとのハイパーパラメータ調整</span><span class="en-only">Resolution-Dependent Hyperparameter Tuning</span></h4>
+        <p><span class="ja-only">Simple Diffusion などの先行手法は解像度ごとにスケジュールをシフトするが、これは自然画像のパワースペクトルが冪乗則に従うという統計的傾向に基づくヒューリスティクスにすぎない。新しい解像度のたびに再チューニングが必要になる。</span><span class="en-only">Prior work such as Simple Diffusion shifts the schedule per resolution based on heuristics derived from the power-law statistics of natural images. This requires re-tuning whenever a new resolution is targeted.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">ピクセル拡散のステップ数問題</span><span class="en-only">Step Count in Pixel Diffusion</span></h4>
+        <p><span class="ja-only">潜在拡散モデル（LDM）と比べ、ピクセル拡散は1桁多いデノイズステップが必要とされる。この差を縮めることが単段ピクセル拡散モデルの競争力向上に直結する。</span><span class="en-only">Pixel diffusion models require up to one order of magnitude more denoising steps than latent diffusion models. Closing this gap is key to making single-stage pixel diffusion competitive.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">サンプリング時のスペクトル情報の欠如</span><span class="en-only">Missing Spectrum at Inference</span></h4>
+        <p><span class="ja-only">訓練時は各画像のRAPSDを直接計算できるが、推論時には生成する画像がまだ存在しない。スケジュールをインスタンス単位にするには、サンプリング前にスペクトルを予測する仕組みが必要になる。</span><span class="en-only">The RAPSD of a training image can be computed directly, but at inference the target image does not yet exist. A mechanism to predict the power spectrum before generation is required.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">タイトなインスタンス単位ノイズスケジュール</span><span class="en-only">Tight Per-Instance Noise Schedules</span></strong>
+          <p><span class="ja-only">各画像のRAPSDに基づき、最小・最大ノイズレベルの理論的境界を導出する。これらの境界に収まる「タイト」なスケジュールを設計することで、過剰・不足ノイズのステップを排除する。</span><span class="en-only">Theoretical bounds on minimum and maximum effective noise levels are derived from each image's RAPSD. Schedules constrained to these bounds eliminate steps with excessive or insufficient noise.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">周波数・パワー集中型スケジュールの混合</span><span class="en-only">Mixed Frequency- and Power-Focused Schedules</span></strong>
+          <p><span class="ja-only">時刻 $t$ と周波数 $q$ の対応を線形にする「周波数集中型」と、パワースペクトルをPDFとして使う「パワー集中型」の2種類を定義し、それらの平均をとった混合スケジュール $\lambda_M$ が最良の性能を示した。</span><span class="en-only">Two schedule variants are defined: a "frequency-focused" schedule using a linear $t$-to-$q$ map, and a "power-focused" schedule using the RAPSD as a PDF. Their average $\lambda_M$ achieves the best results.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">GMMベースのRAPSDサンプラー</span><span class="en-only">GMM-Based RAPSD Sampler</span></strong>
+          <p><span class="ja-only">RAPSDを冪乗則 $\tilde{\Psi}(k)=\beta k^\alpha$ で近似することで、パラメータを $(\alpha, \beta)$ の2次元に圧縮する。クラスラベルからこの2次元分布をガウス混合モデルで予測するサンプラーを訓練し、サンプリング前にスペクトルを予測する。</span><span class="en-only">The RAPSD is approximated as a power law $\tilde{\Psi}(k)=\beta k^\alpha$, compressing the spectrum to two parameters $(\alpha,\beta)$. A simple linear layer maps class labels to a GMM over this 2D space, enabling spectrum prediction before generation.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">スペクトル操作による生成制御</span><span class="en-only">Spectral Manipulation for Controllable Generation</span></strong>
+          <p><span class="ja-only">サンプリング時にRAPSDパラメータを意図的に変更することで、同一の初期ノイズからテクスチャの細かさを連続的に制御できる。高周波エネルギーを増やすと細部が増し、減らすと滑らかになる。</span><span class="en-only">Modifying the sampled RAPSD parameters at inference time enables continuous control over texture detail from the same initial noise. Increasing high-frequency energy adds detail; decreasing it smooths the output.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="ja-only">
+      <p>手法の核心は、各画像のRAPSDから「ちょうど良い」ノイズレベルの範囲を理論的に特定し、その範囲に収まるスケジュールを設計することにある。</p>
+    </div>
+    <div class="en-only">
+      <p>The core idea is to theoretically identify the range of "just right" noise levels for each image based on its RAPSD, then design a schedule confined to that range.</p>
+    </div>
+
+    <h3><span class="ja-only">ノイズレベルの境界導出</span><span class="en-only">Deriving Noise Level Bounds</span></h3>
+
+    <div class="ja-only">
+      <p>ノイズを加えた信号 $z_q = \alpha_q x_0 + \sigma_q \epsilon$ のRAPSDは次式で表される。</p>
+    </div>
+    <div class="en-only">
+      <p>The RAPSD of the noised signal $z_q = \alpha_q x_0 + \sigma_q \epsilon$ follows:</p>
+    </div>
+
+    <div class="math-block">
+      $$\Psi_{z_q}(k) = \alpha_q^2 \Psi_{x_0}(k) + \sigma_q^2$$
+    </div>
+
+    <div class="ja-only">
+      <p>周波数 $q$ におけるノイズ量を $\sigma_q^2 = \kappa_q \alpha_q^2 \Psi_{x_0}(q)$ と置くと、最低周波数 $q=1$ では $\Psi_{x_0}(1) \gg 1$ が成り立つので、ノイズ後のRAPSDが純粋なガウスノイズのRAPSD（すべての周波数で1）に近づく条件から最大ノイズ量 $\kappa_{\max}$ が定まる。同様に最高周波数 $q=N_f$ では $\Psi_{x_0}(N_f) \ll 1$ となり、最小ノイズ量 $\kappa_{\min}$ が定まる。</p>
+    </div>
+    <div class="en-only">
+      <p>Setting $\sigma_q^2 = \kappa_q \alpha_q^2 \Psi_{x_0}(q)$, at the lowest frequency $q=1$ where $\Psi_{x_0}(1) \gg 1$, the condition for the noised RAPSD to approximate pure Gaussian noise determines $\kappa_{\max}$. At the highest frequency $q=N_f$ where $\Psi_{x_0}(N_f) \ll 1$, the condition for minimal signal perturbation determines $\kappa_{\min}$.</p>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 混合スケジュール</span><span class="en-only">🔧 Mixed Schedule</span></div>
+      <span class="ja-only">周波数集中型スケジュール $\lambda_F$ と パワー集中型スケジュール $\lambda_P$ を平均した混合スケジュール $\lambda_M$ を採用する。$$\lambda_M(t;x_0) = \frac{1}{2}(\lambda_F(t;x_0) + \lambda_P(t;x_0))$$ 前者は全周波数を均等に扱い画像の細部を学習しやすくする。後者はパワーが集中する低周波に多くのステップを割り当て、粗い構造を優先する。両者の組み合わせが最良の性能をもたらした。</span>
+      <span class="en-only">The mixed schedule $\lambda_M$ averages the frequency-focused schedule $\lambda_F$ and the power-focused schedule $\lambda_P$. $$\lambda_M(t;x_0) = \frac{1}{2}(\lambda_F(t;x_0) + \lambda_P(t;x_0))$$ The frequency-focused variant treats all frequencies equally, favoring fine detail. The power-focused variant allocates more steps to power-rich low frequencies, favoring coarse structure. Combining both achieves the best results.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="タイトなノイズスケジュールの概念図">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>図1.</strong> 「タイト」なスケジュールは各インスタンスのスペクトルに適応する。上：低周波エネルギーが少ない画像。標準のコサインスケジュールは $t=0.5$ で信号を消滅させるが、提案スケジュールは低周波成分を保持している。下：高周波エネルギーが多い画像。コサインスケジュールは $t=0.1$ でほぼ変化を与えないが、提案スケジュールは高周波成分を適切に破壊している。</span>
+        <span class="en-only"><strong>Fig. 1.</strong> "Tight" schedules adapt to each instance's spectrum. Top: an image with low low-frequency energy. The cosine schedule destroys the signal at $t=0.5$; the proposed schedule preserves low-frequency content. Bottom: an image with high high-frequency energy. The cosine schedule barely changes the input at $t=0.1$; the proposed schedule effectively destroys part of the high-frequency content.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">RAPSDの近似とサンプリング</span><span class="en-only">RAPSD Approximation and Sampling</span></h3>
+
+    <div class="ja-only">
+      <p>スケジュールを推論時に使うには、サンプリング前にRAPSDを予測する必要がある。自然画像のRAPSDは冪乗則 $\tilde{\Psi}(k) = \beta k^\alpha$（$\alpha < 0$）でよく近似できる。これによりパラメータは $(\alpha, \beta)$ の2次元に圧縮される。</p>
+      <p>RAPSDサンプラー $S(y)$ はクラスラベル $y$ を受け取り、$C$ 成分のGMMパラメータ（重み、平均、共分散）を出力する。クラス条件付き生成ではシンプルな線形層で十分で、GT（グラウンドトゥルース）スペクトルを使ったオラクル設定と比べても性能差はほぼない。</p>
+    </div>
+    <div class="en-only">
+      <p>Using the schedule at inference requires predicting the RAPSD before generation. Natural image RAPSDs follow a power law $\tilde{\Psi}(k) = \beta k^\alpha$ ($\alpha < 0$), compressing the spectrum to two parameters $(\alpha, \beta)$.</p>
+      <p>The RAPSD sampler $S(y)$ maps a class label $y$ to GMM parameters (weights, means, covariances) over the 2D $(\alpha,\beta)$ space. A simple linear layer suffices for class-conditional generation, with virtually no performance gap compared to using ground-truth spectra.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="インスタンスごとのノイズスケジュール分布">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>図2.</strong> 提案スケジュールはインスタンスごとに異なる。左：複数解像度のImageNetにおける周波数ごとの中央パワー。右：ImageNet 256×256の1000枚に対するコサインスケジュールと提案スケジュールの比較。提案手法は解像度をまたいでも同様のトレンドに従い、ハイパーパラメータ変更なしで機能する。</span>
+        <span class="en-only"><strong>Fig. 2.</strong> Proposed schedules vary per instance. Left: median power per frequency on ImageNet at multiple resolutions. Right: cosine vs. proposed schedules for 1000 ImageNet 256×256 images. The proposed method follows similar trends across resolutions without any hyperparameter changes.</span>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 SiD2との差分</span><span class="en-only">💡 Changes from SiD2</span></div>
+      <span class="ja-only">ベースラインのSiD2 (Hoogeboom et al., 2025) に対する変更点は2つ。(1) デノイザーの条件付けにlogSNRに加え、各画像の最小・最大logSNRも追加する（FiLM経由）。(2) クラシファイアフリーガイダンスの適用区間をlogSNR基準ではなく $t$ 基準で定義する。アブレーション実験では、どちらの変更も性能向上に寄与することが確認された。</span>
+      <span class="en-only">Two changes are made to the SiD2 baseline. (1) The denoiser conditioning is extended to include per-image minimum and maximum logSNR via FiLM, in addition to the current logSNR. (2) The classifier-free guidance interval is defined in terms of $t$ rather than logSNR. Ablations confirm that both changes contribute to the improvement.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <div class="ja-only">
+      <p>ImageNetのクラス条件付き生成（128×128、256×256、512×512）で評価した。アーキテクチャとトレーニングプロトコルはSiD2に準拠し、提案するスケジューリングの貢献のみを変更している。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluation covers class-conditional generation on ImageNet at 128×128, 256×256, and 512×512. The architecture and training protocol follow SiD2; only the scheduling contributions differ.</p>
+    </div>
+
+    <h3><span class="ja-only">定量評価</span><span class="en-only">Quantitative Results</span></h3>
+
+    <div class="ja-only">
+      <p>表1に主要な比較結果を示す。256×256のFlop Heavyモデルでは、SiD2の FID 1.37（512ステップ）に対し、提案手法はFID 1.32を256ステップで達成した。512×512でも FID 1.45（320ステップ）と、SiD2の1.53（512ステップ）を上回る。</p>
+    </div>
+    <div class="en-only">
+      <p>Table 1 shows the main results. For the 256×256 Flop Heavy model, the proposed method achieves FID 1.32 with 256 steps, compared to SiD2's FID 1.37 with 512 steps. At 512×512, FID 1.45 with 320 steps surpasses SiD2's 1.53 with 512 steps.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">モデル</span><span class="en-only">Model</span></th>
+            <th>Params</th>
+            <th>NFE</th>
+            <th>FID ↓</th>
+            <th>IS ↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="5"><strong>ImageNet 256×256</strong></td>
+          </tr>
+          <tr>
+            <td>SiD2, small</td>
+            <td>397M</td>
+            <td>512</td>
+            <td>1.68</td>
+            <td>288.2</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>Ours, small</td>
+            <td>399M</td>
+            <td>256</td>
+            <td><strong>1.42</strong></td>
+            <td>297.0</td>
+          </tr>
+          <tr>
+            <td>SiD2, Flop Heavy</td>
+            <td>397M</td>
+            <td>512</td>
+            <td>1.37</td>
+            <td>286.3</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>Ours, Flop Heavy</td>
+            <td>399M</td>
+            <td>256</td>
+            <td><strong>1.32</strong></td>
+            <td>294.2</td>
+          </tr>
+          <tr>
+            <td colspan="5"><strong>ImageNet 512×512</strong></td>
+          </tr>
+          <tr>
+            <td>SiD2, small</td>
+            <td>397M</td>
+            <td>512</td>
+            <td>2.19</td>
+            <td>295.3</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>Ours, small</td>
+            <td>399M</td>
+            <td>256</td>
+            <td><strong>1.79</strong></td>
+            <td>306.1</td>
+          </tr>
+          <tr>
+            <td>SiD2, Flop Heavy</td>
+            <td>397M</td>
+            <td>512</td>
+            <td>1.53</td>
+            <td>306.2</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>Ours, Flop Heavy</td>
+            <td>399M</td>
+            <td>320</td>
+            <td><strong>1.45</strong></td>
+            <td>310.0</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="ステップ数とFIDの関係">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>図3.</strong> ImageNetにおけるSiD2との比較（ステップ数別）。提案手法は最適ステップ数でベースラインを上回り、ステップ数を減らすほど差が広がる。ただし多ステップ域では提案手法のFIDがわずかに悪化する傾向がある。</span>
+        <span class="en-only"><strong>Fig. 3.</strong> Comparison against SiD2 at varying number of denoising steps on ImageNet. The proposed method outperforms the baseline at the optimal step count, and the gap widens as step count decreases. A slight FID worsening at high step counts is observed.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="ImageNet 256×256 生成サンプル比較">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>図4.</strong> ImageNet 256×256の生成サンプル比較。各2×4ブロックの上段がSiD2、下段が提案手法。左から順に32、64、128、256ステップ。低ステップ数での品質差が目視で確認できる。</span>
+        <span class="en-only"><strong>Fig. 4.</strong> Generated samples from ImageNet 256×256. Each 2×4 block shows SiD2 (top) and the proposed method (bottom) at 32, 64, 128, and 256 denoising steps (left to right). Quality differences at low step counts are clearly visible.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">スペクトル操作による生成制御</span><span class="en-only">Spectral Manipulation</span></h3>
+
+    <div class="ja-only">
+      <p>推論時にサンプリングするRAPSDパラメータを変更することで、生成画像の特性を制御できる。高周波エネルギーに乗ずる係数を 0.1 から 10.0 まで変化させると、同一の初期ノイズから滑らかな画像から細部豊かな画像へと連続的に変化する。</p>
+    </div>
+    <div class="en-only">
+      <p>Modifying the sampled RAPSD parameters at inference enables control over generated image properties. Multiplying the highest-frequency energy by factors from 0.1 to 10.0 continuously shifts the output from smooth to detail-rich, starting from the same initial noise.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="スペクトル操作による生成制御">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>図5.</strong> 高周波エネルギーを 0.1、0.2、0.4、1.0、2.5、5.0、10.0 倍にした生成結果（同一の初期ノイズ）。係数が大きいほどテクスチャや細部が増加する。</span>
+        <span class="en-only"><strong>Fig. 5.</strong> Generated images with the highest-frequency energy multiplied by 0.1, 0.2, 0.4, 1.0, 2.5, 5.0, and 10.0 (same initial noise). Higher factors produce more texture and fine detail.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">アブレーション</span><span class="en-only">Ablation Studies</span></h3>
+
+    <div class="ja-only">
+      <p>ImageNet 256×256のsmallモデルでアブレーションを実施した。固定スケジュール（訓練画像の中央値スペクトルを使用）でもSiD2より良い結果が得られ（FID 1.61）、インスタンス単位化の効果は0.19のFID改善をもたらした。コサインMinMaxはFID 1.98と悪化し、周波数集中型・パワー集中型の単独使用もFID 5以上と大幅に劣った。MinMax条件付けの除去や、logSNRベースのガイダンス区間への変更はいずれもFIDを悪化させた（1.58）。</p>
+    </div>
+    <div class="en-only">
+      <p>Ablations on ImageNet 256×256 with the small model show that a fixed schedule using the median training spectrum already outperforms SiD2 (FID 1.61), with per-instance adaptation providing an additional 0.19 FID improvement. Cosine MinMax degrades to FID 1.98. Using frequency- or power-focused schedules alone yields FID above 5. Removing MinMax conditioning or switching to logSNR-based guidance intervals both worsen FID to 1.58. Using ground-truth spectra (oracle) achieves FID 1.43, confirming no loss from the RAPSD sampler.</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 成果まとめ</span><span class="en-only">✅ Summary of Results</span></div>
+      <span class="ja-only">単段ピクセル拡散モデルとしては最良水準のFID 1.32（256×256）・1.45（512×512）を達成し、ベースラインSiD2と比べて約半分のデノイズステップで同等以上の品質を実現した。解像度が変わってもハイパーパラメータ再調整が不要で、スペクトル操作による生成制御という新たな能力も付加された。</span>
+      <span class="en-only">State-of-the-art FID of 1.32 (256×256) and 1.45 (512×512) among single-stage pixel diffusion models, achieved with roughly half the denoising steps of the SiD2 baseline. No hyperparameter re-tuning is needed across resolutions, and spectral manipulation adds a new control capability.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>この論文は、拡散モデルのノイズスケジュールを各画像のパワースペクトルから理論的に導出するという、これまでのヒューリスティクス依存とは異なるアプローチを示した。「タイト」なスケジュールによって無駄なステップが排除され、少ないデノイズステップで品質が向上する。解像度変更時の再チューニングも不要で、スペクトルパラメータの操作による生成制御も可能になった。</p>
+      <p>制限として、LDMや蒸留モデルとの性能差はまだある（RAE は50ステップでFID 1.13、SiD2蒸留版は16ステップでFID 1.50）。また損失バイアスやガイダンス区間といったハイパーパラメータは依然として解像度ごとのチューニングが必要で、これらをスペクトル特性に結びつけられるかどうかは今後の課題とされている。</p>
+    </div>
+    <div class="en-only">
+      <p>This paper presents a principled alternative to handcrafted noise schedules: deriving per-instance schedules from each image's power spectrum. "Tight" schedules eliminate wasteful steps, improving quality with fewer denoising iterations and removing the need for resolution-specific re-tuning. Spectral manipulation further enables controllable generation.</p>
+      <p>Limitations remain: the gap versus LDMs and distilled models persists (RAE achieves FID 1.13 with 50 steps; distilled SiD2 achieves 1.50 with 16 steps). The loss bias and guidance interval hyperparameters still require per-resolution tuning; whether these can also be tied to spectral properties is left to future work.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="ImageNet 512×512 生成サンプル">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>図6.</strong> Flop Heavyモデルで生成したImageNet 512×512のサンプル。</span>
+        <span class="en-only"><strong>Fig. 6.</strong> Samples generated by the Flop Heavy model trained on ImageNet 512×512.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

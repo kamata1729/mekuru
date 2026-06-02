@@ -1,0 +1,107 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1 : In the open-world setting, ObjectGS enables 3D object awareness during reconstruction, allowing it to achieve high-quality scene reconstruction and understanding simultaneously."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2 : (a) Considering semantic information during reconstruction can help better model objects.\n(b) Existing semantic modeling methods often lead to semantic ambiguity during alpha blending, whereas our classification-based semantic modeling eliminates this problem by independently accumulating the semantics of different objects through ID encoding."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3 : The overall architecture of ObjectGS. We first use a 2D segmentation pipeline to assign object ID and lift it to 3D. Then we initialize the anchors and use them to generate object-aware neural Gaussians. To provide semantic guidance, we model the Gaussian semantics and construct classification-based constraints. As a result, our method enables both object-level and scene-level reconstruction."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 4 : Since 2D segmentation method [ 37 ] don’t account for occluded object, it cannot be used to supervise the independent rendering of objects. In contrast, our ObjectGS render semantics in the scene level, which is occlusion-aware."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-05.png",
+      "fig-06.png"
+    ],
+    "caption": "Figure 5 : Qualitative comparison of open-vocabulary segmentation and 3D object queries. The red box highlights that our method can achieve multi-view consistent instance segmentation. In 3D object queries, our method has more accurate object segmentation boundaries."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-07.png"
+    ],
+    "caption": "Figure 7 : Qualitative comparison of different semantic modeling methods on 3D object query. Learnable Gaussian semantics leads to fuzzy positioning at the object boundary, and the constraint of object independence leads to ineffective object query under occlusion. In contrast, our proposed one-hot ID encoding overcomes both problems and achieves accurate 3D object query."
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-08.png"
+    ],
+    "caption": "Figure 8 : Ablation on different point cloud label initializations. The majority voting strategy is more robust in the foreground regions, while the probability-based and correspondence-based voting strategies show greater robustness in the background regions."
+  },
+  {
+    "num": 9,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-09.png"
+    ],
+    "caption": "Figure 9 : Qualitative comparison of open vocabulary segmentation and 3D object query on the 3DOVS dataset."
+  },
+  {
+    "num": 10,
+    "paper_fig_num": "10",
+    "files": [
+      "fig-10.png"
+    ],
+    "caption": "Figure 10 : Qualitative comparison of open vocabulary segmentation and 3D object query on the LERF-Mask dataset."
+  },
+  {
+    "num": 11,
+    "paper_fig_num": "11",
+    "files": [
+      "fig-11.png"
+    ],
+    "caption": "Figure 11 : Qualitative comparison of 3D panoptic segmentation on the Replica dataset."
+  },
+  {
+    "num": 12,
+    "paper_fig_num": "12",
+    "files": [
+      "fig-12.png"
+    ],
+    "caption": "Figure 12 : Qualitative comparison of 3D panoptic segmentation on the Scannet++ dataset."
+  },
+  {
+    "num": 13,
+    "paper_fig_num": "13",
+    "files": [
+      "fig-13.png"
+    ],
+    "caption": "Figure 13 : Qualitative comparison of 2D panoptic segmentation on the Replica dataset."
+  },
+  {
+    "num": 14,
+    "paper_fig_num": "14",
+    "files": [
+      "fig-14.png"
+    ],
+    "caption": "Figure 14 : Qualitative comparison of 2D panoptic segmentation on the Scannet++ dataset."
+  }
+]

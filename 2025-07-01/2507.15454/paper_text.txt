@@ -1,0 +1,3244 @@
+ObjectGS: Object-aware Scene Reconstruction and Scene Understanding
+via Gaussian Splatting
+Ruijie Zhu
+1,2
+Mulin Yu
+2
+Linning Xu
+3
+Lihan Jiang
+1,2
+Yixuan Li
+3
+Tianzhu Zhang
+1
+Jiangmiao Pang
+2
+Bo Dai
+4
+1
+University of Science and Technology of China
+2
+Shanghai Artificial Intelligence Laboratory
+3
+The Chinese University of Hong Kong
+4
+The University of Hong Kong
+The work is done during Ruijie Zhu’s internship at Shanghai AI Lab.Corresponding author.
+Abstract
+3D Gaussian Splatting is renowned for its high-fidelity reconstructions and real-time novel view synthesis, yet its lack of semantic understanding limits object-level perception. In this work, we propose ObjectGS, an object-aware framework that unifies 3D scene reconstruction with semantic understanding. Instead of treating the scene as a unified whole, ObjectGS models individual objects as local anchors that generate neural Gaussians and share object IDs, enabling precise object-level reconstruction. During training, we dynamically grow or prune these anchors and optimize their features, while a one-hot ID encoding with a classification loss enforces clear semantic constraints. We show through extensive experiments that ObjectGS not only outperforms state-of-the-art methods on open-vocabulary and panoptic segmentation tasks, but also integrates seamlessly with applications like mesh extraction and scene editing.
+Project page:
+https://ruijiezhu94.github.io/ObjectGS_page
+1
+Introduction
+3D scene reconstruction and understanding in open-world settings remain challenging yet crucial for applications like embodied AI where robots must recognize and grasp target objects, and film editing, which requires precise 3D object extraction. Recent advances in NeRF
+[
+29
+,
+1
+,
+42
+]
+and 3D Gaussian Splatting
+[
+16
+,
+27
+,
+52
+,
+48
+]
+have enabled high-quality reconstructions and real-time rendering, but they lack semantic understanding, hindering direct object extraction.
+Although 2D Vision Foundation Models
+[
+18
+,
+37
+]
+excel at instance segmentation, they fail to maintain 3D consistency across views.
+Figure 1
+:
+In the open-world setting, ObjectGS enables 3D object awareness during reconstruction, allowing it to achieve high-quality scene reconstruction and understanding simultaneously.
+To address this issue, recent approaches
+[
+33
+,
+47
+,
+4
+,
+45
+,
+8
+]
+integrate these 2D VFMs into 3DGS frameworks, enabling open-vocabulary segmentation in 3D. Although these methods have achieved 3D instance segmentation in open scenes, we identify two overlooked issues.
+First, some methods
+[
+33
+,
+45
+,
+4
+]
+treat 3D reconstruction and segmentation as separate tasks,
+ignoring their inherent interdependence—where precise reconstruction is key to accurate segmentation, and semantic cues help resolve ambiguities.
+For instance, as shown in
+Fig.
+2
+(a), it is hard to perform segmentation on a misconstructed Gaussian, but incorporating semantic information during reconstruction can help eliminate such ambiguity.
+Second, current approaches
+[
+47
+,
+33
+,
+23
+]
+use
+continuous
+3D semantic fields for segmentation, which contradicts the inherently discrete nature of semantic classification and introduces ambiguity during alpha blending.
+As shown in
+Fig.
+2
+(b), regression-based Gaussian semantic features inevitably introduce vagueness in alpha blending.
+Building on above analysis, we propose ObjectGS, a Gaussian splatting framework that unifies scene reconstruction and understanding by modeling each object as a collection of Gaussians, as shown in
+Fig.
+1
+.
+Specifically, our method consists of three key components:
+(1)
+Object ID Labeling and Voting
+:
+Leveraging a SAM-based segmentation pipeline, we generate consistent semantic labels across views and employ a majority voting scheme to robustly assign object IDs to the initial scene point cloud, laying a strong foundation for object differentiation.
+(2)
+Object-aware Neural Gaussian Generation
+:
+Building on these object IDs, we introduce a novel strategy inspired by Scaffold-GS
+[
+27
+]
+to generate anchors—minimal modeling units enriched with 3DGS
+[
+16
+]
+or 2DGS
+[
+12
+]
+primitives—that dynamically grow or prune during reconstruction, ensuring each object’s unique features are accurately captured.
+(3)
+Discrete Gaussian Semantics modeling
+:
+To guarantee unambiguous object recognition, we assign each neural Gaussian a fixed one-hot ID encoding based solely on its object ID, a departure from conventional learnable semantics. This discrete representation enables precise 2D splatting and pixel-level object identification, effectively bridging the gap between reconstruction and semantic understanding.
+Our main contributions can be summarized as follows:
+•
+We propose ObjectGS, a novel Gaussian Splatting framework that unifies scene reconstruction and understanding in open-world settings.
+•
+We develop an object-aware training framework that leverages semantic cues to adaptively model objects.
+•
+We introduce a classification-based approach to Gaussian semantics, achieving precise 3D instance segmentation.
+•
+Extensive experiments show that our method outperforms state-of-the-art approaches, while seamlessly supporting scene decomposition and editing.
+Figure 2
+:
+(a) Considering semantic information during reconstruction can help better model objects.
+(b) Existing semantic modeling methods often lead to semantic ambiguity during alpha blending, whereas our classification-based semantic modeling eliminates this problem by independently accumulating the semantics of different objects through ID encoding.
+2
+Related Work
+3D Gaussian Splatting.
+After the tremendous success of Neural Radiance Field (NeRF)
+[
+29
+]
+in novel view synthesis and 3D reconstruction, 3D Gaussian Splatting (3DGS)
+[
+16
+]
+has emerged as the new favorite, gaining significant attention from the research community.
+Compared to NeRF, 3DGS offers explicit scene representation, high-quality reconstruction, and real-time rendering, which presents a broader range of application prospects
+[
+36
+,
+51
+,
+15
+,
+56
+,
+26
+,
+14
+]
+.
+Our work is built upon Scaffold-GS
+[
+27
+]
+, with the core idea being the generation of neural Gaussians through anchors, thereby creating a hierarchical scene representation. Furthermore, we extend this framework by modeling the semantics of Gaussians, enabling it to perceive objects in the scene while performing reconstruction. This enhances our ability to simultaneously achieve both 3D scene reconstruction and understanding.
+Open-world 2D Segmentation.
+The development of visual foundation models
+[
+41
+,
+2
+,
+18
+,
+34
+,
+31
+]
+has accelerated the application of low-level visual tasks
+[
+6
+,
+55
+,
+57
+,
+38
+,
+25
+,
+20
+,
+53
+,
+54
+,
+13
+]
+. Among them, 2D segmentation tasks have gradually started to address general scene segmentation. SAM
+[
+18
+]
+is a milestone in this area, showcasing impressive zero-shot segmentation capabilities in open-world scenarios. It can fulfill specific segmentation needs through flexible prompts, such as points, bounding boxes, or text, and can even perform automatic segmentation without any prompts.
+However, SAM does not directly enable cross-frame consistency for video segmentation. Subsequent methods
+[
+7
+,
+35
+]
+extended SAM’s capabilities to unlock the potential for open-world video segmentation. Despite these advances, using only 2D vision foundation models does not directly solve the problem of 3D scene segmentation. As a result, some early methods
+[
+3
+,
+50
+,
+46
+,
+30
+,
+9
+,
+19
+,
+40
+]
+have begun to explore combining 3D representation models with SAM to lift its capabilities to 3D scene segmentation.
+Open-world 3D Scene Understanding.
+With the rise of 3DGS, recent works
+[
+33
+,
+47
+,
+4
+,
+32
+,
+8
+,
+28
+,
+23
+]
+have started to combine 3DGS with 2D vision foundation models for open-vocabulary scene understanding.
+For example, Langsplat
+[
+33
+]
+combines SAM and CLIP to extract object features and constructs a 3D language field on top of 3DGS using the CLIP features of the objects, enabling open-vocabulary 3D object segmentation.
+Unlike Langsplat, Gaussian Grouping
+[
+47
+]
+directly leverages DEVA
+[
+7
+]
+to extract ID-consistent masks across multiple views, which are then used to supervise the identity features of each Gaussian, enabling efficient 3D segmentation and scene editing.
+By summarizing existing methods, we find that they typically rely on constructing learnable Gaussian semantic features to achieve 3D segmentation. However, due to the inherent sparsity and uniqueness of semantic features, these methods often require additional regularization terms
+[
+47
+,
+32
+,
+4
+]
+or contrastive losses
+[
+4
+,
+8
+]
+to mitigate the ambiguity of Gaussian semantics.
+In contrast, we innovatively propose a new paradigm that constrains deterministic Gaussian semantics to guide object-aware Gaussians to reconstruct their corresponding objects.
+3
+Methodology
+Figure 3
+:
+The overall architecture of ObjectGS. We first use a 2D segmentation pipeline to assign object ID and lift it to 3D. Then we initialize the anchors and use them to generate object-aware neural Gaussians. To provide semantic guidance, we model the Gaussian semantics and construct classification-based constraints. As a result, our method enables both object-level and scene-level reconstruction.
+The overall architecture of our method is shown in
+Fig.
+3
+. In
+Sec.
+3.1
+, we first introduce our data preprocessing pipeline, where we extract ID-consistent object masks and use them to initialize the point clouds for different objects.
+In
+Sec.
+3.2
+, we describe how the initialized point cloud generates anchors and their corresponding Gaussians.
+In
+Sec.
+3.3
+, to enable Gaussian semantic awareness, we model the semantics of the Gaussians and construct classification-based semantic constraints. In
+Sec.
+3.4
+, we introduce the training objectives in our method.
+3.1
+Initialization
+To consistently lift the semantic information from powerful visual foundation models into 3D, we first extract object masks with consistent IDs across multiple views and then apply a majority voting strategy to assign these masks to each object in 3D space.
+Object ID Labeling.
+Following Gaussian grouping
+[
+47
+]
+, we use DEVA
+[
+7
+]
+to obtain object masks with ID consistency across multiple views. Additionally, to enable open-vocabulary object queries, we also support text and click prompts for selecting specific target objects, with the help of Grounded-SAM
+[
+37
+]
+.
+Given a sequence of images
+{
+I
+i
+}
+subscript
+𝐼
+𝑖
+\{I_{i}\}
+{ italic_I start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT }
+, we use this pipeline to obtain the ID corresponding to each object in the scene:
+{
+L
+i
+}
+=
+SAM
+⁢
+(
+{
+I
+i
+}
+,
+Prompts
+)
+,
+subscript
+𝐿
+𝑖
+SAM
+subscript
+𝐼
+𝑖
+Prompts
+\{L_{i}\}=\text{SAM}(\{I_{i}\},\text{Prompts}),
+{ italic_L start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT } = SAM ( { italic_I start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT } , Prompts ) ,
+(1)
+where the value of
+L
+i
+subscript
+𝐿
+𝑖
+L_{i}
+italic_L start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+indicates the object IDs of pixels in image
+I
+i
+subscript
+𝐼
+𝑖
+I_{i}
+italic_I start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+and the
+prompts are optional clicks or texts. Each pixel has an object ID. For some unclassified pixels (no predicted category or invalid value), we uniformly define their ID as 0. Assume that there are
+n
+𝑛
+n
+italic_n
+objects in the scene, we assign the object IDs the values
+0
+,
+1
+,
+2
+,
+…
+,
+n
+0
+1
+2
+…
+𝑛
+0,1,2,...,n
+0 , 1 , 2 , … , italic_n
+.
+Object ID Voting.
+The initialization of Gaussian splatting framework relies on point clouds. Therefore, we need to assign the IDs of the object masks to the point cloud. We have already noted that there are some methods, such as
+[
+11
+]
+, can segment 3D point clouds aligned with SAM masks.
+However, for the sake of simplicity and ease of use, we design three kinds of voting strategies to quickly initialize the point cloud for different objects.
+(1)
+Majority Voting.
+Given a sequence of images
+{
+I
+i
+}
+subscript
+𝐼
+𝑖
+\{I_{i}\}
+{ italic_I start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT }
+with length
+N
+𝑁
+N
+italic_N
+, the corresponding object ID maps
+{
+L
+i
+}
+subscript
+𝐿
+𝑖
+\{L_{i}\}
+{ italic_L start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT }
+and a COLMAP point cloud
+P
+3D
+subscript
+𝑃
+3D
+P_{\text{3D}}
+italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT
+, we first project the point cloud
+P
+3D
+subscript
+𝑃
+3D
+P_{\text{3D}}
+italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT
+to 2D views using the camera poses
+{
+C
+i
+}
+subscript
+𝐶
+𝑖
+\{C_{i}\}
+{ italic_C start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT }
+, matching the object ID maps
+{
+L
+i
+}
+subscript
+𝐿
+𝑖
+\{L_{i}\}
+{ italic_L start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT }
+. As a result, each 3D point
+P
+i
+subscript
+𝑃
+𝑖
+P_{i}
+italic_P start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+in
+P
+3D
+subscript
+𝑃
+3D
+P_{\text{3D}}
+italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT
+has
+N
+𝑁
+N
+italic_N
+object ID votes from different views. We use the simple majority voting principle to obtain the object ID of 3D point
+P
+i
+subscript
+𝑃
+𝑖
+P_{i}
+italic_P start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+, thus deriving the updated point cloud
+P
+3D
+subscript
+𝑃
+3D
+P_{\text{3D}}
+italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT
+with object IDs.
+(2)
+Probability-based Voting.
+Similar to the majority voting, probability-based voting also project point clouds to achieve object-aware voting.
+The only difference is that it converts vote counts into probabilities rather than directly taking the majority decision to avoid winner-takes-all situations.
+(3)
+Correspondence-based Voting.
+Since the point clouds reconstructed by COLMAP maintain the correspondence between 2D and 3D points, a natural idea is to directly utilize these correspondence as the votes. Therefore, we also try to replace the projecting procedure of the majority voting with the COLMAP correspondence.
+The detailed procedure of these three voting strategies are shown in
+Sec.
+8
+of our supplementary.
+3.2
+Object-aware Neural Gaussian Generation
+After obtaining the point cloud from the voting process, we use the point clouds corresponding to different objects to initialize anchors, which serve as the carriers for generating and controlling Gaussian primitives. Similar to Scaffold-GS
+[
+27
+]
+, each anchor corresponds to the center of a voxelized grid from the point cloud and carries a local context feature, a scaling factor, and
+k
+𝑘
+k
+italic_k
+learnable offsets. Since the initialized anchors may be erroneous or sparse, during training, the anchors adaptively grow and prune in the voxel grid to meet the requirements of scene reconstruction.
+Object-aware Anchors.
+To enable object awareness, we add an object ID to each anchor, which refers to the corresponding object in the scene. During the growing process, anchors replicate their object IDs, while pruning removes the object IDs. This design has two main benefits:
+(1) Anchors for the same object can only be generated by anchors with the same object ID, ensuring that newly generated anchors inherit the features of the same object.
+(2) Each voxel grid corresponds to at most one anchor and its object ID, ensuring semantic exclusivity and determinism in 3D space.
+Through this simple yet effective design, we can generate object-aware anchors as the basic semantic units.
+Object-aware Neural Gaussians.
+For each anchor, we generate
+k
+𝑘
+k
+italic_k
+neural Gaussian primitives (3DGS/2DGS)
+1
+1
+1
+In the current implementation, 3DGS and 2DGS primitives cannot coexist in a single model, so only one of them can be chosen at once. Unless otherwise specified, we use the 3DGS primitive by default in this paper.
+. The generated Gaussian primitives can be parameterized by their position
+μ
+𝜇
+\mu
+italic_μ
+, opacity
+α
+𝛼
+\alpha
+italic_α
+, color
+c
+𝑐
+c
+italic_c
+, scale
+s
+𝑠
+s
+italic_s
+, and quaternion
+q
+𝑞
+q
+italic_q
+.
+Similar to Scaffold-GS, the Gaussian position can be calculated as:
+{
+μ
+0
+,
+…
+,
+μ
+k
+−
+1
+}
+=
+x
++
+{
+o
+0
+,
+…
+,
+o
+k
+−
+1
+}
+⋅
+l
+,
+subscript
+𝜇
+0
+…
+subscript
+𝜇
+𝑘
+1
+𝑥
+⋅
+subscript
+𝑜
+0
+…
+subscript
+𝑜
+𝑘
+1
+𝑙
+\{\mu_{0},...,\mu_{k-1}\}=x+\{o_{0},...,o_{k-1}\}\cdot l,
+{ italic_μ start_POSTSUBSCRIPT 0 end_POSTSUBSCRIPT , … , italic_μ start_POSTSUBSCRIPT italic_k - 1 end_POSTSUBSCRIPT } = italic_x + { italic_o start_POSTSUBSCRIPT 0 end_POSTSUBSCRIPT , … , italic_o start_POSTSUBSCRIPT italic_k - 1 end_POSTSUBSCRIPT } ⋅ italic_l ,
+(2)
+where
+{
+o
+0
+,
+…
+,
+o
+k
+−
+1
+}
+subscript
+𝑜
+0
+…
+subscript
+𝑜
+𝑘
+1
+\{o_{0},...,o_{k-1}\}
+{ italic_o start_POSTSUBSCRIPT 0 end_POSTSUBSCRIPT , … , italic_o start_POSTSUBSCRIPT italic_k - 1 end_POSTSUBSCRIPT }
+are learnable offsets and
+x
+,
+l
+𝑥
+𝑙
+x,l
+italic_x , italic_l
+are the center and scaling factor of the anchor. Other Gaussian attributes such as color
+c
+𝑐
+c
+italic_c
+can be computed via an MLP as:
+{
+c
+0
+,
+…
+,
+c
+k
+−
+1
+}
+=
+MLP
+⁢
+(
+f
+,
+δ
+,
+d
+)
+,
+subscript
+𝑐
+0
+…
+subscript
+𝑐
+𝑘
+1
+MLP
+𝑓
+𝛿
+𝑑
+\{c_{0},...,c_{k-1}\}=\text{MLP}(f,\delta,d),
+{ italic_c start_POSTSUBSCRIPT 0 end_POSTSUBSCRIPT , … , italic_c start_POSTSUBSCRIPT italic_k - 1 end_POSTSUBSCRIPT } = MLP ( italic_f , italic_δ , italic_d ) ,
+(3)
+where
+f
+𝑓
+f
+italic_f
+is the anchor feature,
+δ
+𝛿
+\delta
+italic_δ
+and
+d
+𝑑
+d
+italic_d
+are the viewing distance and direction between the camera and anchor point.
+3.3
+Discrete Gaussian Semantic Modeling
+In our design, the semantics of the anchors are already modeled using object IDs. A natural idea is to let the generated Gaussian primitives inherit the anchor’s object ID, allowing us to easily achieve semantic modeling in 3D space. However, since the object masks are in 2D space, we need to establish a correspondence between 2D and 3D semantics in order to effectively constrain the Gaussian semantics. After analysis, we identify several approaches for this process:
+Figure 4
+:
+Since 2D segmentation method
+[
+37
+]
+don’t account for occluded object, it cannot be used to supervise the independent rendering of objects. In contrast, our ObjectGS render semantics in the scene level, which is occlusion-aware.
+(a) Learnable Gaussian Semantics.
+One simple approach is to follow the color rasterize pipeline to define learnable Gaussian semantic features and optimize them through 2D feature distillation. This approach is widely used in existing methods
+[
+33
+,
+32
+,
+4
+,
+5
+,
+23
+]
+of Gaussian semantic modeling. While this approach might seem reasonable, it overlooks a key distinction between the color and semantic attributes of Gaussians: color can be continuous, while semantics are discrete. As mentioned in
+Fig.
+2
+, blending the semantics via alpha blending in this manner could confuse the Gaussian semantics of different categories and introduce ambiguity.
+(b) Object-independent Constraints.
+To resolve the semantic ambiguity in alpha blending, one possible solution is to query the object IDs and independently render objects. By iterating over all object IDs, we can render the object masks for all objects in the scene and use pseudo ground truths derived in 2D segmentation pipeline for supervision. While this approach may seem feasible, it misses a crucial point as shown in
+Fig.
+4
+: when segmenting objects in 2D images to generate pseudo object mask labels, it don’t account for occluded objects. Similar observation is also included in
+[
+44
+]
+. Therefore, this method cannot handle the complexities of occlusion in scenes where objects overlap.
+(c) One-hot ID Encoding.
+To address the above issues, we propose using one-hot ID encoding as the modeling of Gaussian semantics, where the length of the ID encoding is equal to the number of objects in the scene. If there are
+n
+𝑛
+n
+italic_n
+objects, we assign object IDs as
+1
+,
+2
+,
+…
+,
+n
+1
+2
+…
+𝑛
+1,2,\dots,n
+1 , 2 , … , italic_n
+, and for an object with ID
+i
+𝑖
+i
+italic_i
+, its one-hot encoding vector
+𝐄
+i
+subscript
+𝐄
+𝑖
+\mathbf{E}_{i}
+bold_E start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+is defined as:
+𝐄
+i
+=
+[
+0
+,
+0
+,
+…
+,
+1
+,
+…
+,
+0
+]
+.
+(with 1 in the
+i
+-th dim)
+\mathbf{E}_{i}=[0,0,\dots,1,\dots,0].\quad\text{(with 1 in the $i$-th dim)}
+bold_E start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT = [ 0 , 0 , … , 1 , … , 0 ] . (with 1 in the italic_i -th dim)
+(4)
+Each anchor has an object ID, and all Gaussians generated by the same anchor share the same one-hot ID encoding.
+Gaussian Semantic Rendering.
+During rendering, alpha blending is performed across the Gaussians along the ray, and the accumulated ID encoding at each pixel is computed as:
+𝐏
+⁢
+(
+𝐱
+)
+=
+∑
+k
+α
+k
+⋅
+T
+k
+⋅
+𝐄
+i
+k
+,
+𝐏
+𝐱
+subscript
+𝑘
+⋅
+subscript
+𝛼
+𝑘
+subscript
+𝑇
+𝑘
+subscript
+𝐄
+subscript
+𝑖
+𝑘
+\mathbf{P}(\mathbf{x})=\sum_{k}\alpha_{k}\cdot T_{k}\cdot\mathbf{E}_{i_{k}},
+bold_P ( bold_x ) = ∑ start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT italic_α start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT ⋅ italic_T start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT ⋅ bold_E start_POSTSUBSCRIPT italic_i start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_POSTSUBSCRIPT ,
+(5)
+where
+α
+k
+subscript
+𝛼
+𝑘
+\alpha_{k}
+italic_α start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT
+and
+T
+k
+subscript
+𝑇
+𝑘
+T_{k}
+italic_T start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT
+are the opacity and the accumulated transmittance of the
+k
+𝑘
+k
+italic_k
+-th Gaussian along the ray at pixel
+𝐱
+𝐱
+\mathbf{x}
+bold_x
+,
+𝐄
+i
+k
+subscript
+𝐄
+subscript
+𝑖
+𝑘
+\mathbf{E}_{i_{k}}
+bold_E start_POSTSUBSCRIPT italic_i start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_POSTSUBSCRIPT
+is the one-hot ID encoding of the
+k
+𝑘
+k
+italic_k
+-th Gaussian with object ID
+i
+k
+subscript
+𝑖
+𝑘
+i_{k}
+italic_i start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT
+.
+𝐏
+⁢
+(
+𝐱
+)
+𝐏
+𝐱
+\mathbf{P}(\mathbf{x})
+bold_P ( bold_x )
+is the resulting classification probability vector at pixel
+𝐱
+𝐱
+\mathbf{x}
+bold_x
+, which represents the probability of the pixel belonging to each object ID.
+Therefore, the predicted object ID of pixels can be derived by taking the index of the maximum classification probability in
+𝐏
+⁢
+(
+𝐱
+)
+𝐏
+𝐱
+\mathbf{P}(\mathbf{x})
+bold_P ( bold_x )
+:
+ID
+⁢
+(
+𝐱
+)
+=
+arg
+⁡
+max
+i
+⁡
+(
+P
+i
+⁢
+(
+𝐱
+)
+)
+,
+ID
+𝐱
+subscript
+𝑖
+subscript
+𝑃
+𝑖
+𝐱
+\text{ID}(\mathbf{x})=\arg\max_{i}(P_{i}(\mathbf{x})),
+ID ( bold_x ) = roman_arg roman_max start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ( italic_P start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ( bold_x ) ) ,
+(6)
+where
+ID
+⁢
+(
+𝐱
+)
+ID
+𝐱
+\text{ID}(\mathbf{x})
+ID ( bold_x )
+is the predicted object ID for pixel
+𝐱
+𝐱
+\mathbf{x}
+bold_x
+,
+P
+i
+⁢
+(
+𝐱
+)
+subscript
+𝑃
+𝑖
+𝐱
+P_{i}(\mathbf{x})
+italic_P start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ( bold_x )
+is the classification probability of object ID
+i
+𝑖
+i
+italic_i
+at pixel
+𝐱
+𝐱
+\mathbf{x}
+bold_x
+in the vector
+𝐏
+⁢
+(
+𝐱
+)
+𝐏
+𝐱
+\mathbf{P}(\mathbf{x})
+bold_P ( bold_x )
+.
+Gaussian Semantic Loss.
+After deriving the classification probability of the pixel, we can construct a cross entropy loss instead of a L1 loss to constrain the semantics of the Gaussian:
+ℒ
+semantic
+=
+−
+∑
+𝐱
+∑
+i
+=
+1
+n
+𝟙
+⁢
+(
+ID
+′
+⁢
+(
+𝐱
+)
+=
+i
+)
+⋅
+log
+⁡
+(
+P
+i
+⁢
+(
+𝐱
+)
+)
+,
+subscript
+ℒ
+semantic
+subscript
+𝐱
+superscript
+subscript
+𝑖
+1
+𝑛
+⋅
+1
+superscript
+ID
+′
+𝐱
+𝑖
+subscript
+𝑃
+𝑖
+𝐱
+\mathcal{L}_{\text{semantic}}=-\sum_{\mathbf{x}}\sum_{i=1}^{n}\mathbbm{1}\left%
+({\text{ID}^{\prime}}(\mathbf{x})=i\right)\cdot\log\left(P_{i}(\mathbf{x})%
+\right),
+caligraphic_L start_POSTSUBSCRIPT semantic end_POSTSUBSCRIPT = - ∑ start_POSTSUBSCRIPT bold_x end_POSTSUBSCRIPT ∑ start_POSTSUBSCRIPT italic_i = 1 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_n end_POSTSUPERSCRIPT blackboard_1 ( ID start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT ( bold_x ) = italic_i ) ⋅ roman_log ( italic_P start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ( bold_x ) ) ,
+(7)
+where
+𝟙
+1
+\mathbbm{1}
+blackboard_1
+is the indicator function, which is 1 if the condition is true and 0 otherwise,
+ID
+′
+⁢
+(
+𝐱
+)
+superscript
+ID
+′
+𝐱
+{\text{ID}^{\prime}}(\mathbf{x})
+ID start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT ( bold_x )
+is the ground truth object ID for pixel
+𝐱
+𝐱
+\mathbf{x}
+bold_x
+derived in
+Sec.
+3.1
+.
+This approach ensures that the Gaussian semantics for different objects do not interfere with each other during alpha blending. Plus, since we only need to perform alpha blending once at the scene level, this method is occlusion-aware and highly efficient.
+Variable-length Feature Rasterizer.
+Although similar semantic modeling methods have been used in NeRF-based approaches
+[
+10
+,
+43
+]
+, current Gaussian-based methods have not yet adopted this kind of semantic modeling. One possible reason for this is that in the original Gaussian CUDA implementation, Gaussian attributes are of fixed length during rasterization. In contrast, to make the ID encoding length adaptable to scenes with different numbers of objects, we implement a variable-length feature alpha blending. As a result, our Gaussian semantic rendering is both convenient and efficient.
+Consequently, we only need parallelly splatting all the Gaussians in the scene at once to obtain the semantics of all corresponding objects.
+3.4
+Training Objective
+With the help of our object-aware Neural Gaussians and discrete Gaussian Semantic Modeling, our method is capable of simultaneously performing object-aware scene reconstruction and 3D scene understanding. Our overall training loss can be expressed as:
+ℒ
+=
+ℒ
+1
++
+λ
+SSIM
+⁢
+ℒ
+SSIM
++
+λ
+vol
+⁢
+ℒ
+vol
++
+λ
+semantic
+⁢
+ℒ
+semantic
+,
+ℒ
+subscript
+ℒ
+1
+subscript
+𝜆
+SSIM
+subscript
+ℒ
+SSIM
+subscript
+𝜆
+vol
+subscript
+ℒ
+vol
+subscript
+𝜆
+semantic
+subscript
+ℒ
+semantic
+\mathcal{L}=\mathcal{L}_{1}+\lambda_{\text{SSIM}}\mathcal{L}_{\text{SSIM}}+%
+\lambda_{\text{vol}}\mathcal{L}_{\text{vol}}+\lambda_{\text{semantic}}\mathcal%
+{L}_{\text{semantic}},
+caligraphic_L = caligraphic_L start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT + italic_λ start_POSTSUBSCRIPT SSIM end_POSTSUBSCRIPT caligraphic_L start_POSTSUBSCRIPT SSIM end_POSTSUBSCRIPT + italic_λ start_POSTSUBSCRIPT vol end_POSTSUBSCRIPT caligraphic_L start_POSTSUBSCRIPT vol end_POSTSUBSCRIPT + italic_λ start_POSTSUBSCRIPT semantic end_POSTSUBSCRIPT caligraphic_L start_POSTSUBSCRIPT semantic end_POSTSUBSCRIPT ,
+(8)
+where
+ℒ
+1
+subscript
+ℒ
+1
+\mathcal{L}_{1}
+caligraphic_L start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT
+and
+ℒ
+SSIM
+subscript
+ℒ
+SSIM
+\mathcal{L}_{\text{SSIM}}
+caligraphic_L start_POSTSUBSCRIPT SSIM end_POSTSUBSCRIPT
+are the appearance loss between rendered images and ground truth images,
+ℒ
+vol
+subscript
+ℒ
+vol
+\mathcal{L}_{\text{vol}}
+caligraphic_L start_POSTSUBSCRIPT vol end_POSTSUBSCRIPT
+is the volume regularization term in Scaffold-GS
+[
+27
+]
+and
+ℒ
+semantic
+subscript
+ℒ
+semantic
+\mathcal{L}_{\text{semantic}}
+caligraphic_L start_POSTSUBSCRIPT semantic end_POSTSUBSCRIPT
+is the proposed Gaussian semantic loss.
+4
+Experiment
+4.1
+Experimental Setup
+Figure 5
+:
+Qualitative comparison of open-vocabulary segmentation and 3D object queries. The red box highlights that our method can achieve multi-view consistent instance segmentation. In 3D object queries, our method has more accurate object segmentation boundaries.
+Figure 6
+:
+Qualitative comparison of panoptic segmentation. We visualize the segmentation of anchors (ours) and Gaussians (Gaussian Grouping
+[
+47
+]
+) using point clouds, where our results are more consistent and have less noise in 3D space. In 2D instance segmentation, our results have fewer holes and clearer boundaries.
+Figure 7
+:
+Qualitative comparison of different semantic modeling methods on 3D object query. Learnable Gaussian semantics leads to fuzzy positioning at the object boundary, and the constraint of object independence leads to ineffective object query under occlusion. In contrast, our proposed one-hot ID encoding overcomes both problems and achieves accurate 3D object query.
+Table 1
+:
+Open-vocabulary segmentation results on LERF-Mask dataset. We follow Gaussian Grouping
+[
+47
+]
+to test our method.
+Model
+figurines
+ramen
+teatime
+mIoU
+mBIoU
+mIoU
+mBIoU
+mIoU
+mBIoU
+DEVA
+[
+7
+]
+46.2
+45.1
+56.8
+51.1
+54.3
+52.2
+LERF
+[
+17
+]
+33.5
+30.6
+28.3
+14.7
+49.7
+42.6
+SA3D
+[
+3
+]
+24.9
+23.8
+7.4
+7.0
+42.5
+39.2
+LangSplat
+[
+33
+]
+52.8
+50.5
+50.4
+44.7
+69.5
+65.6
+GS Grouping
+[
+47
+]
+69.7
+67.9
+77.0
+68.7
+71.7
+66.1
+Gaga
+[
+28
+]
+90.7
+89.0
+64.1
+61.6
+69.3
+66.0
+ObjectGS(Ours)
+88.2
+85.2
+88.0
+79.9
+88.9
+88.6
+Setting and Datasets.
+To comprehensively evaluate the performance of our method in open-world 3D scene understanding tasks, we set up two experimental setups:
+open-vocabulary segmentation (OVS)
+and
+panoptic segmentation
+.
+For OVS, the goal is to segment target objects in an open scene based on given text prompts. We follow Gaussian Grouping
+[
+47
+]
+to test our method on the LERF-Mask
+[
+17
+]
+and 3DOVS
+[
+24
+]
+datasets.
+For panoptic segmentation, we conduct experiments on the Replica
+[
+39
+]
+and Scannet++
+[
+49
+]
+datasets. The goal is to perform instance-level segmentation of each object in the scene.
+Implementation Details.
+Following the configuration of Scaffold-GS
+[
+27
+]
+, we set the number of Gaussian primitives per anchor to
+k
+=
+10
+𝑘
+10
+k=10
+italic_k = 10
+in all our experiments. We use GSplat
+[
+48
+]
+to render the Gaussian primitives. The key difference is that we extend the dimensionality of the Gaussian color attributes from 3 to
+N
++
+3
+𝑁
+3
+N+3
+italic_N + 3
+, where
+N
+𝑁
+N
+italic_N
+is the number of objects in the scene, defined when assigning object IDs. This makes the semantic rendering of Gaussians efficient. In our experiments, the loss weight
+λ
+SSIM
+subscript
+𝜆
+SSIM
+\lambda_{\text{SSIM}}
+italic_λ start_POSTSUBSCRIPT SSIM end_POSTSUBSCRIPT
+is set to 0.2. For the 3DGS version, we set the volume weight
+λ
+vol
+subscript
+𝜆
+vol
+\lambda_{\text{vol}}
+italic_λ start_POSTSUBSCRIPT vol end_POSTSUBSCRIPT
+to 0.0002 on the 3DOVS dataset, 0.00005 on the LERF-Mask dataset, and 0.00002 on the Replica and ScanNet datasets. For the 2DGS version, we reduce the
+λ
+vol
+subscript
+𝜆
+vol
+\lambda_{\text{vol}}
+italic_λ start_POSTSUBSCRIPT vol end_POSTSUBSCRIPT
+weight by half compared to the 3DGS version.
+We train each scene for 30,000 iterations on a single A800 GPU. In the case of the LERF-Mask dataset, we set
+λ
+semantic
+subscript
+𝜆
+semantic
+\lambda_{\text{semantic}}
+italic_λ start_POSTSUBSCRIPT semantic end_POSTSUBSCRIPT
+to 0.01, while for other scenes, we set
+λ
+semantic
+subscript
+𝜆
+semantic
+\lambda_{\text{semantic}}
+italic_λ start_POSTSUBSCRIPT semantic end_POSTSUBSCRIPT
+to 0.1.
+4.2
+Comparison with the State-of-the-arts
+Table 2
+:
+Panoptic segmentation results on Replica and ScanNet++ datasets. We randomly select 7 scenes in Scannet++ for test.
+Model
+Dataset
+PSNR
+SSIM
+LPIPS
+IoU
+Dice
+Acc
+Gaussian Grouping
+Replica
+39.52
+0.9785
+0.0548
+83.36
+91.84
+94.70
+ObjectGS(Ours)
+40.26
+0.9842
+0.0280
+88.39
+92.39
+95.65
+Gaussian Grouping
+Scannet++
+28.35
+0.9296
+0.1641
+89.82
+92.91
+98.44
+ObjectGS(Ours)
+30.24
+0.9327
+0.1488
+95.38
+97.48
+99.07
+Table 3
+:
+Comparison of 3D Instance Segmentation on ScanNet++
+Method
+Chamfer Distance
+↓
+↓
+\downarrow
+↓
+Precision
+↑
+↑
+\uparrow
+↑
+Recall
+↑
+↑
+\uparrow
+↑
+F1 Score
+↑
+↑
+\uparrow
+↑
+Gaussian Grouping
+0.1472
+35.9%
+66.5%
+41.6%
+ObjectGS(Ours)
+0.1132
+36.3%
+86.1%
+43.4%
+Table 4
+:
+Open-vocabulary segmentation results on 3DOVS dataset. We report IoU metric to compare with other methods.
+Method
+bed
+bench
+room
+lawn
+sofa
+MEAN
+LSEG
+[
+21
+]
+56.0
+6.0
+19.2
+4.5
+17.5
+20.6
+OVSeg
+[
+22
+]
+79.8
+88.9
+71.4
+66.1
+81.2
+77.5
+LERF
+[
+17
+]
+73.5
+53.2
+46.6
+27.0
+73.7
+54.8
+3DOVS
+[
+24
+]
+89.5
+89.3
+92.8
+74.0
+88.2
+86.8
+Langsplat
+[
+33
+]
+77.8
+77.3
+58.4
+90.9
+60.2
+73.0
+Gaussian Grouping
+[
+47
+]
+64.5
+95.6
+96.4
+97.0
+91.3
+89.1
+SAGA
+[
+4
+]
+97.4
+95.4
+96.8
+96.6
+93.5
+96.0
+LBG
+[
+5
+]
+97.7
+96.3
+95.9
+97.3
+87.4
+94.9
+ObjectGS(Ours)
+98.0
+96.4
+95.1
+97.2
+95.4
+96.4
+We provide more visualization results (
+Figs.
+9
+,
+10
+,
+11
+,
+12
+,
+13
+and
+14
+) in the supplementary materials.
+Open-Vocabulary Segmentation (OVS).
+Tabs.
+1
+,
+LABEL:
+and
+4
+show the performance when using text prompts to query objects from LERF-Mask and 3DOVS datasets.
+We use IoU (Intersection over Union) and Boundary IoU as our evaluation metrics. Our method significantly outperforms other approaches on both two OVS benchmarks, demonstrating the superiority of our unique framework design.
+We also provide a qualitative comparison in
+Figs.
+6
+,
+LABEL:
+,
+9
+,
+LABEL:
+and
+10
+against state-of-the-art methods, where our approach fills most of the mask holes automatically and achieves more precise object segmentation.
+Notably, benefiting from the object id design bound to the anchor, our method can query the target object more accurately and conveniently than Gaussian grouping
+[
+47
+]
+without any post-processing.
+Besides, in addition to supporting text-based object queries, our method also supports click-based object queries, which is similar to the implementation in SAGA
+[
+4
+]
+and Click Gaussian
+[
+8
+]
+.
+Panoptic Segmentation.
+Tab.
+2
+demonstrates the performance when lifting the 2D object masks to 3D from Replica and ScanNet++ datasets.
+We use IoU, Dice coefficient, and Pixel Accuracy as our evaluation metrics.
+Experimental results show that our method outperforms Gaussian Grouping
+[
+47
+]
+in both reconstruction accuracy and segmentation precision.
+We provide visualizations of the segmentation results in
+Figs.
+6
+,
+13
+and
+14
+, demonstrating that our approach produces fewer holes and captures more accurate details.
+More importantly, we visualize the semantics of the point cloud derived from anchors and Gaussians to compare 3D instance segmentation performance. As shown in
+Figs.
+6
+,
+11
+and
+12
+, the point cloud produced by our method exhibit consistent semantics in 3D, whereas Gaussian Grouping
+[
+47
+]
+struggles to maintain this 3D semantic consistency.
+To validate the model performance in 3D Segmentation, we design an evaluation on ScanNet++ dataset: for each instance, we compute Chamfer Distance and F1 score between the reconstructed and ground
+-
+truth point clouds, counting a predicted point as a true positive if it lies within
+τ
+𝜏
+\tau
+italic_τ
+=0.02m of any ground
+-
+truth point. As shown in
+Table
+3
+, our model outperforms GaussianGrouping in all four metrics.
+We attribute this to our discrete Gaussian semantic modeling, which ensures that the semantics of different objects remain distinct and unaffected by one another.
+4.3
+Ablation Study
+To comprehensively demonstrate the effectiveness of each component of our method, we design a series of ablation studies on the LERF-Mask and Replica datasets.
+Table 5
+:
+Ablation of Gaussian semantic modeling on figurines scene of LERF-Mask dataset.
+Setting
+mIoU
+mBIoU
+PSNR
+SSIM
+LPIPS
+Learnable Gaussian Semantics
+69.57
+67.86
+25.67
+0.8876
+0.1584
+Object-independent constraints
+37.48
+35.21
+25.14
+0.8911
+0.1741
+One-hot ID Encoding (Ours)
+88.19
+85.22
+26.75
+0.9134
+0.1386
+Gaussian Semantic Modeling.
+We conduct an ablation study on the figurines scene of the LERF-mask dataset to demonstrate the superiority of our unique semantic modeling approach. Specifically, we compare our method with other semantic modeling methods in
+Sec.
+3.3
+.
+As shown in
+Tab.
+5
+, our proposed One-hot ID Encoding method significantly outperforms both alternatives, highlighting the effectiveness of our approach. We also visualize the results of rendering individual target objects for each method, as shown in
+Fig.
+7
+. Due to the ambiguity introduced by learnable Gaussian semantics, it struggles to accurately segment the boundaries of objects. Although object-independent constraints can accurately segment the boundaries of objects, it is difficult to solve the rendering of objects in the case of occlusion. In contrast, our method combines the strengths of both approaches, enabling accurate object queries and robust scene decomposition simultaneously.
+Object ID Voting Strategy
+Since the object ID prediction itself is prone to errors, lifting these predictions to the 3D point cloud inevitably introduces mislabeled points. To validate the robustness of our method, we design and compare three kinds of voting strategy to lift the object masks to 3D.
+As shown in
+Figs.
+8
+and
+6
+, though the probability-based and correspondence-based strategy offer relatively more robust results in background regions, they produce suboptimal results when rendering foreground objects compared with the majority voting strategy. We argue that it is due to the grow-and-prune mechanism of our anchors, our method can naturally correct some of these mislabeled points over time. As a result, the simple majority voting strategy proves sufficient for most of the tested scenes.
+Figure 8
+:
+Ablation on different point cloud label initializations. The majority voting strategy is more robust in the foreground regions, while the probability-based and correspondence-based voting strategies show greater robustness in the background regions.
+Table 6
+:
+Ablation on object ID voting strategy on figurines scene of LERF-Mask dataset.
+mIoU
+mBIoU
+PSNR
+SSIM
+LPIPS
+Prob-based voting
+84.46
+81.46
+25.69
+0.9019
+0.1586
+Corr-based voting
+59.67
+57.50
+26.13
+0.9031
+0.1539
+Majority voting
+88.19
+85.22
+26.75
+0.9134
+0.1386
+Table 7
+:
+Ablation of Gaussian semantic loss weights on Replica.
+λ
+semantic
+subscript
+𝜆
+semantic
+\lambda_{\text{semantic}}
+italic_λ start_POSTSUBSCRIPT semantic end_POSTSUBSCRIPT
+Acc
+Dice
+mIoU
+PSNR
+SSIM
+LPIPS
+0.00
+0.00
+0.00
+0.00
+40.19
+0.9823
+0.0288
+0.01
+94.75
+90.70
+86.15
+40.35
+0.9829
+0.0273
+0.10
+95.65
+92.39
+88.39
+40.26
+0.9842
+0.0280
+1.00
+94.42
+90.98
+86.67
+35.43
+0.9664
+0.0866
+Gaussian Semantic loss.
+To evaluate the effectiveness of semantic constraints, we test our method on the Replica dataset with different weights of semantic loss, as shown in
+Tab.
+7
+. The results show that with a properly chosen loss weight, supervising Gaussian semantics helps improve both scene reconstruction and scene understanding.
+4.4
+Application
+Our explicit object-aware Gaussian representation enables several downstream applications post-training. We demonstrate two examples, as shown in our demo video:
+Object Mesh Extraction.
+For object mesh extraction, we leverage our 2DGS-based variant. Specifically, we replace 3DGS primitives with 2DGS
+[
+12
+]
+because 2DGS typically better represents object surfaces. Once the scene is reconstructed, we can select target objects using either text prompts or click prompts. Since the object ID is directly bound to the anchor, we can use the anchors with the corresponding ID to generate the 2DGS model of the target object. We then apply TSDF Fusion, as suggested by 2DGS, to export the target object’s mesh.
+Scene Editing.
+For scene editing, we adopt strategies similar to Gaussian Grouping
+[
+47
+]
+. Moreover, our method can more conveniently select the editing object, without calling the classifier. For example, object removal can be easily achieved by deleting the anchors associated with the target object’s ID. To recolor objects, we directly modify the color attributes of the associated Gaussians.
+5
+Limitation
+Although our method achieves robust open-world scene reconstruction and understanding in our test scenarios, some limitations still exist. Like existing approaches, we rely on 2D segmentation models
+[
+37
+,
+7
+]
+to extract object masks. Therefore, when the segmentation model is unavailable or produces severely erroneous outputs, our method may fail. However, our approach is not merely a direct fitting of the 2D segmentation results. In our experimental results (
+i.e
+.
+Figs.
+6
+and
+6
+), our method demonstrates fewer holes and more 3D-consistent results than the ground truth, indicating that our method can leverage scene geometry to infer unclassified semantics or correct misclassified semantics.
+6
+Conclusion
+We propose ObjectGS, an object-aware Gaussian splatting framework for open-world 3D scene reconstruction and 3D scene understanding. Unlike existing methods that distill Gaussian semantics, we optimize object-aware anchors to adjust Gaussian semantics. This design enables our method to perceive objects during reconstruction and adaptively build Gaussian representations based on the needs of individual objects. Furthermore, unlike existing approaches that optimize learnable Gaussian semantics, we model discrete Gaussian semantics and introduce a classification loss. This way ensures that Gaussians from different categories do not interfere during rendering.
+Finally, we demonstrate the extensibility of our method through its applications in object mesh extraction and scene editing, showcasing its versatility in downstream tasks.
+Acknowledgement
+The work was supported by National Key Research and Development Program of China (2024YFB3909902), National Nature Science Foundation of China (62121002), Youth Innovation Promotion Association of CAS, and HKU Startup Fund.
+References
+Barron et al. [2021]
+Jonathan T Barron, Ben Mildenhall, Matthew Tancik, Peter Hedman, Ricardo Martin-Brualla, and Pratul P Srinivasan.
+Mip-nerf: A multiscale representation for anti-aliasing neural radiance fields.
+In
+Proceedings of the IEEE/CVF international conference on computer vision
+, pages 5855–5864, 2021.
+Caron et al. [2021]
+Mathilde Caron, Hugo Touvron, Ishan Misra, Hervé Jégou, Julien Mairal, Piotr Bojanowski, and Armand Joulin.
+Emerging properties in self-supervised vision transformers.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+, 2021.
+Cen et al. [2023]
+Jiazhong Cen, Zanwei Zhou, Jiemin Fang, Wei Shen, Lingxi Xie, Dongsheng Jiang, Xiaopeng Zhang, Qi Tian, et al.
+Segment anything in 3d with nerfs.
+Proceedings of the International Conference on Neural Information Processing Systems
+, 36:25971–25990, 2023.
+Cen et al. [2025]
+Jiazhong Cen, Jiemin Fang, Chen Yang, Lingxi Xie, Xiaopeng Zhang, Wei Shen, and Qi Tian.
+Segment any 3d gaussians.
+In
+Proceedings of the AAAI Conference on Artificial Intelligence
+, pages 1971–1979, 2025.
+Chacko et al. [2025]
+Rohan Chacko, Nicolai Haeni, Eldar Khaliullin, Lin Sun, and Douglas Lee.
+Lifting by gaussians: A simple, fast and flexible method for 3d instance segmentation.
+arXiv preprint arXiv:2502.00173
+, 2025.
+Cheng et al. [2022]
+Bowen Cheng, Ishan Misra, Alexander G Schwing, Alexander Kirillov, and Rohit Girdhar.
+Masked-attention mask transformer for universal image segmentation.
+In
+Proceedings of the IEEE/CVF conference on computer vision and pattern recognition
+, pages 1290–1299, 2022.
+Cheng et al. [2023]
+Ho Kei Cheng, Seoung Wug Oh, Brian Price, Alexander Schwing, and Joon-Young Lee.
+Tracking anything with decoupled video segmentation.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+, pages 1316–1326, 2023.
+Choi et al. [2024]
+Seokhun Choi, Hyeonseop Song, Jaechul Kim, Taehyeong Kim, and Hoseok Do.
+Click-gaussian: Interactive segmentation to any 3d gaussians.
+In
+European Conference on Computer Vision
+, pages 289–305. Springer, 2024.
+Goel et al. [2023]
+Rahul Goel, Dhawal Sirikonda, Saurabh Saini, and PJ Narayanan.
+Interactive segmentation of radiance fields.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+, pages 4201–4211, 2023.
+Guo et al. [2022]
+Haoyu Guo, Sida Peng, Haotong Lin, Qianqian Wang, Guofeng Zhang, Hujun Bao, and Xiaowei Zhou.
+Neural 3d scene reconstruction with the manhattan-world assumption.
+In
+Proceedings of the IEEE/CVF conference on computer vision and pattern recognition
+, pages 5511–5520, 2022.
+Guo et al. [2024]
+Haoyu Guo, He Zhu, Sida Peng, Yuang Wang, Yujun Shen, Ruizhen Hu, and Xiaowei Zhou.
+Sam-guided graph cut for 3d instance segmentation.
+In
+European Conference on Computer Vision
+, pages 234–251. Springer, 2024.
+Huang et al. [2024]
+Binbin Huang, Zehao Yu, Anpei Chen, Andreas Geiger, and Shenghua Gao.
+2d gaussian splatting for geometrically accurate radiance fields.
+In
+ACM SIGGRAPH Conference
+, pages 1–11, 2024.
+Jang et al. [2023]
+Youngkyoon Jang, Jiali Zheng, Jifei Song, Helisa Dhamo, Eduardo Pérez-Pellitero, Thomas Tanay, Matteo Maggioni, Richard Shaw, Sibi Catley-Chandar, Yiren Zhou, et al.
+Vschh 2023: A benchmark for the view synthesis challenge of human heads.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+, pages 1121–1128, 2023.
+Jiang et al. [2025a]
+Lihan Jiang, Yucheng Mao, Linning Xu, Tao Lu, Kerui Ren, Yichen Jin, Xudong Xu, Mulin Yu, Jiangmiao Pang, Feng Zhao, et al.
+Anysplat: Feed-forward 3d gaussian splatting from unconstrained views.
+arXiv preprint arXiv:2505.23716
+, 2025a.
+Jiang et al. [2025b]
+Lihan Jiang, Kerui Ren, Mulin Yu, Linning Xu, Junting Dong, Tao Lu, Feng Zhao, Dahua Lin, and Bo Dai.
+Horizon-gs: Unified 3d gaussian splatting for large-scale aerial-to-ground scenes.
+In
+Proceedings of the Computer Vision and Pattern Recognition Conference
+, pages 26789–26799, 2025b.
+Kerbl et al. [2023]
+Bernhard Kerbl, Georgios Kopanas, Thomas Leimkühler, and George Drettakis.
+3d gaussian splatting for real-time radiance field rendering.
+ACM Transactions on Graphics
+, 42(4):139–1, 2023.
+Kerr et al. [2023]
+Justin Kerr, Chung Min Kim, Ken Goldberg, Angjoo Kanazawa, and Matthew Tancik.
+Lerf: Language embedded radiance fields.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+, pages 19729–19739, 2023.
+Kirillov et al. [2023]
+Alexander Kirillov, Eric Mintun, Nikhila Ravi, Hanzi Mao, Chloe Rolland, Laura Gustafson, Tete Xiao, Spencer Whitehead, Alexander C Berg, Wan-Yen Lo, et al.
+Segment anything.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+, pages 4015–4026, 2023.
+Kobayashi et al. [2022]
+Sosuke Kobayashi, Eiichi Matsumoto, and Vincent Sitzmann.
+Decomposing nerf for editing via feature field distillation.
+Proceedings of the International Conference on Neural Information Processing Systems
+, 35:23311–23330, 2022.
+Kong et al. [2023]
+Lingdong Kong, Yaru Niu, Shaoyuan Xie, Hanjiang Hu, Lai Xing Ng, Benoit R Cottereau, Liangjun Zhang, Hesheng Wang, Wei Tsang Ooi, Ruijie Zhu, et al.
+The robodepth challenge: Methods and advancements towards robust depth estimation.
+arXiv preprint arXiv:2307.15061
+, 2023.
+Li et al. [2022]
+Boyi Li, Kilian Q Weinberger, Serge Belongie, Vladlen Koltun, and René Ranftl.
+Language-driven semantic segmentation.
+arXiv preprint arXiv:2201.03546
+, 2022.
+Liang et al. [2023]
+Feng Liang, Bichen Wu, Xiaoliang Dai, Kunpeng Li, Yinan Zhao, Hang Zhang, Peizhao Zhang, Peter Vajda, and Diana Marculescu.
+Open-vocabulary semantic segmentation with mask-adapted clip.
+In
+Proceedings of the IEEE/CVF conference on computer vision and pattern recognition
+, pages 7061–7070, 2023.
+Liang et al. [2024]
+Siyun Liang, Sen Wang, Kunyi Li, Michael Niemeyer, Stefano Gasperini, Nassir Navab, and Federico Tombari.
+Supergseg: Open-vocabulary 3d segmentation with structured super-gaussians.
+arXiv preprint arXiv:2412.10231
+, 2024.
+Liu et al. [2023]
+Kunhao Liu, Fangneng Zhan, Jiahui Zhang, Muyu Xu, Yingchen Yu, Abdulmotaleb El Saddik, Christian Theobalt, Eric Xing, and Shijian Lu.
+Weakly supervised 3d open-vocabulary segmentation.
+Advances in Neural Information Processing Systems
+, 36:53433–53456, 2023.
+Liu et al. [2024]
+Li Liu, Ruijie Zhu, Jiacheng Deng, Ziyang Song, Wenfei Yang, and Tianzhu Zhang.
+Plane2depth: Hierarchical adaptive plane guidance for monocular depth estimation.
+IEEE Transactions on Circuits and Systems for Video Technology
+, 2024.
+Lu et al. [2024a]
+Jiahao Lu, Jiacheng Deng, Ruijie Zhu, Yanzhe Liang, Wenfei Yang, Xu Zhou, and Tianzhu Zhang.
+Dn-4dgs: Denoised deformable network with temporal-spatial aggregation for dynamic scene rendering.
+Advances in Neural Information Processing Systems
+, 37:84114–84138, 2024a.
+Lu et al. [2024b]
+Tao Lu, Mulin Yu, Linning Xu, Yuanbo Xiangli, Limin Wang, Dahua Lin, and Bo Dai.
+Scaffold-gs: Structured 3d gaussians for view-adaptive rendering.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+, pages 20654–20664, 2024b.
+Lyu et al. [2024]
+Weijie Lyu, Xueting Li, Abhijit Kundu, Yi-Hsuan Tsai, and Ming-Hsuan Yang.
+Gaga: Group any gaussians via 3d-aware memory bank.
+arXiv preprint arXiv:2404.07977
+, 2024.
+Mildenhall et al. [2020]
+Ben Mildenhall, Pratul P Srinivasan, Matthew Tancik, Jonathan T Barron, Ravi Ramamoorthi, and Ren Ng.
+NeRF: Representing scenes as neural radiance fields for view synthesis.
+In
+Proceedings of the European Conference on Computer Vision
+, pages 405–421, 2020.
+Mirzaei et al. [2023]
+Ashkan Mirzaei, Tristan Aumentado-Armstrong, Konstantinos G Derpanis, Jonathan Kelly, Marcus A Brubaker, Igor Gilitschenski, and Alex Levinshtein.
+Spin-nerf: Multiview segmentation and perceptual inpainting with neural radiance fields.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+, pages 20669–20679, 2023.
+Oquab et al. [2023]
+Maxime Oquab, Timothée Darcet, Théo Moutakanni, Huy Vo, Marc Szafraniec, Vasil Khalidov, Pierre Fernandez, Daniel Haziza, Francisco Massa, Alaaeldin El-Nouby, et al.
+Dinov2: Learning robust visual features without supervision.
+arXiv preprint arXiv:2304.07193
+, 2023.
+Peng et al. [2024]
+Yuning Peng, Haiping Wang, Yuan Liu, Chenglu Wen, Zhen Dong, and Bisheng Yang.
+Gags: Granularity-aware feature distillation for language gaussian splatting.
+arXiv preprint arXiv:2412.13654
+, 2024.
+Qin et al. [2024]
+Minghan Qin, Wanhua Li, Jiawei Zhou, Haoqian Wang, and Hanspeter Pfister.
+Langsplat: 3d language gaussian splatting.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+, pages 20051–20060, 2024.
+Radford et al. [2021]
+Alec Radford, Jong Wook Kim, Chris Hallacy, Aditya Ramesh, Gabriel Goh, Sandhini Agarwal, Girish Sastry, Amanda Askell, Pamela Mishkin, Jack Clark, et al.
+Learning transferable visual models from natural language supervision.
+In
+Proceedings of the International Conference on Machine Learning
+, pages 8748–8763. PMLR, 2021.
+Ravi et al. [2024]
+Nikhila Ravi, Valentin Gabeur, Yuan-Ting Hu, Ronghang Hu, Chaitanya Ryali, Tengyu Ma, Haitham Khedr, Roman Rädle, Chloe Rolland, Laura Gustafson, et al.
+Sam 2: Segment anything in images and videos.
+arXiv preprint arXiv:2408.00714
+, 2024.
+Ren et al. [2024a]
+Kerui Ren, Lihan Jiang, Tao Lu, Mulin Yu, Linning Xu, Zhangkai Ni, and Bo Dai.
+Octree-gs: Towards consistent real-time rendering with lod-structured 3d gaussians.
+arXiv preprint arXiv:2403.17898
+, 2024a.
+Ren et al. [2024b]
+Tianhe Ren, Shilong Liu, Ailing Zeng, Jing Lin, Kunchang Li, He Cao, Jiayu Chen, Xinyu Huang, Yukang Chen, Feng Yan, et al.
+Grounded sam: Assembling open-world models for diverse visual tasks.
+arXiv preprint arXiv:2401.14159
+, 2024b.
+Song et al. [2025]
+Ziyang Song, Zerong Wang, Bo Li, Hao Zhang, Ruijie Zhu, Li Liu, Peng-Tao Jiang, and Tianzhu Zhang.
+Depthmaster: Taming diffusion models for monocular depth estimation.
+arXiv preprint arXiv:2501.02576
+, 2025.
+Straub et al. [2019]
+Julian Straub, Thomas Whelan, Lingni Ma, Yufan Chen, Erik Wijmans, Simon Green, Jakob J Engel, Raul Mur-Artal, Carl Ren, Shobhit Verma, et al.
+The replica dataset: A digital replica of indoor spaces.
+arXiv preprint arXiv:1906.05797
+, 2019.
+Takmaz et al. [2023]
+Ayça Takmaz, Elisabetta Fedele, Robert W Sumner, Marc Pollefeys, Federico Tombari, and Francis Engelmann.
+Openmask3d: open-vocabulary 3d instance segmentation.
+In
+Proceedings of the International Conference on Neural Information Processing Systems
+, pages 68367–68390, 2023.
+Vaswani et al. [2017]
+Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N Gomez, Łukasz Kaiser, and Illia Polosukhin.
+Attention is all you need.
+Advances in neural information processing systems
+, 30, 2017.
+Verbin et al. [2022]
+Dor Verbin, Peter Hedman, Ben Mildenhall, Todd Zickler, Jonathan T Barron, and Pratul P Srinivasan.
+Ref-nerf: Structured view-dependent appearance for neural radiance fields.
+In
+2022 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+, pages 5481–5490. IEEE, 2022.
+Wu et al. [2022]
+Qianyi Wu, Xian Liu, Yuedong Chen, Kejie Li, Chuanxia Zheng, Jianfei Cai, and Jianmin Zheng.
+Object-compositional neural implicit surfaces.
+In
+European Conference on Computer Vision
+, pages 197–213. Springer, 2022.
+Wu et al. [2023]
+Qianyi Wu, Kaisiyuan Wang, Kejie Li, Jianmin Zheng, and Jianfei Cai.
+Objectsdf++: Improved object-compositional neural implicit surfaces.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+, pages 21764–21774, 2023.
+Wu et al. [2024]
+Yanmin Wu, Jiarui Meng, Haijie Li, Chenming Wu, Yahao Shi, Xinhua Cheng, Chen Zhao, Haocheng Feng, Errui Ding, Jingdong Wang, et al.
+Opengaussian: Towards point-level 3d gaussian-based open vocabulary understanding.
+arXiv preprint arXiv:2406.02058
+, 2024.
+Yang et al. [2023]
+Yunhan Yang, Xiaoyang Wu, Tong He, Hengshuang Zhao, and Xihui Liu.
+Sam3d: Segment anything in 3d scenes.
+arXiv preprint arXiv:2306.03908
+, 2023.
+Ye et al. [2024]
+Mingqiao Ye, Martin Danelljan, Fisher Yu, and Lei Ke.
+Gaussian grouping: Segment and edit anything in 3d scenes.
+In
+Proceedings of the European Conference on Computer Vision
+, pages 162–179, 2024.
+Ye et al. [2025]
+Vickie Ye, Ruilong Li, Justin Kerr, Matias Turkulainen, Brent Yi, Zhuoyang Pan, Otto Seiskari, Jianbo Ye, Jeffrey Hu, Matthew Tancik, et al.
+gsplat: An open-source library for gaussian splatting.
+Journal of Machine Learning Research
+, 26(34):1–17, 2025.
+Yeshwanth et al. [2023]
+Chandan Yeshwanth, Yueh-Cheng Liu, Matthias Nießner, and Angela Dai.
+Scannet++: A high-fidelity dataset of 3d indoor scenes.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+, pages 12–22, 2023.
+Ying et al. [2024]
+Haiyang Ying, Yixuan Yin, Jinzhi Zhang, Fan Wang, Tao Yu, Ruqi Huang, and Lu Fang.
+Omniseg3d: Omniversal 3d segmentation via hierarchical contrastive learning.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+, pages 20612–20622, 2024.
+Yu et al. [2024a]
+Mulin Yu, Tao Lu, Linning Xu, Lihan Jiang, Yuanbo Xiangli, and Bo Dai.
+Gsdf: 3dgs meets sdf for improved neural rendering and reconstruction.
+Advances in Neural Information Processing Systems
+, 37:129507–129530, 2024a.
+Yu et al. [2024b]
+Zehao Yu, Anpei Chen, Binbin Huang, Torsten Sattler, and Andreas Geiger.
+Mip-splatting: Alias-free 3d gaussian splatting.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+, pages 19447–19456, 2024b.
+Zama Ramirez et al. [2024]
+Pierluigi Zama Ramirez, Alex Costanzino, Fabio Tosi, Matteo Poggi, Luigi Di Stefano, Jean-Baptiste Weibel, Dominik Bauer, Doris Antensteiner, Markus Vincze, Jiaqi Li, et al.
+Tricky 2024 challenge on monocular depth from images of specular and transparent surfaces.
+In
+European Conference on Computer Vision
+, pages 248–266. Springer, 2024.
+Zhu et al. [2023a]
+Ruijie Zhu, Jiahao Chang, Ziyang Song, Jiahuan Yu, and Tianzhu Zhang.
+Tiface: Improving facial reconstruction through tensorial radiance fields and implicit surfaces.
+arXiv preprint arXiv:2312.09527
+, 2023a.
+Zhu et al. [2023b]
+Ruijie Zhu, Ziyang Song, Li Liu, Jianfeng He, Tianzhu Zhang, and Yongdong Zhang.
+Ha-bins: Hierarchical adaptive bins for robust monocular depth estimation across multiple datasets.
+IEEE Transactions on Circuits and Systems for Video Technology
+, 34(6):4354–4366, 2023b.
+Zhu et al. [2024a]
+Ruijie Zhu, Yanzhe Liang, Hanzhi Chang, Jiacheng Deng, Jiahao Lu, Wenfei Yang, Tianzhu Zhang, and Yongdong Zhang.
+Motiongs: Exploring explicit motion guidance for deformable 3d gaussian splatting.
+Advances in Neural Information Processing Systems
+, 37:101790–101817, 2024a.
+Zhu et al. [2024b]
+Ruijie Zhu, Chuxin Wang, Ziyang Song, Li Liu, Tianzhu Zhang, and Yongdong Zhang.
+Scaledepth: Decomposing metric depth estimation into scale prediction and relative depth estimation.
+arXiv preprint arXiv:2407.08187
+, 2024b.
+\thetitle
+Supplementary Material
+7
+Training Overhead
+Table
+8
+compares training time, FPS, and GPU memory across different instance counts. Even with about 100 instances, overhead remains minimal with efficient parallel rasterizer.
+Notably, since our one-hot ID encoding is not learnable parameters, it will not significantly increase training overhead.
+Meanwhile, we can optionally encode only a subset of target instances or leverage category hierarchies, avoiding the waste and inflexibility of fixed
+-
+length representations under long
+-
+tailed distributions.
+Therefore, in real applications, our method is both more flexible and scalable.
+Table 8
+:
+Training time, FPS, and GPU memory comparison
+Scene
+#Objects
+Training time
+FPS
+GPU memory
+GS Grouping
+Ours
+GS Grouping
+Ours
+GS Grouping
+Ours
+bed (3DOVS)
+7
+94 min
+72 min
+100
+80
+∼
+similar-to
+\sim
+∼
+15G
+∼
+similar-to
+\sim
+∼
+10G
+sofa (3DOVS))
+24
+55 min
+31 min
+110
+90
+∼
+similar-to
+\sim
+∼
+18G
+∼
+similar-to
+\sim
+∼
+12G
+1ada (ScanNet++)
+63
+68 min
+69 min
+90
+50
+∼
+similar-to
+\sim
+∼
+40G
+∼
+similar-to
+\sim
+∼
+35G
+3e8b (ScanNet++)
+80
+71 min
+113 min
+80
+40
+∼
+similar-to
+\sim
+∼
+40G
+∼
+similar-to
+\sim
+∼
+45G
+0d2e (ScanNet++)
+90
+73 min
+112 min
+80
+40
+∼
+similar-to
+\sim
+∼
+40G
+∼
+similar-to
+\sim
+∼
+45G
+8
+Voting Algorithm
+We provide the pseudo code of
+Algorithms
+1
+,
+2
+and
+3
+to clearly demonstrate the proposed voting strategies.
+9
+More Visualization
+We provide more visualization results as shown in
+Figs.
+9
+,
+10
+,
+11
+,
+12
+,
+13
+and
+14
+, which includes visualization of OVS segmentation results, panoptic segmentation results, and 3D instance segmentation with point clouds.
+Algorithm 1
+Object ID Majority Voting
+1:
+Input:
+2:
+Point cloud:
+P
+3D
+=
+{
+p
+1
+,
+p
+2
+,
+…
+,
+p
+M
+}
+subscript
+𝑃
+3D
+subscript
+𝑝
+1
+subscript
+𝑝
+2
+…
+subscript
+𝑝
+𝑀
+P_{\text{3D}}=\{p_{1},p_{2},\dots,p_{M}\}
+italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT = { italic_p start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_p start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_p start_POSTSUBSCRIPT italic_M end_POSTSUBSCRIPT }
+3:
+Object ID maps:
+L
+=
+{
+L
+1
+,
+L
+2
+,
+…
+,
+L
+N
+}
+𝐿
+subscript
+𝐿
+1
+subscript
+𝐿
+2
+…
+subscript
+𝐿
+𝑁
+L=\{L_{1},L_{2},\dots,L_{N}\}
+italic_L = { italic_L start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_L start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_L start_POSTSUBSCRIPT italic_N end_POSTSUBSCRIPT }
+4:
+Camera poses:
+C
+=
+{
+C
+1
+,
+C
+2
+,
+…
+,
+C
+N
+}
+𝐶
+subscript
+𝐶
+1
+subscript
+𝐶
+2
+…
+subscript
+𝐶
+𝑁
+C=\{C_{1},C_{2},\dots,C_{N}\}
+italic_C = { italic_C start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_C start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_C start_POSTSUBSCRIPT italic_N end_POSTSUBSCRIPT }
+5:
+Initialization:
+6:
+labels
+=
+∅
+labels
+\text{labels}=\emptyset
+labels = ∅
+7:
+for
+each point
+p
+i
+∈
+P
+3D
+subscript
+𝑝
+𝑖
+subscript
+𝑃
+3D
+p_{i}\in P_{\text{3D}}
+italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ∈ italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT
+do
+8:
+for
+each camera pose
+C
+j
+∈
+C
+subscript
+𝐶
+𝑗
+𝐶
+C_{j}\in C
+italic_C start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT ∈ italic_C
+do
+9:
+x
+i
+=
+Project
+⁢
+(
+p
+i
+,
+C
+j
+)
+subscript
+𝑥
+𝑖
+Project
+subscript
+𝑝
+𝑖
+subscript
+𝐶
+𝑗
+x_{i}=\text{Project}(p_{i},C_{j})
+italic_x start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT = Project ( italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , italic_C start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT )
+10:
+Append
+L
+j
+⁢
+(
+x
+i
+)
+subscript
+𝐿
+𝑗
+subscript
+𝑥
+𝑖
+L_{j}(x_{i})
+italic_L start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT ( italic_x start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT )
+to
+labels
+⁢
+[
+p
+i
+]
+labels
+delimited-[]
+subscript
+𝑝
+𝑖
+\text{labels}[p_{i}]
+labels [ italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ]
+11:
+end
+for
+12:
+end
+for
+13:
+for
+each point
+p
+i
+∈
+P
+3D
+subscript
+𝑝
+𝑖
+subscript
+𝑃
+3D
+p_{i}\in P_{\text{3D}}
+italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ∈ italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT
+do
+14:
+if
+labels
+⁢
+[
+p
+i
+]
+≠
+∅
+labels
+delimited-[]
+subscript
+𝑝
+𝑖
+\text{labels}[p_{i}]\neq\emptyset
+labels [ italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ] ≠ ∅
+then
+15:
+frequency(ID)
+=
+Counter
+⁢
+(
+labels
+⁢
+[
+p
+i
+]
+)
+frequency(ID)
+Counter
+labels
+delimited-[]
+subscript
+𝑝
+𝑖
+\text{frequency(ID)}=\text{Counter}(\text{labels}[p_{i}])
+frequency(ID) = Counter ( labels [ italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ] )
+16:
+ID
+=
+arg
+⁡
+max
+⁡
+frequency(ID)
+ID
+frequency(ID)
+\text{ID}=\arg\max\text{frequency(ID)}
+ID = roman_arg roman_max frequency(ID)
+17:
+end
+if
+18:
+Update
+p
+i
+=
+(
+x
+i
+,
+y
+i
+,
+z
+i
+,
+object ID
+)
+subscript
+𝑝
+𝑖
+subscript
+𝑥
+𝑖
+subscript
+𝑦
+𝑖
+subscript
+𝑧
+𝑖
+object ID
+p_{i}=(x_{i},y_{i},z_{i},\text{object ID})
+italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT = ( italic_x start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , italic_y start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , italic_z start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , object ID )
+19:
+end
+for
+20:
+Output:
+Updated point cloud
+P
+3D
+subscript
+𝑃
+3D
+P_{\text{3D}}
+italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT
+with object IDs.
+Algorithm 2
+Object ID Probability-based Voting
+1:
+Input:
+2:
+Point cloud:
+P
+3D
+=
+{
+p
+1
+,
+p
+2
+,
+…
+,
+p
+M
+}
+subscript
+𝑃
+3D
+subscript
+𝑝
+1
+subscript
+𝑝
+2
+…
+subscript
+𝑝
+𝑀
+P_{\text{3D}}=\{p_{1},p_{2},\dots,p_{M}\}
+italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT = { italic_p start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_p start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_p start_POSTSUBSCRIPT italic_M end_POSTSUBSCRIPT }
+3:
+Object ID maps:
+L
+=
+{
+L
+1
+,
+L
+2
+,
+…
+,
+L
+N
+}
+𝐿
+subscript
+𝐿
+1
+subscript
+𝐿
+2
+…
+subscript
+𝐿
+𝑁
+L=\{L_{1},L_{2},\dots,L_{N}\}
+italic_L = { italic_L start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_L start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_L start_POSTSUBSCRIPT italic_N end_POSTSUBSCRIPT }
+4:
+Camera poses:
+C
+=
+{
+C
+1
+,
+C
+2
+,
+…
+,
+C
+N
+}
+𝐶
+subscript
+𝐶
+1
+subscript
+𝐶
+2
+…
+subscript
+𝐶
+𝑁
+C=\{C_{1},C_{2},\dots,C_{N}\}
+italic_C = { italic_C start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_C start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_C start_POSTSUBSCRIPT italic_N end_POSTSUBSCRIPT }
+5:
+Initialization:
+6:
+labels
+=
+∅
+labels
+\text{labels}=\emptyset
+labels = ∅
+7:
+for
+each point
+p
+i
+∈
+P
+3D
+subscript
+𝑝
+𝑖
+subscript
+𝑃
+3D
+p_{i}\in P_{\text{3D}}
+italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ∈ italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT
+do
+8:
+for
+each camera pose
+C
+j
+∈
+C
+subscript
+𝐶
+𝑗
+𝐶
+C_{j}\in C
+italic_C start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT ∈ italic_C
+do
+9:
+x
+i
+=
+Project
+⁢
+(
+p
+i
+,
+C
+j
+)
+subscript
+𝑥
+𝑖
+Project
+subscript
+𝑝
+𝑖
+subscript
+𝐶
+𝑗
+x_{i}=\text{Project}(p_{i},C_{j})
+italic_x start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT = Project ( italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , italic_C start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT )
+10:
+Append
+L
+j
+⁢
+(
+x
+i
+)
+subscript
+𝐿
+𝑗
+subscript
+𝑥
+𝑖
+L_{j}(x_{i})
+italic_L start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT ( italic_x start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT )
+to
+labels
+⁢
+[
+p
+i
+]
+labels
+delimited-[]
+subscript
+𝑝
+𝑖
+\text{labels}[p_{i}]
+labels [ italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ]
+11:
+end
+for
+12:
+end
+for
+13:
+for
+each point
+p
+i
+∈
+P
+3D
+subscript
+𝑝
+𝑖
+subscript
+𝑃
+3D
+p_{i}\in P_{\text{3D}}
+italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ∈ italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT
+do
+14:
+if
+labels
+⁢
+[
+p
+i
+]
+≠
+∅
+labels
+delimited-[]
+subscript
+𝑝
+𝑖
+\text{labels}[p_{i}]\neq\emptyset
+labels [ italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ] ≠ ∅
+then
+15:
+frequency(ID)
+=
+Counter
+⁢
+(
+labels
+⁢
+[
+p
+i
+]
+)
+frequency(ID)
+Counter
+labels
+delimited-[]
+subscript
+𝑝
+𝑖
+\text{frequency(ID)}=\text{Counter}(\text{labels}[p_{i}])
+frequency(ID) = Counter ( labels [ italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ] )
+16:
+ID
+=
+Random
+⁢
+(
+Prob
+=
+frequency(ID)
+)
+ID
+Random
+Prob
+frequency(ID)
+\text{ID}=\text{Random}(\text{Prob}=\text{frequency(ID)})
+ID = Random ( Prob = frequency(ID) )
+17:
+end
+if
+18:
+Update
+p
+i
+=
+(
+x
+i
+,
+y
+i
+,
+z
+i
+,
+object ID
+)
+subscript
+𝑝
+𝑖
+subscript
+𝑥
+𝑖
+subscript
+𝑦
+𝑖
+subscript
+𝑧
+𝑖
+object ID
+p_{i}=(x_{i},y_{i},z_{i},\text{object ID})
+italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT = ( italic_x start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , italic_y start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , italic_z start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , object ID )
+19:
+end
+for
+20:
+Output:
+Updated point cloud
+P
+3D
+subscript
+𝑃
+3D
+P_{\text{3D}}
+italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT
+with object IDs.
+Algorithm 3
+Object ID Correspondence-based Voting
+1:
+Input:
+2:
+Point cloud:
+P
+3D
+=
+{
+p
+1
+,
+p
+2
+,
+…
+,
+p
+M
+}
+subscript
+𝑃
+3D
+subscript
+𝑝
+1
+subscript
+𝑝
+2
+…
+subscript
+𝑝
+𝑀
+P_{\text{3D}}=\{p_{1},p_{2},\dots,p_{M}\}
+italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT = { italic_p start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_p start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_p start_POSTSUBSCRIPT italic_M end_POSTSUBSCRIPT }
+3:
+Object ID maps:
+L
+=
+{
+L
+1
+,
+L
+2
+,
+…
+,
+L
+N
+}
+𝐿
+subscript
+𝐿
+1
+subscript
+𝐿
+2
+…
+subscript
+𝐿
+𝑁
+L=\{L_{1},L_{2},\dots,L_{N}\}
+italic_L = { italic_L start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_L start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_L start_POSTSUBSCRIPT italic_N end_POSTSUBSCRIPT }
+4:
+Correspondences:
+C
+=
+{
+C
+1
+,
+C
+2
+,
+…
+,
+C
+N
+}
+𝐶
+subscript
+𝐶
+1
+subscript
+𝐶
+2
+…
+subscript
+𝐶
+𝑁
+C=\{C_{1},C_{2},\dots,C_{N}\}
+italic_C = { italic_C start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_C start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_C start_POSTSUBSCRIPT italic_N end_POSTSUBSCRIPT }
+5:
+Initialization:
+6:
+labels
+=
+∅
+labels
+\text{labels}=\emptyset
+labels = ∅
+7:
+for
+each point
+p
+i
+∈
+P
+3D
+subscript
+𝑝
+𝑖
+subscript
+𝑃
+3D
+p_{i}\in P_{\text{3D}}
+italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ∈ italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT
+do
+8:
+for
+each correspondence
+C
+j
+∈
+C
+subscript
+𝐶
+𝑗
+𝐶
+C_{j}\in C
+italic_C start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT ∈ italic_C
+do
+9:
+x
+i
+=
+Project
+⁢
+(
+p
+i
+,
+C
+j
+)
+subscript
+𝑥
+𝑖
+Project
+subscript
+𝑝
+𝑖
+subscript
+𝐶
+𝑗
+x_{i}=\text{Project}(p_{i},C_{j})
+italic_x start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT = Project ( italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , italic_C start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT )
+10:
+Append
+L
+j
+⁢
+(
+x
+i
+)
+subscript
+𝐿
+𝑗
+subscript
+𝑥
+𝑖
+L_{j}(x_{i})
+italic_L start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT ( italic_x start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT )
+to
+labels
+⁢
+[
+p
+i
+]
+labels
+delimited-[]
+subscript
+𝑝
+𝑖
+\text{labels}[p_{i}]
+labels [ italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ]
+11:
+end
+for
+12:
+end
+for
+13:
+for
+each point
+p
+i
+∈
+P
+3D
+subscript
+𝑝
+𝑖
+subscript
+𝑃
+3D
+p_{i}\in P_{\text{3D}}
+italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ∈ italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT
+do
+14:
+if
+labels
+⁢
+[
+p
+i
+]
+≠
+∅
+labels
+delimited-[]
+subscript
+𝑝
+𝑖
+\text{labels}[p_{i}]\neq\emptyset
+labels [ italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ] ≠ ∅
+then
+15:
+frequency(ID)
+=
+Counter
+⁢
+(
+labels
+⁢
+[
+p
+i
+]
+)
+frequency(ID)
+Counter
+labels
+delimited-[]
+subscript
+𝑝
+𝑖
+\text{frequency(ID)}=\text{Counter}(\text{labels}[p_{i}])
+frequency(ID) = Counter ( labels [ italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ] )
+16:
+ID
+=
+arg
+⁡
+max
+⁡
+frequency(ID)
+ID
+frequency(ID)
+\text{ID}=\arg\max\text{frequency(ID)}
+ID = roman_arg roman_max frequency(ID)
+17:
+end
+if
+18:
+Update
+p
+i
+=
+(
+x
+i
+,
+y
+i
+,
+z
+i
+,
+object ID
+)
+subscript
+𝑝
+𝑖
+subscript
+𝑥
+𝑖
+subscript
+𝑦
+𝑖
+subscript
+𝑧
+𝑖
+object ID
+p_{i}=(x_{i},y_{i},z_{i},\text{object ID})
+italic_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT = ( italic_x start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , italic_y start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , italic_z start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , object ID )
+19:
+end
+for
+20:
+Output:
+Updated point cloud
+P
+3D
+subscript
+𝑃
+3D
+P_{\text{3D}}
+italic_P start_POSTSUBSCRIPT 3D end_POSTSUBSCRIPT
+with object IDs.
+Figure 9
+:
+Qualitative comparison of open vocabulary segmentation and 3D object query on the 3DOVS dataset.
+Figure 10
+:
+Qualitative comparison of open vocabulary segmentation and 3D object query on the LERF-Mask dataset.
+Figure 11
+:
+Qualitative comparison of 3D panoptic segmentation on the Replica dataset.
+Figure 12
+:
+Qualitative comparison of 3D panoptic segmentation on the Scannet++ dataset.
+Figure 13
+:
+Qualitative comparison of 2D panoptic segmentation on the Replica dataset.
+Figure 14
+:
+Qualitative comparison of 2D panoptic segmentation on the Scannet++ dataset.

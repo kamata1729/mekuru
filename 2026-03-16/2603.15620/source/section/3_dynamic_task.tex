@@ -1,0 +1,66 @@
+% ############ 2. dyn task ############
+\section{\dybench Dataset}
+\label{sec:dynamic_task}
+\vspace{-0.5em}
+
+\subsection{Task Definition}
+\label{subsec:task_formulation}
+We formulate generalizable dynamic manipulation as a Partially Observable Markov Decision Process (POMDP)~\cite{kaelbling1998planning}. At time step $t$, the full state $s_t = \{s_t^r, s_t^o\}$ comprises the robot proprioception $s_t^r$ and the physical object state $s_t^o$. Due to partial observability, the policy relies on an observation history $o_{t-h:t}$, where each observation $o_t = \{I_t, s_t^r\}$ includes high-dimensional visual inputs $I_t$ (e.g., RGB-D) and proprioception.
+The continuous action $\mathbf{a}_t \in \mathcal{A}$ specifies the dual-arm control commands. In dynamic environments, the transition dynamics $\mathcal{T}(s_{t+1} | s_t, \mathbf{a}_t)$ are inherently time-varying, governed by both the independent motion of the object and the interaction dynamics induced by robot contact.
+
+Our objective is to learn a policy $\pi_\phi(\mathbf{a}_t | o_{t-h:t})$ that minimizes the expected finite-horizon cost:
+\begin{equation}
+J(\phi) = \mathbb{E} \left[ \sum_{k=0}^{H-1} \gamma^k \ell(s_{t+k}, \mathbf{a}_{t+k}) \right],
+\end{equation}
+where $\gamma \in [0, 1)$ is the discount factor, subject to safety constraints. The cost $\ell(\cdot)$ penalizes the spatial discrepancy between the end-effectors and the object, alongside the control effort. To achieve precise spatiotemporal interception, $\pi_\phi$ must implicitly anticipate future object states from historical observations.
+\vspace{-1em}
+
+\input{fig/dataset}
+
+
+\subsection{Data Construction}
+\label{subsec:dyman_construct}
+
+To systematically evaluate generalizable dynamic manipulation, we introduce \dybench. 
+Unlike existing datasets focused on stationary tasks, \dybench provides a scalable, low-cost pipeline for generating diverse dynamic data. 
+As shown in ~\fig{fig:dataset}, it comprises 35 dynamic tasks across five robot embodiments. 
+To facilitate rigorous generalization assessments, we provide over 110K expert trajectories collected under both canonical and domain-randomized settings.
+
+Constructing dynamic environments poses a significant challenge, primarily due to the strict spatiotemporal synchronization required between moving targets and robotic actions. Building upon the SAPIEN~\cite{Xiang_2020_SAPIEN} physics engine and the RoboTwin 2.0~\cite{chen2025robotwin} framework, our data generation pipeline introduces a two-stage spatiotemporal synchronization method to reliably acquire expert demonstrations.
+First, in the temporal dry-run phase, we randomly sample the manipulation pose of the target object and execute the task in a static environment to record the exact execution time required by the robot arms. Next, in the kinematic back-calculation phase, we reverse-engineer the object's initial spatial position based on the recorded execution time and specified motion trajectory. During the final dynamic execution, target objects are instantiated as kinematic bodies within SAPIEN. This ensures stable and predictable motion execution, immune to unintended physical disturbances. Furthermore, to guarantee expert data quality, we implement specialized adaptations for complex objects and enforce strict dynamic task-success criteria during automated generation.
+
+
+\vspace{-1em}
+\subsection{Data Characteristics}
+\label{subsec:dyman_character}
+\dybench categorizes dynamic manipulation through a spatiotemporal task taxonomy, hierarchical motion complexities, and comprehensive evaluation metrics.
+
+
+\vspace{-0.5em}
+\paragraph{\textbf{\emph{Spatiotemporal Task Taxonomy.}}}
+To decouple the core challenges of dynamic manipulation from task-specific details, we divide the 35 benchmark tasks into two functional categories based on interaction requirements: dynamic interception and dynamic tracking.
+Dynamic interception focuses on instantaneous target acquisition, where the agent transitions from free space to establish contact with a moving target. This evaluates predictive kinematics and latency compensation. For example, catching a thrown object requires precise trajectory planning to reach an optimal interception point. Isolating this discrete action assesses the agent's spatial precision under strict temporal constraints.
+In contrast, dynamic tracking involves continuous synchronization, requiring the agent to maintain a consistent spatial relationship with a moving target over a time window $\Delta\tau$. This evaluates real-time closed-loop control and velocity-matching capabilities, such as placing an object into a box on a conveyor belt. Consequently, this formulation assesses agent's capacity for sustained error correction and trajectory adjustment during continuous interactions.
+
+
+\vspace{-0.5em}
+\paragraph{\textbf{\emph{Hierarchical Dynamic Complexity.}}}
+To evaluate agents across diverse dynamic complexities, ranging from predictable tracking to reactive adaptation, we categorize the motion dynamics $\mathcal{F}$ into three levels, as illustrated in~\fig{fig:intro}(a):
+\begin{itemize}
+\vspace{-0.5em}
+\item Level 1 (Predictable Low-Order Dynamics): Objects move with a constant velocity $\mathbf{v} \sim \mathcal{U}(v_{\min}, v_{\max})$. This zero-curvature trajectory serves as a foundational test for instantaneous state estimation and linear extrapolation.
+\item Level 2 (Predictable High-Order Dynamics): Trajectories follow a polynomial curve $\mathbf{x}(t) = \sum_{k=0}^{n} \mathbf{b}_k (t/T_{traj})^k$ of degree $n \in [2, 5]$, fit to randomly sampled spatial control points. This introduces variable curvature and acceleration, requiring the agent to aggregate historical observations to implicitly model the physical dynamics.
+\item Level 3 (Stochastic and Abrupt Dynamics): Trajectories comprise $s \in [2,3]$ independent segments of Level 1/2 dynamics, with segment durations drawn from a Dirichlet distribution. Velocity and acceleration are typically discontinuous at segment transitions. This unpredictability evaluates reactive robustness, compelling agent to rely on high-frequency closed-loop feedback.
+\end{itemize}
+
+
+\vspace{-0.8em}
+\paragraph{\textbf{\emph{Comprehensive Evaluation Metrics.}}}
+To assess robustness across dynamic difficulties, we introduce the benchmark variant \dybenchwo@$\alpha$. This variant parameterizes the maximum target speed in meters per second using a scalar coefficient $\alpha \ge 0$. For instance, $\alpha=0.1$ denotes a maximum speed of $0.1$ m/s, and $\alpha=0$ represents a static setting.
+Under this setting, we measure the Success Rate (SR), defined as the percentage of episodes that satisfy all task conditions within a time budget $T_{\max}$. 
+As SR alone is insufficient for stochastic environments, we introduce the Manipulation Score (MS), a continuous metric designed to capture execution quality. 
+The MS consists of a base Route Completion ($RC$) score adjusted by penalty factors. $RC$ quantifies spatial convergence via a progress ratio $\rho=1-\|\mathbf{p}_{\text{ee}}^{(T_{end})}-\mathbf{p}_{\text{obj}}^{(T_{end})}\|_2/\|\mathbf{p}_{\text{ee}}^{(0)}-\mathbf{p}_{\text{obj}}^{(T_{end})}\|_2$, where $\mathbf{p}_{\text{ee}}$ and $\mathbf{p}_{\text{obj}}$ denote positions of the end-effector and target object at initial $(0)$ and final $(T_{end})$ timesteps. For dual-arm setups, $RC \in [0, 100]$ reflects the maximum progress of either arm, computed as $100\times\max(\rho_{\text{left}},\rho_{\text{right}})$, with successful episodes assigned 100. 
+Finally, to penalize unsafe behaviors, the overall MS is calculated by multiplying $RC$ by 0.5 if the target exits the safe workspace or field of view, and by 0.8 upon collision with environmental clutter.
+
+
+\vspace{-0.8em}

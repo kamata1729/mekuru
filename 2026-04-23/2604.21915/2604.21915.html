@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Vista4D: Video Reshooting with 4D Point Clouds</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2604.21915 | Computer Vision | 2026-04-23</div>
+    <h1>Vista4D: Video Reshooting with 4D Point Clouds</h1>
+    <div class="subtitle">
+      <span class="ja-only">4Dポイントクラウドを足場に、入力動画を任意のカメラ軌跡から撮り直す映像再撮影フレームワーク</span>
+      <span class="en-only">A robust video reshooting framework grounded in 4D point clouds for camera-controlled dynamic scene synthesis</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Kuan Heng Lin, Zhizheng Liu, Pablo Salamanca, Yash Kant, Ryan Burgert, Yuancheng Xu, Koichi Namekata, Yiwei Zhao, Bolei Zhou, Micah Goldblum, Paul Debevec, Ning Yu（Eyeline Labs / Netflix / Columbia University / UCLA）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Video Reshooting</span>
+      <span class="tag">4D Reconstruction</span>
+      <span class="tag">Novel View Synthesis</span>
+      <span class="tag">Video Diffusion</span>
+      <span class="tag">Point Cloud</span>
+      <span class="tag">Camera Control</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2604.21915</span>
+      <div class="paper-info-text">
+        <h3>Vista4D: Video Reshooting with 4D Point Clouds</h3>
+        <p>Eyeline Labs / Netflix / Columbia University / UCLA | Computer Vision | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">77.4%</div>
+        <div class="stat-label"><span class="ja-only">ユーザー総合評価</span><span class="en-only">User Study (Overall)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">1.14</div>
+        <div class="stat-label"><span class="ja-only">動作再現誤差 EPE</span><span class="en-only">Flow EPE (best)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">4.65°</div>
+        <div class="stat-label"><span class="ja-only">回転誤差（最小）</span><span class="en-only">Rotation Error</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">14B</div>
+        <div class="stat-label"><span class="ja-only">ベースモデル規模</span><span class="en-only">Base Model Params</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>Vista4D は、入力動画を任意のカメラ軌跡・視点から「撮り直す」ための映像再撮影フレームワークだ。入力動画から4D点群を構築し、そこにターゲットカメラ情報を結びつけることで、動的シーンの同じ動きを別アングルから再合成する。</p>
+      <p>既存手法の主な弱点は、実写動画の4D再構成精度が低いときに幾何アーティファクトが出てしまい、それを補正できないことにある。Vista4D は二つの設計で対処する。まず、静的ピクセルをセグメンテーションで識別し、全フレームにまたがる「時間的に永続する4Dポイントクラウド」を構築する。これにより、ターゲットカメラと入力フレームの重複が少ない場合でも、見えているコンテンツを明示的に保持できる。次に、合成マルチビュー動画と4D再構成で得た不完全な点群ペアで学習させることで、ノイズを含む点群レンダリングへの耐性を身につけさせる。</p>
+      <p>推論時は、点群レンダリングとソース動画を映像拡散モデルへのインコンテキスト条件として同時に与える。これにより、幾何情報と外観情報の両方を出力動画に伝播できる。定量・定性比較とユーザースタディを通じ、カメラ制御精度・3D整合性・映像品質の三軸で既存手法を上回ることを示している。さらに同フレームワークは、動的シーンの拡張、4Dシーン再構成、長尺動画推論にも応用できる。</p>
+    </div>
+    <div class="en-only">
+      <p>Vista4D is a video reshooting framework that re-synthesizes a dynamic scene from novel camera trajectories and viewpoints by grounding the source video and target cameras in a 4D point cloud.</p>
+      <p>Existing methods train primarily on artifact-free depth maps, which limits their robustness to imperfect real-world 4D reconstruction. Vista4D addresses this with two key designs. First, it builds a <strong>temporally-persistent 4D point cloud</strong> by identifying static pixels through segmentation, making them visible from any frame. This explicitly preserves seen content even when the target cameras have minimal per-frame overlap with the source. Second, the model is trained with 4D-reconstructed synthetic multiview dynamic data that contains non-frontal-view depth artifacts, teaching the model to correct imperfect geometry rather than simply inpaint over it.</p>
+      <p>At inference, the point cloud render and source video are jointly provided as in-context conditioning to the video diffusion model. Extensive evaluations show state-of-the-art camera control accuracy, 3D consistency, and video fidelity. The framework also generalizes to dynamic scene expansion, 4D scene recomposition, and long-video inference with memory.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">4Dポイントクラウドを「足場」として映像拡散モデルに条件付けし、リアルワールドの不完全な深度推定にも耐える映像再撮影を実現。ユーザースタディで総合映像品質が77.4%支持（2位は11.0%）。</span>
+      <span class="en-only">By conditioning a video diffusion model on a temporally-persistent 4D point cloud alongside the source video, Vista4D achieves robust video reshooting even with noisy depth estimates—winning 77.4% of overall fidelity votes in a user study (runner-up: 11.0%).</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>映画やVFXのポストプロダクションでは、撮影済みの動画から別カメラ視点の映像を生成したい場面がある。これを「映像再撮影（video reshooting）」と呼ぶ。見えているコンテンツを忠実に保ちながら、見えていない領域をリアルに補完し、ユーザーが指定したカメラ軌跡に正確に従う必要がある。</p>
+    </div>
+    <div class="en-only">
+      <p>In film and VFX post-production, there is a demand to synthesize a dynamic scene captured in one video from entirely different camera trajectories—called <em>video reshooting</em>. The task requires faithful reconstruction of visible content, photorealistic completion of unseen regions, and precise adherence to user-specified camera paths.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">点群アーティファクトへの脆弱性</span><span class="en-only">Sensitivity to Point Cloud Artifacts</span></h4>
+        <p><span class="ja-only">既存の明示的手法（TrajectoryCrafter、GEN3C、EX-4D）は正確な深度マップで学習するため、実写動画の不完全な4D再構成から生じる非正面視アーティファクトに対応できない。</span><span class="en-only">Existing explicit-prior methods train on precise depth maps and cannot handle non-frontal-view depth artifacts that arise from real-world 4D reconstruction of dynamic videos.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">コンテンツ保持の失敗</span><span class="en-only">Failure to Preserve Content</span></h4>
+        <p><span class="ja-only">フレームごとの3D点群条件付けでは、ターゲットカメラと入力フレームのオーバーラップが少ない場合に、ソース動画の見えているコンテンツを保てない。</span><span class="en-only">Per-frame 3D point cloud conditioning fails to preserve visible source content when target cameras have little per-frame overlap with the source video.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">暗黙的手法のカメラ制御精度不足</span><span class="en-only">Imprecise Camera Control in Implicit Methods</span></h4>
+        <p><span class="ja-only">カメラ埋め込みや参照動画による暗黙的手法（ReCamMaster、CamCloneMaster）は単眼動画の深度スケール曖昧性から来る本質的な制限があり、難易度の高いカメラ軌跡では制御が不正確になる。</span><span class="en-only">Implicit methods using camera embeddings or reference videos suffer from inherent depth scale ambiguity in monocular video, resulting in imprecise control for challenging trajectories.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">動的シーンの4D再構成の難しさ</span><span class="en-only">Difficulty of 4D Reconstruction for Dynamic Scenes</span></h4>
+        <p><span class="ja-only">移動するカメラからの動的シーンでは、深度推定器がマルチビュー幾何制約を利用できず、動的ピクセルの深度が不正確になりやすい。</span><span class="en-only">Depth estimators cannot leverage multiview geometry constraints for dynamic pixels in moving camera captures, making accurate 4D reconstruction of dynamic scenes fundamentally harder.</span></p>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="Multiview 4D reconstruction artifacts comparison">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 3：</strong>4D再構成アーティファクトの比較。(a) 二重再投影（TrajectoryCrafter）は常に正面視で深度を見るためアーティファクトがない。(b) Vista4Dはマルチビューデータのソース点群をターゲットカメラから直接レンダリングするため、実際の推論と同様の非正面視アーティファクトが現れ、これで学習することで実写動画への耐性を得る。</span>
+        <span class="en-only"><strong>Figure 3:</strong> Multiview 4D reconstruction artifacts. (a) Double reprojection always views depth maps from a frontal, artifact-free view. (b) Vista4D renders the source video point cloud from target cameras on real multiview data, exposing non-frontal-view artifacts that better match real-world inference and teach the model to correct them.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Key Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">時間的永続4Dポイントクラウド</span><span class="en-only">Temporally-Persistent 4D Point Cloud</span></strong>
+          <p><span class="ja-only">セグメンテーションで静的ピクセルを識別し、全フレームにわたって可視化することで、ターゲットカメラが入力フレームと重複しない場合でも見えているコンテンツを明示的に保持する。</span><span class="en-only">Static pixels are identified via segmentation and made visible across all frames, explicitly preserving seen content and providing rich camera signals even when target cameras have little overlap with the source video.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">ノイズ入り点群データによる学習</span><span class="en-only">Training with Noisy Multiview Data</span></strong>
+          <p><span class="ja-only">4D再構成された合成マルチビュー動画ペアで学習することで、単なるインペインティングを超えた不完全な点群幾何の補正能力をモデルに付与する。</span><span class="en-only">Training on 4D-reconstructed synthetic multiview pairs exposes the model to non-frontal-view depth artifacts, enabling it to correct imperfect point cloud geometry rather than merely inpaint around it.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">ソース動画との同時インコンテキスト条件付け</span><span class="en-only">Joint In-Context Conditioning with Source Video</span></strong>
+          <p><span class="ja-only">点群レンダリングとソース動画のパッチ化潜在トークンをフレーム次元で連結し、クロスアテンション注入より適応力の高い条件付けを実現。</span><span class="en-only">Patchified latent tokens of the source video and point cloud render are concatenated along the frame dimension, providing more adaptive conditioning than cross-attention injection of the source video.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">実世界応用への汎化</span><span class="en-only">Generalization to Real-World Applications</span></strong>
+          <p><span class="ja-only">同フレームワークが動的シーン拡張（追加シーン映像との統合）、4Dシーン再構成（点群編集による被写体操作）、長尺動画推論（4D点群メモリを使ったチャンク推論）に対応することを実証。</span><span class="en-only">The same framework generalizes to dynamic scene expansion (integrating casual scene captures), 4D scene recomposition (manipulating subjects via point cloud editing), and long-video inference with explicit 4D memory.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Proposed Method</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="Vista4D Overview">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 2：</strong>Vista4Dの概要。入力ソース動画から、セグメンテーションと4D再構成によって静的ピクセルが時間的に永続する4Dポイントクラウドを構築。ユーザーが指定したターゲットカメラでレンダリングし、ソース動画・点群レンダリング・アルファマスクをファインチューン済みの映像拡散モデルに同時入力して出力動画を生成する。</span>
+        <span class="en-only"><strong>Figure 2:</strong> Vista4D overview. Given a source video, a 4D point cloud is built with static pixel temporal persistence via segmentation and 4D reconstruction. The point cloud is rendered from user-defined target cameras, and the source video along with the point cloud render and alpha mask are jointly fed to the finetuned video diffusion model.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">3.1 時間的永続4Dポイントクラウドの構築</span><span class="en-only">3.1 Building a Temporally-Persistent 4D Point Cloud</span></h3>
+
+    <div class="ja-only">
+      <p>4D再構成（π³ や STream3R）でソース動画から深度 $\mathbf{D}^\mathrm{src}$、カメラ外部パラメータ $\mathbf{T}^\mathrm{src}$、内部パラメータ $\mathbf{K}^\mathrm{src}$ を取得する。Grounded SAM 2 と RAM + Llama-3.1-8B を組み合わせて動的ピクセルマスク $\mathbf{M}^\mathrm{stc}$ を生成し、その補集合が静的ピクセルとなる。</p>
+      <p>ソース動画を世界座標系の点群 $\mathbf{P}$ にリフトし、静的ピクセルを全フレームで永続化した点群 $\overline{\mathbf{P}}$ を得る。これをターゲットカメラでレンダリングすることで、点群レンダリング $\mathbf{X}^\mathrm{src\to tgt}$ とそのアルファマスク $\mathbf{M}^\mathrm{src\to tgt}$ を生成する。</p>
+    </div>
+    <div class="en-only">
+      <p>4D reconstruction (π³ or STream3R) extracts depth $\mathbf{D}^\mathrm{src}$, extrinsics $\mathbf{T}^\mathrm{src}$, and intrinsics $\mathbf{K}^\mathrm{src}$ from the source video. Grounded SAM 2 combined with RAM and Llama-3.1-8B produces a dynamic pixel mask $\mathbf{M}^\mathrm{stc}$ (inverted to obtain the static mask).</p>
+      <p>The source video is lifted into a world-space point cloud $\mathbf{P}$. Static pixels are made persistent across all frames to form $\overline{\mathbf{P}}$, which is then rendered from the target cameras to produce the point cloud render $\mathbf{X}^\mathrm{src\to tgt}$ and its alpha mask $\mathbf{M}^\mathrm{src\to tgt}$.</p>
+    </div>
+
+    <div class="math-block">
+      $$\mathbf{P}=\Omega\left(\Phi^{-1}\left([\mathbf{X}^{\mathrm{src}},\mathbf{D}^{\mathrm{src}}],\mathbf{K}^{\mathrm{src}}\right),\mathbf{T}^{\mathrm{src}}\right)$$
+    </div>
+
+    <h3><span class="ja-only">3.2 ノイズ入りマルチビューデータによる学習</span><span class="en-only">3.2 Training with Noisy Multiview Data</span></h3>
+
+    <div class="ja-only">
+      <p>既存手法はアーティファクトのない精確な深度マップで学習するため、実推論時の非正面視アーティファクトに対応できない。Vista4Dは合成マルチビュー動画（MultiCamVideo）を4D再構成し、その点群を別カメラからレンダリングすることで、空間的なミスマッチを含む学習ペアを意図的に作る。さらに実世界単眼動画（OpenVidHD-0.4Mの60Kサブセット）との混合学習で汎化性を高める。</p>
+    </div>
+    <div class="en-only">
+      <p>Existing methods train only on artifact-free depth maps, reducing video reshooting to inpainting. Vista4D instead trains on 4D-reconstructed synthetic multiview pairs (MultiCamVideo), rendering the source point cloud from the target camera to produce spatially mismatching artifacts—directly matching real-world inference conditions. Mixed training with real-world monocular data (a 60K subset of OpenVidHD-0.4M) further improves generalization.</p>
+    </div>
+
+    <h3><span class="ja-only">3.3 ソース動画と点群への同時条件付け</span><span class="en-only">3.3 Joint Conditioning on Source Video and Point Cloud</span></h3>
+
+    <div class="ja-only">
+      <p>点群レンダリングとソース動画のパッチ化潜在トークンを、ノイズの乗ったターゲット潜在トークンとフレーム次元で連結（インコンテキスト条件付け）する。TrajectoryCrafterのクロスアテンション注入より適応力が高く、極端なカメラ変化にも対応できる。ターゲットカメラはプリュッカー埋め込みでゼロ初期化線形射影を通じて注入する。</p>
+      <p>訓練目的はフローマッチング損失：</p>
+    </div>
+    <div class="en-only">
+      <p>Patchified latent tokens of the source video and point cloud render are concatenated with the noisy target latent along the frame dimension (in-context conditioning). This is more adaptive than TrajectoryCrafter's cross-attention injection of the source video, particularly for extreme camera changes. Target cameras are injected as Plücker embeddings via zero-initialized linear projections.</p>
+      <p>The training objective is a flow matching loss:</p>
+    </div>
+
+    <div class="math-block">
+      $$\mathcal{L}=\left\lVert\boldsymbol{\epsilon}_{\theta}\left(\mathbf{X}^{\mathrm{tgt}}_{t},\mathbf{X}^{\mathrm{src\to tgt}},\mathbf{M}^{\mathrm{src\to tgt}},\mathbf{X}^{\mathrm{src}},\mathbf{C}^{\mathrm{tgt}},t\right)-\mathbf{V}\right\rVert$$
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 学習設定</span><span class="en-only">🔧 Training Setup</span></div>
+      <span class="ja-only">ベースモデルは Wan2.1-T2V-14B。まず 672×384・49フレーム・30,000ステップでファインチューン、次に 1280×720・300ステップで高解像度学習。バッチサイズ8、AdamW（lr=1×10⁻⁵）。学習するのはパッチ化層・自己注意層・カメラエンコーダ・プロジェクターのみで、それ以外はフリーズ。</span>
+      <span class="en-only">Base model: Wan2.1-T2V-14B. Finetuned at 672×384 for 30,000 steps, then at 1280×720 for 300 steps. Both use 49-frame videos, batch size 8, AdamW (lr=1×10⁻⁵). Only patchify layers, self-attention layers, camera encoders, and projectors are trained; all other parameters are frozen.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-15.png" alt="Model Architecture">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 16：</strong>Vista4Dのモデルアーキテクチャ。火アイコンが学習パラメータを示す。Wan2.1-T2V-14Bをベースに、ソース動画・点群レンダリング・アルファマスク用のパッチ化層を追加。カメラエンコーダはゼロ初期化、自己注意後のプロジェクターは恒等変換で初期化。</span>
+        <span class="en-only"><strong>Figure 16:</strong> Vista4D model architecture. Built on Wan2.1-T2V-14B with additional patchify layers for source video, point cloud render, and alpha mask. Camera encoder is zero-initialized; the projector after self-attention is initialized as identity.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experimental Results</span></h2>
+
+    <h3><span class="ja-only">カメラ制御精度・3D整合性</span><span class="en-only">Camera Control Accuracy &amp; 3D Consistency</span></h3>
+
+    <div class="ja-only">
+      <p>110本の動画×カメラペアからなる評価データセット上でベースライン5手法と比較した。カメラ制御精度は4D再構成で推定した生成動画のカメラパラメータと目標カメラの誤差で測定。3D整合性はSuperGlue特徴点の再投影誤差（RE@SG）で評価。Vista4Dは並進誤差1.251、回転誤差4.647°、内部パラメータ誤差4.927、RE@SG 7.504 で全指標最小を達成した。特に3D整合性（RE@SG）は2位のGEN3C（12.99）の58%まで抑えている。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluated on 110 video-camera pairs against five baselines. Camera control is measured as the error between target cameras and 4D-reconstruction-predicted cameras of the generated videos. 3D consistency uses per-frame reprojection error of SuperPoint landmarks under SuperGlue (RE@SG). Vista4D achieves the best results on all metrics: translation error 1.251, rotation error 4.647°, intrinsics error 4.927, RE@SG 7.504—reducing RE@SG to 58% of the runner-up GEN3C (12.99).</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th><span class="ja-only">並進誤差↓</span><span class="en-only">Translation↓</span></th>
+            <th><span class="ja-only">回転誤差↓</span><span class="en-only">Rotation↓</span></th>
+            <th><span class="ja-only">内部パラメータ誤差↓</span><span class="en-only">Intrinsics↓</span></th>
+            <th>RE@SG↓</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>ReCamMaster</td>
+            <td>1.574</td>
+            <td>12.79</td>
+            <td>11.16</td>
+            <td>23.66</td>
+          </tr>
+          <tr>
+            <td>CamCloneMaster</td>
+            <td>2.132</td>
+            <td>23.77</td>
+            <td>6.422</td>
+            <td>23.38</td>
+          </tr>
+          <tr>
+            <td>TrajectoryCrafter</td>
+            <td>1.434</td>
+            <td>6.838</td>
+            <td>6.671</td>
+            <td>120.5</td>
+          </tr>
+          <tr>
+            <td>EX-4D</td>
+            <td>1.325</td>
+            <td>5.941</td>
+            <td>5.182</td>
+            <td>13.11</td>
+          </tr>
+          <tr>
+            <td>GEN3C</td>
+            <td>1.309</td>
+            <td>4.751</td>
+            <td>5.085</td>
+            <td>12.99</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>Vista4D (ours)</strong></td>
+            <td><strong>1.251</strong></td>
+            <td><strong>4.647</strong></td>
+            <td><strong>4.927</strong></td>
+            <td><strong>7.504</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="ja-only">新視点動画合成（iphone データセット）</span><span class="en-only">Novel-View Video Synthesis (iphone Dataset)</span></h3>
+
+    <div class="ja-only">
+      <p>実世界時間同期マルチビューデータセット iphone で評価。Vista4D は PSNR（14.09 dB）と LPIPS（0.461）で最高値を達成。動作再現を測るオプティカルフロー誤差 EPE は1.142で、2位 TrajectoryCrafter（2.375）の半分以下。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluated on the real-world time-synchronized iphone dataset. Vista4D achieves the best PSNR (14.09 dB) and LPIPS (0.461). The optical flow EPE for motion reconstruction is 1.142—less than half of the runner-up TrajectoryCrafter (2.375), indicating substantially better preservation of source video motion.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th>mPSNR↑</th>
+            <th>PSNR↑</th>
+            <th>LPIPS↓</th>
+            <th>EPE↓</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>ReCamMaster</td>
+            <td>10.84</td>
+            <td>10.96</td>
+            <td>0.755</td>
+            <td>4.681</td>
+          </tr>
+          <tr>
+            <td>TrajectoryCrafter</td>
+            <td>13.82</td>
+            <td>13.06</td>
+            <td>0.656</td>
+            <td>2.375</td>
+          </tr>
+          <tr>
+            <td>EX-4D</td>
+            <td>12.85</td>
+            <td>12.64</td>
+            <td>0.669</td>
+            <td>4.269</td>
+          </tr>
+          <tr>
+            <td>GEN3C</td>
+            <td>12.19</td>
+            <td>12.06</td>
+            <td>0.679</td>
+            <td>3.019</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>Vista4D (ours)</strong></td>
+            <td><strong>14.09</strong></td>
+            <td><strong>14.14</strong></td>
+            <td><strong>0.461</strong></td>
+            <td><strong>1.142</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="ja-only">定性比較</span><span class="en-only">Qualitative Comparisons</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="Qualitative comparison on real-life monocular videos">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 4：</strong>実写単眼動画での定性比較。明示的手法（EX-4D、TrajectoryCrafter、GEN3C）は非正面視の深度アーティファクトで被写体・背景が乱れる。暗黙的手法（ReCamMaster、CamCloneMaster）はカメラ制御が不正確。Vista4Dはソース動画コンテンツを保ちながら目標カメラに正確に従う。</span>
+        <span class="en-only"><strong>Figure 4:</strong> Qualitative comparison on real-life monocular videos. Explicit-prior methods suffer from point cloud artifacts at non-frontal views; implicit methods fail to follow target cameras precisely. Vista4D faithfully preserves source content while accurately following target cameras.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="Qualitative comparison on novel-view synthesis">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 5：</strong>iphone データセットでの新視点合成比較。Vista4Dは被写体の動きと空間構造をより正確に再現している。</span>
+        <span class="en-only"><strong>Figure 5:</strong> Novel-view synthesis comparison on the iphone dataset. Vista4D better reconstructs subject motion and spatial structure.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">ユーザースタディ</span><span class="en-only">User Study</span></h3>
+
+    <div class="ja-only">
+      <p>110本のうち30本の動画×カメラペアをランダム選択し、42名の参加者に3軸で比較させた（ソース動画保持・カメラ制御精度・総合品質）。Vista4Dはすべての軸で圧倒的な支持を獲得：ソース保持67.1%、カメラ精度68.2%、総合77.4%。2位は総合でも CamCloneMaster の11.0%のみ。</p>
+    </div>
+    <div class="en-only">
+      <p>42 participants evaluated 30 randomly selected video-camera pairs across three dimensions. Vista4D received dominant preference on all axes: source preservation 67.1%, camera accuracy 68.2%, overall fidelity 77.4%. The runner-up (CamCloneMaster) scored only 11.0% on overall fidelity.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th><span class="ja-only">ソース保持↑</span><span class="en-only">Source Pres.↑</span></th>
+            <th><span class="ja-only">カメラ精度↑</span><span class="en-only">Cam. Acc.↑</span></th>
+            <th><span class="ja-only">総合品質↑</span><span class="en-only">Overall↑</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>ReCamMaster</td>
+            <td>9.92%</td>
+            <td>1.91%</td>
+            <td>4.37%</td>
+          </tr>
+          <tr>
+            <td>CamCloneMaster</td>
+            <td>15.63%</td>
+            <td>6.43%</td>
+            <td>11.03%</td>
+          </tr>
+          <tr>
+            <td>TrajectoryCrafter</td>
+            <td>0.95%</td>
+            <td>5.95%</td>
+            <td>0.48%</td>
+          </tr>
+          <tr>
+            <td>EX-4D</td>
+            <td>1.59%</td>
+            <td>6.51%</td>
+            <td>0.79%</td>
+          </tr>
+          <tr>
+            <td>GEN3C</td>
+            <td>4.84%</td>
+            <td>11.03%</td>
+            <td>5.95%</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>Vista4D (ours)</strong></td>
+            <td><strong>67.06%</strong></td>
+            <td><strong>68.17%</strong></td>
+            <td><strong>77.38%</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="ja-only">応用：動的シーン拡張・4Dシーン再構成・長尺推論</span><span class="en-only">Applications: Scene Expansion, Recomposition &amp; Long Video</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="Dynamic scene expansion">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 7：</strong>動的シーン拡張。カジュアルなシーン撮影を追加して4D再構成に統合することで、映像モデルの幻覚を減らし、ソース動画を超えた領域の制御を強化できる。</span>
+        <span class="en-only"><strong>Figure 7:</strong> Dynamic scene expansion. Joint 4D reconstruction with casual scene captures reduces video model hallucinations and provides stronger scene control beyond the source video.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-07.png" alt="4D scene recomposition">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 8：</strong>4Dシーン再構成。4Dポイントクラウドを直接編集することで被写体の操作・挿入・削除が可能。木漏れ日に照らされたサイを曇天の葬列シーンに挿入した例では、サイの周囲に木漏れ日のパターンが自然に生成されている。</span>
+        <span class="en-only"><strong>Figure 8:</strong> 4D scene recomposition. Direct point cloud editing enables subject manipulation, duplication, and insertion. When a sunlit rhino is inserted into an overcast scene, the model synthesizes physically plausible dappled light around the rhino while keeping the procession in soft shadows.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-08.png" alt="Long video inference with memory">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 9：</strong>長尺動画推論とメモリ。49フレームチャンクに分割して推論し、各チャンク後に静的ピクセルを4Dポイントクラウドへ登録することで、生成コンテンツの一貫した記憶を保持する。</span>
+        <span class="en-only"><strong>Figure 9:</strong> Long-video inference with memory. Inference is performed in 49-frame chunks, with static pixels from each newly generated chunk registered back into the 4D point cloud, maintaining explicit memory of generated content across the full video.</span>
+      </div>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ アブレーション結果</span><span class="en-only">✅ Ablation Findings</span></div>
+      <span class="ja-only">深度アーティファクトなし（二重再投影のみ）・ソース動画なし・クロスアテンション注入・時間的永続性なしの各組み合わせでアブレーションを実施。深度アーティファクト付き学習とインコンテキスト・ソース動画の組み合わせが点群アーティファクトへの耐性を最大化し、時間的永続性の除去は静的コンテンツ保持とカメラ制御精度の両方を損なう。</span>
+      <span class="en-only">Ablations cover: no depth artifacts (double reprojection only), no source video, cross-attention source video injection, and no temporal persistence. Training with depth artifacts combined with in-context source video conditioning maximizes robustness to point cloud artifacts; removing temporal persistence degrades both static content preservation and camera control accuracy.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>Vista4Dは、入力動画と目標カメラを4Dポイントクラウドで結びつける映像再撮影フレームワークだ。時間的に永続する静的ピクセルの4D点群を構築し、4D再構成の不完全なマルチビューペアで映像拡散モデルを学習させることで、実写動画での点群アーティファクトに強い耐性を持つ。ユーザースタディでは総合映像品質で77.4%の支持を得て、ソース動画保持・カメラ制御精度とも既存手法を大きく上回った。</p>
+      <p>また同一フレームワークが動的シーン拡張・4Dシーン再構成・長尺動画推論という三つの実用応用に自然に延伸できる点も示している。課題として、点群の忠実度と映像モデルの事前知識のバランスをユーザーが調整できる制御機構がまだない点が挙げられる。</p>
+    </div>
+    <div class="en-only">
+      <p>Vista4D is a video reshooting framework that grounds source video and target cameras in a 4D point cloud. A temporally-persistent 4D point cloud of static pixels, combined with training on noisy 4D-reconstructed multiview pairs, gives the model strong robustness to real-world depth artifacts. The user study shows 77.4% preference on overall fidelity—far ahead of all baselines—with similarly wide margins on source preservation and camera control.</p>
+      <p>The same framework naturally extends to dynamic scene expansion, 4D scene recomposition, and long-video inference with memory. The main remaining limitation is the lack of a user-controllable mechanism to balance the explicit 4D prior against the implicit video model prior.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">⚠️ 限界と社会的影響</span><span class="en-only">⚠️ Limitations &amp; Broader Impacts</span></div>
+      <span class="ja-only">点群への追従度と映像モデルの補正力のバランスをユーザーが制御できない点が残課題。また映像拡散モデルベースのシステムとして、任意動画のカメラ変更はコンテンツの印象や公共認識を変えうるため、著作権や転用に関する倫理的検討が必要。</span>
+      <span class="en-only">The framework lacks a control mechanism to interpolate between the explicit point cloud prior and the implicit video model prior. As a video diffusion-based system, enabling camera control over any video raises ethical concerns around content ownership and transformative use, as camera changes can profoundly affect the emotional impact and public perception of a video.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

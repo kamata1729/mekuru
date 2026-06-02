@@ -1,0 +1,18 @@
+{
+  "id": "2603.19217",
+  "title": "LVOmniBench: Pioneering Long Audio-Video Understanding Evaluation for Omnimodal LLMs",
+  "subtitle_ja": "長尺動画（10〜90分）での音声・映像横断理解を測る初のベンチマーク",
+  "subtitle_en": "The first benchmark for evaluating omnimodal LLMs on long-form (10–90 min) joint audio-visual understanding",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Omnimodal LLM", "Benchmark", "Long Video", "Audio-Visual", "Gemini", "Multimodal", "Evaluation", "OmniLLM", "評価ベンチマーク", "長尺動画理解"],
+  "card_tags": [
+    {"label": "Omnimodal LLM"},
+    {"label": "Benchmark", "type": "alt"},
+    {"label": "Long Video", "type": "neutral"},
+    {"label": "Audio-Visual", "type": "neutral"}
+  ],
+  "search_extra": "LVOmniBench audio video long form benchmark OmniLLM Gemini Qwen evaluation multimodal 音声映像理解 マルチモーダル ベンチマーク 評価"
+}

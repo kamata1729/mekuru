@@ -1,0 +1,17 @@
+{
+  "id": "2404.03384",
+  "title": "LongVLM: Efficient Long Video Understanding via Large Language Models",
+  "subtitle_ja": "長時間動画をショートセグメントに分割し局所・大域情報を統合するVideoLLM",
+  "subtitle_en": "VideoLLM that decomposes long videos into short segments to preserve local and global information",
+  "date": "2024-04-04",
+  "date_ja": "2024年4月4日",
+  "date_en": "Apr 04, 2024",
+  "thumbnail": "images/fig-03.png",
+  "tags": ["Video Understanding", "LLM", "Token Merging", "Long Video"],
+  "card_tags": [
+    {"label": "Video LLM"},
+    {"label": "Long Video", "type": "alt"},
+    {"label": "cs.CV", "type": "neutral"}
+  ],
+  "search_extra": "長時間動画理解 VideoLLM トークンマージ 局所特徴 グローバル特徴 LongVLM video understanding token merging local global segments VideoChatGPT zero-shot QA"
+}

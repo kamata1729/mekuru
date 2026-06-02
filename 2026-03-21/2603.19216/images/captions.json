@@ -1,0 +1,83 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.jpg"
+    ],
+    "caption": "Figure 1: performs text-guided 3D generation by jointly denoising geometry, appearance, and relational semantics. Each object is decomposed into parts represented as Duplex Part Latents (DPLs) from 3D and 2D encoders, while Relational Semantic Latents (RSLs) encode text-derived details and global structure. Through intra-part (geometry–appearance alignment) and inter-part (relational planning via language) synchronization, co-denoises DPLs and RSLs, enabling semantically grounded reconstruction of coherent part-aware 3D objects."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.jpg"
+    ],
+    "caption": "Figure 2: of structured functional and spatial triplets for fine-grained inter-part semantic supervision."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.jpg"
+    ],
+    "caption": "Figure 3: Across diverse object categories, yields the most faithful decompositions, preserving clear part boundaries, correct topology, and consistent spatial alignment. Baselines frequently exhibit assembly failures such as missing or detached parts ( wing/head), spatial drift of small components ( wheels/mechanical parts floating off the chassis), and unstable attachments that create surface tearing or holes around high-contact regions (neck, torso, shoulders, limb joints)."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.jpg",
+      "fig-05.jpg"
+    ],
+    "caption": "Figure 4: "
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-06.jpg"
+    ],
+    "caption": "Figure 5: . Given a scene-level description, can generate a complete, coherent 3D scene with physically plausible spatial layouts, capturing object geometry and fine-grained object- and part-level relations."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-07.jpg"
+    ],
+    "caption": "Figure 6: From a source object (left), can execute relational edit prompts to place accessories on top of or around the head, while preserving geometry and spatial consistency."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-08.jpg"
+    ],
+    "caption": "Figure 7: "
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-09.jpg"
+    ],
+    "caption": "Figure 8: "
+  },
+  {
+    "num": 9,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-10.jpg"
+    ],
+    "caption": "Figure 9: Our relationally grounded model naturally produces articulated 3D assets that preserve structural consistency across different motion states."
+  },
+  {
+    "num": 10,
+    "paper_fig_num": "10",
+    "files": [
+      "fig-11.jpg"
+    ],
+    "caption": "Figure 10: allows diverse yet consistent part-level 3D asset generation."
+  }
+]

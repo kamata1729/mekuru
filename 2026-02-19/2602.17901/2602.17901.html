@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ja" class="lang-ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: MeDUET: Disentangled Unified Pretraining for 3D Medical Image Synthesis and Analysis</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+  <style>
+    :root {
+      --primary: #0369a1;
+      --primary-light: #38bdf8;
+      --primary-dark: #075985;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2602.17901 | cs.CV / Medical Imaging | 2026-02-19</div>
+    <h1>MeDUET: Disentangled Unified Pretraining for 3D Medical Image Synthesis and Analysis</h1>
+    <div class="subtitle">
+      <span class="ja-only">VAE潜在空間でコンテンツとスタイルを分離し、3D医用画像の合成と解析を同時に強化する統一事前学習フレームワーク</span>
+      <span class="en-only">A unified pretraining framework that disentangles anatomy from domain style in VAE latent space, jointly improving 3D medical image synthesis and analysis</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Junkai Liu, Ling Shao, Le Zhang (University of Birmingham, UK &amp; UCAS-Terminus AI Lab, China)</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Medical Image Synthesis</span>
+      <span class="tag">Self-Supervised Learning</span>
+      <span class="tag">Disentangled Representation</span>
+      <span class="tag">Diffusion Models</span>
+      <span class="tag">3D Medical Imaging</span>
+      <span class="tag">Domain Generalization</span>
+    </div>
+  </div>
+</div>
+
+<!-- Abstract -->
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2602.17901</span>
+      <div class="paper-info-text">
+        <h3>MeDUET: Disentangled Unified Pretraining for 3D Medical Image Synthesis and Analysis</h3>
+        <p>University of Birmingham, UK &amp; UCAS-Terminus AI Lab, China | cs.CV | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">0.7874</div>
+        <div class="stat-label ja-only">FID (SiT 合成品質)</div>
+        <div class="stat-label en-only">FID (SiT synthesis)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">9.3×</div>
+        <div class="stat-label ja-only">収束加速 (DiT)</div>
+        <div class="stat-label en-only">Convergence speedup (DiT)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">+2.09%</div>
+        <div class="stat-label ja-only">1-shot Dice 改善</div>
+        <div class="stat-label en-only">1-shot Dice gain</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">5</div>
+        <div class="stat-label ja-only">評価データセット数</div>
+        <div class="stat-label en-only">Evaluation datasets</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">2+</div>
+        <div class="stat-label ja-only">対応モダリティ (CT/MRI)</div>
+        <div class="stat-label en-only">Modalities (CT/MRI)</div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>3D医用画像において、自己教師あり学習（SSL）は表現学習を、拡散モデルは画像合成を担っているが、両者は長らく別々に研究されてきた。本論文では <strong>MeDUET</strong>（Medical Image Disentangled Unified prETraining）を提案する。VAE潜在空間において、ドメイン不変の<strong>コンテンツ</strong>（解剖学的構造）とドメイン固有の<strong>スタイル</strong>（撮像プロトコル・機器差）を明示的に分離し、拡散モデルの画像合成と知覚タスクの両方に転用可能な統一事前学習を実現する。</p>
+      <p>マルチセンターのCTデータに存在するドメインシフトを、障害ではなく学習シグナルとして活用するのが本手法の核心である。</p>
+    </div>
+    <div class="en-only">
+      <p>In 3D medical imaging, self-supervised learning (SSL) and diffusion models have advanced representation learning and image synthesis respectively, but have remained separate paradigms. This paper proposes <strong>MeDUET</strong> (Medical Image Disentangled Unified prETraining), which explicitly disentangles domain-invariant <strong>content</strong> (anatomical structure) from domain-specific <strong>style</strong> (scanner/protocol differences) within a VAE latent space, enabling a single pretrained model to serve both image synthesis and perception tasks.</p>
+      <p>The key insight is converting multi-center domain heterogeneity from an obstacle into a learning signal.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="MeDUET motivation: latent similarity heatmap and t-SNE by domain">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図1.</span><span class="en-only">Figure 1.</span></strong>
+        <span class="ja-only"> MeDUETの動機。(a) 潜在類似度ヒートマップ：ベースラインSSLはサイト（施設）ごとのブロック構造を示すが、MeDUETはスタイルマップにドメインシフトを集約しコンテンツマップを均質に保つ。(b) t-SNE可視化：ベースラインはドメインで集まるが、MeDUETはコンテンツとスタイルを別空間で分離する。</span>
+        <span class="en-only"> MeDUET motivation. (a) Latent similarity heatmap: baseline SSL shows site-driven feature blocks, while MeDUET isolates domain shifts in the style map while keeping the content map uniform. (b) t-SNE: baseline clusters by domain, MeDUET disentangles content and style in separate embedding spaces.</span>
+      </div>
+    </div>
+
+    <div class="callout key">
+      <span class="ja-only"><strong>核心：</strong> VAE潜在空間でコンテンツ（解剖）とスタイル（ドメイン）を分離することで、合成の制御性・収束速度を大幅改善し、解析タスクのドメイン汎化とデータ効率も同時に向上させる。</span>
+      <span class="en-only"><strong>Key insight:</strong> Disentangling anatomy (content) from acquisition style in VAE latent space simultaneously improves synthesis controllability &amp; convergence speed, while boosting analysis generalization and label efficiency.</span>
+    </div>
+  </section>
+</div>
+
+<!-- Problem -->
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>実臨床の3D医用データセットは複数施設・異なるスキャナ・異なる撮像プロトコルで収集されるため、強いドメインシフトを含む。たとえば、病院AのCTモデル（Siemens, 120kVp, 静脈相, 2.5mm）は病院B（GE, 100kVp, 動脈相, 1.0mm）で大幅に精度が落ちる。しかし解剖構造（コンテンツ）は変わらない。</p>
+      <p>既存のSSL手法はこのスタイルとコンテンツを混在させて学習するため、スタイル手がかりに過適合し、ドメイン外・少数ラベル設定での性能が低下する。また、合成タスクと解析タスクを同時に扱う統一事前学習はほぼ未開拓だった。</p>
+    </div>
+    <div class="en-only">
+      <p>Real clinical 3D medical datasets are collected across multiple sites, scanners, and protocols, introducing strong domain shifts. For example, a liver CT model trained at Hospital A (Siemens, 120kVp, venous, 2.5mm) degrades at Hospital B (GE, 100kVp, arterial, 1.0mm), while the anatomy does not change.</p>
+      <p>Existing SSL methods entangle style and content, causing models to overfit to scanner appearance cues, degrading performance in cross-domain and low-label settings. Unified pretraining for both synthesis and analysis tasks was largely unexplored.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">スタイルへの過適合</span><span class="en-only">Style Overfitting</span></h4>
+        <p><span class="ja-only">既存SSLはドメインシフト（スキャナ差）にモデルを過適合させ、解剖構造の汎化が困難。</span><span class="en-only">Existing SSL overfits to domain style (scanner differences), making anatomical generalization difficult.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">合成と解析の分断</span><span class="en-only">Synthesis-Analysis Gap</span></h4>
+        <p><span class="ja-only">拡散モデル（合成）とSSL（解析）は別々に学習・適用され、相互利用が難しかった。</span><span class="en-only">Diffusion models (synthesis) and SSL (analysis) are trained separately, limiting cross-task transfer.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">因子の識別不能性</span><span class="en-only">Factor Unidentifiability</span></h4>
+        <p><span class="ja-only">コンテンツとスタイルは微妙に共変するため、明示的制約なしでは分離が不安定・不信頼。</span><span class="en-only">Content and style subtly co-vary, making factor separation unstable without explicit constraints.</span></p>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th><span class="ja-only">統一事前学習</span><span class="en-only">Unified Pretrain</span></th>
+            <th><span class="ja-only">コンテンツ/スタイル分離</span><span class="en-only">Content/Style Disentangle</span></th>
+            <th><span class="ja-only">合成タスク</span><span class="en-only">Synthesis</span></th>
+            <th><span class="ja-only">解析タスク</span><span class="en-only">Analysis</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>MAE3D / VoCo</td>
+            <td>✗</td><td>✗</td><td>✗</td><td>✓</td>
+          </tr>
+          <tr>
+            <td>WDM / MedSyn</td>
+            <td>✗</td><td>✗</td><td>✓</td><td>✗</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>MeDUET (ours)</strong></td>
+            <td>✓</td><td>✓</td><td>✓</td><td>✓</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- Contributions -->
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Main Contributions</span></h2>
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">医用画像初の合成＋解析統一事前学習</span><span class="en-only">First Unified Pretraining for Medical Synthesis &amp; Analysis</span></strong>
+          <p><span class="ja-only">知る限り初の、合成と解析タスク両方を支援する医用画像の統一事前学習フレームワークを提案。</span><span class="en-only">To the best of our knowledge, the first unified pretraining framework in medical imaging that supports both synthesis and analysis tasks.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">VAE潜在空間でのコンテンツ・スタイル分離</span><span class="en-only">Content-Style Disentanglement in VAE Latent Space</span></strong>
+          <p><span class="ja-only">トークン混合・逆混合メカニズムにより、分離を仮定でなく実証可能な性質として実現するSSLパラダイムを構築。</span><span class="en-only">A novel SSL paradigm using token mixing/demixing to make disentanglement empirically identifiable rather than just a modeling assumption.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">MFTD と SiQC の2つの補完的プレテキストタスク</span><span class="en-only">Two Complementary Proxy Tasks: MFTD and SiQC</span></strong>
+          <p><span class="ja-only">混合トークンへの知識蒸留（MFTD）と、コンテンツ・スタイルのスワップ不変コントラスト学習（SiQC）を設計し、分離を相乗的に強化。</span><span class="en-only">Mixed-Factor Token Distillation (MFTD) for knowledge distillation on mixed tokens, and Swap-invariance Quadruplet Contrast (SiQC) for invariant contrastive learning, synergistically reinforcing disentanglement.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">5データセット・4タスク・2モダリティで包括的SOTA</span><span class="en-only">Comprehensive SOTA across 5 Datasets, 4 Tasks, 2 Modalities</span></strong>
+          <p><span class="ja-only">合成品質・収束速度・制御性から、セグメンテーション・分類のドメイン汎化・データ効率まで一貫した最高性能。</span><span class="en-only">Consistently best performance from synthesis quality/convergence/controllability to segmentation/classification domain generalization and data efficiency.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<!-- Method -->
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Proposed Method</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="Comparison of medical image synthesis/analysis paradigms and MeDUET overview">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図2.</span><span class="en-only">Figure 2.</span></strong>
+        <span class="ja-only"> (a) 既存パラダイム（合成・解析は別々）とMeDUETの統一戦略の比較。(b) MeDUETの全体概要。</span>
+        <span class="en-only"> (a) Comparison between existing separate synthesis/analysis paradigms and MeDUET's unified strategy. (b) Overview of MeDUET.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="MeDUET full framework: Mixing, Factor Disentanglement, MFTD, SiQC">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図3.</span><span class="en-only">Figure 3.</span></strong>
+        <span class="ja-only"> MeDUETの全体フレームワーク。(a) 混合＆二重再構成、(b) 因子分離モジュール、(c) MFTD（混合因子トークン蒸留）、(d) SiQC（スワップ不変四つ組コントラスト）。</span>
+        <span class="en-only"> MeDUET overall framework: (a) Mixing &amp; Dual Reconstruction, (b) Factor Disentanglement module, (c) MFTD, (d) SiQC.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">3.1 混合＆二重再構成（Demixing & Dual Reconstruction）</span><span class="en-only">3.1 Demixing &amp; Dual Reconstruction</span></h3>
+
+    <div class="ja-only">
+      <p>バッチ内の2ボリューム $\{\mathbf{z}_i, \mathbf{z}_j\}$ から潜在パッチを取り出し、バイナリマスク $M$ にしたがって混合する。ViTエンコーダが混合トークンを処理し、逆混合関数で元の空間位置に戻した後、軽量デコーダが各ボリュームを再構成する。二重再構成損失は：</p>
+    </div>
+    <div class="en-only">
+      <p>Two sets of latent patches $\{\mathbf{z}_i, \mathbf{z}_j\}$ are mixed according to binary mask $M$. A ViT encoder processes the mixed tokens, an unmixing function restores spatial positions, and a lightweight decoder reconstructs each volume. The dual reconstruction loss is:</p>
+    </div>
+
+    <div class="math-block">
+      $$\mathcal{L}_{r} = \|(\hat{\mathbf{z}}_i - \mathbf{z}_i) \odot M\|_2^2 + \|(\hat{\mathbf{z}}_j - \mathbf{z}_j) \odot (1-M)\|_2^2$$
+    </div>
+
+    <h3><span class="ja-only">3.2 因子分離モジュール（Factor Disentanglement）</span><span class="en-only">3.2 Factor Disentanglement Module</span></h3>
+
+    <div class="ja-only">
+      <p>エンコーダ出力を軽量な畳み込み層で2経路に分岐させる。コンテンツ表現 $\mathbf{c}_i \in \mathbb{R}^{L \times D_c}$ はGradient Reversal Layer（GRL）付きドメイン分類器を通じた敵対的学習でドメイン情報を排除。スタイル表現 $\mathbf{s}_i \in \mathbb{R}^{L \times D_s}$ は同じドメイン分類器を順方向に学習してドメイン識別性を高める。損失関数：</p>
+    </div>
+    <div class="en-only">
+      <p>The encoder output is split into two branches via a lightweight convolution. The content representation $\mathbf{c}_i \in \mathbb{R}^{L \times D_c}$ is trained adversarially via a Gradient Reversal Layer (GRL) to remove domain information. The style representation $\mathbf{s}_i \in \mathbb{R}^{L \times D_s}$ is trained normally to be domain-discriminative. The domain classifier loss:</p>
+    </div>
+
+    <div class="math-block">
+      $$\mathcal{L}_{d}(i) = -\log\!\left([\sigma(\mathcal{G}_c(\mathcal{R}(\bar{\mathbf{c}}_i)))]_{y_i}\right) - \log\!\left([\sigma(\mathcal{G}_s(\bar{\mathbf{s}}_i))]_{y_i'}\right)$$
+    </div>
+
+    <h3><span class="ja-only">3.3 MFTD（混合因子トークン蒸留）</span><span class="en-only">3.3 MFTD: Mixed-Factor Token Distillation</span></h3>
+
+    <div class="ja-only">
+      <p>トークン混合によって混合領域の情報が曖昧になる問題を解決するため、EMAで更新される教師モデルが完全なパッチを再エンコードして因子教師信号を生成する。混合領域についてのみ損失を計算し、因子ごとの細粒度アライメントを行う：</p>
+    </div>
+    <div class="en-only">
+      <p>Token mixing leaves mixed regions ambiguous. MFTD introduces an EMA teacher model that re-encodes full patches to generate factor teacher signals. Loss is computed only at mixed positions for fine-grained factor-level alignment:</p>
+    </div>
+
+    <div class="math-block">
+      $$\mathcal{L}_{\text{MFTD}} = \lambda_c \mathcal{L}_{\text{MFTD}}^c + \mathcal{L}_{\text{MFTD}}^s$$
+    </div>
+
+    <h3><span class="ja-only">3.4 SiQC（スワップ不変四つ組コントラスト）</span><span class="en-only">3.4 SiQC: Swap-invariance Quadruplet Contrast</span></h3>
+
+    <div class="ja-only">
+      <p>コンテンツ・スタイルをスワップして生成した再合成ボリューム $\mathbf{z}_{ij}, \mathbf{z}_{ji}$ を含む四つ組 $\mathcal{V}(i,j) = \{\mathbf{z}_i, \mathbf{z}_j, \mathbf{z}_{ij}, \mathbf{z}_{ji}\}$ を構成する。同コンテンツのペア（$\mathbf{z}_i$ と $\mathbf{z}_{ij}$）を引き寄せ、異コンテンツを押し離すコントラスト損失を計算する。スタイル空間でも対称的に同様の処理を行い、因子空間の構造を明示的に整形する。</p>
+    </div>
+    <div class="en-only">
+      <p>Content and style factors are swapped to synthesize new volumes $\mathbf{z}_{ij}, \mathbf{z}_{ji}$, forming a quadruplet $\mathcal{V}(i,j) = \{\mathbf{z}_i, \mathbf{z}_j, \mathbf{z}_{ij}, \mathbf{z}_{ji}\}$. A contrastive loss pulls together same-content pairs ($\mathbf{z}_i$ and $\mathbf{z}_{ij}$) while pushing apart cross-content pairs. The same is done symmetrically in style space, explicitly structuring both factor spaces.</p>
+    </div>
+  </section>
+</div>
+
+<!-- Experiments -->
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experimental Results</span></h2>
+
+    <div class="ja-only">
+      <p>VoCo-10kデータセット（10公開CTデータセット、計10,500スキャン）で事前学習。下流タスクは5データセット：BTCV（セグメンテーション）、AMOS（セグメンテーション）、WORD（セグメンテーション）、BraTS21（MRI セグメンテーション）、CC-CCII（COVID-19 分類）で評価。評価指標：FID・MMD・MS-SSIM（合成）、Dice（セグメンテーション）、Accuracy（分類）。</p>
+    </div>
+    <div class="en-only">
+      <p>Pretrained on VoCo-10k (10 public CT datasets, 10,500 scans). Evaluated on 5 downstream datasets: BTCV, AMOS, WORD (segmentation), BraTS21 (MRI segmentation), CC-CCII (COVID-19 classification). Metrics: FID/MMD/MS-SSIM (synthesis), Dice (segmentation), Accuracy (classification).</p>
+    </div>
+
+    <h3><span class="ja-only">合成品質（Table 1）</span><span class="en-only">Synthesis Quality (Table 1)</span></h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th>FID↓</th>
+            <th>MMD↓</th>
+            <th>MS-SSIM↓</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>WDM</td>
+            <td>0.9668</td><td>0.6612</td><td>0.2284</td>
+          </tr>
+          <tr>
+            <td>MAISI</td>
+            <td>0.9139</td><td>0.6292</td><td>0.2057</td>
+          </tr>
+          <tr>
+            <td>SiT-B/4 (baseline)</td>
+            <td>0.8533</td><td>0.6012</td><td>0.1798</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>SiT + MeDUET (ours)</strong></td>
+            <td><strong>0.7874</strong></td><td><strong>0.5598</strong></td><td><strong>0.1659</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="Qualitative synthesis comparison: MeDUET vs baselines">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図4.</span><span class="en-only">Figure 4.</span></strong>
+        <span class="ja-only"> 合成ボリュームの定性比較。MeDUETは解剖学的構造と画像品質の両面でベースラインを上回る。</span>
+        <span class="en-only"> Qualitative comparison of synthesized volumes. MeDUET outperforms baselines in both anatomical fidelity and image quality.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">収束速度とデータ拡張</span><span class="en-only">Convergence and Data Augmentation</span></h3>
+
+    <div class="ja-only">
+      <p>MeDUET重みで初期化することで、DiTは<strong>9.3×</strong>、SiTは<strong>8.4×</strong>のFID収束加速を達成する。学習された因子（コンテンツ・スタイルベクトル）を条件として拡散モデルに与えることで、事前定義メタデータより高い制御性を実現する。データ拡張実験では合成ボリュームを訓練データに追加すると一貫してDiceが向上することを確認した。</p>
+    </div>
+    <div class="en-only">
+      <p>Initializing with MeDUET weights achieves <strong>9.3×</strong> faster FID convergence for DiT and <strong>8.4×</strong> for SiT. Using learned content/style vectors as diffusion conditions provides better controllability than pre-defined metadata. Data augmentation experiments show consistent Dice improvements when adding synthesized volumes to training data.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="Convergence speed comparison: DiT with and without MeDUET initialization">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図5.</span><span class="en-only">Figure 5.</span></strong>
+        <span class="ja-only"> 収束速度の比較。左: DiT、右: SiT。MeDUET初期化により大幅な収束加速を達成。</span>
+        <span class="en-only"> Convergence speed comparison. Left: DiT, Right: SiT. MeDUET initialization achieves significant convergence acceleration.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">解析タスク（セグメンテーション・分類）</span><span class="en-only">Analysis Tasks (Segmentation &amp; Classification)</span></h3>
+
+    <div class="ja-only">
+      <p>事前学習済みエンコーダを様々なラベル比率でファインチューニングした結果：</p>
+      <ul>
+        <li><strong>1-shot セグメンテーション</strong>：4ベンチマーク平均で最強SSLベースラインを <strong>+2.09% Dice</strong> 上回る</li>
+        <li><strong>未見ドメイン（AMOS・WORD）</strong>：既存手法は不安定だがMeDUETは一貫した改善</li>
+        <li><strong>未見モダリティ（BraTS21 MRI）</strong>：CT学習からMRIへの汎化でもSOTA達成</li>
+        <li><strong>分類（CC-CCII）</strong>：各ラベル比率平均で <strong>+0.63% Accuracy</strong> 改善</li>
+      </ul>
+    </div>
+    <div class="en-only">
+      <p>Results of fine-tuning the pretrained encoder with various label ratios:</p>
+      <ul>
+        <li><strong>1-shot segmentation</strong>: Surpasses strongest SSL baseline by <strong>+2.09% Dice</strong> on average across 4 benchmarks</li>
+        <li><strong>Unseen domains (AMOS, WORD)</strong>: Consistent improvements while prior methods are unstable</li>
+        <li><strong>Unseen modality (BraTS21 MRI)</strong>: SOTA generalization from CT to MRI</li>
+        <li><strong>Classification (CC-CCII)</strong>: <strong>+0.63% accuracy</strong> improvement on average across label ratios</li>
+      </ul>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-10.png" alt="t-SNE visualization of MeDUET content codes colored by domain">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図8 (一部).</span><span class="en-only">Figure 8 (partial).</span></strong>
+        <span class="ja-only"> コンテンツ表現のt-SNE可視化（ドメインラベル色分け）。コンテンツはドメイン間で混在し、ドメイン不変性を示す。</span>
+        <span class="en-only"> t-SNE of content representations colored by domain. Content codes are interleaved across domains, demonstrating domain invariance.</span>
+      </div>
+    </div>
+
+    <div class="callout result">
+      <span class="ja-only"><strong>結果要点：</strong> 合成品質SOTA（FID 0.7874）と9.3×収束加速を達成しつつ、解析でも未見ドメイン・未見モダリティ・少数ラベル設定で一貫した最高性能。単一の事前学習で合成と解析の両方を強化する初の成功例。</span>
+      <span class="en-only"><strong>Key results:</strong> SOTA synthesis quality (FID 0.7874) with 9.3× convergence speedup, plus consistent best analysis performance on unseen domains/modalities and low-label settings — the first successful unified pretraining for both synthesis and analysis.</span>
+    </div>
+  </section>
+</div>
+
+<!-- Conclusion -->
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="solution-grid">
+      <div class="solution-card">
+        <h4><span class="ja-only">統一事前学習</span><span class="en-only">Unified Pretraining</span></h4>
+        <p><span class="ja-only">1つのモデルで合成と解析の両タスクに転用可能。事前学習コスト削減に直結。</span><span class="en-only">One pretrained model transfers to both synthesis and analysis, reducing pretraining costs.</span></p>
+      </div>
+      <div class="solution-card">
+        <h4><span class="ja-only">ドメイン汎化</span><span class="en-only">Domain Generalization</span></h4>
+        <p><span class="ja-only">コンテンツ・スタイル分離により、未見施設・未見モダリティへの頑健な転移学習を実現。</span><span class="en-only">Content-style disentanglement enables robust transfer to unseen sites and modalities.</span></p>
+      </div>
+      <div class="solution-card">
+        <h4><span class="ja-only">データ効率</span><span class="en-only">Data Efficiency</span></h4>
+        <p><span class="ja-only">1-shot設定でも強力な解剖学的表現により高いDiceを達成し、医用ラベルの希少性問題を緩和。</span><span class="en-only">Strong anatomical representations achieve high Dice even in 1-shot settings, alleviating label scarcity in medical imaging.</span></p>
+      </div>
+      <div class="solution-card">
+        <h4><span class="ja-only">合成の高速化と制御性</span><span class="en-only">Faster &amp; Controllable Synthesis</span></h4>
+        <p><span class="ja-only">MeDUET重みによる初期化で9.3×収束加速。学習済み因子で解剖・スタイルを独立制御した画像合成が可能。</span><span class="en-only">9.3× convergence speedup via MeDUET initialization; independent content/style control for synthesis.</span></p>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <h3>今後の課題</h3>
+      <ul>
+        <li>MRIや病理画像など、CTに偏った事前学習データの多モダリティへの拡張</li>
+        <li>より細粒度な因子分離（疾患・年齢・撮像パラメータ等）</li>
+        <li>さらなる合成失敗ケースの低減（図10の失敗例に見られる構造崩壊の原因解明）</li>
+        <li>リアルタイム推論に向けた軽量化</li>
+      </ul>
+    </div>
+    <div class="en-only">
+      <h3>Future Work</h3>
+      <ul>
+        <li>Extending to multi-modality pretraining beyond CT-dominant data (MRI, pathology)</li>
+        <li>Finer-grained factor disentanglement (disease, age, acquisition parameters)</li>
+        <li>Reducing synthesis failure cases (structural collapse seen in Figure 10)</li>
+        <li>Lightweight adaptation for real-time inference</li>
+      </ul>
+    </div>
+
+    <div class="callout key">
+      <span class="ja-only"><strong>コード・論文：</strong> arXiv:2602.17901 — Junkai Liu, Ling Shao, Le Zhang (Univ. of Birmingham &amp; UCAS-Terminus AI Lab)  |  <a href="https://github.com/JK-Liu7/MeDUET" target="_blank">GitHub: JK-Liu7/MeDUET</a></span>
+      <span class="en-only"><strong>Code &amp; Paper:</strong> arXiv:2602.17901 — Junkai Liu, Ling Shao, Le Zhang (Univ. of Birmingham &amp; UCAS-Terminus AI Lab)  |  <a href="https://github.com/JK-Liu7/MeDUET" target="_blank">GitHub: JK-Liu7/MeDUET</a></span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "id": "2603.19216",
+  "title": "DreamPartGen: Semantically Grounded Part-Level 3D Generation via Collaborative Latent Denoising",
+  "subtitle_ja": "テキストからパーツ単位で意味的に整合した3Dオブジェクトを生成するフレームワーク",
+  "subtitle_en": "A framework for semantically grounded, part-aware text-to-3D generation via collaborative latent denoising",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "images/fig-01.jpg",
+  "tags": ["Text-to-3D", "Part-Aware Generation", "Diffusion Model", "Relational Semantics", "3D Asset Generation", "UIUC", "DPL", "RSL", "PartRel3D"],
+  "card_tags": [
+    {"label": "Text-to-3D"},
+    {"label": "Part-Aware", "type": "alt"},
+    {"label": "Diffusion", "type": "neutral"},
+    {"label": "Relational Semantics", "type": "neutral"}
+  ],
+  "search_extra": "DreamPartGen Duplex Part Latents DPL Relational Semantic Latents RSL co-denoising PartRel3D part-level 3D generation collaborative diffusion UIUC 3D生成 パーツ生成 拡散モデル 意味的整合"
+}

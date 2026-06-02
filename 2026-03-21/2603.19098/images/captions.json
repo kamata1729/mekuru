@@ -1,0 +1,42 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.jpg"
+    ],
+    "caption": "Figure 1 : Roundabout-TAU dataset statistics. (a) Overview of Roundabout-TAU, including the map of 28 camera sites and one example video. (1b) Distribution of video lengths in Roundabout-TAU. (2b) Proportion of different QA categories in Roundabout-TAU. (c) Distribution of anomaly classes."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2 : TAU-R1 framework and training pipeline. Top: the two-layer framework, where a lightweight classifier filters the video stream and a larger reasoner summarises anomalous clips. Bottom: the two-stage training strategy for both modules, including decomposed-QA enhanced SFT followed by TAU-GRPO post-training."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3 : Decomposed-QA enhanced SFT. To help the model learn the intermediate scene knowledge required for traffic anomaly understanding, we decompose the task into five question-answer types: environment QA, object grounding QA, anomaly time window QA, anomaly reasoning QA, and anomaly description QA. The figure shows one example for each question type."
+  },
+  {
+    "num": 12,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png",
+      "fig-05.png",
+      "fig-06.png",
+      "fig-07.png",
+      "fig-08.png",
+      "fig-09.png",
+      "fig-10.png",
+      "fig-11.png",
+      "fig-12.png"
+    ],
+    "caption": "Table 1 : Comparison of different approaches on the task of traffic anomaly understanding over Roundabout-TAU dataset. Bold values indicate the best performance, while underlined values indicate the second-best performance."
+  }
+]

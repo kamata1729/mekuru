@@ -1,0 +1,8 @@
+HTML conversions
+sometimes display errors
+due to content that did not convert correctly from the source. This paper uses the following packages that are not yet supported by the HTML conversion tool. Feedback on these issues are not necessary; they are known and are being worked on.
+failed: arydshln
+failed: axessibility
+Authors: achieve the best HTML results from your LaTeX submissions by following these
+best practices
+.

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Tinted Frames: Question Framing Blinds Vision-Language Models</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.19203 | Computer Vision / VLM | 2026-03-21</div>
+    <h1>Tinted Frames: Question Framing Blinds Vision-Language Models</h1>
+    <div class="subtitle">
+      <span class="ja-only">質問の形式（open-ended／Yes/No／多択）によってVLMの視覚注意が大きく変化し、精度低下と回答不一致を引き起こすことを実証した研究</span>
+      <span class="en-only">Demonstrates that question framing (open-ended / Yes/No / MCQ) dramatically shifts visual attention in VLMs, causing accuracy drops and cross-framing inconsistency</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Wan-Cyuan Fan, Jiayun Luo, Declan Kutscher, Leonid Sigal (UBC), Ritwik Gupta (UC Berkeley / Vector Institute)</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Vision-Language Models</span>
+      <span class="tag">Visual Attention</span>
+      <span class="tag">Question Framing</span>
+      <span class="tag">Prompt Tuning</span>
+      <span class="tag">Visual Grounding</span>
+      <span class="tag">Attention Rollout</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.19203</span>
+      <div class="paper-info-text">
+        <h3>Tinted Frames: Question Framing Blinds Vision-Language Models</h3>
+        <p>University of British Columbia / UC Berkeley / Vector Institute for AI | Computer Vision | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">38%</div>
+        <div class="stat-label"><span class="ja-only">最大フレーム不一致率（SeedBench）</span><span class="en-only">Max cross-framing inconsistency (SeedBench)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">40%</div>
+        <div class="stat-label"><span class="ja-only">対象領域への注意の相対低下（GQA<sup>F</sup>）</span><span class="en-only">Relative drop in box attention (GQA<sup>F</sup>)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">8 tokens</div>
+        <div class="stat-label"><span class="ja-only">学習可能トークン数（提案手法）</span><span class="en-only">Learnable tokens (proposed method)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">5 VLMs</div>
+        <div class="stat-label"><span class="ja-only">評価対象モデル数</span><span class="en-only">VLMs evaluated</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>VLMは「見えない（blind）」とよく言われるが、この研究はより正確な現象を示す。VLMは<strong>選択的に</strong>見えなくなる。同じ視覚推論を必要とする質問でも、open-ended形式では画像にしっかり注意を向けるのに対し、Yes/NoやMCQ形式に言い換えるだけで視覚への注意が著しく低下する。</p>
+      <p>著者らはAttention Rolloutを使って視覚情報の伝播を定量化し、質問の形式（フレーミング）が精度低下の直接原因であることを因果的に確認した。さらに、制約フレーミングに少数の学習可能なソフトトークンを付加してopen-ended時の注意パターンに近づける軽量なPrompt Tuning手法を提案し、モデルの重みを変えずに複数のVLMと評価ベンチマークで一貫した改善を達成した。</p>
+    </div>
+    <div class="en-only">
+      <p>VLMs are commonly said to be "blind," but this work reveals a more precise phenomenon: they are <strong>selectively</strong> blind. The same visual reasoning task yields strong visual attention under open-ended generation, yet simply reformatting the question to Yes/No or MCQ causes a dramatic reduction in visual engagement.</p>
+      <p>Using attention rollout as a probe, the authors quantify visual information propagation and causally confirm that framing is the primary driver of accuracy degradation. They propose a lightweight prompt-tuning method that appends a small set of learnable soft tokens to constrained framings, realigning their attention toward open-ended patterns without modifying any model weights, achieving consistent gains across five VLMs and seven benchmarks.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">モデルが「視覚を使わない」のは構造的な欠陥ではなく、質問の形式によって動的に誘発される行動である。open-ended形式では正答できるサンプルの最大38%が、Yes/NoやMCQに書き換えるだけで誤答に転じる。</span>
+      <span class="en-only">Visual disengagement is not a static architectural flaw but a behavior dynamically induced by question format. Up to 38% of samples correctly answered in open-ended format fail when reformatted as Yes/No or MCQ.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>VLMの視覚能力は従来、モデルアーキテクチャの固定的な欠陥として解釈されてきた。注意シンクトークン（意味的に無関係なトークンへの過剰な注意）、RoPEに起因するブラインドスポット、ポジションバイアスなどが指摘されている。しかし、これらの分析はベンチマーク全体の平均値を見ており、質問の<em>形式</em>が視覚処理に与える影響は見落とされていた。</p>
+    </div>
+    <div class="en-only">
+      <p>Visual shortcomings in VLMs have traditionally been interpreted as fixed architectural flaws: attention sink tokens, RoPE-induced blind spots, and positional biases. However, these analyses average observations across heterogeneous benchmarks, overlooking how question <em>format</em> itself shapes visual processing.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">フレーミングによる精度低下</span><span class="en-only">Framing-Induced Accuracy Drop</span></h4>
+        <p><span class="ja-only">open-endedで正答できる質問をYes/NoやMCQに書き換えると、モデルが誤答に転じる。この不一致はGQAで15%超、SeedBenchで最大38%に達する。</span><span class="en-only">Questions answered correctly in open-ended format fail when rewritten as Yes/No or MCQ. This inconsistency exceeds 15% on GQA and reaches up to 38% on SeedBench.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">視覚注意の誤配置</span><span class="en-only">Visual Attention Misallocation</span></h4>
+        <p><span class="ja-only">制約フレーミングでは、対象物を含む画像領域への注意がGQA<sup>F</sup>で相対40%、V*<sup>F</sup>で相対50%低下し、その分が無関係なシンクトークンへ転じる。</span><span class="en-only">Under constrained framings, attention to task-relevant image regions drops by ~40% (GQA<sup>F</sup>) and ~50% (V*<sup>F</sup>) relatively, redirected toward uninformative sink tokens.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">フレーミング vs. 指示文の影響</span><span class="en-only">Framing vs. Instruction Effect</span></h4>
+        <p><span class="ja-only">質問の形式変更による注意のばらつきは、指示文（"Answer with Yes or No"など）だけを変えた場合の約3倍。注意低下の主因は指示ではなく質問形式そのものにある。</span><span class="en-only">Varying question framing causes ~3× more attention variation than varying appended instructions alone, identifying framing structure—not instruction wording—as the primary driver.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">中間層での分岐</span><span class="en-only">Mid-Layer Divergence</span></h4>
+        <p><span class="ja-only">初期層では全フレーミングの注意パターンが類似しており、差異は中間層（約12〜22層）で生じる。この層域は既存研究が cross-modal interaction layers と特定している箇所に一致する。</span><span class="en-only">Early layers show similar attention patterns across framings; divergence emerges in middle layers (~12–22), which prior work identifies as cross-modal interaction layers where visual and textual representations are jointly processed.</span></p>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="質問フレーミングによる注意マップの変化">
+      <div class="figure-caption">
+        <span class="ja-only">Fig. 1: 同じ質問（「椅子は何色ですか」相当）をopen-ended、Yes/No、MCQで尋ねたときのAttention Rollup可視化。open-endedでは対象物（椅子）に注意が集中するが、Yes/NoやMCQでは注意が拡散・誤配置される。</span>
+        <span class="en-only">Fig. 1: Attention rollout visualization for the same question across three framings. Open-ended generation concentrates attention on the target object (chair), while Yes/No and MCQ induce diffuse and misallocated attention.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">Cross-Framing Inconsistency の定式化と定量化</span><span class="en-only">Formalization of Cross-Framing Inconsistency</span></strong>
+          <p><span class="ja-only">open-endedで正答できたサンプルが制約フレーミングで誤答に転じる割合を診断指標として定義し、複数のVLMとベンチマーク（GQA、SeedBench）で測定した。GPT-5.1を用いた質問の言い換えプロトコルと人手評価も整備している。</span><span class="en-only">Defines cross-framing inconsistency as a diagnostic metric measuring how often correct open-ended answers fail under constrained reformulations, measured across multiple VLMs and benchmarks (GQA, SeedBench) with GPT-5.1-based reframing and human evaluation.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">フレーミングと視覚注意・精度の因果連鎖の実証</span><span class="en-only">Causal Evidence of Framing → Attention → Accuracy Pathway</span></strong>
+          <p><span class="ja-only">Attention Rolloutで視覚エネルギーとボックス注意を定量化し、注意ステアリング実験（VE介入・ボックス注意介入）によって注意の誤配置が精度低下の直接原因であることを因果的に確認した。</span><span class="en-only">Quantifies visual energy and box attention via attention rollout, then uses steering interventions (VE and box attention) to causally confirm that attention misallocation—not other framing effects—directly drives accuracy degradation.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">軽量Prompt Tuning による注意再整合</span><span class="en-only">Lightweight Prompt Tuning for Attention Realignment</span></strong>
+          <p><span class="ja-only">制約フレーミングの入力末尾に8個の学習可能なソフトトークンを付加し、クロスエントロピー損失と注意整合損失（L2 + KL）を合わせて最適化する。モデルの重みは凍結したまま、5つのVLMと7つのベンチマークで一貫した改善を達成した。</span><span class="en-only">Appends 8 learnable soft tokens to constrained-framing prompts and jointly optimizes cross-entropy and attention alignment losses (L2 + KL divergence) with a frozen VLM, achieving consistent improvements across 5 VLMs and 7 benchmarks.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Proposed Method</span></h2>
+
+    <div class="ja-only">
+      <p>提案手法は二つの知見を組み合わせる。(1) open-endedフレーミング時の注意パターンは信頼できる教師信号として機能する。(2) 失敗はモデルの根本的な欠陥ではなく、プロンプトレベルの現象なので、学習可能なトークンで修正できる。</p>
+    </div>
+    <div class="en-only">
+      <p>The method combines two insights: (1) open-ended attention patterns serve as reliable supervisory signals; (2) since failures arise at the prompt level rather than from fundamental model deficiency, learnable tokens suffice for correction.</p>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 Attention Rollout による視覚エネルギーの定量化</span><span class="en-only">🔧 Visual Energy via Attention Rollout</span></div>
+      <span class="ja-only">各層のアテンション行列に残差接続を考慮した補正（$\mathbf{A}^{(\ell)} = 0.5\mathbf{W}_{att}^{(\ell)} + 0.5\mathbf{I}$）を施し、受容野正規化後に再帰的に積を取る。出力トークンから入力視覚トークンへの確率質量の合計を<strong>Visual Energy</strong>と定義する。これにより、単純な層平均では捉えられない間接的な情報伝播経路も追跡できる。</span>
+      <span class="en-only">Each attention matrix is residual-corrected ($\mathbf{A}^{(\ell)} = 0.5\mathbf{W}_{att}^{(\ell)} + 0.5\mathbf{I}$), then receptive-field-normalized and recursively multiplied. The total probability mass from output tokens to input visual tokens defines <strong>Visual Energy</strong>, capturing indirect information pathways missed by simple layer-averaging.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-09.png" alt="提案手法の学習パイプライン">
+      <div class="figure-caption">
+        <span class="ja-only">Fig. 7: 提案手法の概要。各VQAサンプルについて、凍結したLLMで3種のフレーミング（open-ended / Yes/No / MCQ）を生成し、制約フレーミングの入力末尾に学習可能トークンを付加する。クロスエントロピー損失と注意整合損失を同時に最適化する。</span>
+        <span class="en-only">Fig. 7: Method overview. For each VQA sample, a frozen LLM generates all three framings. Learnable tokens are appended to constrained framings. The model is optimized with both cross-entropy and attention alignment objectives simultaneously.</span>
+      </div>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 注意整合損失</span><span class="en-only">🔧 Attention Alignment Loss</span></div>
+      <span class="ja-only">損失は二つの項からなる。(1) 視覚エネルギーの大きさを合わせる $L_2$ 損失、(2) 正規化された視覚注意分布の空間的パターンを合わせる KL ダイバージェンス。open-endedフレーミングをティーチャーとし、Yes/NoとMCQの両フレーミングに対して整合を課す。また、モデルが正解に確信を持っているサンプルほど信頼できる教師信号として高い重みを与えるconfidence-based重み付けも採用している。</span>
+      <span class="en-only">The alignment loss consists of: (1) an $L_2$ loss on visual energy magnitude, and (2) a KL divergence on normalized visual attention distributions for spatial alignment. Open-ended framing serves as teacher, applied to both Yes/No and MCQ. Confidence-based weighting assigns higher importance to samples where the model is already confident in the correct answer.</span>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 学習の詳細</span><span class="en-only">💡 Training Details</span></div>
+      <span class="ja-only">LLaVA SFTデータセットから10Kサンプルをランダムサンプリングし、AdamW（$\beta_1=0.9$, $\beta_2=0.999$）、ピーク学習率 $2 \times 10^{-4}$、5% linear warmup + cosine decayで1エポック学習。バッチサイズ1、勾配累積16ステップ。学習可能トークン数は8（アブレーションで最良）。</span>
+      <span class="en-only">10K randomly sampled LLaVA SFT examples, AdamW ($\beta_1=0.9$, $\beta_2=0.999$), peak LR $2 \times 10^{-4}$, 5% linear warmup + cosine decay, 1 epoch. Batch size 1, gradient accumulation 16 steps. $K=8$ learnable tokens (best in ablation).</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="フレーミングによるVisual Energyとボックス注意の変化">
+      <div class="figure-caption">
+        <span class="ja-only">Fig. 4 (上部): GQA<sup>F</sup>とV*<sup>F</sup>におけるフレーミング別の視覚エネルギーとシンクトークン/ボックス注意。制約フレーミングではボックス注意が大幅に低下し、シンクトークンへの注意が増加する。</span>
+        <span class="en-only">Fig. 4 (top): Visual energy and box/sink attention by framing on GQA<sup>F</sup> and V*<sup>F</sup>. Constrained framings substantially reduce box attention while increasing sink token attention.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <div class="ja-only">
+      <p>5つのVLM（Qwen2.5-VL-7B、Qwen3-VL-8B、LLaVA-OV1.5-8B、Gemma3-12B、GLM4.1V-9B）を対象に、一般推論・整合性・細粒度グラウンディングの3カテゴリにわたる7ベンチマークで評価した。</p>
+    </div>
+    <div class="en-only">
+      <p>Five VLMs (Qwen2.5-VL-7B, Qwen3-VL-8B, LLaVA-OV1.5-8B, Gemma3-12B, GLM4.1V-9B) evaluated on 7 benchmarks spanning general reasoning, alignment, and fine-grained grounding categories.</p>
+    </div>
+
+    <h3><span class="ja-only">注意ステアリング実験（因果確認）</span><span class="en-only">Attention Steering Experiments (Causal Verification)</span></h3>
+
+    <div class="ja-only">
+      <p>open-endedフレーミングの注意レベルに戻すよう制約フレーミングの注意を介入した結果、精度が回復することを確認した。V*<sup>F</sup>では、VEステアリングがY/N・MCQをそれぞれ+2.7pt・+1.6pt改善し、ボックス注意ステアリングが+2.0pt・+2.9pt改善した。正確な空間配置（どこを見るか）のほうが、全体的な視覚エネルギー量（どれだけ見るか）よりも普遍的に重要だった。</p>
+    </div>
+    <div class="en-only">
+      <p>Steering attention back to open-ended levels under constrained framings recovers accuracy. On V*<sup>F</sup>, VE steering improves Y/N and MCQ by +2.7pt and +1.6pt; box attention steering by +2.0pt and +2.9pt. Spatial allocation (where the model attends within the image) matters more universally than total visual energy magnitude.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-10.png" alt="提案手法の性能比較">
+      <div class="figure-caption">
+        <span class="ja-only">Fig. 8: 左：GQA<sup>F</sup>とV*<sup>F</sup>での提案手法適用後の性能比較（視覚エネルギーとボックス注意が回復）。右：ベースライン（Qwen2.5-VL-7B）と提案手法のフレーミング不一致率の比較。</span>
+        <span class="en-only">Fig. 8: Left: Performance after applying learned soft tokens on GQA<sup>F</sup> and V*<sup>F</sup>, showing recovery of visual energy and box attention. Right: Cross-framing inconsistency comparison between baseline and proposed method.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">フレーミング不一致の削減</span><span class="en-only">Cross-Framing Inconsistency Reduction</span></h3>
+
+    <div class="ja-only">
+      <p>SeedBenchのQwen2.5-VL-7Bにおいて、細粒度グラウンディングを必要とするカテゴリで不一致率が大幅に低下した。instance interactionカテゴリで20%、countingカテゴリで15%の削減を確認した。</p>
+    </div>
+    <div class="en-only">
+      <p>On SeedBench with Qwen2.5-VL-7B, cross-framing inconsistency drops substantially in grounding-heavy categories: 20% reduction in instance interaction and 15% in counting categories.</p>
+    </div>
+
+    <h3><span class="ja-only">ダウンストリームベンチマークでの改善</span><span class="en-only">Downstream Benchmark Improvements</span></h3>
+
+    <div class="ja-only">
+      <p>提案手法はモデルの重みを変えずに複数モデルで一貫した改善を示した。改善幅は空間定位が必要なタスクで最も大きく、V*ではQwen2.5-VL-7Bが+2.5pp向上した。一般推論ベンチマークでも小幅ながらプラスの改善が見られた。</p>
+    </div>
+    <div class="en-only">
+      <p>The method shows consistent improvements across models without modifying weights. Gains are largest on fine-grained grounding tasks: Qwen2.5-VL-7B improves by +2.5pp on V*. General reasoning benchmarks show modest but positive gains overall.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">モデル</span><span class="en-only">Model</span></th>
+            <th>RealWorldQA†</th>
+            <th>MME</th>
+            <th>POPE</th>
+            <th>HRBench8k</th>
+            <th>V*</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Qwen2.5-VL-7B</td>
+            <td>63.70</td>
+            <td>2199.5</td>
+            <td>87.68</td>
+            <td>54.13</td>
+            <td>66.95</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>+ Ours</td>
+            <td>66.44</td>
+            <td>2269.7</td>
+            <td>88.65</td>
+            <td>54.13</td>
+            <td>69.53</td>
+          </tr>
+          <tr>
+            <td>Qwen3-VL-8B</td>
+            <td>70.78</td>
+            <td>2390.8</td>
+            <td>89.26</td>
+            <td>61.38</td>
+            <td>72.96</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>+ Ours</td>
+            <td>71.92</td>
+            <td>2430.5</td>
+            <td>89.41</td>
+            <td>61.25</td>
+            <td>75.11</td>
+          </tr>
+          <tr>
+            <td>Gemma3-12B</td>
+            <td>61.87</td>
+            <td>2133.5</td>
+            <td>84.63</td>
+            <td>48.25</td>
+            <td>48.50</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>+ Ours</td>
+            <td>61.87</td>
+            <td>2180.0</td>
+            <td>84.98</td>
+            <td>49.50</td>
+            <td>49.79</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="ja-only">アブレーション</span><span class="en-only">Ablation</span></h3>
+
+    <div class="ja-only">
+      <p>損失のアブレーションでは、注意整合損失を除いた場合はベースラインをわずかに上回る程度にとどまり、クロスエントロピー損失だけでは性能改善の説明が不十分だと確認した。クロスエントロピー損失を除いた場合は大幅な性能低下が見られ、ランダム初期化のトークンにとってCE損失が基本的な質問応答能力の維持に必須だとわかった。学習可能トークン数は4・8・12・16で比較し、$K=8$が最良だった。</p>
+    </div>
+    <div class="en-only">
+      <p>Ablation shows that removing the attention alignment loss yields only marginal gains over baseline—cross-entropy alone is insufficient. Removing cross-entropy causes significant drops, as CE is essential for maintaining QA capability with randomly initialized tokens. Token count sweep (4, 8, 12, 16) finds $K=8$ optimal.</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 成果</span><span class="en-only">✅ Result</span></div>
+      <span class="ja-only">注意整合損失とクロスエントロピー損失の組み合わせがスコアを最大化する。Qwen2.5-VL-7Bのアブレーション平均スコアは、ベースライン62.45から提案手法64.03へ改善（w/o Attn Loss: 62.61、w/o CE Loss: 60.81）。</span>
+      <span class="en-only">Combining attention alignment and cross-entropy loss maximizes performance. For Qwen2.5-VL-7B, the ablation average improves from baseline 62.45 to 64.03 (w/o Attn Loss: 62.61; w/o CE Loss: 60.81).</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>この研究は、VLMの視覚的な見落としを「固定的なアーキテクチャの欠陥」から「質問形式によって制御可能な動的な行動」へと再解釈した。open-ended質問では適切に視覚を使うモデルが、Yes/NoやMCQ形式に変えるだけで同じ推論に失敗する。</p>
+      <p>メカニズム分析では、フレーミングが中間層の cross-modal interaction 段階で視覚注意を変化させ、その結果として精度が低下するという経路（F→A→Y）を因果的に確立した。提案する学習可能トークンによるPrompt Tuningは、8トークンという少ないパラメータで注意を再整合し、モデルの重みを変えることなく複数のVLMと評価設定で性能を向上させた。</p>
+    </div>
+    <div class="en-only">
+      <p>This work reframes visual blindness in VLMs from a static architectural flaw to a dynamic behavior controllable at the prompt level. A model that attends well under open-ended generation fails the same reasoning task under Yes/No or MCQ.</p>
+      <p>The mechanistic analysis causally establishes a framing → attention → accuracy pathway (F→A→Y), showing that framing alters visual attention in middle cross-modal interaction layers. The proposed learnable-token prompt tuning realigns attention using only 8 parameters per framing type, consistently improving performance across multiple VLMs and evaluation settings without touching model weights.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 今後の課題</span><span class="en-only">💡 Limitations</span></div>
+      <span class="ja-only">提案手法はQwen2.5-VL-7Bをベースに学習可能トークンをチューニングしており、異なるアーキテクチャへの汎化には追加の学習が必要になる。また、注意整合損失は注意ロールアウトの計算を必要とするため、学習コストがゼロではない。フレーミング以外のプロンプト変動（言い換え、語順など）への影響は今後の検討課題として残る。</span>
+      <span class="en-only">Learnable tokens are tuned per architecture, requiring additional training for new models. The attention alignment loss requires computing attention rollouts, adding training overhead. The impact of other prompt perturbations (paraphrase, word order) beyond framing remains an open question.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

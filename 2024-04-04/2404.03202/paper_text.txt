@@ -1,0 +1,2927 @@
+OmniGS: Fast Radiance Field Reconstruction using Omnidirectional Gaussian Splatting
+First Author
+Institution1
+Institution1 address
+firstauthor@i1.org
+Second Author
+Institution2
+First line of institution2 address
+secondauthor@i2.org
+Longwei Li
+1
+Huajian Huang
+2
+Sai-Kit Yeung
+2
+Hui Cheng
+1
+1
+Sun Yat-sen University
+2
+The Hong Kong University of Science and Technology
+lilw23@mail2.sysu.edu.cn
+,
+hhuangbg@connect.ust.hk
+,
+saikit@ust.hk
+,
+chengh9@mail.sysu.edu.cn
+Abstract
+Photorealistic reconstruction relying on 3D Gaussian Splatting has shown promising potential in various domains. However, the current 3D Gaussian Splatting system only supports radiance field reconstruction using undistorted perspective images. In this paper, we present OmniGS, a novel omnidirectional Gaussian splatting system, to take advantage of omnidirectional images for fast radiance field reconstruction. Specifically, we conduct a theoretical analysis of spherical camera model derivatives in 3D Gaussian Splatting. According to the derivatives, we then implement a new GPU-accelerated omnidirectional rasterizer that directly splats 3D Gaussians onto the equirectangular screen space for omnidirectional image rendering. We realize differentiable optimization of the omnidirectional radiance field without the requirement of cube-map rectification or tangent-plane approximation. Extensive experiments conducted in egocentric and roaming scenarios demonstrate that our method achieves state-of-the-art reconstruction quality and high rendering speed using omnidirectional images. The code will be publicly available at
+https://github.com/liquorleaf/OmniGS
+.
+Figure 1
+:
+We introduce OmniGS, a novel omnidirectional radiance field reconstruction method. It takes a series of calibrated monocular 360-degree images and sparse SfM point clouds as input to quickly recover 3D Gaussians as large-scale scene representations, achieving real-time omnidirectional novel view synthesis.
+1
+Introduction
+Reconstructing three-dimensional (3D) structures of observed environments plays an important role in many applications, such as environmental monitoring, virtual reality, localization, navigation, path planning, and other high-level perception tasks. Recent progress
+[
+17
+]
+in this realm has sought to harness the information contained in large field-of-view (FoV) images for efficient reconstruction, especially omnidirectional images which are able to capture the entire environment at each shot.
+In order to achieve photorealistic reconstruction and enable immersive scene roaming using omnidirectional images, several approaches, such as 360Roam
+[
+6
+]
+, 360FusionNerf
+[
+12
+]
+, and PaniGRF
+[
+4
+]
+have explored the utilization of the neural radiance field (NeRF) technique
+[
+14
+]
+.
+Unlike traditional methods
+[
+8
+,
+20
+,
+19
+]
+that focus on precise geometry reconstruction, NeRF-based methods employ multi-layer perceptrons (MLPs) to implicitly model the scene. It accumulates density and view-dependent color per ray, which are regressed from the MLPs, for image synthesis. Meanwhile, the MLP parameters are optimized by minimizing the photorealistic loss between rendered images and corresponding training images. Since such a rendering and optimization process requires millions of ray samplings, NeRF-based methods
+[
+6
+,
+12
+,
+4
+]
+suffer from long training or inference time to model omnidirectional radiance field.
+Recently, 3D Gaussian Splatting (3DGS)
+[
+11
+]
+effectively addresses the limitation of NeRF by introducing 3D Gaussians to explicitly represent radiance field.
+Each 3D Gaussian is a point associated with certain attributes, i.e. position, color, scale, rotation, and opacity. For rendering, the elliptical weighted average (EWA) splatting algorithm
+[
+23
+]
+is applied to project and rasterize 3D Gaussians onto the screen space. Benefiting from the highly efficient rendering process, 3DGS significantly reduces training and inference time in high-quality radiance field reconstruction, having great potential in real-time applications
+[
+10
+,
+21
+,
+22
+,
+7
+]
+. Nevertheless, the current splatting algorithm is only compatible with undistorted perspective image rendering.
+In this paper, we aim to propose a novel system to tame 3D Gaussian splatting for fast omnidirectional radiance field reconstruction.
+To achieve differentiable omnidirectional image rendering, we begin by conducting a theoretical analysis of the derivatives of the spherical camera model in 3D Gaussian splatting.
+Building upon the derived derivatives, we develop a new GPU-accelerated omnidirectional rasterizer that directly splats 3D Gaussians onto the equirectangular screen space without the need for cube-map rectification or tangent-plane approximation. The omnidirectional rasterizer then builds up the foundation of our fast omnidirectional radiance field reconstruction system, named OmniGS. OmniGS efficiently recovers the radiance field from omnidirectional images for novel view synthesis, as shown in
+Fig.
+1
+.
+To verify the efficacy of our proposed system, we conducted extensive evaluations on the omnidirectional roaming scenes of 360Roam
+[
+6
+]
+and egocentric scenes of EgoNeRF
+[
+5
+]
+.
+Qualitative and quantitative results show that our method achieves state-of-the-art (SOTA) performance regarding photorealistic reconstruction quality and rendering speed using omnidirectional images.
+In summary, our contributions are as follows:
+•
+We introduce thoughtful theoretical analysis of the omnidirectional Gaussian Splatting, enabling direct splatting of the 3D Gaussians onto the equirectangular screen space for real-time and differentiable rendering.
+•
+We develop OmniGS, a novel photorealistic reconstruction system based on our new GPU-accelerated omnidirectional rasterizer.
+•
+The extensive experiments demonstrate that our system achieves state-of-the-art omnidirectional radiance field reconstruction quality and fast rendering speed.
+2
+Related Works
+2.1
+Omnidirectional Reconstruction
+Reconstructing 3D structures of observed environments is a fundamental task that often relies on multi-view geometry and factor graph solvers. Leveraging the information embedded in large field-of-view (FoV) images can facilitate efficient and robust reconstruction. Existing methods such as OpenMVG
+[
+15
+]
+utilize feature points on spherical images to establish 2D-to-3D correspondences and optimize the 3D structure by minimizing spherical reprojection errors.
+Additionally, techniques such as 360VIO
+[
+20
+]
+and LF-VISLAM
+[
+19
+]
+integrate inertial measurement units (IMUs) into the visual system, leading to improved accuracy and robustness in estimating motion structures. In contrast, 360VO
+[
+8
+]
+pioneers direct visual odometry using a monocular omnidirectional camera, producing semi-dense reconstructed point cloud maps.
+[
+9
+]
+proposes an egocentric 3D reconstruction method that can acquire scene geometry with high accuracy from a short egocentric omnidirectional video.
+However, the conventional use of point clouds or meshes to model reconstructed environments, although effective in capturing structural information, often fails to provide appealing visualization.
+2.2
+Omnidirectional NeRF Reconstruction
+With the advancements in neural radiance field (NeRF) techniques, photorealistic reconstruction has gained increased flexibility.
+360Roam
+[
+6
+]
+first introduced the use of omnidirectional radiance fields for immersive scene exploration.
+To improve NeRF performance in large-scale scenes, 360Roam incorporates geometry-aware sampling and decomposition of the global radiance field, resulting in fast and high-fidelity synthesis of novel views. 360FusionNeRF
+[
+12
+]
+and PERF
+[
+18
+]
+aim to reconstruct the radiance field from a single omnidirectional image, alleviating the need for a large training dataset. However, due to the limited information provided by the single image, additional depth maps are necessary to enhance the performance of novel view synthesis, particularly in complex scenes.
+To address the issue of training view overfitting in NeRF, PanoGRF
+[
+4
+]
+integrates deep features and 360-degree scene priors into the omnidirectional radiance field. Contrasting the roaming scenarios explored by previous methods, EgoNeRF
+[
+5
+]
+focuses on egocentric scenes captured within a small circular area using casually acquired omnidirectional images. EgoNeRF employs quasi-uniform angular grids to adaptively model unbounded scenes, achieving state-of-the-art performance in egocentric view synthesis.
+Despite the success of NeRF-based methods in novel view synthesis using omnidirectional images, the computational intensity of radiance field sampling remains a challenge, leading to slow training or inference speeds.
+2.3
+3D Gaussian Reconstruction
+Recently, the emergence of 3DGS
+[
+11
+]
+has opened up new possibilities for real-time applications. Building upon this foundation, GS-SLAM
+[
+21
+]
+and Splatam
+[
+10
+]
+utilize 3D Gaussians as a scene representation to perform dense RGB-D SLAM. Similarly, Gaussian Splatting SLAM
+[
+13
+]
+adopts direct optimization against 3D Gaussians for camera tracking. In addition, Photo-SLAM
+[
+7
+]
+achieves top photorealistic mapping quality without relying on dense depth optimization. Notably, it can execute online mapping seamlessly on an embedding device at a real-time speed, highlighting its potential for robotics applications.
+To extend Gaussian Splatting for omnidirectional image rendering, a concurrent work 360-GS
+[
+1
+]
+leverages a tangent-plane approximation to formulate the Gaussian splatting process. However, even though 360-GS outperforms previous NeRF-based baselines in terms of omnidirectional image rendering quality and training speed, its two-stage projection splatting method is suboptimal. Furthermore, its reliance on indoor layout priors limits its generalization capabilities in multi-room scale and outdoor scenarios.
+In this paper, our proposed OmniGS uses direct screen-space splatting to accelerate rendering and does not rely on scene assumptions or deep networks, enabling its application in diverse indoor and outdoor scenes.
+3
+Omnidirectional Gaussian Splatting
+3.1
+Preliminary
+3D Gaussian Splatting
+[
+11
+]
+is an anisotropic point-based scene representation. Each point is parameterized by 3D center position
+𝐦
+𝐦
+\mathbf{m}
+bold_m
+, color
+c
+𝑐
+c
+italic_c
+(derived from
+𝐦
+𝐦
+\mathbf{m}
+bold_m
+and Spherical Harmonics coefficients), rotation
+𝐪
+𝐪
+\mathbf{q}
+bold_q
+, scale
+𝐒
+𝐒
+\mathbf{S}
+bold_S
+and opacity
+o
+𝑜
+o
+italic_o
+, where
+𝐪
+𝐪
+\mathbf{q}
+bold_q
+and
+𝐒
+𝐒
+\mathbf{S}
+bold_S
+are used to derive the 3D Gaussian covariance of that point. To render an image from a certain view, all points and their covariance are projected, sampled, and
+α
+𝛼
+\alpha
+italic_α
+-blended onto the 2D screen space. This forward rendering procedure is differentiable, allowing scene reconstruction and optimization from pose-calibrated images and a sparse point cloud.
+3.2
+Camera Model
+(a)
+(b)
+(c)
+(d)
+Figure 2
+:
+Coordinate systems used in OmniGS. We use the SLAM convention for cameras, i.e. +X is right, +Y is down, and +Z is forward. In the forward rendering process, 3D Gaussians are first transformed from the world coordinate system to the camera space, then projected onto the image. The latitude-longitude coordinate system and the uniform screen-space coordinate system serve as intermediate variables during the projection process. The X-Z plane of the camera space is the equatorial plane, i.e.
+l
+⁢
+a
+⁢
+t
+=
+0
+𝑙
+𝑎
+𝑡
+0
+lat=0
+italic_l italic_a italic_t = 0
+.
+The camera model is the mathematical relationship between a 3D camera-space point
+𝐭
+=
+[
+t
+x
+,
+t
+y
+,
+t
+z
+]
+T
+𝐭
+superscript
+subscript
+𝑡
+𝑥
+subscript
+𝑡
+𝑦
+subscript
+𝑡
+𝑧
+T
+\mathbf{t}=[t_{x},t_{y},t_{z}]^{\text{T}}
+bold_t = [ italic_t start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT , italic_t start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT , italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT ] start_POSTSUPERSCRIPT T end_POSTSUPERSCRIPT
+and its projected position
+𝐩
+=
+[
+p
+x
+,
+p
+y
+]
+T
+𝐩
+superscript
+subscript
+𝑝
+𝑥
+subscript
+𝑝
+𝑦
+T
+\mathbf{p}=[p_{x},p_{y}]^{\text{T}}
+bold_p = [ italic_p start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT , italic_p start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT ] start_POSTSUPERSCRIPT T end_POSTSUPERSCRIPT
+on the image. Let
+𝐦
+𝐦
+\mathbf{m}
+bold_m
+be the world position of the point, and
+𝐓
+cw
+subscript
+𝐓
+cw
+\mathbf{T}_{\text{cw}}
+bold_T start_POSTSUBSCRIPT cw end_POSTSUBSCRIPT
+be its transform from the world coordinate system to the camera space, we have
+𝐭
+=
+𝐓
+cw
+∗
+𝐦
+=
+𝐖𝐦
++
+𝐭
+cw
+.
+𝐭
+subscript
+𝐓
+cw
+𝐦
+𝐖𝐦
+subscript
+𝐭
+cw
+\mathbf{t}=\mathbf{T}_{\text{cw}}*\mathbf{m}=\mathbf{W}\mathbf{m}+\mathbf{t}_{%
+\text{cw}}.
+bold_t = bold_T start_POSTSUBSCRIPT cw end_POSTSUBSCRIPT ∗ bold_m = bold_Wm + bold_t start_POSTSUBSCRIPT cw end_POSTSUBSCRIPT .
+(1)
+where
+𝐖
+𝐖
+\mathbf{W}
+bold_W
+is the rotation matrix and
+𝐭
+cw
+subscript
+𝐭
+cw
+\mathbf{t}_{\text{cw}}
+bold_t start_POSTSUBSCRIPT cw end_POSTSUBSCRIPT
+is the translation.
+The original 3DGS uses the perspective camera model:
+[
+p
+x
+p
+y
+]
+=
+[
+f
+x
+⁢
+t
+x
+/
+t
+z
++
+c
+x
+f
+y
+⁢
+t
+y
+/
+t
+z
++
+c
+y
+]
+,
+matrix
+subscript
+𝑝
+𝑥
+subscript
+𝑝
+𝑦
+matrix
+subscript
+𝑓
+𝑥
+subscript
+𝑡
+𝑥
+subscript
+𝑡
+𝑧
+subscript
+𝑐
+𝑥
+subscript
+𝑓
+𝑦
+subscript
+𝑡
+𝑦
+subscript
+𝑡
+𝑧
+subscript
+𝑐
+𝑦
+\begin{bmatrix}p_{x}\\
+p_{y}\end{bmatrix}=\begin{bmatrix}f_{x}t_{x}/t_{z}+c_{x}\\
+f_{y}t_{y}/t_{z}+c_{y}\end{bmatrix},
+[ start_ARG start_ROW start_CELL italic_p start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT end_CELL end_ROW start_ROW start_CELL italic_p start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_CELL end_ROW end_ARG ] = [ start_ARG start_ROW start_CELL italic_f start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT italic_t start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT / italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT + italic_c start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT end_CELL end_ROW start_ROW start_CELL italic_f start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT italic_t start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT / italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT + italic_c start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_CELL end_ROW end_ARG ] ,
+(2)
+where
+f
+x
+,
+f
+y
+subscript
+𝑓
+𝑥
+subscript
+𝑓
+𝑦
+f_{x},f_{y}
+italic_f start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT , italic_f start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT
+are focal lengths and
+c
+x
+,
+c
+y
+subscript
+𝑐
+𝑥
+subscript
+𝑐
+𝑦
+c_{x},c_{y}
+italic_c start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT , italic_c start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT
+are the principle points of the pinhole camera model.
+Figure 3
+:
+A schematic overview of OmniGS optimization flow. It optimized 3D Gaussian representation by minimicing the loss between the rendering omnidirectional images and the input ground truth images.
+To take advantage of one-shot omnidirectional images, we use the equirectangular projection model, which is the most commonly used form in the context of omnidirectional reconstruction. As shown in
+Fig.
+2(a)
+, we define the camera coordinate system according to the SLAM convention. The camera X-Z plane corresponds to the equatorial plane of equirectangular projection. To keep high fidelity, we use the original inverse trigonometric functions to compute the spherical latitude
+l
+⁢
+a
+⁢
+t
+𝑙
+𝑎
+𝑡
+lat
+italic_l italic_a italic_t
+and longitude
+l
+⁢
+o
+⁢
+n
+𝑙
+𝑜
+𝑛
+lon
+italic_l italic_o italic_n
+:
+[
+l
+⁢
+o
+⁢
+n
+l
+⁢
+a
+⁢
+t
+]
+=
+[
+arctan2
+⁢
+(
+t
+x
+/
+t
+z
+)
+arcsin
+⁡
+(
+t
+y
+/
+t
+r
+)
+]
+,
+matrix
+𝑙
+𝑜
+𝑛
+𝑙
+𝑎
+𝑡
+matrix
+arctan2
+subscript
+𝑡
+𝑥
+subscript
+𝑡
+𝑧
+subscript
+𝑡
+𝑦
+subscript
+𝑡
+𝑟
+\begin{bmatrix}lon\\
+lat\end{bmatrix}=\begin{bmatrix}\mathrm{arctan2}(t_{x}/t_{z})\\
+\arcsin(t_{y}/t_{r})\end{bmatrix},
+[ start_ARG start_ROW start_CELL italic_l italic_o italic_n end_CELL end_ROW start_ROW start_CELL italic_l italic_a italic_t end_CELL end_ROW end_ARG ] = [ start_ARG start_ROW start_CELL arctan2 ( italic_t start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT / italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT ) end_CELL end_ROW start_ROW start_CELL roman_arcsin ( italic_t start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT / italic_t start_POSTSUBSCRIPT italic_r end_POSTSUBSCRIPT ) end_CELL end_ROW end_ARG ] ,
+(3)
+where
+t
+r
+=
+t
+x
+2
++
+t
+y
+2
++
+t
+z
+2
+subscript
+𝑡
+𝑟
+superscript
+subscript
+𝑡
+𝑥
+2
+superscript
+subscript
+𝑡
+𝑦
+2
+superscript
+subscript
+𝑡
+𝑧
+2
+t_{r}=\sqrt{t_{x}^{2}+t_{y}^{2}+t_{z}^{2}}
+italic_t start_POSTSUBSCRIPT italic_r end_POSTSUBSCRIPT = square-root start_ARG italic_t start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT + italic_t start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT + italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT end_ARG
+is the distance from the center of unit sphere to the center of the 3D Gaussian in the camera space,
+arctan2
+arctan2
+\mathrm{arctan2}
+arctan2
+is the 4-quadrant inverse tangent, and we have
+−
+π
+≤
+l
+⁢
+o
+⁢
+n
+<
+π
+𝜋
+𝑙
+𝑜
+𝑛
+𝜋
+-\pi\leq lon<\pi
+- italic_π ≤ italic_l italic_o italic_n < italic_π
+and
+−
+π
+/
+2
+≤
+l
+⁢
+a
+⁢
+t
+<
+π
+/
+2
+𝜋
+2
+𝑙
+𝑎
+𝑡
+𝜋
+2
+-\pi/2\leq lat<\pi/2
+- italic_π / 2 ≤ italic_l italic_a italic_t < italic_π / 2
+. Then the above latitude and longitude (
+Fig.
+2(c)
+) can be transformed into the uniform screen-space coordinates (
+Fig.
+2(d)
+):
+[
+s
+x
+s
+y
+]
+=
+[
+l
+⁢
+o
+⁢
+n
+/
+π
+2
+⁢
+l
+⁢
+a
+⁢
+t
+/
+π
+]
+,
+matrix
+subscript
+𝑠
+𝑥
+subscript
+𝑠
+𝑦
+matrix
+𝑙
+𝑜
+𝑛
+𝜋
+2
+𝑙
+𝑎
+𝑡
+𝜋
+\begin{bmatrix}s_{x}\\
+s_{y}\end{bmatrix}=\begin{bmatrix}lon/\pi\\
+2lat/\pi\end{bmatrix},
+[ start_ARG start_ROW start_CELL italic_s start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT end_CELL end_ROW start_ROW start_CELL italic_s start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_CELL end_ROW end_ARG ] = [ start_ARG start_ROW start_CELL italic_l italic_o italic_n / italic_π end_CELL end_ROW start_ROW start_CELL 2 italic_l italic_a italic_t / italic_π end_CELL end_ROW end_ARG ] ,
+(4)
+so that we have
+−
+1
+≤
+s
+x
+,
+s
+y
+<
+1
+formulae-sequence
+1
+subscript
+𝑠
+𝑥
+subscript
+𝑠
+𝑦
+1
+-1\leq s_{x},s_{y}<1
+- 1 ≤ italic_s start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT , italic_s start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT < 1
+. At the end of the projection process, the uniform screen-space coordinates are transformed into the pixel position on the image (
+Fig.
+2(b)
+):
+[
+p
+x
+p
+y
+]
+=
+[
+(
+s
+x
++
+1
+)
+⁢
+W
+/
+2
+(
+s
+y
++
+1
+)
+⁢
+H
+/
+2
+]
+,
+matrix
+subscript
+𝑝
+𝑥
+subscript
+𝑝
+𝑦
+matrix
+subscript
+𝑠
+𝑥
+1
+𝑊
+2
+subscript
+𝑠
+𝑦
+1
+𝐻
+2
+\begin{bmatrix}p_{x}\\
+p_{y}\end{bmatrix}=\begin{bmatrix}(s_{x}+1)W/2\\
+(s_{y}+1)H/2\end{bmatrix},
+[ start_ARG start_ROW start_CELL italic_p start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT end_CELL end_ROW start_ROW start_CELL italic_p start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_CELL end_ROW end_ARG ] = [ start_ARG start_ROW start_CELL ( italic_s start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT + 1 ) italic_W / 2 end_CELL end_ROW start_ROW start_CELL ( italic_s start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT + 1 ) italic_H / 2 end_CELL end_ROW end_ARG ] ,
+(5)
+where
+W
+𝑊
+W
+italic_W
+,
+H
+𝐻
+H
+italic_H
+are the width and height of the equirectangular image respectively, measured in the count of pixels.
+3.3
+Forward Rendering
+Following 3DGS
+[
+11
+]
+, the final color of each image pixel is decided following the
+α
+𝛼
+\alpha
+italic_α
+-blending model:
+C
+=
+∑
+i
+=
+1
+N
+c
+i
+⁢
+α
+i
+⁢
+∏
+j
+=
+1
+i
+−
+1
+(
+1
+−
+α
+j
+)
+,
+𝐶
+superscript
+subscript
+𝑖
+1
+𝑁
+subscript
+𝑐
+𝑖
+subscript
+𝛼
+𝑖
+superscript
+subscript
+product
+𝑗
+1
+𝑖
+1
+1
+subscript
+𝛼
+𝑗
+C=\sum_{i=1}^{N}c_{i}\alpha_{i}\prod_{j=1}^{i-1}(1-\alpha_{j}),
+italic_C = ∑ start_POSTSUBSCRIPT italic_i = 1 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_N end_POSTSUPERSCRIPT italic_c start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT italic_α start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ∏ start_POSTSUBSCRIPT italic_j = 1 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_i - 1 end_POSTSUPERSCRIPT ( 1 - italic_α start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT ) ,
+(6)
+where
+N
+𝑁
+N
+italic_N
+is the number of 3D Gaussians near this pixel. For perspective cameras, these Gaussians are sorted by their
+t
+z
+subscript
+𝑡
+𝑧
+t_{z}
+italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT
+, from nearest to farthest. However, under the circumstances of omnidirectional vision, the criterion for sorting is changed to the distance between the camera center and 3D Gaussian kernal center
+t
+r
+subscript
+𝑡
+𝑟
+t_{r}
+italic_t start_POSTSUBSCRIPT italic_r end_POSTSUBSCRIPT
+. The
+i
+𝑖
+i
+italic_i
+-th Gaussian has color
+c
+i
+subscript
+𝑐
+𝑖
+c_{i}
+italic_c start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+and sampled intensity
+α
+i
+subscript
+𝛼
+𝑖
+\alpha_{i}
+italic_α start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+. Furthermore,
+α
+i
+subscript
+𝛼
+𝑖
+\alpha_{i}
+italic_α start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+is determined by its opacity
+o
+i
+subscript
+𝑜
+𝑖
+o_{i}
+italic_o start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+and the sampled value on its 2D Gaussian distribution:
+α
+i
+=
+o
+i
+⁢
+G
+i
+⁢
+(
+Δ
+⁢
+𝐩
+i
+)
+,
+subscript
+𝛼
+𝑖
+subscript
+𝑜
+𝑖
+subscript
+𝐺
+𝑖
+Δ
+subscript
+𝐩
+𝑖
+\alpha_{i}=o_{i}G_{i}(\Delta\mathbf{p}_{i}),
+italic_α start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT = italic_o start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT italic_G start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ( roman_Δ bold_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ) ,
+(7)
+where
+Δ
+⁢
+𝐩
+i
+=
+𝐩
+i
+−
+𝐩
+s
+Δ
+subscript
+𝐩
+𝑖
+subscript
+𝐩
+𝑖
+subscript
+𝐩
+𝑠
+\Delta\mathbf{p}_{i}=\mathbf{p}_{i}-\mathbf{p}_{s}
+roman_Δ bold_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT = bold_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT - bold_p start_POSTSUBSCRIPT italic_s end_POSTSUBSCRIPT
+is the difference vector between its projected center
+𝐩
+i
+subscript
+𝐩
+𝑖
+\mathbf{p}_{i}
+bold_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+and the sampling pixel position
+𝐩
+s
+subscript
+𝐩
+𝑠
+\mathbf{p}_{s}
+bold_p start_POSTSUBSCRIPT italic_s end_POSTSUBSCRIPT
+, and the sampling on the 2D Gaussian function is defined as:
+G
+i
+⁢
+(
+Δ
+⁢
+𝐩
+i
+)
+=
+exp
+⁡
+(
+−
+1
+2
+⁢
+(
+Δ
+⁢
+𝐩
+i
+)
+T
+⁢
+𝚺
+~
+i
+−
+1
+⁢
+(
+Δ
+⁢
+𝐩
+i
+)
+)
+.
+subscript
+𝐺
+𝑖
+Δ
+subscript
+𝐩
+𝑖
+1
+2
+superscript
+Δ
+subscript
+𝐩
+𝑖
+T
+subscript
+superscript
+~
+𝚺
+1
+𝑖
+Δ
+subscript
+𝐩
+𝑖
+G_{i}(\Delta\mathbf{p}_{i})=\exp\left({-\frac{1}{2}(\Delta\mathbf{p}_{i})^{%
+\text{T}}\tilde{\mathbf{\Sigma}}^{-1}_{i}(\Delta\mathbf{p}_{i})}\right).
+italic_G start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ( roman_Δ bold_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ) = roman_exp ( - divide start_ARG 1 end_ARG start_ARG 2 end_ARG ( roman_Δ bold_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ) start_POSTSUPERSCRIPT T end_POSTSUPERSCRIPT over~ start_ARG bold_Σ end_ARG start_POSTSUPERSCRIPT - 1 end_POSTSUPERSCRIPT start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ( roman_Δ bold_p start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ) ) .
+(8)
+To get 2D covariance
+𝚺
+~
+~
+𝚺
+\tilde{\mathbf{\Sigma}}
+over~ start_ARG bold_Σ end_ARG
+of the Gaussian projected onto the equirectangular image plane, we compute it according to the local affine approximation method described in
+[
+23
+]
+:
+𝚺
+~
+≈
+𝐉𝐖
+⁢
+𝚺
+⁢
+𝐖
+T
+⁢
+𝐉
+T
+,
+~
+𝚺
+𝐉𝐖
+𝚺
+superscript
+𝐖
+T
+superscript
+𝐉
+T
+\tilde{\mathbf{\Sigma}}\approx\mathbf{J}\mathbf{W}\mathbf{\Sigma}\mathbf{W}^{%
+\text{T}}\mathbf{J}^{\text{T}},
+over~ start_ARG bold_Σ end_ARG ≈ bold_JW bold_Σ bold_W start_POSTSUPERSCRIPT T end_POSTSUPERSCRIPT bold_J start_POSTSUPERSCRIPT T end_POSTSUPERSCRIPT ,
+(9)
+where
+𝚺
+𝚺
+\mathbf{\Sigma}
+bold_Σ
+is the 3D covariance, derived from the scaling vector and rotation quaternion of this Gaussian
+[
+11
+]
+,
+𝐉
+𝐉
+\mathbf{J}
+bold_J
+is the Jacobian of the camera projection described in
+Sec.
+3.2
+:
+𝐉
+=
+[
+∂
+p
+x
+∂
+t
+x
+∂
+p
+x
+∂
+t
+y
+∂
+p
+x
+∂
+t
+z
+∂
+p
+y
+∂
+t
+x
+∂
+p
+y
+∂
+t
+y
+∂
+p
+y
+∂
+t
+y
+0
+0
+0
+]
+,
+𝐉
+matrix
+subscript
+𝑝
+𝑥
+subscript
+𝑡
+𝑥
+subscript
+𝑝
+𝑥
+subscript
+𝑡
+𝑦
+subscript
+𝑝
+𝑥
+subscript
+𝑡
+𝑧
+subscript
+𝑝
+𝑦
+subscript
+𝑡
+𝑥
+subscript
+𝑝
+𝑦
+subscript
+𝑡
+𝑦
+subscript
+𝑝
+𝑦
+subscript
+𝑡
+𝑦
+0
+0
+0
+\mathbf{J}=\begin{bmatrix}\dfrac{\partial p_{x}}{\partial t_{x}}&\dfrac{%
+\partial p_{x}}{\partial t_{y}}&\dfrac{\partial p_{x}}{\partial t_{z}}\\[16.0%
+pt]
+\dfrac{\partial p_{y}}{\partial t_{x}}&\dfrac{\partial p_{y}}{\partial t_{y}}&%
+\dfrac{\partial p_{y}}{\partial t_{y}}\\[16.0pt]
+0&0&0\end{bmatrix},
+bold_J = [ start_ARG start_ROW start_CELL divide start_ARG ∂ italic_p start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT end_ARG start_ARG ∂ italic_t start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT end_ARG end_CELL start_CELL divide start_ARG ∂ italic_p start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT end_ARG start_ARG ∂ italic_t start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_ARG end_CELL start_CELL divide start_ARG ∂ italic_p start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT end_ARG start_ARG ∂ italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT end_ARG end_CELL end_ROW start_ROW start_CELL divide start_ARG ∂ italic_p start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_ARG start_ARG ∂ italic_t start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT end_ARG end_CELL start_CELL divide start_ARG ∂ italic_p start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_ARG start_ARG ∂ italic_t start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_ARG end_CELL start_CELL divide start_ARG ∂ italic_p start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_ARG start_ARG ∂ italic_t start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_ARG end_CELL end_ROW start_ROW start_CELL 0 end_CELL start_CELL 0 end_CELL start_CELL 0 end_CELL end_ROW end_ARG ] ,
+(10)
+with
+∂
+p
+x
+∂
+t
+x
+subscript
+𝑝
+𝑥
+subscript
+𝑡
+𝑥
+\displaystyle\frac{\partial p_{x}}{\partial t_{x}}
+divide start_ARG ∂ italic_p start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT end_ARG start_ARG ∂ italic_t start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT end_ARG
+=
++
+W
+2
+⁢
+π
+⋅
+t
+z
+t
+x
+2
++
+t
+z
+2
+,
+absent
+⋅
+𝑊
+2
+𝜋
+subscript
+𝑡
+𝑧
+superscript
+subscript
+𝑡
+𝑥
+2
+superscript
+subscript
+𝑡
+𝑧
+2
+\displaystyle=+\frac{W}{2\pi}\cdot\frac{t_{z}}{{t_{x}^{2}+t_{z}^{2}}},
+= + divide start_ARG italic_W end_ARG start_ARG 2 italic_π end_ARG ⋅ divide start_ARG italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT end_ARG start_ARG italic_t start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT + italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT end_ARG ,
+(11)
+∂
+p
+x
+∂
+t
+y
+subscript
+𝑝
+𝑥
+subscript
+𝑡
+𝑦
+\displaystyle\frac{\partial p_{x}}{\partial t_{y}}
+divide start_ARG ∂ italic_p start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT end_ARG start_ARG ∂ italic_t start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_ARG
+=
+0
+,
+absent
+0
+\displaystyle=0,
+= 0 ,
+(12)
+∂
+p
+x
+∂
+t
+z
+subscript
+𝑝
+𝑥
+subscript
+𝑡
+𝑧
+\displaystyle\frac{\partial p_{x}}{\partial t_{z}}
+divide start_ARG ∂ italic_p start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT end_ARG start_ARG ∂ italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT end_ARG
+=
+−
+W
+2
+⁢
+π
+⋅
+t
+x
+t
+x
+2
++
+t
+z
+2
+,
+absent
+⋅
+𝑊
+2
+𝜋
+subscript
+𝑡
+𝑥
+superscript
+subscript
+𝑡
+𝑥
+2
+superscript
+subscript
+𝑡
+𝑧
+2
+\displaystyle=-\frac{W}{2\pi}\cdot\frac{t_{x}}{{t_{x}^{2}+t_{z}^{2}}},
+= - divide start_ARG italic_W end_ARG start_ARG 2 italic_π end_ARG ⋅ divide start_ARG italic_t start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT end_ARG start_ARG italic_t start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT + italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT end_ARG ,
+(13)
+∂
+p
+y
+∂
+t
+x
+subscript
+𝑝
+𝑦
+subscript
+𝑡
+𝑥
+\displaystyle\frac{\partial p_{y}}{\partial t_{x}}
+divide start_ARG ∂ italic_p start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_ARG start_ARG ∂ italic_t start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT end_ARG
+=
+−
+H
+π
+⋅
+t
+x
+⁢
+t
+y
+t
+r
+2
+⁢
+t
+x
+2
++
+t
+z
+2
+,
+absent
+⋅
+𝐻
+𝜋
+subscript
+𝑡
+𝑥
+subscript
+𝑡
+𝑦
+superscript
+subscript
+𝑡
+𝑟
+2
+superscript
+subscript
+𝑡
+𝑥
+2
+superscript
+subscript
+𝑡
+𝑧
+2
+\displaystyle=-\frac{H}{\pi}\cdot\frac{t_{x}t_{y}}{t_{r}^{2}\sqrt{t_{x}^{2}+t_%
+{z}^{2}}},
+= - divide start_ARG italic_H end_ARG start_ARG italic_π end_ARG ⋅ divide start_ARG italic_t start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT italic_t start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_ARG start_ARG italic_t start_POSTSUBSCRIPT italic_r end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT square-root start_ARG italic_t start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT + italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT end_ARG end_ARG ,
+(14)
+∂
+p
+y
+∂
+t
+y
+subscript
+𝑝
+𝑦
+subscript
+𝑡
+𝑦
+\displaystyle\frac{\partial p_{y}}{\partial t_{y}}
+divide start_ARG ∂ italic_p start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_ARG start_ARG ∂ italic_t start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_ARG
+=
++
+H
+π
+⋅
+t
+x
+2
++
+t
+z
+2
+t
+r
+2
+,
+absent
+⋅
+𝐻
+𝜋
+superscript
+subscript
+𝑡
+𝑥
+2
+superscript
+subscript
+𝑡
+𝑧
+2
+superscript
+subscript
+𝑡
+𝑟
+2
+\displaystyle=+\frac{H}{\pi}\cdot\frac{\sqrt{t_{x}^{2}+t_{z}^{2}}}{t_{r}^{2}},
+= + divide start_ARG italic_H end_ARG start_ARG italic_π end_ARG ⋅ divide start_ARG square-root start_ARG italic_t start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT + italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT end_ARG end_ARG start_ARG italic_t start_POSTSUBSCRIPT italic_r end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT end_ARG ,
+(15)
+∂
+p
+y
+∂
+t
+z
+subscript
+𝑝
+𝑦
+subscript
+𝑡
+𝑧
+\displaystyle\frac{\partial p_{y}}{\partial t_{z}}
+divide start_ARG ∂ italic_p start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_ARG start_ARG ∂ italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT end_ARG
+=
+−
+H
+π
+⋅
+t
+z
+⁢
+t
+y
+t
+r
+2
+⁢
+t
+x
+2
++
+t
+z
+2
+,
+absent
+⋅
+𝐻
+𝜋
+subscript
+𝑡
+𝑧
+subscript
+𝑡
+𝑦
+superscript
+subscript
+𝑡
+𝑟
+2
+superscript
+subscript
+𝑡
+𝑥
+2
+superscript
+subscript
+𝑡
+𝑧
+2
+\displaystyle=-\frac{H}{\pi}\cdot\frac{t_{z}t_{y}}{t_{r}^{2}\sqrt{t_{x}^{2}+t_%
+{z}^{2}}},
+= - divide start_ARG italic_H end_ARG start_ARG italic_π end_ARG ⋅ divide start_ARG italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT italic_t start_POSTSUBSCRIPT italic_y end_POSTSUBSCRIPT end_ARG start_ARG italic_t start_POSTSUBSCRIPT italic_r end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT square-root start_ARG italic_t start_POSTSUBSCRIPT italic_x end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT + italic_t start_POSTSUBSCRIPT italic_z end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT end_ARG end_ARG ,
+(16)
+and
+𝐖
+𝐖
+\mathbf{W}
+bold_W
+is the rotation part of the
+4
+×
+4
+4
+4
+4\times 4
+4 × 4
+transformation matrix
+𝐓
+cw
+subscript
+𝐓
+cw
+\mathbf{T}_{\text{cw}}
+bold_T start_POSTSUBSCRIPT cw end_POSTSUBSCRIPT
+from the world coordinate system to the camera space.
+The
+2
+×
+2
+2
+2
+2\times 2
+2 × 2
+covariance matrix finally can be obtained by skipping the third row and column of
+𝚺
+~
+~
+𝚺
+\tilde{\mathbf{\Sigma}}
+over~ start_ARG bold_Σ end_ARG
+. The forward process could be largely accelerated by the approximation Eq. (
+9
+), leading to high-FPS real-time rendering.
+Overall, during the tile-based forward rendering process, a whole equirectangular image is partitioned into grids composed of tiles of the same size. First, the center and covariance of 3D Gaussians are projected onto the image screen. Second, each tile counts the 2D Gaussians whose radius of influence covers this tile, generating one instance per influence. Third, all pixels within the same tile are rendered at the same time, each pixel assigned to one thread. These threads cooperatively get the attributes of the Gaussian instances observed by the current tile, then separately accumulate instances for
+α
+𝛼
+\alpha
+italic_α
+-blending until the pixel has
+α
+=
+0.9999
+𝛼
+0.9999
+\alpha=0.9999
+italic_α = 0.9999
+. (The stopping threshold is not exactly
+1
+1
+1
+1
+for numerical stability considerations.)
+3.4
+Backward Optimization
+To optimize the world position
+𝐦
+𝐦
+\mathbf{m}
+bold_m
+, color
+c
+𝑐
+c
+italic_c
+, rotation
+𝐪
+𝐪
+\mathbf{q}
+bold_q
+, scale
+𝐒
+𝐒
+\mathbf{S}
+bold_S
+and opacity
+o
+𝑜
+o
+italic_o
+of 3D Gaussians, we minimize the photometric loss between the rendered image
+I
+r
+subscript
+𝐼
+r
+I_{\text{r}}
+italic_I start_POSTSUBSCRIPT r end_POSTSUBSCRIPT
+and ground truth
+I
+gt
+subscript
+𝐼
+gt
+I_{\text{gt}}
+italic_I start_POSTSUBSCRIPT gt end_POSTSUBSCRIPT
+:
+ℒ
+⁢
+(
+I
+r
+,
+I
+gt
+)
+=
+(
+1
+−
+λ
+)
+⁢
+|
+I
+r
+−
+I
+gt
+|
+1
++
+λ
+⁢
+(
+1
+−
+SSIM
+⁢
+(
+I
+r
+,
+I
+gt
+)
+)
+,
+ℒ
+subscript
+𝐼
+r
+subscript
+𝐼
+gt
+1
+𝜆
+subscript
+subscript
+𝐼
+r
+subscript
+𝐼
+gt
+1
+𝜆
+1
+SSIM
+subscript
+𝐼
+r
+subscript
+𝐼
+gt
+\mathcal{L}(I_{\text{r}},I_{\text{gt}})=(1-\lambda)\left|{I_{\text{r}}-I_{%
+\text{gt}}}\right|_{1}+\lambda{(1-\text{SSIM}(I_{\text{r}},I_{\text{gt}}))},
+caligraphic_L ( italic_I start_POSTSUBSCRIPT r end_POSTSUBSCRIPT , italic_I start_POSTSUBSCRIPT gt end_POSTSUBSCRIPT ) = ( 1 - italic_λ ) | italic_I start_POSTSUBSCRIPT r end_POSTSUBSCRIPT - italic_I start_POSTSUBSCRIPT gt end_POSTSUBSCRIPT | start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT + italic_λ ( 1 - SSIM ( italic_I start_POSTSUBSCRIPT r end_POSTSUBSCRIPT , italic_I start_POSTSUBSCRIPT gt end_POSTSUBSCRIPT ) ) ,
+(17)
+where
+SSIM
+⁢
+(
+I
+r
+,
+I
+gt
+)
+SSIM
+subscript
+𝐼
+r
+subscript
+𝐼
+gt
+\text{SSIM}(I_{\text{r}},I_{\text{gt}})
+SSIM ( italic_I start_POSTSUBSCRIPT r end_POSTSUBSCRIPT , italic_I start_POSTSUBSCRIPT gt end_POSTSUBSCRIPT )
+is the structural similarity between two images, and
+λ
+𝜆
+\lambda
+italic_λ
+is a balancing weight factor.
+The backward gradient flows from
+ℒ
+ℒ
+\mathcal{L}
+caligraphic_L
+to the attributes of 3D Gaussians through the full projection process. To be specific, except for
+c
+𝑐
+c
+italic_c
+and
+o
+𝑜
+o
+italic_o
+which have nothing to do with the camera model, the gradients of
+ℒ
+ℒ
+\mathcal{L}
+caligraphic_L
+over the attributes are what we need to derive and modify for omnidirectional optimization. We can apply the chain rule for multivariable functions to obtain:
+∂
+ℒ
+∂
+𝐦
+=
+∑
+k
+=
+1
+M
+ℒ
+𝐦
+superscript
+subscript
+𝑘
+1
+𝑀
+\displaystyle\frac{\partial\mathcal{L}}{\partial\mathbf{m}}=\sum_{k=1}^{M}
+divide start_ARG ∂ caligraphic_L end_ARG start_ARG ∂ bold_m end_ARG = ∑ start_POSTSUBSCRIPT italic_k = 1 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_M end_POSTSUPERSCRIPT
+[
+∂
+ℒ
+∂
+c
+∂
+c
+∂
+𝐦
++
+∂
+ℒ
+∂
+α
+k
+∂
+α
+k
+∂
+G
+k
+(
+∂
+G
+k
+∂
+𝚺
+~
+∂
+𝚺
+~
+∂
+𝐉
+∂
+𝐉
+∂
+𝐭
+∂
+𝐭
+∂
+𝐦
+\displaystyle\left[\frac{\partial\mathcal{L}}{\partial c}\frac{\partial c}{%
+\partial\mathbf{m}}+\frac{\partial\mathcal{L}}{\partial\alpha_{k}}\frac{%
+\partial\alpha_{k}}{\partial G_{k}}\left(\frac{\partial G_{k}}{\partial\tilde{%
+\mathbf{\Sigma}}}\frac{\partial\tilde{\mathbf{\Sigma}}}{\partial\mathbf{J}}%
+\frac{\partial\mathbf{J}}{\partial\mathbf{t}}\frac{\partial\mathbf{t}}{%
+\partial\mathbf{m}}\right.\right.
+[ divide start_ARG ∂ caligraphic_L end_ARG start_ARG ∂ italic_c end_ARG divide start_ARG ∂ italic_c end_ARG start_ARG ∂ bold_m end_ARG + divide start_ARG ∂ caligraphic_L end_ARG start_ARG ∂ italic_α start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_ARG divide start_ARG ∂ italic_α start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_ARG start_ARG ∂ italic_G start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_ARG ( divide start_ARG ∂ italic_G start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_ARG start_ARG ∂ over~ start_ARG bold_Σ end_ARG end_ARG divide start_ARG ∂ over~ start_ARG bold_Σ end_ARG end_ARG start_ARG ∂ bold_J end_ARG divide start_ARG ∂ bold_J end_ARG start_ARG ∂ bold_t end_ARG divide start_ARG ∂ bold_t end_ARG start_ARG ∂ bold_m end_ARG
++
+∂
+G
+k
+∂
+𝐩
+∂
+𝐩
+∂
+𝐬
+∂
+𝐬
+∂
+𝐭
+∂
+𝐭
+∂
+𝐦
+)
+]
+,
+\displaystyle\left.\left.+\frac{\partial G_{k}}{\partial\mathbf{p}}\frac{%
+\partial\mathbf{p}}{\partial\mathbf{s}}\frac{\partial\mathbf{s}}{\partial%
+\mathbf{t}}\frac{\partial\mathbf{t}}{\partial\mathbf{m}}\right)\right],
++ divide start_ARG ∂ italic_G start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_ARG start_ARG ∂ bold_p end_ARG divide start_ARG ∂ bold_p end_ARG start_ARG ∂ bold_s end_ARG divide start_ARG ∂ bold_s end_ARG start_ARG ∂ bold_t end_ARG divide start_ARG ∂ bold_t end_ARG start_ARG ∂ bold_m end_ARG ) ] ,
+(18)
+∂
+ℒ
+∂
+𝐪
+=
+∑
+k
+=
+1
+M
+ℒ
+𝐪
+superscript
+subscript
+𝑘
+1
+𝑀
+\displaystyle\frac{\partial\mathcal{L}}{\partial\mathbf{q}}=\sum_{k=1}^{M}
+divide start_ARG ∂ caligraphic_L end_ARG start_ARG ∂ bold_q end_ARG = ∑ start_POSTSUBSCRIPT italic_k = 1 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_M end_POSTSUPERSCRIPT
+(
+∂
+ℒ
+∂
+α
+k
+⁢
+∂
+α
+k
+∂
+G
+k
+⁢
+∂
+G
+k
+∂
+𝚺
+~
+⁢
+∂
+𝚺
+~
+∂
+𝚺
+⁢
+∂
+𝚺
+∂
+𝐑
+⁢
+∂
+𝐑
+∂
+𝐪
+)
+,
+ℒ
+subscript
+𝛼
+𝑘
+subscript
+𝛼
+𝑘
+subscript
+𝐺
+𝑘
+subscript
+𝐺
+𝑘
+~
+𝚺
+~
+𝚺
+𝚺
+𝚺
+𝐑
+𝐑
+𝐪
+\displaystyle\left(\frac{\partial\mathcal{L}}{\partial\alpha_{k}}\frac{%
+\partial\alpha_{k}}{\partial G_{k}}\frac{\partial G_{k}}{\partial\tilde{%
+\mathbf{\Sigma}}}\frac{\partial\tilde{\mathbf{\Sigma}}}{\partial\mathbf{\Sigma%
+}}\frac{\partial\mathbf{\Sigma}}{\partial\mathbf{R}}\frac{\partial\mathbf{R}}{%
+\partial\mathbf{q}}\right),
+( divide start_ARG ∂ caligraphic_L end_ARG start_ARG ∂ italic_α start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_ARG divide start_ARG ∂ italic_α start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_ARG start_ARG ∂ italic_G start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_ARG divide start_ARG ∂ italic_G start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_ARG start_ARG ∂ over~ start_ARG bold_Σ end_ARG end_ARG divide start_ARG ∂ over~ start_ARG bold_Σ end_ARG end_ARG start_ARG ∂ bold_Σ end_ARG divide start_ARG ∂ bold_Σ end_ARG start_ARG ∂ bold_R end_ARG divide start_ARG ∂ bold_R end_ARG start_ARG ∂ bold_q end_ARG ) ,
+(19)
+∂
+ℒ
+∂
+𝐒
+=
+∑
+k
+=
+1
+M
+ℒ
+𝐒
+superscript
+subscript
+𝑘
+1
+𝑀
+\displaystyle\frac{\partial\mathcal{L}}{\partial\mathbf{S}}=\sum_{k=1}^{M}
+divide start_ARG ∂ caligraphic_L end_ARG start_ARG ∂ bold_S end_ARG = ∑ start_POSTSUBSCRIPT italic_k = 1 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_M end_POSTSUPERSCRIPT
+(
+∂
+ℒ
+∂
+α
+k
+⁢
+∂
+α
+k
+∂
+G
+k
+⁢
+∂
+G
+k
+∂
+𝚺
+~
+⁢
+∂
+𝚺
+~
+∂
+𝚺
+⁢
+∂
+𝚺
+∂
+𝐒
+)
+,
+ℒ
+subscript
+𝛼
+𝑘
+subscript
+𝛼
+𝑘
+subscript
+𝐺
+𝑘
+subscript
+𝐺
+𝑘
+~
+𝚺
+~
+𝚺
+𝚺
+𝚺
+𝐒
+\displaystyle\left(\frac{\partial\mathcal{L}}{\partial\alpha_{k}}\frac{%
+\partial\alpha_{k}}{\partial G_{k}}\frac{\partial G_{k}}{\partial\tilde{%
+\mathbf{\Sigma}}}\frac{\partial\tilde{\mathbf{\Sigma}}}{\partial\mathbf{\Sigma%
+}}\frac{\partial\mathbf{\Sigma}}{\partial\mathbf{S}}\right),
+( divide start_ARG ∂ caligraphic_L end_ARG start_ARG ∂ italic_α start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_ARG divide start_ARG ∂ italic_α start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_ARG start_ARG ∂ italic_G start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_ARG divide start_ARG ∂ italic_G start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_ARG start_ARG ∂ over~ start_ARG bold_Σ end_ARG end_ARG divide start_ARG ∂ over~ start_ARG bold_Σ end_ARG end_ARG start_ARG ∂ bold_Σ end_ARG divide start_ARG ∂ bold_Σ end_ARG start_ARG ∂ bold_S end_ARG ) ,
+(20)
+where
+M
+𝑀
+M
+italic_M
+is the total number of instances generated by this Gaussian in all tiles. Note that
+𝐑
+𝐑
+\mathbf{R}
+bold_R
+is the rotation matrix converted from quaternion
+𝐪
+𝐪
+\mathbf{q}
+bold_q
+, which is an inner property determining the Gaussian covariance along with
+𝐒
+𝐒
+\mathbf{S}
+bold_S
+, and is different from the rotation part
+𝐖
+𝐖
+\mathbf{W}
+bold_W
+of transform
+𝐓
+cw
+subscript
+𝐓
+cw
+\mathbf{T}_{\text{cw}}
+bold_T start_POSTSUBSCRIPT cw end_POSTSUBSCRIPT
+. Vectors
+𝐬
+𝐬
+\mathbf{s}
+bold_s
+and
+𝐩
+𝐩
+\mathbf{p}
+bold_p
+are the screen-space and image-space coordinates, respectively. We retain the common portion from gradients given by
+[
+11
+]
+, and replace the following parts with our omnidirectional gradients:
+∂
+𝚺
+~
+∂
+𝚺
+,
+∂
+𝐉
+∂
+𝐭
+,
+∂
+𝐩
+∂
+𝐬
+,
+∂
+𝐬
+∂
+𝐭
+~
+𝚺
+𝚺
+𝐉
+𝐭
+𝐩
+𝐬
+𝐬
+𝐭
+\displaystyle{\frac{\partial\tilde{\mathbf{\Sigma}}}{\partial\mathbf{\Sigma}}}%
+,\displaystyle{\frac{\partial\mathbf{J}}{\partial\mathbf{t}}},\displaystyle{%
+\frac{\partial\mathbf{p}}{\partial\mathbf{s}}},\displaystyle{\frac{\partial%
+\mathbf{s}}{\partial\mathbf{t}}}
+divide start_ARG ∂ over~ start_ARG bold_Σ end_ARG end_ARG start_ARG ∂ bold_Σ end_ARG , divide start_ARG ∂ bold_J end_ARG start_ARG ∂ bold_t end_ARG , divide start_ARG ∂ bold_p end_ARG start_ARG ∂ bold_s end_ARG , divide start_ARG ∂ bold_s end_ARG start_ARG ∂ bold_t end_ARG
+.
+Detailed derivation can be found in our supplementary material.
+4
+Reconstruction Pipeline
+We illustrate an overview of OmniGS in
+Fig.
+3
+. Reconstruction starts from a set of SfM-calibrated equirectangular images
+{
+I
+j
+}
+subscript
+𝐼
+𝑗
+\{I_{j}\}
+{ italic_I start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT }
+, each of which has a pose
+𝐓
+j
+subscript
+𝐓
+𝑗
+\mathbf{T}_{j}
+bold_T start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT
+. We obtain initial 3D Gaussians
+𝔾
+𝔾
+\mathbb{G}
+blackboard_G
+from the colored sparse SfM point cloud
+ℙ
+ℙ
+\mathbb{P}
+blackboard_P
+. We set their rotation, scale and opacity to unit values as
+[
+11
+]
+does, then begin a series of optimization iterations. For each iteration, we choose one view
+I
+j
+subscript
+𝐼
+𝑗
+I_{j}
+italic_I start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT
+from the randomly shuffled
+{
+I
+j
+}
+subscript
+𝐼
+𝑗
+\{I_{j}\}
+{ italic_I start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT }
+, render from
+𝐓
+j
+subscript
+𝐓
+𝑗
+\mathbf{T}_{j}
+bold_T start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT
+to get
+I
+r
+subscript
+𝐼
+r
+I_{\text{r}}
+italic_I start_POSTSUBSCRIPT r end_POSTSUBSCRIPT
+, then compute
+ℒ
+⁢
+(
+I
+r
+,
+I
+j
+)
+ℒ
+subscript
+𝐼
+r
+subscript
+𝐼
+𝑗
+\mathcal{L}(I_{\text{r}},I_{j})
+caligraphic_L ( italic_I start_POSTSUBSCRIPT r end_POSTSUBSCRIPT , italic_I start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT )
+and the corresponding backward gradients. After densifying
+𝔾
+𝔾
+\mathbb{G}
+blackboard_G
+based on the following strategies, we advance the optimizer by one step to optimize all 3D Gaussians.
+We apply a gradient-based densification control strategy similar to
+[
+11
+]
+. But instead of using the perspective gradients, we judge whether to densify a Gaussian in sight of its gradient over omnidirectional screen-space location, i.e.
+∂
+ℒ
+∂
+𝐬
+ℒ
+𝐬
+\displaystyle{\frac{\partial\mathcal{L}}{\partial\mathbf{s}}}
+divide start_ARG ∂ caligraphic_L end_ARG start_ARG ∂ bold_s end_ARG
+, which is derived and recorded during the calculation process in
+Sec.
+3.4
+. In detail, for Gaussians with a large enough gradient, if their scales are too large or too small, then they are going to be split or cloned respectively to densify
+𝔾
+𝔾
+\mathbb{G}
+blackboard_G
+, enhancing its ability to represent details. We also prune the Gaussians whose scale or screen-space radius is too large, intending to boost the details. Additionally, opacities of all Gaussians also contribute to the densification control. Gaussians with an excessively small opacity are pruned as well. Large opacities are reset to encourage more densification. We execute the densification control process periodically until reaching a certain number of iterations. We conclude the above reconstruction pipeline in
+Algorithm
+1
+.
+Algorithm 1
+Reconstruction Pipeline
+0:
+Equirectangular images
+{
+I
+i
+}
+subscript
+𝐼
+𝑖
+\{I_{i}\}
+{ italic_I start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT }
+with calibrated poses
+{
+𝐓
+i
+}
+subscript
+𝐓
+𝑖
+\{\mathbf{T}_{i}\}
+{ bold_T start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT }
+and sparse SfM point cloud
+ℙ
+ℙ
+\mathbb{P}
+blackboard_P
+0:
+3D Gaussians available for novel-view synthesis
+Initialization
+: Create initial 3D Gaussians
+𝔾
+𝔾
+\mathbb{G}
+blackboard_G
+from
+ℙ
+ℙ
+\mathbb{P}
+blackboard_P
+1:
+for
+j
+=
+1
+𝑗
+1
+j=1
+italic_j = 1
+to maximum iteration
+do
+2:
+pick a random
+i
+𝑖
+i
+italic_i
+3:
+render
+𝔾
+𝔾
+\mathbb{G}
+blackboard_G
+from
+𝐓
+i
+subscript
+𝐓
+𝑖
+\mathbf{T}_{i}
+bold_T start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+to get
+I
+r
+subscript
+𝐼
+r
+I_{\text{r}}
+italic_I start_POSTSUBSCRIPT r end_POSTSUBSCRIPT
+4:
+ℒ
+j
+=
+ℒ
+⁢
+(
+I
+r
+,
+I
+i
+)
+←
+subscript
+ℒ
+𝑗
+ℒ
+subscript
+𝐼
+r
+subscript
+𝐼
+𝑖
+←
+absent
+\mathcal{L}_{j}=\mathcal{L}(I_{\text{r}},I_{i})\leftarrow
+caligraphic_L start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT = caligraphic_L ( italic_I start_POSTSUBSCRIPT r end_POSTSUBSCRIPT , italic_I start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ) ←
+Eq. (
+17
+)
+5:
+backpropagate
+ℒ
+j
+subscript
+ℒ
+𝑗
+\mathcal{L}_{j}
+caligraphic_L start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT
+6:
+if
+j
+≤
+𝑗
+absent
+j\leq
+italic_j ≤
+maximum densification iteration
+then
+7:
+if
+j
+mod
+densification interval
+=
+=
+0
+j\mod{\text{densification interval}}==0
+italic_j roman_mod densification interval = = 0
+then
+8:
+densify
+𝔾
+𝔾
+\mathbb{G}
+blackboard_G
+by
+∂
+ℒ
+j
+∂
+𝐬
+subscript
+ℒ
+𝑗
+𝐬
+\displaystyle{\frac{\partial\mathcal{L}_{j}}{\partial\mathbf{s}}}
+divide start_ARG ∂ caligraphic_L start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT end_ARG start_ARG ∂ bold_s end_ARG
+9:
+prune
+𝔾
+𝔾
+\mathbb{G}
+blackboard_G
+by
+o
+𝑜
+o
+italic_o
+10:
+prune
+𝔾
+𝔾
+\mathbb{G}
+blackboard_G
+by
+𝐒
+𝐒
+\mathbf{S}
+bold_S
+11:
+end
+if
+12:
+if
+j
+mod
+opacity-resetting interval
+=
+=
+0
+j\mod{\text{opacity-resetting interval}}==0
+italic_j roman_mod opacity-resetting interval = = 0
+then
+13:
+reset large
+o
+𝑜
+o
+italic_o
+in
+𝔾
+𝔾
+\mathbb{G}
+blackboard_G
+14:
+end
+if
+15:
+end
+if
+16:
+advance optimizer by one step
+17:
+end
+for
+18:
+return
+𝔾
+𝔾
+\mathbb{G}
+blackboard_G
+5
+Evaluation
+We will report the evaluation results of OmniGS in this section. We compare our reconstruction quality and rendering speed with the baseline SOTA photorealistic 3D reconstruction methods, NeRF
+[
+14
+]
+, Mip-NeRF 360
+[
+2
+]
+, 360Roam
+[
+6
+]
+, Instant-NGP
+[
+16
+]
+, TensoRF
+[
+3
+]
+and EgoNeRF
+[
+5
+]
+. We also conducted a cross-validation experiment to confirm the effectiveness of our method compared to the perspective 3DGS.
+Figure 4
+:
+Qualitative comparison example of novel-view synthesis on 360Roam dataset. OmniGS can reconstruct clearer detail structures. It is also free from obvious holes or blurs, as the results in
+cafe
+show.
+Method
+PSNR
+↑
+↑
+\uparrow
+↑
+SSIM
+↑
+↑
+\uparrow
+↑
+LPIPS
+↓
+↓
+\downarrow
+↓
+FPS
+↑
+↑
+\uparrow
+↑
+NeRF
+[
+14
+]
+22.443
+0.672
+0.339
+<
+<
+<
+1
+Mip-NeRF 360
+[
+2
+]
+24.579
+0.748
+0.269
+<
+<
+<
+1
+TensoRF
+[
+3
+]
+15.035
+0.531
+0.676
+<
+<
+<
+1
+Instant-NGP
+[
+16
+]
+17.018
+0.548
+0.532
+4
+360Roam
+[
+6
+]
+25.061
+0.760
+0.202
+30
+Ours
+25.464
+0.806
+0.141
+121
+Table 1
+:
+Quantitative evaluation results on the 360Roam dataset. We mark the best two results with
+first
+and
+second
+.
+5.1
+Implementation and Experiment Setup
+We accomplished OmniGS based on LibTorch framework, which is the C++ version of PyTorch. The tile-based omnidirectional rasterizer was implemented with custom CUDA kernels. As for the usage of datasets, we directly utilized the calibrated camera poses and sparse SfM point clouds contained in the datasets as initial input. But notably, we performed openMVG
+[
+15
+]
+SfM on the OmniBlender scenes of EgoNeRF dataset, since these scenes provide no sparse point clouds. For the sake of a fair comparison, we used an RTX-3090 GPU to conduct all experiments on OmniGS, using the provided training and testing split, and gathered the RTX-3090 baseline results reported by the authors of datasets
+[
+6
+]
+and
+[
+5
+]
+unless specifically stated. We evaluated the results in terms of PSNR, SSIM, LPIPS, and rendering FPS (forward pass inference speed), which are common criteria for photorealistic reconstruction. The baselines, except for EgoNeRF, were evaluated in terms of perspective novel-view synthesis, regarding their original objective. Detailed hyperparameter setups are discussed in our supplementary material.
+Dataset
+EgoNeRF-OmniBlende
+r
+EgoNeRF-Ricoh360
+Indoor
+Outdoor
+Method
+PSNR
+↑
+↑
+\uparrow
+↑
+SSIM
+↑
+↑
+\uparrow
+↑
+LPIPS
+↓
+↓
+\downarrow
+↓
+FPS
+↑
+↑
+\uparrow
+↑
+PSNR
+↑
+↑
+\uparrow
+↑
+SSIM
+↑
+↑
+\uparrow
+↑
+LPIPS
+↓
+↓
+\downarrow
+↓
+FPS
+↑
+↑
+\uparrow
+↑
+PSNR
+↑
+↑
+\uparrow
+↑
+SSIM
+↑
+↑
+\uparrow
+↑
+LPIPS
+↓
+↓
+\downarrow
+↓
+FPS
+↑
+↑
+\uparrow
+↑
+NeRF
+[
+14
+]
+27.660
+0.756
+0.425
+<
+<
+<
+1
+23.630
+0.686
+0.458
+<
+<
+<
+1
+22.780
+0.663
+0.538
+<
+<
+<
+1
+Mip-NeRF 360
+[
+2
+]
+27.410
+0.763
+0.412
+<
+<
+<
+1
+25.570
+0.769
+0.306
+<
+<
+<
+1
+24.280
+0.725
+0.384
+<
+<
+<
+1
+TensoRF
+[
+3
+]
+29.250
+0.791
+0.376
+2
+25.680
+0.734
+0.344
+2
+25.160
+0.732
+0.376
+2
+EgoNeRF
+[
+5
+]
+30.230
+0.840
+0.248
+2
+28.810
+0.868
+0.136
+2
+24.710
+0.746
+0.314
+2
+Ours
+35.330
+0.917
+0.072
+115
+32.670
+0.919
+0.044
+116
+26.032
+0.825
+0.128
+91
+Table 2
+:
+Quantitative evaluation results on the EgoNeRF dataset. We mark the best two results with
+first
+and
+second
+.
+Figure 5
+:
+Qualitative comparisons of omnidirectional novel-view synthesis in egocentric scenes. OmniGS can reconstruct the details more sharply and precisely with less training time, i.e. 25 minutes.
+5.2
+On 360Roam dataset
+360Roam dataset
+[
+6
+]
+contains 10 complicated real-world indoor scenes captured by a commercial omnidirectional camera fixed on a mobile robot. Note that we skipped the bottom part of the images when computing and backpropagating loss in 360Roam scenes since the base mobile robot is a dynamic object, which is beyond the scope of this paper. So the resolution actually used by omnidirectional evaluation was
+712
+×
+1520
+712
+1520
+712\times 1520
+712 × 1520
+, for both training and testing.
+We show qualitative comparison examples in
+Fig.
+4
+, and report the quantitative evaluation results in
+Tab.
+1
+. Please refer to our supplementary material to find the per-scene quantitative results. With the help of our derived backward optimization based on explicit geometry representation, OmniGS outperformed the NeRF-based baselines. We gained a slightly higher performance above the state-of-the-art (SOTA) 360Roam which used 2048 multilayer perceptrons and needed several hours to train. We took only less than 25 minutes (32k iterations) to earn similar quality, which was also faster than the other NeRF-based baselines. Our rendering FPS was also at least 4 times higher than the baselines. Note that EgoNeRF needs input images with an egocentric camera motion pattern, and therefore cannot be applied on 360Roam, in which the camera roams randomly in the scenes. In addition, 360-GS
+[
+1
+]
+reports an FPS of 60 in indoor scenes with a resolution of
+512
+×
+1024
+512
+1024
+512\times 1024
+512 × 1024
+, which is slower than ours due to its two-stage projection. It also fails to deal with the multiple-room scenes of 360Roam because of its dependence on single-room layout prediction networks.
+5.3
+On EgoNeRF dataset
+EgoNeRF
+[
+5
+]
+provides 11 OmniBlender simulation scenes and 11 Ricoh360 real-world scenes. The OmniBlender scenes are further classified into 4 indoor and 7 outdoor scenes. We continued to use the provided classification and the original image resolutions, i.e.
+1000
+×
+2000
+1000
+2000
+1000\times 2000
+1000 × 2000
+for EgoNeRF-OmniBlender and
+960
+×
+1920
+960
+1920
+960\times 1920
+960 × 1920
+for EgoNeRF-Ricoh360, for both training and testing. We trained OmniGS to 32k iterations per scene, which took around 25 minutes. We gathered the results of 10k iterations for EgoNeRF (around 30 minutes), Mip-NeRF 360 (more than 2 hours) and NeRF (more than 5 hours), and 100k iterations for TensoRF (around 40 minutes). Quantitative results are shown in
+Tab.
+2
+. We also report the per-scene results in our supplementary material. Our method outperformed the SOTA EgoNeRF in terms of both quality and rendering speed (PSNR
++
++
++
+5.100, SSIM
++
++
++
+0.077, LPIPS
+−
+-
+-
+0.176, FPS 57.5 times on OmniBlender-indoor, PSNR
++
++
++
+3.860, SSIM
++
++
++
+0.051, LPIPS
+−
+-
+-
+0.092, FPS 58 times on OmniBlender-outdoor, and PSNR
++
++
++
+1.322, SSIM
++
++
++
+0.079, LPIPS
+−
+-
+-
+0.186, FPS 45.5 times on Ricoh360). We also spent less time on training to acquire such performance.
+Figure
+5
+shows some qualitative comparison examples of omnidirectional rendering, illustrating the ability of OmniGS to reconstruct clearer and sharper details.
+Figure 6
+:
+An example result of qualitative evaluation in perspective rendering, on 360Roam-Center. P denotes perspective image, and O denotes omnidirectional image. The perspective 3DGS suffers detail loss and artifacts caused by the limited FoV utilization rate, while OmniGS renders correct omnidirectional novel views that can be cropped to better perspective images.
+5.4
+Additional Perspective Rendering Evaluation
+With a view to validate the effectiveness of our method, we used openMVG to divide each equirectangular image into 6 perspective images and trained the 360Roam scenes again with the perspective 3DGS
+[
+11
+]
+. We ran the optimization process to the same densification time and total time. Perspectives including the base mobile robot were skipped, for the same reason stated in
+Sec.
+5.1
+.
+As shown in
+Tab.
+3
+, when considering the tested-as-trained performance, i.e. the P-trained P-tested 3DGS and O-trained O-tested OmniGS, 3DGS was a little better than our OmniGS (P denotes perspective and O denotes omnidirectional). This is because when scene models are evaluated in the form of equirectangular images, the near-pole distortion of real omnidirectional cameras will deteriorate the quantitative results
+[
+5
+]
+. The above phenomenon indicates that we should unify the form of testing images before comparing OmniGS with the perspective 3DGS. Taking this into account, we re-evaluated the OmniGS results by cropping the rendered testing views into perspective images, and then compared the two P-tested results. It came out that our method was equipped with the ability to generate better perspective views cropped from the rendered omnidirectional images (PSNR
++
++
++
+1.812, SSIM
++
++
++
+0.012, LPIPS
+−
+-
+-
+0.045). In addition, we rendered the 3DGS-trained models with our omnidirectional rasterizer, then compared the two O-tested results. The omnidirectional novel-view synthesis quality of our models was also higher than that of 3DGS (PSNR
++
++
++
+2.801, SSIM
++
++
++
+0.055, LPIPS
+−
+-
+-
+0.103). Moreover, qualitative results (
+Fig.
+6
+) figure out that the perspective 3DGS tended to lose detail and suffered artifacts due to the low utilization rate of observations. It can use only one limited view at one time. In contrast, when given the same time for training, OmniGS made use of the whole omnidirectional environment in each iteration, reaching more robust densification and faster model convergence. Omnidirectional images rendered from OmniGS-reconstructed models can also be cropped to generate perspective views properly, showing the strong scalability of our method.
+6
+Conclusion
+In this paper, we present a novel fast photorealistic 3D reconstruction method, named OmniGS, which fully exploits the speed advantage of direct omnidirectional screen-space splatting. We derived the backward gradient and implemented a real-time tile-based omnidirectional rasterizer. Experiment results on various datasets show that OmniGS achieves SOTA reconstruction quality and rendering FPS, even with less training time.
+Compared to the original 3DGS, our method can directly optimize the radiance field using omnidirectional images and realize better perspective view synthesis. We believe OmniGS holds the potential to evolve in various directions, such as integrating OmniGS into omnidirectional visual SLAM systems to perform real-time online photorealistic mapping systems.
+Acknowledgements:
+This work was supported by the China National Key Research and Development Program under Grant 2022YFB3903804.
+Method
+Training
+Testing
+PSNR
+↑
+↑
+\uparrow
+↑
+SSIM
+↑
+↑
+\uparrow
+↑
+LPIPS
+↓
+↓
+\downarrow
+↓
+3DGS
+[
+11
+]
+P
+P
+25.708
+0.875
+0.143
+O
+22.663
+0.751
+0.244
+OmniGS (Ours)
+O
+O
+25.464
+0.806
+0.141
+P
+27.520
+0.888
+0.098
+Table 3
+:
+Quantitative comparison of perspective rendering results on 360Roam Dataset. P denotes perspective image, and O denotes omnidirectional image. Though OmniGS performs slightly worse when tested as trained, it outperforms 3DGS when the form of testing images are unified into O or
+P
+, respectively.

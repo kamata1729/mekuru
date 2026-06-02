@@ -1,0 +1,1206 @@
+\documentclass[11pt,letterpaper,twocolumn,teaser]{planstyle}
+% ------------------------------
+% FONT ENCODING & TYPOGRAPHY
+% ------------------------------
+\usepackage[T1]{fontenc}
+\usepackage{microtype}           % Microtypographic refinements
+\usepackage{nicefrac}            % Compact symbols for 1/2, etc.
+\usepackage{xspace}              % Smart spacing after macros
+% ------------------------------
+% MATHEMATICS
+% ------------------------------
+\usepackage{amsmath, amssymb, amsfonts, amsthm, mathtools, mathrsfs}
+\usepackage{dsfont}              % Double-stroke font
+\usepackage{fdsymbol}            % Additional math symbols
+
+% ------------------------------
+% TABLES & LISTS
+% ------------------------------
+\usepackage{booktabs}            % Professional-quality tables
+\usepackage{nicematrix}         % Even better sometimes
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{bigstrut}
+\usepackage{enumitem}            % Customized lists
+\setitemize{label=\textbullet, leftmargin=*, nolistsep}
+% ------------------------------
+% GRAPHICS & FIGURES
+% ------------------------------
+\usepackage{graphicx}
+\usepackage{adjustbox}           % Flexible box for figures/tables
+\usepackage{float}               % Precise float placement
+\usepackage{wrapfig}             % Wrapping figures
+\usepackage{subcaption}          % Recommended over subfig
+\captionsetup[sub]{justification=centering} % center subcaptions
+\expandafter\def\csname ver@subfig.sty\endcsname{}  % Avoid conflict with subcaption
+% ------------------------------
+% COLOR & EMOJIS SYMBOLS ICONS
+% ------------------------------
+\usepackage{xcolor}
+\usepackage{bxcoloremoji}        % Emoji support with color
+\usepackage{fontawesome5}        % Icons
+\usepackage{pifont}              % Dingbats
+% ------------------------------
+% HYPERLINKS & REFERENCES
+% ------------------------------
+\usepackage{hyperref}            % Hyperlinks
+\hypersetup{colorlinks=true, citecolor=LightBlue}
+\usepackage[all]{hypcap}         % Fixes links to floats
+\usepackage{cleveref}            % Smart cross-referencing
+\usepackage{url}                 % For typesetting URLs
+% ------------------------------
+% ALGORITHMS
+% ------------------------------
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+% ------------------------------
+% TEXT DECORATION & MISC
+% ------------------------------
+\usepackage[normalem]{ulem}      % Underline, strikeout, etc.
+\usepackage{lipsum}              % Dummy text
+\usepackage{rotating}            % Rotated objects
+\usepackage{stackengine}         % Stack text and symbols
+\usepackage{caption}             % Caption customization
+\usepackage{listings}            % Code listings
+\usepackage{soul}                % Undeline (works with break lines)
+\usepackage{gradient-text}       % Gradient colored text
+% ------------------------------
+% GRAPHICS / DIAGRAMS
+% ------------------------------
+\usepackage{pgfplots}            % latex plots
+\pgfplotsset{compat=newest}
+\usepackage{pgfplotstable}       % for external data tables
+\usepackage{tikz}                % Drawing
+\usepackage{svg}                 % Include SVG graphics
+
+% ------------------------------
+% CITATIONS
+% ------------------------------
+\usepackage[comma,numbers,sort,compress]{natbib}
+
+\hypersetup{
+    colorlinks = true,
+    citecolor = {YaleBlue},
+}
+\lstset{
+  breaklines=true,
+  basicstyle=\ttfamily\small,
+  frame=single
+}
+\setlength\parindent{0pt}
+\definecolor{ForestGreen}{RGB}{34,139,34}
+\definecolor{demphcolor}{RGB}{125,125,125}    
+% Color for deemphasis
+% Custom colorbox style for PLAN Lab
+\tcbuselibrary{breakable, skins}
+\newtcolorbox{planbox}[1]{
+  enhanced,
+  breakable,
+  colback=white,
+  colframe=IllinoisBlue!80,
+  coltitle=IllinoisOrange,
+  fonttitle=\bfseries\sffamily,
+  title=#1,
+  titlerule=0.8pt,
+  boxrule=1pt,
+  left=3mm, right=3mm, top=2mm, bottom=2mm,
+  boxsep=1mm,
+  before upper=\smallskip,
+}
+
+% Custom colorbox style for coloring text background
+\newcommand{\pcolorbox}[2]{%
+  \begingroup
+  \setlength{\fboxsep}{1pt}
+  \colorbox{#1}{#2}%
+  \endgroup
+}
+
+% --- Emphasized or colored text ---
+\newcommand{\new}[1]{\textcolor{purple}{{#1}}}          % New text highlight
+\newcommand{\todo}[1]{\textcolor{red}{{[$\blacksquare$ TODO: #1]}}} % TODO note
+\newcommand{\il}[1]{\textcolor{red}{{[IL: #1]}}}        % IL inline comment
+
+% --- Inline text macros ---
+\newcommand{\ie}{\textit{i.e.},\xspace}      % i.e.
+\newcommand{\eg}{\textit{e.g.},\xspace}      % e.g.
+\newcommand{\wo}{\textit{w/o}\xspace}       % without
+\newcommand{\etc}{\textit{etc}.\xspace}      % etc.
+\def\cf{\emph{c.f.}\ }                       % compare
+\def\vs{\emph{vs}.\ }                        % versus
+
+% --- Section, Equation, Figure, Table references ---
+\crefname{equation}{Eq.}{Eqs.}
+\crefformat{section}{\S#2#1#3}
+\crefformat{subsection}{\S#2#1#3}
+\crefformat{subsubsection}{\S#2#1#3}
+\crefrangeformat{section}{\S\S#3#1#4 to~#5#2#6}
+\crefmultiformat{section}{\S\S#2#1#3}{ and~#2#1#3}{, #2#1#3}{ and~#2#1#3}
+% --- Quotation helpers ---
+\newcommand{\dq}[1]{``#1''}                             % Double quotes
+\newcommand{\sq}[1]{`#1'}                               % Single quotes
+
+% --- Checkmark and crossmark (requires pifont) ---
+\newcommand{\cmark}{\textcolor{ForestGreen}{\ding{51}}}  % ✓
+\newcommand{\xmark}{\textcolor{red}{\ding{55}}}     % ✗
+
+% --- Math operators and expressions ---
+\DeclareMathOperator*{\E}{\mathbb{E}}                   % Expectation operator
+\newcommand{\norm}[2]{\left\| #1 \right\|_{#2}}         % Norm with subscript
+\newcommand{\abs}[1]{\left| #1 \right|}                 % Absolute value
+\newcommand{\innerprod}[2]{\left\langle #1, #2 \right\rangle} % Inner product
+\newcommand{\expect}[1]{\bb E\left[ #1 \right]}         % Expectation
+\newcommand{\prob}[1]{\bb P\left[ #1 \right]}           % Probability
+\newcommand{\set}[1]{\left\{ #1 \right\}}               % Set notation
+\newcommand{\condset}[2]{ \left\{ #1 \;\middle|\; #2 \right\} } % Conditional set
+\newcommand{\paren}[1]{\left( #1 \right)}               % Parentheses
+\newcommand{\brac}[1]{\left[ #1 \right]}                % Brackets
+\newcommand{\Brac}[1]{\left\{ #1 \right\}}              % Braces
+% --- Custom math font aliases ---
+\newcommand{\mb}{\mathbf}         % Bold
+\newcommand{\mc}{\mathcal}        % Calligraphic
+\newcommand{\mf}{\mathfrak}       % Fraktur
+\newcommand{\md}{\mathds}         % Double-stroke
+\newcommand{\bb}{\mathbb}         % Blackboard bold
+\newcommand{\msf}{\mathsf}        % Sans-serif
+\newcommand{\mcr}{\mathscr}       % Script
+% --- Common math sets ---
+\newcommand{\R}{\bb R}            % Real numbers
+\newcommand{\Z}{\bb Z}            % Integers
+\newcommand{\N}{\bb N}            % Naturals
+\newcommand{\Cp}{\bb C}           % Complex
+\newcommand{\Sp}{\bb S}           % Sphere
+\newcommand{\Ba}{\bb B}           % Ball
+\renewcommand{\P}{\mathbb{P}}     % Probability
+\newcommand{\indicator}[1]{\mathbbm{1}\left\{#1\right\}} % Indicator function
+\newcommand{\indep}{\rotatebox[origin=c]{90}{$\models$}} % Statistical independence symbol
+\newcommand{\proj}{\mathrm{proj}}                      % Projection
+\newcommand{\eps}{\varepsilon}                         % Epsilon
+\newcommand{\im}{\mathrm{i}}                           % Imaginary unit
+\newcommand{\e}{\mathrm{e}}                            % Euler's number
+\newcommand{\conv}{\circledast}                        % Convolution
+% --- Dataset notations ---
+\newcommand{\data}{\mathcal{D}}              % Dataset
+\newcommand{\rftdata}{\mathcal{D}^+_{\pi_\sft}}  % Fine-tuning positive set
+\newcommand{\dpodata}{\mathcal{D}^{\pm}_{\pi_\sft}} % DPO dataset
+\newcommand{\syndata}{\mathcal{D}_{\mathrm{syn}}}   % Synthetic data
+% --- Lowercase bold vectors ---
+\newcommand{\ba}{\mathbf{a}}          % Action vector
+\newcommand{\bd}{\mathbf{d}}          % Distance vector
+\newcommand{\be}{\mathbf{e}}          % Basis/error vector
+\newcommand{\bg}{\mathbf{g}}          % Gradient or generic vector
+\newcommand{\bh}{\mathbf{h}}          % Hidden vector
+\newcommand{\bo}{\mathbf{o}}          % Observation vector
+\newcommand{\bs}{\mathbf{s}}          % State vector
+\newcommand{\bu}{\mathbf{u}}          % Control vector
+\newcommand{\bv}{\mathbf{v}}          % Value vector
+\newcommand{\bw}{\mathbf{w}}          % Weight vector
+\newcommand{\bx}{\mathbf{x}}          % Input / feature vector
+\newcommand{\by}{\mathbf{y}}          % Ground-truth label
+\newcommand{\hatby}{\hat{\by}}        % Predicted y
+\newcommand{\bz}{\mathbf{z}}          % Latent vector
+% --- Uppercase bold matrices ---
+\newcommand{\bA}{\mathbf{A}}          % Matrix A
+\newcommand{\bD}{\mathbf{D}}          % Diagonal matrix
+\newcommand{\bG}{\mathbf{G}}          % Matrix G
+\newcommand{\bI}{\mathbf{I}}          % Identity matrix
+\newcommand{\bM}{\mathbf{M}}          % Matrix M
+\newcommand{\bN}{\mathbf{N}}          % Matrix N
+\newcommand{\bO}{\mathbf{O}}          % Matrix O
+\newcommand{\bP}{\mathbf{P}}          % Matrix P
+\newcommand{\bQ}{\mathbf{Q}}          % Matrix Q
+\newcommand{\bR}{\mathbf{R}}          % Matrix R
+\newcommand{\bS}{\mathbf{S}}          % Matrix S
+\newcommand{\bU}{\mathbf{U}}          % Matrix U
+\newcommand{\bV}{\mathbf{V}}          % Matrix V
+\newcommand{\bW}{\mathbf{W}}          % Matrix W
+% --- Divergences and metrics ---
+\newcommand{\loss}{\mathcal{L}}              % Loss function
+\newcommand{\kl}{D_\text{KL}}                % KL divergence
+\newcommand{\tv}{D_\text{TV}}                % Total variation distance
+\newcommand{\ent}{\mathcal{H}}               % Entropy
+\newcommand{\cosine}{\text{cos}}             % Cosine similarity
+% --- Symbols for transformations ---
+\newcommand{\tr}{^\mathrm{T}}               % Transpose
+\newcommand{\inv}{^{-1}}                    % Inverse
+\newcommand{\pinv}{^{\dagger}}              % Pseudoinverse
+\newcommand{\pr}{^\prime}                   % Prime
+\newcommand{\nth}{\text{th}}                % nth notation
+\newcommand{\wh}{\widehat}                  % Wide hat
+\newcommand{\wt}{\widetilde}                % Wide tilde
+\newcommand{\ol}{\overline}                 % Overline
+
+%Example with model logo 
+\definecolor{logoBlue}{HTML}{1A4E8A}
+\definecolor{logoCyan}{HTML}{56BBCC}
+\definecolor{VTMaroon}{HTML}{630031}
+
+% ---------------------------------------------------------------
+% Joey's package
+\usepackage{colortbl}
+\usepackage{wrapfig}
+
+\usepackage{array}
+\usepackage{placeins}
+\usepackage[percent]{overpic}
+% Import additional packages in the preamble file, before hyperref
+
+\definecolor{cayenne}{RGB}{183, 55, 35}         
+\definecolor{espresso}{RGB}{88, 41, 0}
+\definecolor{IllinoisBlue}{HTML}{13294B}
+\definecolor{IllinoisOrange}{HTML}{FF5F05}
+\definecolor{SoftBeige}{HTML}{FEF5E7}
+\definecolor{YaleBlue}{HTML}{2A5487}
+\definecolor{CustomRed}{RGB}{233, 93, 34}      % #E95D22
+\definecolor{CustomOrange}{RGB}{245, 132, 38}  % #F58426
+\definecolor{CustomPeach}{RGB}{255, 165, 82}   % #FFA552
+\definecolor{CustomLightOrange}{RGB}{255, 204, 128} % #FFCC80
+\definecolor{CustomYellow}{RGB}{255, 220, 148} % #FFD28E
+\definecolor{CustomDarkGray}{RGB}{80, 80, 80}
+% \definecolor{CustomTeal}{RGB}{0, 128, 128}          % classic teal (#008080)
+\definecolor{CustomTeal}{HTML}{1BA1E2} 
+\definecolor{BrightTeal}{RGB}{0, 166, 166}          % bright teal (#00A6A6)
+\definecolor{CustomMint}{RGB}{80, 201, 154}         % mint (#50C99A)
+\definecolor{CustomPink}{RGB}{255, 130, 143}        % pink (#FF828F)
+\definecolor{CustomPurple}{RGB}{136, 74, 178}       % purple (#884AB2)
+\definecolor{CustomLightPurple}{RGB}{196, 151, 255} % light purple (#C497FF)
+\definecolor{CustomLightLightPurple}{RGB}{230, 222, 255} % very light purple (#E6DEFF)
+\newcommand{\modelname}{DreamPartGen\xspace}
+\newcommand{\modelnamenc}{DreamPartGen\xspace}
+% \newcommand{\modelnamegradient}
+% {\textbf{\gradientRGB{DreamPartGen}{0, 128, 128}{136, 74, 178}}\xspace}
+\newcommand{\modelnamegradient}
+{\textbf{\gradientRGB{DreamPartGen}{27, 161, 226}{136, 74, 178}}\xspace}
+
+\newcommand{\benchmarkname}{\textsc{DATASETNAME}}
+% \newcommand{\datasetnamegradient}
+% {\textbf{\gradientRGB{PartRel3D}{136, 74, 178}{0, 128, 128}}\xspace}
+\newcommand{\datasetnamegradient}
+{\textbf{\gradientRGB{PartRel3D}{136, 74, 178}{27, 161, 226}}\xspace}
+
+
+\newcommand{\datasetname}{PartRel3D\xspace}
+
+% ---------------------------------------------------------------
+
+
+\newcommand{\dponame}{{fDPO}}
+\newcommand{\mctsname}{M3CTS}
+
+\title{\modelnamegradient: Semantically Grounded Part-Level 3D Generation via Collaborative Latent Denoising}
+
+
+
+\author{
+\vspace{-0.3cm}
+\begin{tabular}{c}
+Tianjiao Yu, 
+Xinzhuo Li,
+Muntasir Wahed,
+Jerry Xiong,
+Yifan Shen, 
+Ying Shen, 
+Ismini Lourentzou \\
+{{\tt\{ty41,lourent2\}@illinois.edu}}
+\end{tabular}
+}
+
+
+\affil{\large \textcolor{IllinoisOrange}{University of Illinois Urbana - Champaign}
+\vspace{-0.3cm}
+}
+
+\correspondingauthor{
+$^*$ Preprint. Work in progress.
+%\\ $^*$ These authors contributed equally. 
+}
+
+\begin{document}
+
+\setabstractlogo[9mm]{assets/logos/plan-logo-full.pdf} 
+\begin{abstract}
+    Understanding and generating 3D objects as compositions of meaningful parts is fundamental to human perception and reasoning. However, most text-to-3D methods overlook the semantic and functional structure of parts. While recent part-aware approaches introduce decomposition, they remain largely geometry-focused, lacking semantic grounding and failing to model how parts align with textual descriptions or their inter-part relations. We propose \modelnamegradient, a framework for semantically grounded, part-aware text-to-3D generation. \modelname introduces Duplex Part Latents (DPLs) that jointly model each part's geometry and appearance, and Relational Semantic Latents (RSLs) that capture inter-part dependencies derived from language. A synchronized co-denoising process enforces mutual geometric and semantic consistency, enabling coherent, interpretable, and text-aligned 3D synthesis. Across multiple benchmarks, \modelnamegradient delivers state-of-the-art performance in geometric fidelity ($\downarrow$53\% Chamfer Distance) and text–shape alignment ($\geq\uparrow$20\% CLIP/ULIP), while producing compositionally consistent and controllable parts.
+    
+\textbf{\url{https://plan-lab.github.io/dreampartgen}}
+\vspace{-2mm}
+\end{abstract}
+
+\renewcommand{\insertteaserfigure}{
+    \vspace{-0.9cm}
+  \begin{center}
+    \centering
+    \makebox[\linewidth]{\includegraphics[width=0.99\linewidth]{assets/figures/teaser.pdf}}
+    \vspace{-0.4cm}
+    \captionof{figure}{\modelnamegradient connects part-level geometry and appearance with language-driven relational semantics, providing precise control over how parts are modified, arranged, and contextualized. This unified representation enables a wide range of downstream applications, including fine-grained part editing, articulated object generation, and mini-scene synthesis.}
+    \label{fig:teaser}
+  \end{center}
+}
+
+\maketitle
+
+\section{Introduction}
+Many text prompts for 3D generation specify not only \emph{what} parts an object has, but \emph{how} they relate (\eg a handle \emph{attached to} a mug, wheels \emph{symmetric} on a chassis, a lid \emph{on top of} a box). 
+Capturing these part-level relations is crucial for controllable generation and downstream use cases such as part editing and articulated synthesis~\cite{mitra2014structure,yu2025part, laga2013geometry}. 
+However, most text-to-3D methods operate on {monolithic} latents that entangle geometry, appearance, and semantics, with no explicit representation of part identities or inter-part relations~\cite{poole2022dreamfusion, wang2023prolificdreamer, liang2024luciddreamer, lin2023magic3d, chen2023fantasia3d, liu2023zero, shi2023mvdream}. Recent part-aware methods take a step forward by synthesizing objects from part primitives guided by part segmentations or bounding boxes~\cite{liu2024part123, chen2025partgen, yang2025holopart, gao2024partgs, koo2023salad}. 
+Although these approaches improve geometric granularity, they are still brittle to segmentation noise and can be difficult to scale across diverse categories and prompts. More importantly, many part-based frameworks still treat parts as geometrically isolated units. They do not model inter-part relations as explicit variables, and language remains largely non-operational. 
+
+
+Part-aware text-to-3D generation requires a semantically grounded representation in which parts are meaningful entities, and language provides relational structure in addition to describing appearance. Concretely, we introduce \modelnamegradient, a language-grounded, collaborative part-latent diffusion framework that treats compositional semantics as an explicit representation during denoising.
+Each object is encoded into \textcolor{CustomTeal}{Duplex Part Latents (DPLs)}, paired 3D and 2D latent sequences that jointly capture a part’s geometry and appearance, whereas a learnable identifier embedding preserves slot identity across timesteps and instances, keeping parts trackable throughout diffusion. In parallel, we introduce \textcolor{CustomPurple}{Relational Semantic Latents (RSLs)}, compact text-derived latents that encode part-level attributes and inter-part relations. Rather than using language only as one-shot conditioning, \modelname performs synchronized co-denoising: DPLs and RSLs co-evolve through part-level and object-level synchronization so that geometry and appearance are refined under persistent, language-derived relational guidance, enforcing mutual geometric–semantic consistency.
+
+
+
+To enable supervision at scale, we curate \datasetnamegradient, a large-scale relational dataset that augments each object with canonicalized functional and spatial triplets linking parts through explicit semantic predicates. These canonicalized relations are encoded into RSLs, allowing the model to learn assembly-level consistency directly from language. Trained on \datasetname, \modelname surpasses prior text-to-3D and part-aware baselines, achieving substantial improvements in geometric fidelity ($\downarrow$53\% CD, $\downarrow$33\% EMD) and text–shape alignment ($\geq$ 20\%$\uparrow$ CLIP/ULIP). We also evaluate generalization to rare parts and held-out relation predicates, improving over prior part-based baselines (\,$14.7\text{--}16.3\%\downarrow$ Render-FID, $68.2\text{--}71.2\%\downarrow$ CD, $39.6\text{--}47.9\%\uparrow$ ULIP-T\,).
+In summary, our contributions are:
+\begin{itemize}[parsep=0pt, topsep=-1.5pt, itemsep=0pt, leftmargin=0.4cm]
+    \item We introduce \textbf{\modelnamegradient}, a language-grounded collaborative diffusion framework that unifies geometric, visual, and relational reasoning for coherent and interpretable part-level text-to-3D synthesis.
+    \item We introduce \textcolor{CustomTeal}{\textbf{DPLs}} and \textcolor{CustomPurple}{\textbf{RSLs}} as complementary representations that jointly encode part geometry, appearance, and inter-part relations and are refined together via synchronized co-denoising.
+    \item We curate \textbf{\datasetnamegradient}, a large-scale relational dataset with 300K functional and spatial triplets for explicit language-based supervision of inter-part relations across 175 object categories.
+    \item Across benchmarks, \modelnamegradient achieves substantial gains in fidelity, language alignment, and controllable part-aware generation. 
+\end{itemize}
+
+
+
+
+\section{Related Work}
+\noindent \textbf{Text-to-3D Generation.}  
+Early text-to-3D approaches such as DreamFusion~\cite{poole2022dreamfusion}, ProlificDreamer~\cite{wang2023prolificdreamer}, and LucidDreamer~\cite{liang2024luciddreamer} leverage the idea of score distillation sampling (SDS) to generate 3D assets from 2D diffusion priors.  While effective for producing single objects, SDS approaches often suffer from low fidelity and poor multi-view consistency~\cite{shi2023mvdream, lin2023magic3d, chen2023fantasia3d, qiu2024richdreamer, li2023sweetdreamer, hu2024efficientdreamer}. Recent works improve training stability and geometric realism by incorporating differentiable rendering with explicit 3D representations, including Gaussian splatting in DreamGaussian~\cite{tang2023dreamgaussian} and GaussianDreamer~\cite{yi2024gaussiandreamer}, voxel- or mesh-based parameterizations in Clay~\cite{zhang2024clay}, and hybrid autoregressive architectures such as Trellis~\cite{xiang2025structured, yu2025core3d, lu2025unified}. These advances establish strong foundations for high-quality 3D generation, but typically focus on whole objects, without modeling explicit part structure or relational semantics. \looseness-1
+
+\noindent \textbf{Part-level 3D Generation.}  
+To address the limitations of object generation, several methods introduce part-aware modeling ~\cite{lin2025partcrafter,yang2025omnipart,hertz2022spaghetti, li2024pasta, yang2025holopart}. Part123~\cite{liu2024part123} and Salad~\cite{koo2023salad} focus on part segmentation and assembly, while PartGen~\cite{chen2025partgen} leverages part decomposition for generative modeling. CoPart~\cite{dong2025one} extends diffusion models with dual priors over part-level 2D and 3D latents, enabling cross-modality and cross-part mutual guidance. 
+Additionally, works such as PartGS~\cite{gao2024partgs} and Part$^2$GS~\cite{yu2025part} adapt Gaussian splatting for articulated part-aware generation, demonstrating that part supervision yields controllable and physically plausible synthesis~\cite{liu2025building, lu2025dreamart,shen2025gaussianart}. Despite these advances, prior approaches rely heavily on geometric signals such as bounding boxes~\cite{nguyen2025calico, wahed2024prima, li2025counterfactual, zhu2025partsam}, leaving
+language guidance underexplored~\cite{raj2023dreambooth3d, chang2015text, yu2025uncertainty, zhu2023ghost, liu2026palm}. \modelname introduces explicit relational semantic signals that persist throughout denoising, providing both fine-grained part refinement and relation-aware global planning cues directly from natural language.
+
+
+\begin{figure*}[t!]
+    \centering
+    \includegraphics[width=0.98\textwidth]{assets/figures/main_method.pdf}
+    \caption{\textbf{\modelnamegradient Overview.} 
+    \modelname performs text-guided 3D generation by jointly denoising geometry, appearance, and relational semantics. Each object is decomposed into parts represented as \textcolor{CustomTeal}{Duplex Part Latents (DPLs)} from 3D and 2D encoders, while \textcolor{CustomPurple}{Relational Semantic Latents (RSLs)} encode text-derived details and global structure. Through intra-part (geometry–appearance alignment) and inter-part (relational planning via language) synchronization, \modelnamenc co-denoises DPLs and RSLs, enabling semantically grounded reconstruction of coherent part-aware 3D objects.}
+    \label{fig:main_method}
+\end{figure*}
+
+
+\section{\modelname Method}\label{sec:method_main}
+While recent part-level formulations improve local shape and texture modeling~\cite{chen2025partgen, chen2025ultra3d, yan2025x}, they primarily focus on representation quality and do not explicitly preserve \emph{text-derived semantics} throughout denoising, which limits their text-to-3D capability and fine-grained controllability. Our key novelty is to introduce \emph{persistent, language-derived relational semantic latents} that remain active throughout the denoising process, rather than using text only as a one-shot condition, and to synchronize them with part-level geometric latents. 
+
+To this end, we formulate part-based 3D generation as a semantically grounded collaborative diffusion process between two complementary latent representations:
+\textbf{\textcolor{CustomTeal}{\ding{182} Duplex Part Latents (DPLs)}} (Sec.~\ref{subsec:DPLs}), which encode geometry and appearance of individual parts in a modular and disentangled manner, and \textbf{\textcolor{CustomPurple}{\ding{183} Relational Semantic Latents (RSLs)}} (Sec.~\ref{subsec:RSLs}), a compact set of text-derived latent tokens that provide both local refinements and global planning signals. During denoising, DPLs and RSLs are synchronized through intra-part and inter-part attention (Sec.~\ref{subsec:sync}), enabling consistent part-level geometry-appearance alignment and language-guided part assembly.
+
+\subsection{\textcolor{CustomTeal}{Duplex Part Latents (DPLs)}}\label{subsec:DPLs}
+The design of Duplex Part Latents (DPLs) is motivated by recent advances in structured latent representations for 3D generation, which demonstrate that compact latent sets can effectively encode both geometry and appearance ~\cite{xiang2025structured, yang2025omnipart, tang2025efficient}. However, existing unified latents primarily operate on voxel-aligned local features capturing shape and texture, but remain tied to spatial grids rather than semantic components. As a result, they lack modularity across objects and do not support explicit part-level disentanglement or relational reasoning. 
+To address these limitations, we represent each object as a collection of $N$ semantic parts $O\!=\!\{p_i\}_{i=1}^N$, and encode each part using three complementary elements:
+\begin{itemize}[parsep=0pt, topsep=-1.5pt, itemsep=0pt, leftmargin=0.4cm]
+    \item  \textbf{3D tokens:} For each part mesh $p_i$, we sample surface points with associated normals and pass them through a 3D VAE encoder \cite{kingma2013auto, zhang20233dshape2vecset}, producing a latent sequence $\mathbf{L}^{\text{3D}}_i\!\in\!\mathbb{R}^{T_{\text{3D}} \times d}$, where $T_{\text{3D}}$ denotes the number of 3D latent tokens and $d$ their embedding dimension, capturing local geometry and spatial structure. 
+
+\item \textbf{2D tokens:} Each part is also rendered from multiple viewpoints, and the resulting images are passed through a pretrained image VAE \cite{chen2023pixart}, yielding $\mathbf{L}^{\text{2D}}_i\!\in\!\mathbb{R}^{T_{\text{2D}} \times d}$, which encodes color, texture, and shading cues.
+
+\item \textbf{Part-identity:}
+To stabilize part tracking across denoising steps, we assign a learnable identifier embedding $e_i \in \mathbb{R}^d$ to each part. These identifiers act as persistent slot identities, binding each latent to its corresponding part and preventing slot swapping across denoising, while relational reasoning layers flexibly reorganize cross-part interactions.
+\end{itemize}
+
+\noindent Compared to prior structured latent designs \cite{lin2025partcrafter, xiang2025structured}, {Duplex Part Latents (DPLs)} are designed to preserve semantic independence while enabling language-conditioned relational reasoning. This yields several key benefits. First, the architecture is permutation-robust to the input ordering of parts, as the learnable part-identity embeddings prevent semantics from depending on the input part order. Second, the identifiers provide \emph{slot persistence} across denoising timesteps, improving stability of intra-part and inter-part synchronization. Third, because each part is represented as its own modular latent triplet $(\mathbf{L}^{\text{3D}}_i, \; \mathbf{L}^{\text{2D}}_i, e_i)$, DPLs naturally support cross-object generalization, enabling latent transfer between objects with shared functional components. Finally, DPLs are lightweight and modular, making them directly suitable for integration with diffusion and facilitating coherent multi-part synthesis and reasoning.
+
+\subsection{\textcolor{CustomPurple}{Relational Semantic Latents (RSLs).}}
+\label{subsec:RSLs}
+While DPLs provide modular and disentangled representations for individual parts, they do not by themselves guarantee that the assembled object is globally coherent. This reflects a broader challenge in part-based 3D generation: local geometry and appearance can be faithfully synthesized, yet without explicit semantic coordination, the resulting object structure may violate plausible spatial or functional relations \cite{lin2023magic3d, wang2023prolificdreamer, chen2023fantasia3d}. To address this gap, we introduce {Relational Semantic Latents (RSLs)}, a compact set of \emph{language-derived latent tokens} that provide semantic control signals for part interactions through two roles: persistent global planners and diffused local refiners. In particular, global relational tokens $\mathbf{S}^{\text{glb}}$ persist as fixed structural conditions, while local semantic tokens $\mathbf{S}^{\text{loc}}$ are diffused and denoised alongside the part latents to refine part-level details.
+
+\noindent \textbf{Global Relational Tokens.} 
+At the object level, we extract relational phrases from whole-object and part-level descriptions (\eg ``the seat is above the legs,'' ``the propeller is attached to the fuselage,'' ``the two wings are symmetric'', \etc). Each phrase is canonicalized into a triplet $(i,j,\rho)$, where $i$ and $j$ denote parts and $\rho$ is a relation predicate such as \texttt{support}, \texttt{attach}, \texttt{symmetry}, or \texttt{articulation}. These triplets are assembled into a relational graph and projected into the latent space (Figure \ref{fig:dataset_example}) to yield a set of global relational tokens:
+\begin{equation}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\mathbf{S}^{\text{glb}} = \{ \mathbf{s}^{\text{glb}}_{ij,\rho} \}_{(i,j,\rho)\in\mathcal{R}}, \quad \mathbf{s}^{\text{glb}}_{ij,\rho} \in \mathbb{R}^d.    
+\end{equation}
+In this way, $\mathbf{S}^{\text{glb}}$ constitutes a relational graph latent, where each token encodes how two parts are semantically related. These tokens persist throughout the diffusion process and are injected into object-level synchronization, 
+functioning both as semantic planners that specify inter-part relations and as structural conditions that enforce coherent assembly. 
+Unlike prior geometry-based approaches, they are derived entirely from natural language, embedding functional and structural priors without explicit geometric supervision.
+
+\noindent \textbf{Local Semantic Tokens.} 
+At the part level, we encode fine-grained semantic cues (\eg ``metallic blade,'' ``wooden handle'', \etc) to refine material and appearance. Each phrase is encoded and projected into the latent space to yield $K_m$ local semantic tokens:\looseness-1
+\begin{equation}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\mathbf{S}^{\text{loc}}  = \{ \mathbf{s}^{\text{loc}}_m \}_{m=1}^{K_m}, \quad \mathbf{s}^{\text{loc}}_m \in \mathbb{R}^d,  
+\end{equation}
+which directly interact with the structural DPL tokens to enhance geometric fidelity and appearance under semantic constraints.
+Compared to geometry-only latents, RSLs are compact, interpretable, and flexible: their number adapts to object complexity, and additional tokens can be easily obtained by generating short textual descriptions for new parts or relations.
+Unlike one-shot text conditioning  \cite{poole2022dreamfusion, lin2023magic3d}, we inject these tokens at every denoising step, enabling iterative semantic refinement. During diffusion, we apply the standard forward noising process to obtain $\mathbf{S}^{\text{loc},t}$ from the clean tokens $\mathbf{S}^{\text{loc}}$.
+The noised local semantic tokens $\mathbf{S}^{\text{loc},t}$ are injected at each step $t$ to synchronize with the noised part latents and refine part-specific appearance.
+
+
+\subsection{Semantically-Grounded Part Generation}
+\label{subsec:sync}
+We first instantiate DPLs by encoding each part mesh $p_i$ into geometry and appearance token sequences $(\mathbf{L}^{\text{3D}}_i,\mathbf{L}^{\text{2D}}_i)$ using the 3D VAE encoder and the pretrained image VAE encoder introduced in \Cref{subsec:DPLs}, and tag each part with a learnable identifier $e_i$.
+We instantiate RSLs by encoding extracted relational/attribute phrases with a frozen text encoder $\mathcal{E}_{\text{text}}$ \cite{team2024gemma} followed by a learned projection $\phi_{\text{text}}$, yielding $(\mathbf{S}^{\text{glb}},\mathbf{S}^{\text{loc}})$.
+To enable coherent generation, DPLs and RSLs interact throughout denoising via a two-level synchronization mechanism.
+Specifically, we perform diffusion over the noised part latents $\{\mathbf{L}^{\text{3D},t}_i,\mathbf{L}^{\text{2D},t}_i\}_{i=1}^N$ and the noised local semantic tokens $\mathbf{S}^{\text{loc},t}$, while keeping the global relational tokens $\mathbf{S}^{\text{glb}}$ persistent as fixed structural conditions.
+At each step $t$, we apply \emph{intra-part synchronization} to align geometry and appearance within each part under local semantic guidance, and then \emph{inter-part synchronization} to propagate context across parts and enforce global relational constraints.
+
+\noindent\textbf{Intra-Part Synchronization.}
+At diffusion step $t$, each part $p_i$ is represented by a noised geometry latent sequence $\mathbf{L}^{\text{3D},t}_i$ and a noised appearance latent sequence $\mathbf{L}^{\text{2D},t}_i$.
+We first synchronize these two streams to maintain intra-part geometry-appearance consistency, and then inject {noised} local semantic tokens $\mathbf{S}^{\text{loc},t}$ to refine part-specific geometric and visual details according to semantic cues. Formally,\looseness-1
+\begin{equation}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\begin{aligned}
+&\mathbf{L}^{\text{3D},t}_i &\leftarrow \mathbf{L}^{\text{3D},t}_i + \alpha_{\text{3D}} \cdot \mathrm{Attn}(\mathbf{L}^{\text{3D},t}_i, \mathbf{L}^{\text{2D},t}_i), \\
+&\mathbf{L}^{\text{2D},t}_i &\leftarrow \mathbf{L}^{\text{2D},t}_i + \alpha_{\text{2D}} \cdot \mathrm{Attn}(\mathbf{L}^{\text{2D},t}_i, \mathbf{L}^{\text{3D},t}_i), \\
+&\mathbf{L}^{\text{3D},t}_i &\leftarrow \mathbf{L}^{\text{3D},t}_i + \lambda_{\text{3D}} \cdot \mathrm{Attn}(\mathbf{L}^{\text{3D},t}_i, \mathbf{S}^{\text{loc},t}), \\
+&\mathbf{L}^{\text{2D},t}_i &\leftarrow \mathbf{L}^{\text{2D},t}_i + \lambda_{\text{2D}} \cdot \mathrm{Attn}(\mathbf{L}^{\text{2D},t}_i, \mathbf{S}^{\text{loc},t}),
+\end{aligned}
+\end{equation}
+where $\alpha_{\text{3D}}, \alpha_{\text{2D}}, \lambda_{\text{3D}}, \lambda_{\text{2D}}$ are fusion coefficients. 
+
+\noindent \textbf{Inter-Part Synchronization.}
+After intra-part alignment, we propagate context across parts to encourage globally consistent assembly in two complementary ways: (i) direct message passing among all part latents to share global context, and (ii) relational guidance from persistent global tokens $\mathbf{S}^{\text{glb}}$ that encode inter-part predicates (e.g., \texttt{support}, \texttt{attach}, \texttt{symmetry}, \texttt{articulation}).
+Finally, we update $\mathbf{S}^{\text{glb}}$ via bottom-up grounding from the current part latents, refining the relational plan based on synthesized geometric and appearance evidence.
+Concretely,\looseness-1
+\begin{equation}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\scalebox{0.92}{$
+\begin{aligned}
+&\mathbf{L}^{\text{3D},t}_i \leftarrow \mathbf{L}^{\text{3D},t}_i + \mathrm{Attn}\big(\mathbf{L}^{\text{3D},t}_i, \{\mathbf{L}^{\text{3D},t}_j\}_{j=1}^N\big), \\
+&\mathbf{L}^{\text{2D},t}_i \leftarrow \mathbf{L}^{\text{2D},t}_i + \mathrm{Attn}\big(\mathbf{L}^{\text{2D},t}_i, \{\mathbf{L}^{\text{2D},t}_j\}_{j=1}^N\big), \\
+&\mathbf{L}^{\text{3D},t}_i \leftarrow \mathbf{L}^{\text{3D},t}_i + \beta_{\text{3D}} \cdot \mathrm{Attn}(\mathbf{L}^{\text{3D},t}_i, \mathbf{S}^{\text{glb}}), \\
+&\mathbf{L}^{\text{2D},t}_i \leftarrow \mathbf{L}^{\text{2D},t}_i + \beta_{\text{2D}} \cdot \mathrm{Attn}(\mathbf{L}^{\text{2D},t}_i, \mathbf{S}^{\text{glb}}), \\
+&\mathbf{S}^{\text{glb}} \leftarrow \mathbf{S}^{\text{glb}} + \eta \cdot \mathrm{Attn}\Big(\mathbf{S}^{\text{glb}}, \{\mathrm{Pool}(\mathbf{L}^{\text{3D},t}_i, \mathbf{L}^{\text{2D},t}_i)\}_{i=1}^N\Big).
+\end{aligned}
+$}
+\end{equation}
+where $\mathrm{Pool}(\cdot)$ aggregates each part's latent sequences into a compact summary for bottom-up grounding.
+Here, $\mathbf{S}^{\text{glb}}$ is updated deterministically as a planner state that remains available as a fixed relational condition at every timestep.
+
+\noindent \textbf{Optimization.}
+Training proceeds in two phases. In the first phase, we optimize diffusion objectives for both 3D and 2D DPLs under semantic conditioning from RSLs. For timesteps $t\!\sim\!\mathcal{U}\{1,\dots,T\}$ and noise $\varepsilon\!\sim\!\mathcal{N}(0,I)$, the per-part diffusion losses are:
+\begin{equation}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\scalebox{0.82}{$
+\begin{aligned}
+\mathcal{L}_{\text{diff}}^{\text{3D}} &=
+\frac{1}{N}\sum_{i=1}^N \mathbb{E}_{t,\varepsilon}\!
+\left[\left\|\varepsilon - \mathcal{N}_{\text{3D}}~\!\big(\mathbf{L}^{\text{3D},t}_i,\mathbf{L}^{\text{2D},t}_i,\mathbf{S}^{\text{glb}},\mathbf{S}^{\text{loc},t},t\big)\right\|_2^2\right], \\
+\mathcal{L}_{\text{diff}}^{\text{2D}} &=
+\frac{1}{N}\sum_{i=1}^N \mathbb{E}_{t,\varepsilon}\!
+\left[\left\|\varepsilon - \mathcal{N}_{\text{2D}}~\!\big(\mathbf{L}^{\text{2D},t}_i,\mathbf{L}^{\text{3D},t}_i,\mathbf{S}^{\text{glb}},\mathbf{S}^{\text{loc},t},t\big)\right\|_2^2\right].
+\end{aligned}
+$}
+\end{equation}
+In the second phase, we fine-tune the model jointly across the 3D and 2D part denoisers and synchronization modules, using an SNR-based curriculum that progressively shifts focus from faithful denoising toward relational alignment.
+The overall objective combines all components:
+\begin{equation}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\mathcal{L} \;=\; \mathbb{E}_{t}\Big[
+w_{\text{syn}}(t)\,\big(\mathcal{L}_{\text{diff}}^{\text{3D}}+\mathcal{L}_{\text{diff}}^{\text{2D}}\big)
+\Big],
+\end{equation}
+where weights follow an SNR-based schedule $w_{\text{syn}}(t)\!=\!\frac{\mathrm{SNR}(t)}{1+\mathrm{SNR}(t)},
+$ with $\mathrm{SNR}(t)\!=\!\alpha_t^2/\sigma_t^2$ defined by the diffusion coefficients.\looseness-1
+
+
+\noindent \textbf{Inference.}
+At test time, we encode the input prompt into local semantic tokens $\mathbf{S}^{\text{loc}}$ and global planner tokens $\mathbf{S}^{\text{glb}}$. When explicit triplets are available (\eg provided by the user or an external parser), they are encoded as $\mathbf{S}^{\text{glb}}$; otherwise, we default to prompt-only conditioning instead of relying on external VLMs to supplement the triplets. We then initialize part latents by sampling Gaussian noise for the geometry and appearance streams, $\{\mathbf{L}^{\text{3D},T}_i,\mathbf{L}^{\text{2D},T}_i\}_{i=1}^N$, and initialize the local semantic stream by applying the same forward noising process used in training to obtain $\mathbf{S}^{\text{loc},T}$ from $\mathbf{S}^{\text{loc}}$. From timestep $T$ to $1$, we jointly denoise $\{\mathbf{L}^{\text{3D},t}_i,\mathbf{L}^{\text{2D},t}_i\}_{i=1}^N$ and $\mathbf{S}^{\text{loc},t}$ using the same part-level and object-level synchronization modules while conditioning on persistent $\mathbf{S}^{\text{glb}}$. After denoising, the final geometry latents $\{\mathbf{L}^{\text{3D},0}_i\}_{i=1}^N$ are decoded by the 3D VAE decoder to obtain part meshes, and the object is assembled from the decoded parts, with $\mathbf{L}^{\text{2D},0}_i$ used for appearance rendering when needed.
+\looseness-1
+
+\section{\datasetname Dataset}
+\label{subsec:dataset}
+Existing 3D datasets such as PartNet~\cite{mo2019partnet},  Objaverse~\cite{deitke2023objaverse}, and PartVerse~\cite{dong2025one} provide large-scale geometric diversity but are limited in semantic grounding and relational coverage. They often include either geometry-only annotations or unconstrained text captions without consistent part correspondence, limiting their suitability for training models that understand object assembly (how parts connect) and semantics (what roles parts play).
+To overcome these limitations, we introduce \datasetnamegradient, a large-scale, relationally annotated extension of PartVerse~\cite{dong2025one} that links part geometry, appearance, and language through explicit functional and spatial relationships. Each object in \datasetname is augmented with canonicalized triplets that encode both functional dependencies (\eg support, attach, hinge) and spatial arrangements (\eg above, touching, aligned-with), providing large-scale supervision of assembly-level semantics in 3D (\Cref{fig:dataset_example}).
+\begin{figure}[t!]
+\centering
+    \includegraphics[width=0.97\linewidth]{assets/figures/dataset.pdf}
+    \caption{\textbf{\datasetname dataset overview} of structured functional and spatial triplets for fine-grained inter-part semantic supervision.}
+    \label{fig:dataset_example}
+    \vspace{-0.2cm}
+\end{figure}
+
+\begin{table*}[t!]
+    \centering
+    \setlength{\tabcolsep}{4pt}
+    \caption{\textbf{Quantitative evaluation on 3D object generation.} 
+    Quantitative comparison with state-of-the-art methods on Objaverse, ShapeNet, ABO, and Partverse. 
+    Highlighted \colorbox{CustomLightPurple}{best} and \colorbox{CustomLightLightPurple}{second-best} results.}
+    \label{tab:quant-r3}
+    % \vspace{-0.4cm}
+    \resizebox{0.99\linewidth}{!}{%
+    \begin{tabular}{c c c c @{\hspace{5pt}} c c c @{\hspace{5pt}} c c c @{\hspace{5pt}} c c c}
+        \toprule
+         \multirow{2}{4em}{\textbf{Method}} & \multicolumn{3}{c}{\textbf{Objaverse}}  & \multicolumn{3}{c}{\textbf{ShapeNet}}  & \multicolumn{3}{c}{\textbf{ABO}} & \multicolumn{3}{c}{\textbf{PartRel3D}} \\ 
+         \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13}
+         \addlinespace[2pt]
+        & CD$\downarrow$ & EMD$\downarrow$ & IoU$\downarrow$
+        & CD$\downarrow$ & EMD$\downarrow$ & IoU$\downarrow$
+        & CD$\downarrow$ & EMD$\downarrow$ & IoU$\downarrow$
+        & CD$\downarrow$ & EMD$\downarrow$ & IoU$\downarrow$ \\
+         \hline
+    
+        Trellis & 0.361 & 1.320 & - & 0.549 & 1.482 & - & 0.287 & 0.933 & - & 0.532 & 1.526 & - \\
+        CLAY & 0.318 & 1.245 & - & 0.527 & 1.503 & - & 0.321 & 1.022 & - & 0.410 & 1.646 & - \\
+        HoloPart & 0.334 & 1.298 & 0.494 & 0.478 & 1.354 & 0.542 & 0.269 & \cellcolor{CustomLightLightPurple}0.911 & 0.529 & \cellcolor{CustomLightLightPurple}0.355 & 1.623 & 0.716 \\
+        PartCrafter & \cellcolor{CustomLightLightPurple}0.278 & \cellcolor{CustomLightLightPurple}1.107 & \cellcolor{CustomLightLightPurple}0.453 & \cellcolor{CustomLightLightPurple}0.451 & \cellcolor{CustomLightLightPurple}1.252 & \cellcolor{CustomLightPurple}0.499 & \cellcolor{CustomLightLightPurple}0.266 & 0.905 & \cellcolor{CustomLightLightPurple}0.505 & 0.371 & \cellcolor{CustomLightLightPurple}1.474 & \cellcolor{CustomLightLightPurple}0.700 \\
+        \modelnamegradient & \cellcolor{CustomLightPurple}0.141 & \cellcolor{CustomLightPurple}0.810 & \cellcolor{CustomLightPurple}0.359 &
+        \cellcolor{CustomLightPurple}0.222 & \cellcolor{CustomLightPurple}0.967 & \cellcolor{CustomLightLightPurple}0.503 &
+        \cellcolor{CustomLightPurple}0.101 & \cellcolor{CustomLightPurple}0.531 & \cellcolor{CustomLightPurple}0.404 &
+        \cellcolor{CustomLightPurple}0.081 & \cellcolor{CustomLightPurple}0.412 & \cellcolor{CustomLightPurple}0.304 \\
+
+         \bottomrule
+    \end{tabular}
+    }
+\end{table*}
+
+\noindent \textbf{Functional Triplets} capture how parts interact in terms of support, attachment, and articulation. 
+Given part- and object-level descriptions, we canonicalize phrases such as ``legs support seat'' or ``handle attached to body'' into triplets $(i,j,\rho^\text{function})$, where $i,j$ are part indices and $\rho^{\text{function}}$ is a functional predicate (\eg \texttt{support}, \texttt{attach}, \texttt{hinge}, \texttt{symmetry}). \looseness-1
+
+\noindent \textbf{Spatial Triplets} capture geometric and positional relations between parts. Each triplet has the same form $(i,j,\rho^\text{spatial})$, where $i$ and $j$ still index parts from the set of object parts $\mathcal{P}$, but $\rho^\text{spatial}$ is a predicate drawn from a controlled vocabulary of interpretable, assembly-relevant predicates. These include vertical relations (\texttt{above}, \texttt{below}, \texttt{on-top-of}, \texttt{under}), horizontal relations (\texttt{in-front-of}, \texttt{behind}, \texttt{left-of}, \texttt{right-of}), containment relations (\texttt{inside}, \texttt{surrounding}), symmetry/arrangement (\texttt{symmetric-with}, \texttt{parallel-to}, \texttt{aligned-with}), proximity and contact relations (\texttt{touching}, \texttt{attached-to}, \texttt{connected-with}).
+
+The resulting \datasetname dataset contains approximately 11K part-labeled objects spanning 175 object categories, with over 90K individual parts and 300K canonicalized relational triplets. On average, each object contains 8.2 parts and 27 inter-part relations, providing dense structural supervision. Additional details, dataset statistics, and canonicalization criteria are available in the Appendix.
+
+
+
+\section{Experiments}
+\label{sec:experiments}
+
+\noindent \textbf{Baselines.} We compare against Trellis~\cite{xiang2025structured}, CLAY~\cite{zhang2024clay}, HoloPart~\cite{yang2025holopart}, and PartCrafter~\cite{lin2025partcrafter}, as they represent the current state of the art in 3D generation. These methods collectively capture the diversity of contemporary approaches from structured latent representations  \cite{xiang2025structured} to explicit part generation and assembly part-aware text-driven 3D \cite{lin2025partcrafter}. Moreover, all of them provide open-source implementations, enabling fair and reproducible comparison under consistent training and evaluation protocols.
+
+\noindent \textbf{Metrics.} Following prior work~\cite{zhang2024clay}, we adopt both perceptual and structural metrics for text-to-3D evaluation. We report render-FID and render-KID computed from multi-view renderings to assess visual fidelity, and P-FID/P-KID computed in 3D feature space using PointNet++~\cite{qi2017pointnet++}. Chamfer Distance (CD) and Earth Mover’s Distance (EMD) measure geometric precision. 
+
+For text–shape alignment, we compute similarity with CLIP-ViT/L-14~\cite{radford2021learning} and ULIP~\cite{xue2023ulip}. In particular, ULIP-T is defined as the inner product between normalized ULIP embeddings of the caption $T$ and the generated shape $S$, $\text{ULIP-T}(T, S)=\langle E_T, E_S\rangle$, reflecting the semantic coherence between textual and geometric modalities. 
+
+We further use the average pairwise Intersection-over-Union (IoU) to evaluate the geometric independence of generated part meshes. 
+Specifically, we voxelize each generated part in a shared canonical space using a $64\times64\times64$ grid, and compute the average pairwise IoU across all generated parts following \cite{lin2025partcrafter}. Lower IoU indicates less inter-part overlap and therefore better part disentanglement. The ideal case is that generated parts are non-intersecting while remaining composable into a plausible object consistent with the ground-truth structure.
+
+\subsection{Quantitative Results}
+
+
+
+\begin{table}[t]
+\centering
+% \vspace{-0.4cm}
+\caption{\textbf{Text-shape alignment comparison.} Quantitative comparison on Partverse. \colorbox{CustomLightPurple}{Best} and \colorbox{CustomLightLightPurple}{second-best} are highlighted.}
+\label{tab:quant-r2}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{c c c c c}
+    \toprule
+    {\textbf{Scope}} & \textbf{Method} & CLIP(N-T)$\uparrow$ & CLIP(I-T)$\uparrow$ & ULIP-T$\uparrow$ \\
+    \midrule
+    \multirow{5}{*}{\rotatebox{90}{\textbf{Object-level}}} 
+    & Trellis      & 0.192 & 0.214 & 0.164 \\
+    & CLAY         & \cellcolor{CustomLightLightPurple}0.194 & \cellcolor{CustomLightLightPurple}0.216 & 0.156 \\
+    & HoloPart     & 0.186 & 0.206 & 0.155 \\
+    & PartCrafter  & 0.187 & 0.207 & \cellcolor{CustomLightLightPurple}0.162 \\
+    & \modelnamegradient & \cellcolor{CustomLightPurple}0.235 & \cellcolor{CustomLightPurple}0.264 & \cellcolor{CustomLightPurple}0.197 \\
+    \midrule
+     \multirow{5}{*}{\rotatebox{90}{\textbf{Part-level}}}  
+    & Trellis      & 0.106 & 0.122 & 0.091 \\
+    & CLAY         & 0.112 & 0.128 & \cellcolor{CustomLightLightPurple}0.096 \\
+    & HoloPart     & 0.130 & \cellcolor{CustomLightLightPurple}0.141 & 0.113 \\
+    & PartCrafter  & \cellcolor{CustomLightLightPurple}0.125 & 0.145 & 0.109 \\
+    & \modelnamegradient & \cellcolor{CustomLightPurple}0.179 & \cellcolor{CustomLightPurple}0.200 & \cellcolor{CustomLightPurple}0.153 \\
+    \bottomrule
+\end{tabular}%
+}
+\end{table}
+We evaluate geometric reconstruction quality across Objaverse~\cite{deitke2023objaverse}, ShapeNet~\cite{chang2015shapenet}, ABO~\cite{collins2022abo}, and our PartRel3D. As shown in Table~\ref{tab:quant-r3}, \modelname consistently achieves the lowest CD and EMD on all benchmarks, outperforming prior methods by large margins ($\downarrow$53\% CD and $\downarrow$33\% EMD on average). 
+Moreover, \modelname attains the lowest IoU scores ($\downarrow 27.2\%$ on average), reflecting stronger \textit{geometry independence}, \ie the ability to generate non-intersecting yet composable parts that maintain object-level coherence.
+
+We further assess text–shape alignment performance on the Partverse dataset following \cite{dong2025one}, where half of the test cases describe individual parts (\eg “a chair leg”), and the rest correspond to complete objects.  As shown in Table~\ref{tab:quant-r2}, \modelname improves text-shape alignment over the strongest baseline across all metrics by
+($\ge 20\%$) at the object level and
+($\ge 35\%$) at the part level, highlighting the effectiveness of RSLs for fine-grained semantic grounding.
+
+\begin{figure*}[t!]
+    \centering
+    \vspace{-8pt}
+    \setlength{\tabcolsep}{30pt}
+    \begin{tabular}{cccc}
+        \textbf{Ground Truth} & \textbf{HoloPart} & \textbf{PartCrafter} & \modelnamegradient \\
+    \end{tabular}
+    \vspace{-8pt}
+    \includegraphics[width=0.95\linewidth]{assets/figures/qual_results_1.pdf}
+    \vspace{4pt}
+    \caption{\textbf{Qualitative comparison on part-level 3D generation.} Across diverse object categories, \modelnamegradient yields the most faithful decompositions, preserving clear part boundaries, correct topology, and consistent spatial alignment. Baselines frequently exhibit assembly failures such as missing or detached parts (\eg wing/head), spatial drift of small components (\eg wheels/mechanical parts floating off the chassis), and unstable attachments that create surface tearing or holes around high-contact regions (neck, torso, shoulders, limb joints).}
+    \label{fig:qualitative_r1}
+    \vspace{-0.1cm}
+\end{figure*}
+
+
+\subsection{Qualitative Results}
+
+\Cref{fig:qualitative_r1} highlights that, across diverse object categories, \modelnamegradient{} consistently generates 3D objects with part-consistent and physically plausible assemblies. Compared to the strongest baselines, HoloPart~\cite{yang2025holopart} and PartCrafter~\cite{lin2025partcrafter}, our method preserves fine-grained geometry more faithfully, maintains inter-part relationships better, and respects global structural constraints that are frequently violated by prior approaches.
+As illustrated, baselines frequently omit distorted parts or misplace them in space, for instance, generating wheels that float away from the chassis or misaligning small mechanical parts, leading to broken functional geometry in the first example. Similar failures appear in the second and third examples, where HoloPart produces a detached wing (airplane) or head (humanoid), and both baselines exhibit surface tearing and holes around the neck, torso, and shoulders, indicating incomplete and unstable attachment geometry.
+\modelnamegradient{}, by contrast, generates watertight meshes with intact intra-part connections, smoother surfaces, and correctly integrated parts. Finally, in the last row, baselines suffer from hollow torsos, shredded hand geometry, and broken limb attachments, while \modelnamenc{} maintains coherent small-part geometry and avoids the severe tearing and disintegration observed in prior methods. These results demonstrate that \modelnamenc{}'s relationally grounded generation maintains local part fidelity but also enforces globally consistent part connectivity even in complex articulated 3D structures.\looseness-1
+
+\subsection{Ablations}
+
+
+
+
+\begin{table}[t]
+\centering
+% \vspace{-0.5em}
+\caption{\textbf{Ablation on Model Components.}
+Quantitative evaluation on \datasetname.
+\colorbox{CustomLightPurple}{Best} and \colorbox{CustomLightLightPurple}{second-best} are highlighted.}
+\label{tab:ablate-r1}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l c c c c}
+    \toprule
+    \textbf{Method} & CD$\downarrow$ & EMD$\downarrow$ & IoU$\downarrow$ & ULIP-T$\uparrow$ \\
+    \midrule
+    HoloPart & 1.482 & 0.226 & \cellcolor{CustomLightLightPurple}0.318 & \cellcolor{CustomLightLightPurple}0.112 \\
+    PartCrafter & \cellcolor{CustomLightLightPurple}1.403 & \cellcolor{CustomLightLightPurple}0.219 & 0.341 & 0.101 \\
+    \midrule
+    \modelnamegradient
+    & \cellcolor{CustomLightPurple}0.771 & \cellcolor{CustomLightPurple}0.145 & \cellcolor{CustomLightPurple}0.212 & \cellcolor{CustomLightPurple}0.158 \\
+    \xmark\enspace $\mathbf{S}^{\text{glb}}$ & 2.892 & 0.292 & 0.587 & 0.084 \\
+    \xmark\enspace $\mathbf{S}^{\text{loc}}$ & 5.764 & 0.781 & 0.652 & 0.089 \\
+    \xmark\enspace \textbf{Part Identifier} & 1.709 & 0.277 & 0.438 & 0.091 \\
+    \bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\noindent \textbf{RSLs and Part Identity.} 
+Table~\ref{tab:ablate-r1} summarizes the contribution of each component in \modelname, evaluated on a test subset of \datasetname dataset and compared against strong part-aware baselines. We assess performance using geometric fidelity (CD, EMD), part-level separation via pairwise IoU, and text–shape alignment via ULIP-T, yielding a comprehensive view of both geometry and semantics. 
+When removing the global relational tokens (\xmark~$\mathbf{S}^{\text{glb}}$), CD increases from $0.771$ to $2.892$ ($\uparrow\!275.1\%$), EMD increases from $0.145$ to $0.292$ ($\uparrow\!101.4\%$), and part overlap rises from IoU $0.212$ to $0.587$ ($\uparrow\!176.9\%$), while ULIP-T drops from $0.158$ to $0.084$ ($\downarrow\!46.8\%$), indicating that relational context is essential for preventing collisions and maintaining coherent assembly. 
+Disabling local semantic tokens (\xmark~$\mathbf{S}^{\text{loc}}$) degrades performance: CD increases to $5.764$ ($\uparrow\!647.6\%$), EMD increases to $0.781$ ($\uparrow\!438.6\%$), IoU increases to $0.652$ ($\uparrow\!207.5\%$), and ULIP-T decreases to $0.089$ ($\downarrow\!43.7\%$), confirming the importance of jointly evolving part and semantic latents for stable generation.
+Finally, eliminating the part identifier module (\xmark~\textbf{Part Identifier}) also hurts disentanglement and semantics: IoU increases to $0.438$ ( $\uparrow\!106.6\%$), CD/EMD increase to $1.709/0.277$ ($\uparrow\!121.7\%/\uparrow91.0\%$), and ULIP-T drops to $0.091$ ($\downarrow\!42.4\%$), showing it helps preserve identity-consistent structure.\looseness-1
+
+\begin{figure*}[t!]
+    \centering
+    % First sub-figure (minipage) aligned to Top [t]
+    \begin{minipage}[t]{0.48\textwidth}
+        \vspace{0pt}
+        \centering
+        \includegraphics[width=0.99\linewidth]{assets/figures/ablate2v2.pdf}  
+        \vspace{-0.8cm}
+        \caption{\textbf{Ablation on the co-denoising process with local semantic tokens $\mathbf{S}^{\text{loc}}$.} The condition-only baseline ($- \mathbf{S}^{\text{loc}}$) yields coarse geometry and weak semantic coherence between parts.}
+        \label{fig:ablate1}
+    \end{minipage}\hfill
+    % Second sub-figure (minipage) aligned to Top [t]
+    \begin{minipage}[t]{0.48\textwidth}
+        \vspace{0pt}
+        \includegraphics[width=0.99\linewidth]{assets/figures/ablate1v2.pdf}  
+        \vspace{-0.3cm}
+        \caption{\textbf{Ablation on the global relational tokens $\mathbf{S}^{\text{glb}}$.} The model exhibits part-level misalignment and spatial drift without $\mathbf{S}^{\text{glb}}$.}
+        \label{fig:ablate2}
+        \vspace{-0.4cm}
+    \end{minipage}
+        \vspace{-0.4cm}
+\end{figure*}
+
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.95\linewidth]{assets/figures/qual_results_miniscene.pdf}
+    % \vspace{-0.4cm}
+    \caption{\textbf{Mini-scene generation}. Given a scene-level description, \modelnamegradient{} can generate a complete, coherent 3D scene with physically plausible spatial layouts, capturing object geometry and fine-grained object- and part-level relations.}
+    \label{fig:result_miniscene}
+    \vspace{-0.3cm}
+\end{figure}
+
+\noindent\textbf{Relational Semantic Latents (RSLs).}
+We qualitatively analyze the roles of the local semantic $\mathbf{S}^{\text{loc}}$ and global relational tokens $\mathbf{S}^{\text{glb}}$. 
+\noindent For $\mathbf{S}^{\text{loc}}$, we compare against a conditioning-only baseline where text embeddings are injected only via timestep-wise cross-attention, without maintaining persistent semantic latents across denoising. 
+As shown in \Cref{fig:ablate1}, conditioning-only yields coarser and less consistent surface geometry, with weaker semantic coherence between parts, indicating that co-denoising with $\mathbf{S}^{\text{loc}}$ is essential for high-fidelity part synthesis and semantic consistency. For $\mathbf{S}^{\text{glb}}$, we remove the persistent global relational tokens and their object-level synchronization while keeping part-level denoising unchanged. Without global relational guidance, parts remain plausible in isolation, but the assembled object exhibits increased inter-part misalignment, weaker structural coherence, and spatial drift (\Cref{fig:ablate2}), confirming that persistent global relational semantics are crucial for enforcing coherent object-level organization during denoising.
+
+
+\subsection{Downstream Applications}
+
+\noindent \textbf{Text-to-3D Scene Generation.}
+\modelnamenc{} enables a wide range of part-aware 3D applications, including text-to-3D scene generation. In this task, the goal is to generate a coherent multi-object scene (a small scene) directly from a text prompt. 
+During generation, each object is treated as a macro-part with aggregated DPLs, and a scene-level relational graph from canonicalized triplets $(o_i, o_j, \rho)$ encodes spatial and functional relations. Objects are first generated independently and then jointly refined in a brief synchronization to produce the final, coherent scene. Additional details on the scene generation process can be found in the Appendix.
+
+
+As shown in \Cref{fig:result_miniscene},  \modelnamenc{} can synthesize multi-object scenes that respect part structure, spatial constraints, and global coherence. 
+\modelnamenc{}'s DPLs assign persistent, semantically meaningful slots for every part category, ensuring that the model explicitly reasons over fine-grained sub-components (\eg wooden chair legs) and part counts (\eg four chairs). Additional examples are provided in \Cref{fig:teaser} (bottom right) and in the Appendix.\looseness-1
+
+
+\begin{figure}[t]
+    \centering
+    % \vspace{-0.5cm}
+    \includegraphics[width=0.95\columnwidth]{assets/figures/qual_results_pedit.pdf}
+    \caption{\textbf{Part editing.} From a source object (left), \modelnamegradient{} can execute relational edit prompts to place accessories on top of or around the head, while preserving geometry and spatial consistency.}
+    \label{fig:result_part_editing}
+     \vspace{-0.4cm}
+\end{figure}
+
+\noindent \textbf{Text-to-3D Part Editing.} 
+To edit a specific part, we isolate its DPLs and freeze all others while keeping the global relational context fixed. We then apply localized re-denoising via partial DDIM inversion, optimizing only the target part’s latents, followed by a brief synchronization step to restore coherence with the full object. 
+As illustrated in \Cref{fig:result_part_editing}, \modelnamenc{} accurately executes relational part editing prompts, producing clean, high-fidelity edits with seamless part-to-part coherence.
+An additional editing example is shown in \Cref{fig:teaser} (top right). Details on the editing process, accompanied by more qualitative examples, can be found in the Appendix.
+
+
+
+
+\section{Conclusion}
+We introduce \modelname, a part-aware text-to-3D generation framework that bridges geometric structure and semantic reasoning through collaborative part latent denoising. By coupling Duplex Part Latents (DPLs) with Relational Semantic Latents (RSLs), our method jointly models geometry, appearance, and inter-part relations, enabling coherent, interpretable, and controllable 3D synthesis.
+Beyond single-object generation, \modelname enables a broad suite of part-centric applications, including relational part editing and compositional scene generation, highlighting the benefits of explicitly modeling 3D objects through structured, semantically grounded part latents. 
+We hope this work motivates future research on controllable 3D generation and the role of structured part representations in more complex embodied or interactive settings.
+\bibliographystyle{plainnat}
+\bibliography{main}
+
+\newpage
+\appendix
+\clearpage
+\setcounter{page}{1}
+
+\vspace{-0.5cm}
+
+\begin{figure*}[ht!]
+    \centering
+    \includegraphics[width=0.93\linewidth]{assets/figures/dataset_overview.pdf}
+    % \vspace{-0.3cm}
+    \captionof{figure}{\textbf{Qualitative Results.} As illustrated, \modelnamegradient enables high-quality part-aware 3D generation with no explicit structural guidance (\eg bounding boxes).}
+    \label{fig:qualitative_r2}
+    \vspace{-0.3cm}
+\end{figure*}
+
+
+\section{Implementation Details}
+We train \modelnamegradient in two stages using the \datasetname dataset introduced in Sec.~\ref{subsec:dataset}. In the first stage, we optimize the part latent with semantic synchronization under the DPL-RSL interaction framework. The diffusion backbone adopts a Transformer-based DiT architecture with cross-attention layers that enable joint reasoning across modalities and parts. To enhance the part-level representation, we fine-tune the VAE using PartVerse \cite{dong2025one} and PartNet \cite{mo2019partnet}. In the second stage, we fine-tune the full model jointly, including both part-level and object-level synchronization, with persistent relational semantic latents providing structural conditions throughout denoising. The training objective employs an SNR-weighted curriculum that gradually shifts the emphasis from low-level denoising toward high-level semantic alignment, progressively strengthening relational and structural coherence across parts. We use AdamW with a learning rate of $1\times10^{-4}$, cosine decay, and gradient clipping at 1.0. All experiments are conducted on four NVIDIA L40 GPUs. 
+To ensure fair comparison, all models are evaluated on the same test split of the selected datasets. Baseline methods are evaluated using their official publicly available implementations, following the protocols recommended in their repositories.  All reported metrics are computed under the same evaluation pipeline.\looseness-1
+
+
+
+
+\section{\datasetname Dataset}
+\noindent\textbf{Canonicalization.}  
+When available, functional metadata is directly converted into triplets; otherwise, relations are generated using a pretrained VLM~\cite{bai2025qwen2} prompted with rendered views and part captions. Free-form relational phrases from captions or VLM outputs are normalized into $\mathcal{V}_{\text{spatial}}$ through a two-step process:  
+(i) \emph{Parsing}, where relational clauses are extracted from text (\eg ``the seat is positioned right above the legs''), and  
+(ii) \emph{Mapping}, where the phrase is aligned to the nearest canonical predicate (\eg ``positioned right above'' $\rightarrow$ \texttt{above}, ``touches the body at the side'' $\rightarrow$ \texttt{attached-to}). Entities $i$ and $j$ are resolved to part indices using the PartVerse vocabulary or its synonyms. Ambiguities such as plural forms (``legs'') are resolved by mapping to all relevant slots, while singular references select a single part instance. Each triplet is interpreted as an assembly-level constraint that specifies how two parts are arranged.  
+For example, 
+(\texttt{handle}, \texttt{body}, \texttt{attached-to}) encodes a functional attachment,  
+(\texttt{wings}, \texttt{wings}, \texttt{symmetric-with}) enforces bilateral symmetry, and (\texttt{seat}, \texttt{legs}, \texttt{above}) indicates the seat is  supported by the legs.
+
+\noindent\textbf{Validation.} To validate the generated functional and spatial relations in \datasetname, we adopt a two-stage protocol.  First, we perform \emph{geometric checks} on spatial triplets using the ground-truth part geometry. Each part mesh is loaded into Open3D, and its axis-aligned bounding box is computed directly from vertex coordinates. Predicate-specific inequalities are then applied to filter inconsistent or contradictory relations; triplets violating these constraints are flagged and removed. Second, we conduct a \emph{human audit} on the remaining triplets. In each run, we uniformly sample 200 triplets from the full dataset and manually verify their correctness using rendered multi-view images and part masks. We repeat this process 20 times to obtain a stable estimate of annotation quality across predicates and object types. Across all runs, spatial and functional triplets achieve an average correctness of 92\% and 88\%, respectively. During training, triplets are treated as \emph{relational signals}: they are embedded as relational semantic latents and aggregated through attention, allowing the model to down-weight inconsistent or noisy triplets.\looseness-1
+
+
+\section{Additional Experiments}\label{app:more_results}
+
+\begin{table*}[t!]
+    \centering
+    \caption{\textbf{Perceptual evaluation on part-level 3D object generation.}
+    r-FID/r-KID refers to render-FID/render-KID computed from multi-view renderings. P-FID/P-KID computed in PointNet++ \cite{qi2017pointnet++} feature space. Highlighted \colorbox{CustomLightPurple}{best} and \colorbox{CustomLightLightPurple}{second best}.}
+    \label{tab:quant-r4}
+    % \vspace{-0.4cm}
+    \setlength{\tabcolsep}{6pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{c c c c c | c c c c | c c c c | c c c c}
+    \toprule
+    \multirow{2}{4em}{\textbf{Method}} 
+    & \multicolumn{4}{c}{\textbf{Objaverse}} 
+    & \multicolumn{4}{c}{\textbf{ShapeNet}}
+    & \multicolumn{4}{c}{\textbf{ABO}}
+    & \multicolumn{4}{c}{\textbf{PartRel3D}} \\ 
+    \cmidrule{2-17}
+    & r-FID & r-KID & P-FID & P-KID
+    & r-FID & r-KID & P-FID & P-KID
+    & r-FID & r-KID & P-FID & P-KID
+    & r-FID & r-KID & P-FID & P-KID \\
+    \hline
+
+    Trellis 
+    & 5.4873 & 0.0021 & 0.2314 & 0.0013
+    & 6.5142 & 0.0027 & 0.5159 & 0.0036
+    & 5.9238 & 0.0031 & 0.4476 & 0.0023
+    & 11.9827 & 0.0054 & 0.8453 & 0.0056 \\
+
+    CLAY 
+    & 5.2916 & 0.0019 & 0.2182 & 0.0012
+    & 6.3275 & 0.0024 & 0.4997 & 0.0034
+    & 5.8071 & 0.0029 & 0.4323 & 0.0021
+    & 11.7611 & 0.0052 & 0.8218 & 0.0054 \\
+
+    HoloPart
+    & \cellcolor{CustomLightLightPurple}4.9235 & 0.0018 & \cellcolor{CustomLightLightPurple}0.2053 & 0.0011
+    & 5.8713 & 0.0022 & 0.4725 & 0.0032
+    & 5.3625 & \cellcolor{CustomLightLightPurple}{0.0024} & 0.4017 & 0.0019
+    & \cellcolor{CustomLightLightPurple}10.9472 & 0.0048 & 0.7934 & 0.0050 \\
+
+    PartCrafter
+    & 5.0147 & \cellcolor{CustomLightLightPurple}{0.0017} & 0.2129 & \cellcolor{CustomLightLightPurple}0.0010
+    & \cellcolor{CustomLightLightPurple}5.5387 & \cellcolor{CustomLightLightPurple}0.0020 & \cellcolor{CustomLightLightPurple}0.4513 & \cellcolor{CustomLightLightPurple}0.0029
+    & \cellcolor{CustomLightLightPurple}5.1184 & \cellcolor{CustomLightLightPurple}0.0024 & \cellcolor{CustomLightLightPurple}0.3829 & \cellcolor{CustomLightLightPurple}0.0018
+    & 11.1359 & \cellcolor{CustomLightLightPurple}0.0045 & \cellcolor{CustomLightLightPurple}0.7517 & \cellcolor{CustomLightLightPurple}0.0047 \\
+
+    \modelnamegradient
+    & \cellcolor{CustomLightPurple}4.0579 & \cellcolor{CustomLightPurple}0.0012 & \cellcolor{CustomLightPurple}0.1684 & \cellcolor{CustomLightPurple}0.0009
+    & \cellcolor{CustomLightPurple}4.9736 & \cellcolor{CustomLightPurple}0.0017 & \cellcolor{CustomLightPurple}0.4128 & \cellcolor{CustomLightPurple}0.0025
+    & \cellcolor{CustomLightPurple}4.5632 & \cellcolor{CustomLightPurple}0.0020 & \cellcolor{CustomLightPurple}0.3495 & \cellcolor{CustomLightPurple}0.0015
+    & \cellcolor{CustomLightPurple}9.7836 & \cellcolor{CustomLightPurple}0.0039 & \cellcolor{CustomLightPurple}0.6921 & \cellcolor{CustomLightPurple}0.0043 \\
+
+    \bottomrule
+\end{tabular}
+}
+\end{table*}
+\begin{table*}[t!]
+\centering
+\setlength{\tabcolsep}{10pt}
+\setlength\extrarowheight{1pt}
+\caption{\textbf{Quantitative evaluation with different input settings.} We evaluate \modelname with different combinations of input information. Among single-source inputs, spatial triplets (ST) offer the greatest improvements, while functional triplets (FT) alone contribute weaker geometric constraints. Combining Text+Image+FT+ST yields the best overall performance across all metrics, highlighting the complementary benefits of language-grounded functional and spatial relations.}
+\label{tab:quant-r1}
+% \vspace{-0.3cm}
+\resizebox{\textwidth}{!}{
+    \begin{tabular}{l c c c c c c c c}
+    \toprule
+    \textbf{Condition} 
+    & CD$\downarrow$ 
+    & EMD$\downarrow$ 
+    & r-FID$\downarrow$ 
+    & r-KID$\downarrow$ 
+    & P-FID$\downarrow$ 
+    & P-KID$\downarrow$ 
+    & CLIP(I-T)$\uparrow$ 
+    & ULIP-T$\uparrow$ \\
+    \midrule
+    
+    Image 
+    & 1.272 & 0.174 & 8.573 & 0.0030 & 1.065 & 0.0020 & 0.235 & 0.155 \\
+    
+    Text 
+    & 1.264 & 0.167 & 8.091 & \cellcolor{CustomLightLightPurple}0.0026 & 1.210 & 0.0021 & 0.239 & 0.158 \\
+    
+    Functional Triplets (FT) 
+    & 1.348 & 0.180 & 9.214 & 0.0031 & 1.324 & 0.0023 & 0.201 & 0.141 \\
+    
+    Spatial Triplets (ST) 
+    & 1.321 & 0.179 & 8.932 & 0.0029 & 1.278 & 0.0022 & 0.214 & 0.147 \\
+
+    \midrule
+    Text+Image 
+    & 0.771 & 0.145 
+    & 6.753 
+    & \cellcolor{CustomLightLightPurple}0.0026 
+    & 0.889 
+    & \cellcolor{CustomLightLightPurple}0.0015 
+    & 0.238 & 0.158 \\
+    
+    Text+FT 
+    & 0.821 & 0.150 
+    & 7.032 
+    & 0.0027 
+    & 0.948 
+    & 0.0016 
+    & 0.241 & 0.164 \\
+    
+    Text+ST 
+    & \cellcolor{CustomLightLightPurple}0.298 
+    & 0.112 
+    & 6.842 
+    & \cellcolor{CustomLightLightPurple}0.0026 
+    & 0.782 
+    & 0.0016 
+    & \cellcolor{CustomLightLightPurple}0.245 
+    & 0.169 \\
+    
+    Text+FT+ST 
+    & 0.161 
+    & \cellcolor{CustomLightLightPurple}0.085 
+    & \cellcolor{CustomLightLightPurple}5.708 
+    & \cellcolor{CustomLightPurple}0.0018 
+    & \cellcolor{CustomLightPurple}0.701 
+    & \cellcolor{CustomLightPurple}0.0011 
+    & \cellcolor{CustomLightLightPurple}0.245
+    & \cellcolor{CustomLightLightPurple}0.174 \\
+
+    \textbf{Text+Image+FT+ST} 
+    & \cellcolor{CustomLightPurple}0.147 
+    & \cellcolor{CustomLightPurple}0.080 
+    & \cellcolor{CustomLightPurple}5.432 
+    & \cellcolor{CustomLightPurple}0.0018 
+    & \cellcolor{CustomLightLightPurple}0.725 
+    & \cellcolor{CustomLightPurple}0.0011 
+    & \cellcolor{CustomLightPurple}0.251 
+    & \cellcolor{CustomLightPurple}0.176 \\
+    
+    \bottomrule
+    \end{tabular}
+}
+\end{table*}
+
+\noindent\textbf{Qualitative Examples.} Figure~\ref{fig:qualitative_r2} illustrates the overall generation process, showing each stage of our framework from textual input to final 3D assembly. 
+Given a textual input with optional image input, they are then enriched through articulated \textit{functional} and \textit{spatial triplets} (FT \& ST). Leveraging these structured representations, the model synthesizes high-quality parts and semantically coherent objects. As shown in the last two columns, \modelname successfully captures both individual parts and their global arrangement, enabling controllable and interpretable 3D generation without explicit geometric supervision or bounding-box guidance.
+
+
+
+
+
+\noindent\textbf{Perceptual Evaluation.} We report render-FID/KID and P-FID/P-KID separately in the \Cref{tab:quant-r4}. As shown, our model achieves the best perceptual performance across all four datasets, with HoloPart and PartCrafter alternating as the strongest baselines depending on the metric. These results mirror the trends observed in the geometric evaluations, further confirming the advantages of our relational-aware generative framework.\looseness-1
+
+
+ 
+\noindent\textbf{Condition-wise Analysis.} Table~\ref{tab:quant-r1} reports quantitative results under different conditioning setups. 
+Among single-condition variants, spatial triplets (ST) deliver the largest improvement over text- or image-only baselines, achieving comparable or even better scores than the \texttt{Text+Image} setting. This confirms that language-grounded spatial relations provide strong geometric priors that guide assembly and alignment without requiring explicit 3D bounding-box supervision. In contrast, functional triplets (FT) alone perform less effectively, as their high-level semantics (\eg \emph{support}, \emph{attach}, \emph{hinge}) are linguistically abstract and do not directly constrain geometry. 
+However, FT plays a complementary role by bridging the gap between textual intent and geometric structure. When combined with ST, it improves functional coherence across parts and stabilizes relational learning. Remarkably, the combined \texttt{Text+FT+ST} setting achieves performance that is competitive with, and in several metrics nearly matches, the full \texttt{Text+Image+FT+ST} configuration despite using no image input at all. The results show that our relational triplets can supply supervision, demonstrating that structured linguistic relationships (functional + spatial) can encode much of the geometric and compositional information typically learned from visual cues. Finally, adding image guidance (\texttt{Text+Image+FT+ST}) produces the strongest performance overall, confirming that visual evidence and relational reasoning are synergistic.
+
+
+\definecolor{DeltaColor}{RGB}{180,70,70}
+\newcommand{\deltaval}[1]{\textcolor{DeltaColor}{($\Delta$ #1)}}
+
+\begin{table*}[t!]
+    % \vspace{-0.3cm}
+    \centering
+    \setlength{\tabcolsep}{10pt}
+    \caption{\textbf{Relation parsing robustness at inference.} We compare three inference conditions for constructing relational triplets during test time: (1) with additional VLM (Qwen2.5-VL \& ChatGPT-5), (2) oracle relations with ground-truth triplets, and (3) prompt-only conditioning. For the prompt-only row, we report the gap to the best-performing variant in each metric in parentheses. Highlighted \colorbox{CustomLightPurple}{best} and \colorbox{CustomLightLightPurple}{second-best}.}
+    \label{tab:vlm_reliance}
+    \resizebox{\linewidth}{!}{
+        \begin{tabular}{l c c c c}
+        \toprule
+        \textbf{Method} & \textbf{r-FID}$\downarrow$ & \textbf{CD}$\downarrow$ & \textbf{ULIP-T}$\uparrow$ & \textbf{IoU}$\downarrow$ \\
+        \midrule
+        HoloPart & 10.942 & 0.334 & 0.113 & 0.723 \\
+        PartCrafter & 11.134 & 0.312 & 0.109 & 0.717 \\
+        \modelnamegradient + Qwen2.5-VL 
+        & \cellcolor{CustomLightLightPurple}9.701 
+        & 0.101 
+        & \cellcolor{CustomLightPurple}0.161 
+        & 0.491 \\
+        \modelnamegradient + GPT-5 
+        & 9.744 
+        & \cellcolor{CustomLightPurple}0.097 
+        & \cellcolor{CustomLightLightPurple}0.153 
+        & \cellcolor{CustomLightPurple}0.469 \\
+        \modelnamegradient + Oracle 
+        & \cellcolor{CustomLightPurple}9.684 
+        & 0.101 
+        & \cellcolor{CustomLightPurple}0.161 
+        & \cellcolor{CustomLightLightPurple}0.471 \\
+        \modelnamegradient            
+        & 9.783 \deltaval{0.099} 
+        & \cellcolor{CustomLightLightPurple}0.099 \deltaval{0.002} 
+        & \cellcolor{CustomLightLightPurple}0.153 \deltaval{0.008} 
+        & 0.474 \deltaval{0.005} \\
+        \bottomrule
+        \end{tabular}
+    }
+\end{table*}
+\noindent \textbf{Robustness to Relation Parsing.}
+\label{subsec:vlm_robustness}
+A key question is whether our model depends on a particular relational parser at inference time to supplement FT and ST, or whether the model has already internalized the relational structure knowledge. To study this, we evaluate three inference settings: (i) \textbf{VLM-parsed relations}, with two parser variants: the same VLM used for dataset construction (Qwen2.5-VL) and a stronger external parser (ChatGPT-5). (ii) \textbf{prompt-only conditioning} without explicit relation parsing, and (iii) \textbf{oracle relations} using ground-truth triplets. As shown in \Cref{tab:vlm_reliance}, prompt-only inference remains competitive, indicating that the model internalizes substantial part-level and assembly priors during training. The small gap between Qwen2.5-VL and ChatGPT-5 further suggests that the gains come from the RSL mechanism rather than parser-specific artifacts.
+
+\begin{table}[t!]
+\centering
+% \vspace{-0.5cm}
+\caption{\textbf{Quantitative evaluation on part-level 3D generation.}
+We compare methods that explicitly generate part meshes on part-annotated datasets.
+\colorbox{CustomLightPurple}{Best} and \colorbox{CustomLightLightPurple}{second-best} results are highlighted.}
+\label{tab:quant_part_level}
+
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l c c c c c c}
+    \toprule
+    \multirow{2}{*}{\textbf{Method}} 
+    & \multicolumn{3}{c}{\textbf{ShapeNet}} 
+    & \multicolumn{3}{c}{\textbf{PartRel3D}} \\
+    \cmidrule(lr){2-4} \cmidrule(lr){5-7}
+    & CD$\downarrow$ & EMD$\downarrow$ & F-Score$\uparrow$
+    & CD$\downarrow$ & EMD$\downarrow$ & F-Score$\uparrow$ \\
+    \midrule
+    HoloPart
+    & 0.162 & 0.625 & \cellcolor{CustomLightLightPurple}0.758
+    & 0.153 & \cellcolor{CustomLightLightPurple}0.598 & 0.741 \\
+    PartCrafter
+    & \cellcolor{CustomLightLightPurple}0.141 & \cellcolor{CustomLightLightPurple}0.603 & 0.732
+    & \cellcolor{CustomLightLightPurple}0.137 & 0.612 & \cellcolor{CustomLightLightPurple}0.756 \\
+    \modelnamegradient
+    & \cellcolor{CustomLightPurple}0.088 & \cellcolor{CustomLightPurple}0.451 & \cellcolor{CustomLightPurple}0.863
+    & \cellcolor{CustomLightPurple}0.081 & \cellcolor{CustomLightPurple}0.438 & \cellcolor{CustomLightPurple}0.772 \\
+    \bottomrule
+\end{tabular}
+}
+\end{table}
+
+\noindent\textbf{Part-Level Generation.}
+\Cref{tab:quant_part_level} complements our object-level evaluation by measuring reconstruction fidelity on individual generated parts (CD, EMD, and F-score). 
+We additionally report the F-score at threshold 0.005 by computing precision/recall between sampled points from the generated and ground-truth part surfaces. Across part-annotated datasets, \modelnamegradient consistently achieves the best per-part geometry quality, indicating that its gains are not only due to improved global assembly but also stronger generation of each component. In particular, the improvements in F-score show that \modelnamegradient recovers more accurate part surfaces rather than merely reducing average distance metrics, confirming that the proposed DPL-RSL synchronization benefits fine-grained part geometry generation in addition to overall object coherence.
+
+
+
+
+
+
+
+
+\begin{table}[t]
+% \vspace{-0.5cm}
+\setlength{\tabcolsep}{3pt}
+\centering
+\caption{\textbf{Ablation on the number of local RSL tokens $K_m$.} We vary the number of semantic controller tokens used for local relational-semantic guidance. Highlighted \colorbox{CustomLightPurple}{best} and \colorbox{CustomLightLightPurple}{second-best} results.}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{c c c c c c c}
+    \toprule
+    \textbf{$K_m$} & CD$\downarrow$ & EMD$\downarrow$ & IoU$\downarrow$ & CLIP(N-T)$\uparrow$ & CLIP(I-T)$\uparrow$ & ULIP-T$\uparrow$ \\
+    \midrule
+    8  & 0.091 & 0.438 & 0.302 & 0.171 & 0.193 & 0.147 \\
+    \cellcolor{CustomLightPurple}16 & \cellcolor{CustomLightPurple}0.084 & \cellcolor{CustomLightPurple}0.421 & \cellcolor{CustomLightPurple}0.286 & \cellcolor{CustomLightPurple}0.179 & \cellcolor{CustomLightPurple}0.200 & \cellcolor{CustomLightPurple}0.153 \\
+    32 & \cellcolor{CustomLightLightPurple}0.085 & \cellcolor{CustomLightLightPurple}0.423 & \cellcolor{CustomLightLightPurple}0.301 & 0.178 & \cellcolor{CustomLightLightPurple}0.199 & \cellcolor{CustomLightLightPurple}0.152 \\
+    64 & 0.087 & 0.425 & \cellcolor{CustomLightLightPurple}0.301 & \cellcolor{CustomLightLightPurple}0.177 & 0.189 & \cellcolor{CustomLightPurple}0.153 \\
+
+    \bottomrule
+\end{tabular}}
+\label{tab:rsl_k}
+\end{table}
+\noindent\textbf{Number of Local RSL Tokens.}
+RSLs act as semantic controllers, and their count $K_m$ reflects the number of meaningful part-level attributes or relations. In \datasetname, most objects contain roughly 10--30 such cues, so the token budget naturally remains small. We therefore evaluate $K_m\!\in\!\{8,16,32,64\}$, a range that covers typical semantic density while keeping diffusion attention efficient.  As shown in Table \ref{tab:rsl_k}, performance stabilizes once $K_m \ge 16$, indicating that only a modest number of semantic tokens is needed for strong guidance. We set $K_m\!=\!16$ as the default in all experiments.
+
+
+\begin{table*}[t]
+\centering
+
+\caption{\textbf{Robustness to rare parts and held-out relations.} 
+We evaluate in-distribution (ID) test data and two out-of-distribution (OOD) splits: OOD-parts (tail part labels) and OOD-rel (held-out relation predicates). 
+We report absolute scores and the change relative to ID in parentheses ($\Delta$).}
+\label{tab:novel_parts}
+% \vspace{-1em}
+\setlength{\tabcolsep}{10pt}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{l l c c c c}
+\toprule
+\textbf{Method} & \textbf{Split} & \textbf{r-FID}$\downarrow$ & \textbf{CD}$\downarrow$ & \textbf{ULIP-T}$\uparrow$ & \textbf{IoU}$\downarrow$ \\
+\midrule
+\multirow{3}{*}{HoloPart} 
+& ID  & 10.942 & 0.334 & 0.113 & 0.723 \\
+& OOD-parts & 12.318 \deltaval{1.376} & 0.392 \deltaval{0.058} & 0.101 \deltaval{0.012} & 0.781 \deltaval{0.058} \\
+& OOD-rel   & 12.701 \deltaval{1.759} & 0.408 \deltaval{0.074} & 0.098 \deltaval{0.015} & 0.797 \deltaval{0.074} \\
+\midrule
+\multirow{3}{*}{PartCrafter} 
+& ID  & 11.134 & 0.312 & 0.109 & 0.717 \\
+& OOD-parts & 12.206 \deltaval{1.072} & 0.358 \deltaval{0.046} & 0.097 \deltaval{0.012} & 0.759 \deltaval{0.042} \\
+& OOD-rel   & 12.583 \deltaval{1.449} & 0.371 \deltaval{0.059} & 0.094 \deltaval{0.015} & 0.771 \deltaval{0.054} \\
+\midrule
+\multirow{3}{*}{\modelnamegradient}
+& ID  & 9.783 & 0.099 & 0.153 & 0.474 \\
+& OOD-parts & 10.412 \deltaval{0.629} & 0.113 \deltaval{0.014} & 0.141 \deltaval{0.012} & 0.506 \deltaval{0.032} \\
+& OOD-rel   & 10.631 \deltaval{0.848} & 0.118 \deltaval{0.019} & 0.139 \deltaval{0.014} & 0.519 \deltaval{0.045} \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\noindent\textbf{Generalization Beyond Clean Part Decompositions.}
+\label{subsec:novel_parts}
+A key concern for part-based generators is reliance on clean, taxonomy-consistent part decompositions. To quantify robustness beyond the most common training configurations, we construct two out-of-distribution (OOD) evaluation splits that probe novel part and novel relation generalization.
+(i) \textbf{OOD-parts (rare-part split):} we compute the training-set frequency of each part label (object-level occurrence) and define \emph{rare} parts as those in the tail of this distribution, with a minimum-count filter (at least 2) to avoid noisy labels; the OOD-parts split includes all test objects that contain at least one rare part label.
+(ii) \textbf{OOD-rel (novel-relation split):} we hold out a subset of relation predicates during training by removing all triplets whose predicate $\rho$ belongs to a held-out set, and evaluate on test samples that include at least one held-out predicate.
+We report the same fidelity, alignment, and structure metrics as in the main evaluation (Render-FID, CD, ULIP-T, and IoU as a part-independence measure).
+
+As shown in \Cref{tab:novel_parts}, all methods degrade under OOD shifts, but \modelnamegradient exhibits smaller performance drops than prior part-based baselines: for example, under OOD-rel, PartCrafter increases from 11.134 to 12.583 in Render-FID ($\Delta$ 1.449), while \modelname increases from 9.783 to 10.631 ($\Delta$ 0.848). Moreover, \modelname maintains strong text-shape alignment under both splits (ULIP-T drops by only $\Delta$ 0.012-0.014), indicating that the learned relational priors generalize beyond the dominant training taxonomy and support coherent assembly even when parts or relations are less common.
+
+
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Inference-time Comparison.} We report per-sample inference latency. Methods are grouped by task type (object-level, part-level, or scene-level generation); timings should be interpreted within each row. \colorbox{CustomLightPurple}{Best} time is highlighted.}
+% \vspace{-0.4cm}
+\label{tab:inference_time_only}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{l c c c c c c}
+\toprule
+\textbf{Task} 
+& \textbf{HoloPart} 
+& \textbf{PartCrafter} 
+& \textbf{TRELLIS} 
+& \textbf{CLAY} 
+& \textbf{MIDI} 
+& \textbf{\modelnamegradient} \\
+\midrule
+Object Gen.      & --   & --   & 95s  & 118s & --   & \colorbox{CustomLightPurple}{45s}   \\
+Part-level Gen.  & 21m  & 112s & --   & --   & --   & \colorbox{CustomLightPurple}{109s}  \\
+3D Scene Gen.    & --   & 64s  & --   & --   & 102s & \colorbox{CustomLightPurple}{52s}   \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\noindent\textbf{Inference Efficiency.} We compare per-sample inference latency across representative 3D generation methods in \Cref{tab:inference_time_only}. Since these methods target different settings (object-level, part-level, and scene-level), we group comparisons by task type and interpret timings within each row. For \modelnamegradient, we report the \emph{prompt-only} setting to isolate the cost of the generative backbone; optional external VLM parsing is not required and is excluded from timing. The results show that \modelnamegradient remains efficient despite its semantic synchronization design.
+
+
+\section{Applications}
+\label{app:applications}
+\subsection{Mini-scene Generation}
+In this task, \modelname generates a coherent multi-object arrangement (a small scene) directly from a text prompt that describes several semantically related objects and their spatial relations. During generation, we treat each object as a macro-part, represented by its aggregated DPLs $(\mathbf{L}^{\text{3D}}_i, \mathbf{L}^{\text{2D}}_i)$ and a relational graph derived from scene-level captions. These scene graphs are constructed using the same canonicalization procedure, producing inter-object triplets $(o_i, o_j, \rho)$ that describe spatial and functional relations. The resulting scene-level semantic tokens $\mathbf{S}^{\text{scene}}$ guide object placement through cross-object attention, ensuring spatial consistency while preserving each object’s internal structure. To synthesize a complete scene, objects are first sampled independently and then jointly refined by re-synchronizing their DPLs under $\mathbf{S}^{\text{scene}}$. Quantitatively, \Cref{tab:scene_gen} shows that \modelname improves both geometric fidelity and compositional consistency over prior methods, achieving lower CD and higher F-score. \Cref{fig:more_miniscene} further demonstrates that this process yields diverse, coherent mini-scenes.\looseness-1
+\begin{table}[t]
+\centering
+\setlength{\tabcolsep}{6pt}
+\caption{\textbf{Evaluation on 3D Object-Composed Scene Generation.}
+We report results on \textbf{3D-Front} and an \textbf{Occluded} subset.
+We report CD$\downarrow$, F-score$\uparrow$, and IoU$\downarrow$, together with inference runtime$\downarrow$ per scene. Highlighted \colorbox{CustomLightPurple}{best} and \colorbox{CustomLightLightPurple}{second-best}.}
+\label{tab:scene_gen}
+% \vspace{-0.3cm}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{l  c c c  c c c  c}
+\toprule
+\multirow{2}{*}{\textbf{3D Scene Generation}} 
+& \multicolumn{3}{c}{\textbf{3D-Front}} 
+& \multicolumn{3}{c}{\textbf{3D-Front (Occluded)}} 
+& \multirow{2}{*}{\textbf{Run Time}$\downarrow$} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} 
+& \textbf{CD}$\downarrow$ & \textbf{F-Score}$\uparrow$ & \textbf{IoU}$\downarrow$
+& \textbf{CD}$\downarrow$ & \textbf{F-Score}$\uparrow$ & \textbf{IoU}$\downarrow$
+& \\
+\midrule
+MIDI \cite{huang2025midi} 
+& 0.1602 & 0.7931 & \cellcolor{CustomLightLightPurple}0.0013
+& 0.2591 & 0.6618 & \cellcolor{CustomLightLightPurple}0.0020
+& 80s \\
+PartCrafter 
+& \cellcolor{CustomLightLightPurple}0.1528 & \cellcolor{CustomLightLightPurple}0.8085 & 0.0016
+& \cellcolor{CustomLightLightPurple}0.2387 & \cellcolor{CustomLightLightPurple}0.7042 & 0.0022
+& \cellcolor{CustomLightLightPurple}42s \\
+\modelnamegradient 
+& \cellcolor{CustomLightPurple}0.1495 & \cellcolor{CustomLightPurple}0.8146 & \cellcolor{CustomLightPurple}0.0012
+& \cellcolor{CustomLightPurple}0.2321 & \cellcolor{CustomLightPurple}0.7128 & \cellcolor{CustomLightPurple}0.0019
+& \cellcolor{CustomLightPurple}40s \\
+\bottomrule
+\end{tabular}
+}
+\vspace{-0.2cm}
+\end{table}
+
+\subsection{Articulated Object Generation}
+To model articulation, we first construct paired configurations of the same object representing opposite canonical poses. Following~\cite{gao2024partgs,yu2025part}, we estimate per-part transformations $\mathcal{T}_i\!=\!(\mathbf{R}_i, \mathbf{t}_i)$ by aligning the corresponding parts across the two states. Each part is first identified through fixed part embeddings $e_i$, and the transformation parameters are derived via rigid motion fitting between the part’s geometry in the two poses. This yields a compact articulation field $\{\mathcal{T}_i\}_{i=1}^N$ describing how each part moves relative to its canonical configuration.
+Once transformations are obtained, we reconstruct articulated motion by applying $\mathcal{T}_i$ to the canonical part meshes and reassembling the original objects. The resulting articulated objects maintain structural integrity across states and preserve semantic consistency through the persistent part embeddings. This setup allows us to visualize or simulate motion between poses without any re-optimization or diffusion-based retraining. As illustrated in \Cref{fig:more_arti}, our relationally grounded model naturally produces articulated 3D assets that preserve structural consistency across different motion states. 
+
+
+
+\subsection{Part Editing}
+To edit a specific part, we isolate its DPLs using the part identifier and freeze all non-target slots, keeping the global relational context $\mathbf{S}^{\text{glb}}$ fixed. We then perform localized re-denoising via partial DDIM inversion: the object is inverted to an intermediate noise level $\tau$, and only the target part’s 3D and 2D latents are optimized. Afterward, the updated DPLs are decoded and briefly re-synchronized with the rest of the object to ensure structural coherence. More results on part editing are available in \Cref{fig:more_part_editing}.
+\begin{figure}[t!]
+\setcounter{figure}{9}
+    \centering
+    \includegraphics[width=0.99\linewidth]{assets/figures/qual_results_more_miniscene.pdf}
+    % \vspace{-0.3cm}
+    \caption{\textbf{Mini-scene Generation Results.}}
+    \label{fig:more_miniscene}
+\end{figure}
+
+
+\section{Broader Impacts}
+The ability to generate, compose, and edit 3D objects at the part level has broad implications across robotics, simulation, virtual content creation, and digital twin systems. \modelnamenc contributes to this space by offering a semantically grounded framework that produces structurally coherent, fine-grained 3D assets directly from language. This capability can enhance how embodied agents reason about objects, support richer interaction models in simulation, and accelerate the creation of editable assets for entertainment, industrial design, and education. In practical settings, such compositional generation can reduce the cost and expertise barrier for producing accurate and customizable 3D models, benefiting designers, animators, and researchers who rely on physically meaningful structures. 
+
+At the same time, generative systems of this kind carry risks, including potential privacy concerns when reconstructing real-world objects, intellectual property considerations when producing stylized assets, and misuse in synthetic media pipelines. Although \modelnamenc is intended for research and educational use, we encourage responsible deployment practices that respect consent, attribution, and content integrity. Its modular and transparent design does not eliminate the need for careful governance. Deployment should still follow best practices around provenance, data consent, and domain-specific usage guidelines. Overall, we believe the benefits of controllable, semantically structured 3D generation outweigh the risks when accompanied by appropriate oversight and ethical use.
+\clearpage
+\newpage
+
+
+
+\begin{figure}[p]
+    \centering
+    \includegraphics[height=0.9\textheight,keepaspectratio]{assets/figures/qual_results_more_arti.pdf}
+    \caption{\textbf{Part Articulation Results.} Our relationally grounded \modelnamegradient model naturally produces articulated 3D assets that preserve structural consistency across different motion states.}
+    \label{fig:more_arti}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \includegraphics[height=0.9\textheight,keepaspectratio]{assets/figures/qual_results_more_pedit.pdf}
+    \caption{\textbf{Additional Part Editing Results.} \modelnamegradient allows diverse yet consistent part-level 3D asset generation.}
+    \label{fig:more_part_editing}
+\end{figure}
+
+\end{document}
+
+

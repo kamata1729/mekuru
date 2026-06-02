@@ -1,0 +1,116 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1 : Seoul World Model (SWM) generates videos over a kilometer grounded in a real city. A camera trajectory placed on a map produces continuous dynamic video depicting actual surroundings along the route. Users can further reshape the scene through text prompts, enabling imaginative scenarios."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2 : Data overview: (a) real street-view and (b) synthetic datasets. The satellite-view map (leftmost column) shows the target video trajectory, with green and red indicating the start and end points, and yellow indicating reference view locations selected via cross-temporal pairing."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3 : View interpolation pipeline: (a) Keyframe conditioning via channel concatenation, and (b) Keyframe conditioning with intermittent freeze-frame strategy ( Ours ). 4F and 1F denote latents derived from four frames and one frame, respectively, prior to the 4 × \\times temporal compression of the 3D VAE."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 4 : Model overview. Given a start location, SWM autoregressively generates video grounded in a real city based on text prompt P ( i ) P^{(i)} , and target camera trajectory 𝐂 ( i ) \\mathbf{C}^{(i)} , retrieving the relevant street-view images from a geo-indexed database. These retrieved images provide a Virtual Lookahead Sink for long-horizon stability and serve as conditioning for geometric referencing and semantic referencing to ground the generation in real-world geometry and appearance. The model generates each chunk autoregressively conditioned on self-generated history."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-05.png",
+      "fig-06.png"
+    ],
+    "caption": "Figure 5 : Virtual Lookahead Sink: (a) Vanilla attention sink, (b) virtual lookahead sink ( Ours ).\n(a) anchors to the initial frame, whose guidance weakens as the camera moves farther away. (b) dynamically retrieves the nearest street-view as a virtual future destination."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-07.png"
+    ],
+    "caption": "Figure 7 : Qualitative results. Grounded in a real-world city, SWM can (a) generate high-fidelity videos across diverse scenarios from user-guided text prompts, (b) remain robust to diverse camera trajectories, and (c) reduce error accumulation, enabling long-horizon generation over several kilometers."
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-08.png"
+    ],
+    "caption": "Figure 8 : Qualitative comparisons with other methods. Across Busan- and Ann-Arbor-City-Bench, SWM produces physically grounded videos consistent with real urban structure and camera motion. Other world models, not originally designed for real-world grounding, tend to struggle with scene coherence, trajectory alignment, or long-horizon stability in this setting."
+  },
+  {
+    "num": 10,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-09.png",
+      "fig-10.png"
+    ],
+    "caption": "Figure 9 : Qualitative ablation results. (a) Our full model, (b) ours without VL sink, and (c) ours without semantic referencing. VL Sink prevents error accumulation over long trajectories, while semantic referencing preserves appearance details."
+  },
+  {
+    "num": 11,
+    "paper_fig_num": "11",
+    "files": [
+      "fig-11.png"
+    ],
+    "caption": "Figure 11 : Coverage area. Spatial distribution of collected street-view data within the Seoul Metropolitan Area."
+  },
+  {
+    "num": 12,
+    "paper_fig_num": "12",
+    "files": [
+      "fig-12.png"
+    ],
+    "caption": "Figure 12 : Qualitative comparison of view interpolation strategies. Channel concatenation and our Intermittent Freeze-Frame (IFF)."
+  },
+  {
+    "num": 13,
+    "paper_fig_num": "13",
+    "files": [
+      "fig-13.png"
+    ],
+    "caption": "Figure 13 : Effect of the number of retrieved references K K ."
+  },
+  {
+    "num": 14,
+    "paper_fig_num": "14",
+    "files": [
+      "fig-14.png"
+    ],
+    "caption": "Figure 14 : Attention sink comparison under Self-Forcing. Sliding-window FID over time for different sink strategies in the SF configuration."
+  },
+  {
+    "num": 15,
+    "paper_fig_num": "15",
+    "files": [
+      "fig-15.png"
+    ],
+    "caption": "Figure 15 : Failure cases. Vehicles occasionally appear or disappear abruptly due to temporally inconsistent street-view sequences in the training data."
+  },
+  {
+    "num": 16,
+    "paper_fig_num": "16",
+    "files": [
+      "fig-16.png"
+    ],
+    "caption": "Figure 16 : Additional qualitative ablation results. We show the effect of each component on generation quality on the Busan long-horizon benchmark. Specifically, (a) ours without VL sink, (b) ours with first-frame attention sink, (c) ours with first-position attention sink, (d) ours without geometric referencing, (e) ours without semantic referencing, and (f) ours without cross-temporal pairing."
+  }
+]

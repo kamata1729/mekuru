@@ -1,0 +1,15 @@
+\section{\datasetname Dataset}
+\label{subsec:dataset}
+Existing 3D datasets such as PartNet~\cite{mo2019partnet},  Objaverse~\cite{deitke2023objaverse}, and PartVerse~\cite{dong2025one} provide large-scale geometric diversity but are limited in semantic grounding and relational coverage. They often include either geometry-only annotations or unconstrained text captions without consistent part correspondence, limiting their suitability for training models that understand object assembly (how parts connect) and semantics (what roles parts play).
+To overcome these limitations, we introduce \datasetnamegradient, a large-scale, relationally annotated extension of PartVerse~\cite{dong2025one} that links part geometry, appearance, and language through explicit functional and spatial relationships. Each object in \datasetname is augmented with canonicalized triplets that encode both functional dependencies (\eg support, attach, hinge) and spatial arrangements (\eg above, touching, aligned-with), providing large-scale supervision of assembly-level semantics in 3D (\Cref{fig:dataset_example}).
+\input{assets/figures/dateset_example}
+\input{assets/tables/quant-r3}
+
+\noindent \textbf{Functional Triplets} capture how parts interact in terms of support, attachment, and articulation. 
+Given part- and object-level descriptions, we canonicalize phrases such as ``legs support seat'' or ``handle attached to body'' into triplets $(i,j,\rho^\text{function})$, where $i,j$ are part indices and $\rho^{\text{function}}$ is a functional predicate (\eg \texttt{support}, \texttt{attach}, \texttt{hinge}, \texttt{symmetry}). \looseness-1
+
+\noindent \textbf{Spatial Triplets} capture geometric and positional relations between parts. Each triplet has the same form $(i,j,\rho^\text{spatial})$, where $i$ and $j$ still index parts from the set of object parts $\mathcal{P}$, but $\rho^\text{spatial}$ is a predicate drawn from a controlled vocabulary of interpretable, assembly-relevant predicates. These include vertical relations (\texttt{above}, \texttt{below}, \texttt{on-top-of}, \texttt{under}), horizontal relations (\texttt{in-front-of}, \texttt{behind}, \texttt{left-of}, \texttt{right-of}), containment relations (\texttt{inside}, \texttt{surrounding}), symmetry/arrangement (\texttt{symmetric-with}, \texttt{parallel-to}, \texttt{aligned-with}), proximity and contact relations (\texttt{touching}, \texttt{attached-to}, \texttt{connected-with}).
+
+The resulting \datasetname dataset contains approximately 11K part-labeled objects spanning 175 object categories, with over 90K individual parts and 300K canonicalized relational triplets. On average, each object contains 8.2 parts and 27 inter-part relations, providing dense structural supervision. Additional details, dataset statistics, and canonicalization criteria are available in the Appendix.
+
+

@@ -1,0 +1,127 @@
+%% This file contains a number of tweaks that are typically applied to the main document.
+%% They are not enabled by default, but can be enabled by uncommenting the relevant lines.
+
+%%
+%% Inline annotations; for predefined colors, refer to "dvipsnames" in the xcolor package:
+%% https://tinyurl.com/overleaf-colors
+%%
+\newcommand{\red}[1]{{\color{red}#1}}
+\newcommand{\todo}[1]{{\color{red}#1}}
+\newcommand{\TODO}[1]{\textbf{\color{red}[TODO: #1]}}
+
+% for fig and table
+\newcommand{\fig}[1]{Fig. \ref{#1}}
+\newcommand{\eq}[1]{Eq. \ref{#1}}
+\newcommand{\tab}[1]{Tab. \ref{#1}}
+\newcommand{\tabincell}[2]{\begin{tabular}{@{}#1@{}}#2\end{tabular}}
+
+\definecolor{isabelline}{RGB}{244, 240, 236}
+\definecolor{kaiming-green}{RGB}{57,181,74} % kaiming green
+\definecolor{lightblue}{RGB}{240, 246, 254}
+\definecolor{lightgray}{RGB}{242,242,242}
+\definecolor{rust}{RGB}{192,79,21}
+\definecolor{coral}{RGB}{243,151,144}
+\definecolor{iceblue}{RGB}{199,214,234}
+
+\usepackage[toc,page,header]{appendix}
+\usepackage{minitoc}
+\doparttoc % Tell to minitoc to generate a toc for the parts
+\faketableofcontents % Run a fake tableofcontents command for the partocs
+\usepackage{animate}
+\usepackage{xcolor}    % 用于控制caption的深灰颜色
+\usepackage{arydshln}
+\usepackage{float}
+\usepackage{xspace}
+\usepackage{placeins}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{multirow}
+\usepackage{pifont}
+\usepackage{marvosym}
+\usepackage{colortbl}
+\usepackage{wrapfig}
+\usepackage{subcaption}
+\setcounter{topnumber}{5}
+\usepackage{bm}
+\usepackage{threeparttable}
+\usepackage{ragged2e}
+\usepackage{animate}
+
+%
+% \usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{amssymb}
+\usepackage{array}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+\usepackage{setspace}
+\usepackage[ruled,norelsize]{algorithm2e}
+\newcommand{\SkipBeforeAndAfter}{\vspace{-1cm}}
+\definecolor{commentcolor}{RGB}{110,154,155}   % define comment color
+\newcommand{\PyComment}[1]{\ttfamily\textcolor{commentcolor}{\# #1}}  % add a "#" before the input text "#1"
+\newcommand{\PyCode}[1]{\ttfamily\textcolor{black}{#1}} % \ttfamily is the code font
+
+% \usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{makecell}
+\newcommand{\ddplus}[1]{\textsubscript{\color{blue}#1}}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage[dvipsnames,table]{xcolor}
+
+\usepackage[many]{tcolorbox}
+\usepackage{arydshln}
+\newtcolorbox{conclusionbox}{
+    enhanced,
+    colback=lightblue,
+    colframe=teal!70!black,
+    boxrule=0.8pt,
+    arc=4pt,
+    drop shadow=gray!50,
+    left=6pt, right=6pt,
+    top=4pt, bottom=4pt,
+    parbox=false
+}
+
+%%
+%% disable for camera ready / submission by uncommenting these lines  
+%%
+% \renewcommand{\TODO}[1]{}
+% \renewcommand{\todo}[1]{#1}
+
+%%
+%% work harder in optimizing text layout. Typically shrinks text by 1/6 of page, enable
+%% it at the very end of the writing process, when you are just above the page limit
+%%
+% \usepackage{microtype}
+
+%%
+%% fine-tune paragraph spacing
+%%
+% \renewcommand{\paragraph}[1]{\vspace{.5em}\noindent\textbf{#1.}}
+
+%%
+%% globally adjusts space between figure and caption
+%%
+% \setlength{\abovecaptionskip}{.5em}
+
+
+%%
+%% Allows "the use of \paper to refer to the project name"
+%% with automatic management of space at the end of the word
+%%
+% \usepackage{xspace}
+% \newcommand{\paper}{ProjectName\xspace}
+
+%%
+%% Commonly used math definitions
+%%
+% \DeclareMathOperator*{\argmin}{arg\,min}
+% \DeclareMathOperator*{\argmax}{arg\,max}
+
+%%
+%% Tigthen underline
+%%
+% \usepackage{soul}
+% \setuldepth{foobar}

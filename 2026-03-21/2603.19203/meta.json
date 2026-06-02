@@ -1,0 +1,18 @@
+{
+  "id": "2603.19203",
+  "title": "Tinted Frames: Question Framing Blinds Vision-Language Models",
+  "subtitle_ja": "質問の形式がVLMの視覚注意を変え、精度低下と回答不一致を引き起こすことを実証",
+  "subtitle_en": "Question framing shifts visual attention in VLMs, causing accuracy drops and cross-framing inconsistency",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Vision-Language Models", "VLM", "Visual Attention", "Question Framing", "Prompt Tuning", "Visual Grounding", "Attention Rollout", "Cross-Framing Inconsistency", "MCQ", "Yes/No", "open-ended", "GQA", "SeedBench"],
+  "card_tags": [
+    {"label": "VLM"},
+    {"label": "Visual Attention", "type": "alt"},
+    {"label": "Question Framing", "type": "neutral"},
+    {"label": "Prompt Tuning", "type": "neutral"}
+  ],
+  "search_extra": "視覚言語モデル 視覚注意 質問フレーミング プロンプトチューニング 注意整合 クロスフレーミング不一致 visual grounding attention misallocation selective blindness"
+}

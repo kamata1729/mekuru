@@ -1,0 +1,2542 @@
+1]KAIST
+2]Adobe Research
+3]MAUM AI
+\contribution
+[†]Co-corresponding Authors
+\contribution
+[*]Work done during Adobe Research internship.
+WorldCam: Interactive Autoregressive 3D Gaming Worlds with Camera Pose as a Unifying Geometric Representation
+Jisu Nam
+Yicong Hong
+Chun-Hao Paul Huang
+Feng Liu
+JoungBin Lee
+Jiyoung Kim
+Siyoon Jin
+Yunsung Lee
+Jaeyoon Jung
+Suhwan Choi
+Seungryong Kim
+Yang Zhou
+[
+[
+[
+(
+2026.03.17
+)
+Abstract
+Recent advances in video diffusion transformers have enabled interactive gaming world models that allow users to explore generated environments over extended horizons. However, existing approaches struggle with precise action control and long-horizon 3D consistency. Most prior works treat user actions as abstract conditioning signals, overlooking the fundamental geometric coupling between actions and the 3D world, whereby actions induce relative camera motions that accumulate into a global camera pose within a 3D world. In this paper, we establish camera pose as a unifying geometric representation to jointly ground immediate action control and long-term 3D consistency. First, we define a physics-based continuous action space and represent user inputs in the Lie algebra to derive precise 6-DoF camera poses, which are injected into the generative model via a camera embedder to ensure accurate action alignment. Second, we use global camera poses as spatial indices to retrieve relevant past observations, enabling geometrically consistent revisiting of locations during long-horizon navigation. To support this research, we introduce a large-scale dataset comprising 3,000 minutes of authentic human gameplay annotated with camera trajectories and textual descriptions. Extensive experiments show that our approach substantially outperforms state-of-the-art interactive gaming world models in action controllability, long-horizon visual quality, and 3D spatial consistency.
+\adobedata
+[Project Page]
+https://cvlab-kaist.github.io/WorldCam/
+Figure 1
+:
+Teaser (Best viewed in color and zoomed in):
+WorldCam is an interactive 3D gaming model that enables
+precise action control under challenging keyboard and mouse inputs (top), supports long-horizon interactions (middle), and preserves consistent 3D geometry across viewpoints (bottom).
+Time (seconds at 20 FPS) is visualized in the top-left of each frame, while keyboard and mouse inputs are shown in the bottom-left and bottom-right, respectively. The red box highlights consistent 3D geometry in revisited views.
+1
+Introduction
+Recent advances in Video Diffusion Transformers (DiTs)
+(
+yang2024cogvideox
+;
+wan2025wan
+;
+hacohen2024ltx
+;
+agarwal2025cosmos
+)
+have significantly improved the realism and scalability of video generation. Building on this progress, recent studies
+(
+valevski2024diffusion
+;
+che2024gamegen
+;
+bruce2024genie
+;
+zhang2025matrix
+;
+he2025matrix
+;
+gao2025adaworld
+;
+chen2025learning
+)
+take important steps toward
+interactive gaming world models
+, demonstrating that generative models can simulate playable environments. However, despite plausible visual outputs, they still struggle with precise action control and 3D world consistency, which are prerequisites for a functional gaming engine.
+This limitation arises because prior works have overlooked the
+fundamental geometric coupling between user actions and the 3D world
+. In gaming environments, user actions (e.g., keyboard presses and mouse movements) are not abstract control signals, but instead induce
+relative camera motions within a 3D scene
+. These relative motions accumulate over time to form the camera’s global trajectory, which dictates how the underlying 3D world is projected into 2D observations. As a result, accurate action control and 3D consistency are not independent objectives, but are inherently coupled through the camera pose.
+Despite this geometric coupling, existing interactive gaming world models
+(
+valevski2024diffusion
+;
+che2024gamegen
+;
+bruce2024genie
+;
+zhang2025matrix
+;
+he2025matrix
+;
+gao2025adaworld
+;
+chen2025learning
+)
+treat actions as abstract conditioning signals by directly injecting raw action inputs into video generative models. This design leads to misaligned camera motion and inconsistent 3D geometry due to the lack of explicit geometric constraints. Several camera-controlled video generation methods
+(
+wang2024motionctrl
+;
+he2024cameractrl
+;
+wan2025wan
+)
+address 3D consistency by conditioning generation on camera poses, however, they focus on short videos (e.g., 16 frames) and fail to model action-driven control and long-horizon inference.
+In this paper, we introduce
+WorldCam
+, a foundation model for interactive gaming worlds built on a video DiT backbone. WorldCam enables precise action control, long-horizon inference, and consistent 3D world modeling. Our core contribution lies in establishing
+camera pose as a unifying geometric representation
+that jointly grounds both immediate action control and long-horizon 3D consistency.
+Compared to prior works that directly inject raw action signals into video generative models, we define a physics-based continuous action space that translates complex user action inputs (e.g., coupled keyboard and mouse actions) into geometrically accurate camera poses. Unlike prior approaches
+(
+li2025hunyuan
+)
+relying on naive, decoupled linear approximations, which inherently fail to capture coupled dynamics such as screw motion, we model user actions as spatial velocities in the Lie algebra
+(
+hall2013lie
+)
+and strictly derive precise 6-DoF relative poses. These poses are then encoded as Plücker embeddings
+(
+sitzmann2021light
+)
+via a camera embedder and injected into intermediate features of the video DiT, ensuring that the generated outputs adhere to the intended physical motion.
+Crucially, the camera pose serves a dual purpose, acting not only as a control signal for actions but also as an explicit geometric cue for long-horizon 3D consistency. Specifically, we retrieve relevant previously generated latents based on camera pose similarity between the current and past camera poses. These latents are concatenated with the current latent sequence, and their associated camera pose embeddings establish geometric correspondences between the current latents and retrieved past latents. By grounding both action control and 3D geometry in a shared camera space, we achieve precise action control and long-horizon 3D world consistency.
+A major obstacle to building interactive gaming world models is the lack of large-scale, high-fidelity video datasets that capture real human gameplay dynamics. Existing works often rely on Minecraft datasets
+(
+chen2025learning
+;
+guo2025mineworld
+;
+po2025long
+;
+zhang2025matrix
+)
+, which are limited by simplified geometry and discrete motion patterns, or on closed-licensed game video datasets
+(
+li2025hunyuan
+;
+tang2025hunyuan
+;
+bruce2024genie
+)
+that are inaccessible for reproducible research.
+To address this, we introduce
+WorldCam-50h
+, a large-scale dataset comprising 3,000 minutes of authentic human gameplay collected from one closed-licensed commercial game,
+Counter-Strike
+, and two open-licensed games,
+Xonotic
+and
+Unvanquished
+. To capture diverse human player behaviors, the dataset covers complex scenarios such as general navigation, rapid 360° camera rotations, and reverse traversal across varied geometries. Furthermore, each video is annotated with rich textual descriptions
+(
+yang2025qwen3
+)
+and pseudo ground-truth camera poses
+(
+huang2025vipe
+)
+.
+Through extensive experiments, we demonstrate that our approach simultaneously achieves precise action alignment, sustained long-horizon visual quality, and robust 3D spatial consistency. WorldCam consistently outperforms prior interactive gaming world models
+(
+he2025matrix
+;
+mao2025yume
+;
+li2025hunyuan
+)
+as well as camera-controllable video generation methods
+(
+wang2024motionctrl
+;
+wan2025wan
+)
+. We validate the effectiveness of our design choices through comprehensive ablation studies. We will publicly release our open-licensed datasets, code, and pretrained models.
+Figure 2
+:
+Overall architecture.
+WorldCam converts user actions into camera poses in Lie algebra and conditions a progressive autoregressive video transformer on these camera poses for precise action control. Retrieved long-term memory latents and camera poses from the memory pool enforce 3D consistency of the generated world, while short-term memory with an attention sink stabilizes long-horizon generation.
+Table 1
+:
+Comparison with existing interactive gaming world models and camera-controlled models.
+The Matrix
+Matrix-game
+Matrix-game 2.0
+Genie
+Yan
+GameCraft
+CameraCtrl
+MotionCtrl
+WorldCam
+Action control
+✓
+\checkmark
+✓
+\checkmark
+✓
+\checkmark
+✓
+\checkmark
+✓
+\checkmark
+✓
+\checkmark
+×
+\times
+×
+\times
+✓
+\checkmark
+3D consistency
+×
+\times
+×
+\times
+×
+\times
+×
+\times
+×
+\times
+×
+\times
+✓
+\checkmark
+✓
+\checkmark
+✓
+\checkmark
+Long-horizon inference
+×
+\times
+×
+\times
+✓
+\checkmark
+✓
+\checkmark
+✓
+\checkmark
+✓
+\checkmark
+×
+\times
+×
+\times
+✓
+\checkmark
+2
+Related Work
+Interactive gaming world models.
+Prior works typically inject raw action signals into video generative models via cross-attention
+(
+feng2024matrix
+;
+he2025matrix
+;
+valevski2024diffusion
+)
+, AdaLN
+(
+xiao2025worldmem
+)
+, or text
+(
+mao2025yume
+;
+chen2025deepverse
+)
+. However, by treating actions as abstract conditioning signals, they often fail to model accurate camera motion and achieve 3D consistency, since raw actions lack an understanding of the underlying 3D scene. GameCraft
+(
+li2025hunyuan
+)
+improves action control by linearly approximating user inputs into camera poses, but ignores the underlying
+S
+​
+E
+​
+(
+3
+)
+SE(3)
+geometry by decoupling translation and rotation. This makes it struggle to capture coupled dynamics such as screw motion arising from entangled keyboard and mouse inputs. Moreover, camera motion in GameCraft is used only for immediate control, lacking a persistent geometric anchor for 3D consistency. In contrast to prior works that fail to simultaneously satisfy precise action control, long-horizon inference, and 3D consistency, we propose a camera-grounded framework that uses camera pose as a unified geometric representation to achieve all three (Table
+1
+).
+Interactive gaming datasets.
+Large-scale gaming video datasets that capture authentic human gameplay motion are crucial for training interactive gaming world models. Prior works
+(
+chen2025learning
+;
+guo2025mineworld
+;
+po2025long
+;
+zhang2025matrix
+)
+commonly rely on Minecraft dataset
+(
+guss2019minerl
+)
+, which provides paired action labels but suffers from limited visual diversity and simplified geometry. Recent efforts
+(
+tang2025hunyuan
+;
+li2025hunyuan
+)
+utilize internal, closed-licensed gameplay datasets, hindering research reproducibility. In contrast, we introduce a large-scale, open-licensed dataset capturing diverse and dynamic human gameplay, fully annotated with pseudo ground-truth camera poses and textual descriptions.
+3
+WorldCam
+Given an initial RGB observation
+I
+0
+I_{0}
+(a single image or a short video clip), a text prompt
+c
+text
+c_{\text{text}}
+, and a sequence of user actions
+{
+A
+1
+,
+A
+2
+,
+…
+}
+\{A_{1},A_{2},\ldots\}
+, our goal is to autoregressively generate a sequence of video frames
+{
+I
+1
+,
+I
+2
+,
+…
+}
+\{I_{1},I_{2},\ldots\}
+that (i) accurately follow the user actions (Section
+3.2
+&
+3.3
+), (ii) remain consistent with a single 3D world (Section
+3.4
+), and (iii) maintain high visual quality over long horizons (Section
+3.5
+).
+Table
+1
+compares our method with recent interactive world models
+(
+feng2024matrix
+;
+zhang2025matrix
+;
+he2025matrix
+;
+bruce2024genie
+;
+ye2025yan
+;
+li2025hunyuan
+)
+and camera-controlled approaches
+(
+wan2025wan
+;
+wang2024motionctrl
+)
+. Figure
+2
+provides an overview of the overall architecture.
+3.1
+Baseline: Video Diffusion Transformer
+We build WorldCam on a pretrained video Diffusion Transformer (DiT), Wan-2.1-T2V
+(
+wan2025wan
+)
+,
+which consists of spatio-temporal self-attention and text cross-attention layers. Given an input video
+V
+∈
+ℝ
+F
+×
+H
+×
+W
+×
+3
+{V}\in\mathbb{R}^{F\times H\times W\times 3}
+, the VAE encoder maps it to a latent sequence
+𝐳
+0
+∈
+ℝ
+f
+×
+h
+×
+w
+×
+c
+\mathbf{z}_{0}\in\mathbb{R}^{f\times h\times w\times c}
+.
+Here,
+(
+F
+,
+H
+,
+W
+,
+3
+)
+(F,H,W,3)
+denote the number of frames, height, width, and RGB channels of the video, while
+(
+f
+,
+h
+,
+w
+,
+c
+)
+(f,h,w,c)
+denote the corresponding dimensions in the latent space.
+Gaussian noise
+ϵ
+∼
+𝒩
+​
+(
+0
+,
+I
+)
+{\epsilon}\sim\mathcal{N}({0},{I})
+is added to
+z
+0
+{z}_{0}
+to obtain noisy latents
+𝐳
+t
+∈
+ℝ
+f
+×
+h
+×
+w
+×
+c
+\mathbf{z}_{t}\in\mathbb{R}^{f\times h\times w\times c}
+at timestep
+t
+∈
+[
+0
+,
+T
+]
+t\in[0,T]
+. Given a text prompt
+c
+text
+c_{\text{text}}
+, the DiT
+v
+θ
+{v}_{\theta}
+learns to predict the velocity field that transports
+𝐳
+t
+\mathbf{z}_{t}
+toward
+𝐳
+0
+\mathbf{z}_{0}
+(
+lipman2022flow
+)
+. The training objective is defined as
+𝑳
+FM
+=
+𝔼
+𝐳
+0
+,
+c
+text
+,
+t
+​
+[
+‖
+v
+θ
+​
+(
+𝐳
+t
+,
+c
+text
+,
+t
+)
+−
+𝐳
+0
+−
+𝐳
+t
+1
+−
+t
+‖
+2
+2
+]
+.
+\boldsymbol{L}_{\text{FM}}=\mathbb{E}_{\mathbf{z}_{0},c_{\text{text}},t}\Bigl[\bigl\|{v}_{\theta}(\mathbf{z}_{t},c_{\text{text}},t)-\frac{\mathbf{z}_{0}-\mathbf{z}_{t}}{1-t}\bigr\|_{2}^{2}\Bigr].
+(1)
+3.2
+Action-to-Camera Mapping
+A central challenge in interactive 3D world modeling is to translate user actions into physically consistent camera motion. Prior works often directly inject raw action signals into the generative model
+(
+he2025matrix
+;
+feng2024matrix
+;
+che2024gamegen
+)
+, rely on text prompts to describe actions
+(
+mao2025yume
+)
+, or adopt linear action-to-camera approximations
+(
+li2025hunyuan
+)
+. Such formulations frequently lead to misaligned or geometrically inconsistent camera trajectories, especially under complex motions involving coupled translation and rotation.
+To ensure physically accurate and fine-grained action control, we define the action space in the Lie algebra
+𝔰
+​
+𝔢
+​
+(
+3
+)
+\mathfrak{se}(3)
+. At each transition from frame
+I
+i
+−
+1
+I_{i-1}
+to
+I
+i
+I_{i}
+, the user action
+A
+i
+A_{i}
+is represented as a twist vector
+A
+i
+=
+[
+𝐯
+i
+;
+𝝎
+i
+]
+∈
+ℝ
+6
+A_{i}=[\mathbf{v}_{i};\boldsymbol{\omega}_{i}]\in\mathbb{R}^{6}
+, where
+𝐯
+i
+=
+[
+v
+x
+,
+v
+y
+,
+v
+z
+]
+⊤
+∈
+ℝ
+3
+\mathbf{v}_{i}=[v_{x},v_{y},v_{z}]^{\top}\in\mathbb{R}^{3}
+and
+𝝎
+i
+=
+[
+ω
+x
+,
+ω
+y
+,
+ω
+z
+]
+⊤
+∈
+ℝ
+3
+\boldsymbol{\omega}_{i}=[\omega_{x},\omega_{y},\omega_{z}]^{\top}\in\mathbb{R}^{3}
+denote the linear and angular velocities, respectively. We then derive the corresponding relative camera pose
+Δ
+​
+P
+i
+∈
+S
+​
+E
+​
+(
+3
+)
+\Delta P_{i}\in SE(3)
+via the matrix exponential map:
+Δ
+​
+P
+i
+=
+exp
+⁡
+(
+A
+^
+i
+)
+=
+[
+Δ
+​
+R
+i
+Δ
+​
+t
+i
+𝟎
+⊤
+1
+]
+,
+\Delta P_{i}=\exp(\hat{A}_{i})=\begin{bmatrix}\Delta R_{i}&\Delta t_{i}\\
+\mathbf{0}^{\top}&1\end{bmatrix},
+(2)
+where
+A
+^
+i
+∈
+𝔰
+​
+𝔢
+​
+(
+3
+)
+\hat{A}_{i}\in\mathfrak{se}(3)
+denotes the
+4
+×
+4
+4\times 4
+matrix of the twist
+A
+i
+A_{i}
+.
+Unlike decoupled linear approximations
+(
+li2025hunyuan
+;
+chen2025deepverse
+;
+li2025vmem
+)
+that update translation and rotation independently, our formulation jointly integrates linear and angular velocities directly on the
+S
+​
+E
+​
+(
+3
+)
+SE(3)
+manifold. This design yields geometrically precise camera trajectories even under complex user actions involving tightly coupled translation and rotation.
+3.3
+Camera-Controlled Video Generation
+We design a video generative model conditioned on the camera motion derived from the actions. Given the sequence of relative camera poses
+{
+Δ
+​
+P
+i
+}
+i
+=
+1
+F
+\{\Delta P_{i}\}_{i=1}^{F}
+which are obtained via action-to-camera mapping (Section
+3.2
+), we accumulate them into global camera poses aligned with the first frame of the window. To provide explicit view-dependent geometric conditioning,
+the camera poses are converted into Plücker embeddings
+P
+^
+∈
+ℝ
+F
+×
+6
+\hat{P}\in\mathbb{R}^{F\times 6}
+(
+sitzmann2021light
+)
+.
+To inject camera control into the DiT,
+we introduce a lightweight camera embedding module
+c
+ϕ
+c_{\phi}
+consisting of two MLP layers. Since the VAE temporally compresses the input by a factor of
+r
+r
+,
+we align camera conditioning with the latent sequence by concatenating
+r
+r
+consecutive Plücker embeddings for each latent frame,
+resulting in
+𝐩
+^
+∈
+ℝ
+f
+×
+(
+6
+​
+r
+)
+\hat{\mathbf{p}}\in\mathbb{R}^{f\times(6r)}
+, where
+f
+=
+F
+/
+r
+f=F/r
+.
+The camera embeddings are added to the DiT features
+𝐝
+\mathbf{d}
+after each self-attention layer:
+𝐝
+←
+𝐝
++
+c
+ϕ
+​
+(
+𝐩
+^
+)
+.
+\mathbf{d}\leftarrow\mathbf{d}+c_{\phi}(\hat{\mathbf{p}}).
+(3)
+3.4
+Pose-Anchored Long-Term Memory
+Beyond precise action control, we leverage the camera pose derived in Section
+3.2
+as a geometric anchor to maintain 3D consistency, ensuring spatial coherence when revisiting locations or viewpoints.
+Global pose accumulation.
+Since our action-to-camera mapping strictly adheres to
+S
+​
+E
+​
+(
+3
+)
+SE(3)
+geometry, relative motions can be reliably accumulated into global camera poses. Specifically, the global pose of the
+j
+j
+-th frame
+I
+j
+I_{j}
+is computed via pose composition:
+P
+j
+global
+=
+P
+j
+−
+1
+global
+∘
+Δ
+​
+P
+j
+,
+P
+0
+global
+=
+𝐈
+,
+{P}_{j}^{\text{global}}={P}_{j-1}^{\text{global}}\circ\Delta{P}_{j},\quad{P}_{0}^{\text{global}}=\mathbf{I},
+(4)
+where
+𝐈
+\mathbf{I}
+is the identity and
+∘
+\circ
+denotes pose composition.
+Pose-indexed memory retrieval.
+To exploit long-horizon spatial context, we maintain a long-term memory pool
+ℳ
+\mathcal{M}
+that stores previously generated latents with their global camera poses. Due to the temporal compression of the video VAE, each latent
+z
+j
+z_{j}
+corresponds to a short clip of
+r
+r
+consecutive frames and is therefore associated with a set of
+r
+r
+global camera poses. For simplicity, we denote each memory entry as
+(
+P
+j
+global
+,
+z
+j
+)
+(P_{j}^{\text{global}},z_{j})
+, where
+P
+j
+global
+P_{j}^{\text{global}}
+represents the set of global camera poses associated with the
+r
+r
+frames:
+P
+j
+global
+=
+[
+R
+j
+t
+j
+𝟎
+⊤
+1
+]
+.
+P_{j}^{\text{global}}=\begin{bmatrix}R_{j}&t_{j}\\
+\mathbf{0}^{\top}&1\end{bmatrix}.
+(5)
+Regarding the complex layouts and frequent occlusions in our gaming environments, we adopt a hierarchical memory retrieval strategy that uses the global camera pose as a spatial index over the memory bank. We first select the top-
+K
+K
+candidates
+ℳ
+trans
+\mathcal{M}_{\text{trans}}
+whose camera positions are closest to the current position
+t
+i
+{t}_{i}
+:
+ℳ
+trans
+=
+TopK
+K
+⁡
+(
+−
+∥
+t
+j
+−
+t
+i
+∥
+2
+;
+(
+P
+j
+global
+,
+z
+j
+)
+∈
+ℳ
+)
+.
+\mathcal{M}_{\text{trans}}=\operatorname{TopK}_{K}\left(-\lVert{t}_{j}-{t}_{i}\rVert_{2}\;;\;(P_{j}^{\text{global}},z_{j})\in\mathcal{M}\right).
+(6)
+From
+ℳ
+trans
+\mathcal{M}_{\text{trans}}
+, we further select
+L
+L
+entries (
+L
+≤
+K
+L\leq K
+) whose viewing directions are most aligned with the current orientation
+R
+i
+{R}_{i}
+, measured using the trace of the relative rotation matrix:
+ℳ
+rot
+=
+TopK
+L
+⁡
+(
+tr
+⁡
+(
+R
+j
+⊤
+​
+R
+i
+)
+;
+(
+P
+j
+global
+,
+z
+j
+)
+∈
+ℳ
+trans
+)
+.
+\mathcal{M}_{\text{rot}}=\operatorname{TopK}_{L}\left(\operatorname{tr}({R}_{j}^{\top}{R}_{i})\;;\;(P_{j}^{\text{global}},z_{j})\in\mathcal{M}_{\text{trans}}\right).
+(7)
+Long-term memory conditioning.
+The retrieved memory entries
+(
+P
+j
+global
+,
+z
+j
+)
+∈
+ℳ
+rot
+(P_{j}^{\text{global}},z_{j})\in\mathcal{M}_{\text{rot}}
+provide the geometric context required to enforce spatial consistency during generation. We concatenate the retrieved latents with the current input latent sequence. Their associated camera poses are realigned to the first frame of the current denoising window, embedded via the camera embedding module
+c
+ϕ
+c_{\phi}
+, and injected into the intermediate features of the DiT (Equation
+3
+). This allows the model to establish explicit geometric correspondences between the current latents and long-term memory latents.
+Figure 3
+:
+Dataset samples and statistics:
+(a) Example gameplay frames annotated with camera trajectories, and text captions.
+(b) Distribution of video durations.
+(c) Distribution of linear velocities
+(
+v
+x
+,
+v
+y
+,
+v
+z
+)
+(v_{x},v_{y},v_{z})
+.
+(d) Distribution of angular velocities
+(
+ω
+x
+,
+ω
+y
+,
+ω
+z
+)
+(\omega_{x},\omega_{y},\omega_{z})
+.
+The dataset captures diverse and authentic human gameplay behaviors for training interactive gaming world models.
+3.5
+Progressive Autoregressive Inference
+Progressive noise scheduling.
+To support long-horizon autoregressive video diffusion, we adopt a progressive per-frame noise schedule that assigns monotonically increasing noise levels to latent frames within each denoising window. This design provides a reliable low-noise anchor in early frames, while keeping future frames at higher noise levels and thus correctable. This enables efficient cross-frame conditioning with large window overlap and stable rollout
+(
+xie2025progressive
+;
+chen2024diffusion
+;
+chen2025skyreels
+)
+. During training, conditioning on partially noisy context improves robustness to corrupted frames and reduces the train–test mismatch that would otherwise amplify error accumulation at inference time.
+Specifically, we discretize the diffusion process into
+N
+N
+inference steps with monotonically increasing noise levels and partition them into
+S
+S
+stages, where
+S
+S
+equals the number of noisy latent frames maintained in the sequence.
+The noisy latent sequence
+𝐳
+t
+\mathbf{z}_{t}
+(Section
+3.1
+) is reformulated as a stage-wise
+𝐳
+s
+\mathbf{z}_{s}
+, where
+s
+∈
+{
+0
+,
+…
+,
+S
+−
+1
+}
+s\in\{0,\ldots,S-1\}
+denotes the noise stage, and each latent frame must complete all denoising steps across all stages to be fully denoised.
+After completing all
+S
+S
+stages, the latent sequence is shifted forward: the earliest latent frame is evicted and decoded by the VAE, and a newly initialized pure-noise latent frame is appended to the end of the sequence.
+Attention sink.
+While progressive noise improves temporal stability, it can still accumulate errors under large and complex gaming motions, leading to visual saturation and distorted UI elements. To mitigate this, we incorporate an attention sink mechanism inspired by StreamingLLM
+(
+xiao2023efficient
+)
+, which stabilizes attention by anchoring a small set of initial tokens. During inference, we retain global initial frames as attention anchors, helping preserve frame fidelity, scene style, and UI consistency.
+Short-term memory.
+In practice, we find that providing recently generated latents, referred to as short-term memory, is crucial for reducing error drift during autoregressive generation.
+We empirically set the number of short-term memory latents to match the number of generated latents, striking a balance between stability and computational efficiency.
+4
+WorldCam-50h
+Large-scale interactive gaming datasets that capture authentic human action dynamics are essential for training foundational gaming world models, yet remain challenging to collect. Prior works
+(
+xiao2025worldmem
+;
+he2025matrix
+;
+guo2025mineworld
+)
+often rely on the Minecraft dataset
+(
+guss2019minerl
+)
+, which offers limited visual diversity, or on closed-licensed gameplay videos
+(
+li2025hunyuan
+)
+, which hinder reproducible research.
+To address these limitations, we introduce
+WorldCam-50h
+, a large-scale dataset of human gameplay videos. The dataset is annotated with detailed textual descriptions and camera pose information. Dataset samples and statistics are shown in Figure
+3
+. Data preprocessing pipeline is described in Appendix
+A
+.
+Data collection.
+We record human gameplay from one closed-licensed game,
+Counter-Strike
+1
+1
+1
+https://www.counter-strike.net
+.
+, and two open-licensed titles,
+Xonotic
+2
+2
+2
+https://xonotic.org
+.
+and
+Unvanquished
+3
+3
+3
+https://unvanquished.net
+.
+, chosen for their complex 3D environments and high interactivity. Note that all game-derived figures and video clips in the paper and supplementary material are from
+Xonotic
+and
+Unvanquished
+, licensed under CC BY-SA 2.5 and GPL v3. We focus on single-player exploration of static environments without dynamic objects or other players. To capture realistic human action dynamics, participants are instructed to perform diverse behaviors, including navigation, combined keyboard–mouse inputs, rapid camera movements, and revisiting locations (Figure
+3
+(c) & (d)). We collect over 100 videos per game, each averaging 8 minutes (Figure
+3
+(b)), totaling about 1,000 minutes (
+≈
+\approx
+17 hours) of gameplay per game.
+Captioning.
+While prior works
+(
+bruce2024genie
+;
+po2025long
+;
+gao2025adaworld
+)
+often discard textual captions during training, we find textual guidance essential for maintaining frame quality and scene style. We therefore generate detailed captions for each training video chunk using Qwen2.5-VL-7B
+(
+yang2025qwen3
+)
+. Specifically, we prompt the model with:
+“Describe the static world of this video in one concise paragraph. Focus on the global layout (overall topology, primary regions, spatial arrangement, and key objects), the visual theme (colors, materials, and architectural style), and the ambient environmental conditions (overall lighting and weather).”
+Camera annotation.
+We further extract global camera pose annotations using ViPE
+(
+huang2025vipe
+)
+to estimate both camera intrinsics and extrinsics for each one-minute segment of gameplay video. Since ViPE can produce erroneous estimates (e.g., unrealistically large translations), we apply additional filtering based on a predefined threshold on translation magnitudes.
+5
+Experiments
+5.1
+Implementation Details
+We use Wan2.1-1.3B-T2V
+(
+wan2025wan
+)
+as our video DiT backbone. The spatial resolution is
+480
+×
+832
+480\times 832
+. During training, we use 8 progressive latents, 8 short-term memory latents, and 4 long-term memory latents. All experiments are conducted on 8 NVIDIA H100 GPUs.
+Training is performed in three stages:
+(1) camera-controlled video generation with short-term memory for 10k iterations with a batch size of 64;
+(2) progressive autoregressive training with short-term memory for 10k iterations with a batch size of 48; and
+(3) progressive autoregressive training with both short- and long-term memory for 10k iterations with a batch size of 16 to enforce 3D consistency.
+For progressive autoregressive training, we use
+N
+=
+64
+N=64
+and
+S
+=
+8
+S=8
+, indicating that each latent is denoised for 8 sampling steps per stage, resulting in a total of 64 sampling timesteps across 8 stages. We use the AdamW optimizer with a learning rate of
+1
+×
+10
+−
+5
+1\times 10^{-5}
+for all stages.
+5.2
+Evaluation Settings
+We compare our method with state-of-the-art interactive gaming world models, including Yume
+(
+mao2025yume
+)
+, Matrix-Game 2.0
+(
+he2025matrix
+)
+, and GameCraft
+(
+li2025hunyuan
+)
+, as well as camera-controlled video generation models, including CameraCtrl
+(
+he2024cameractrl
+)
+and MotionCtrl
+(
+wang2024motionctrl
+)
+. Additional evaluation details for the compared baselines are provided in
+B
+.
+We evaluate three key aspects: action controllability, visual quality, and 3D consistency. To evaluate complex action controllability, we randomly sample 70 action trajectories across 70 starting images from the test split of our dataset. We generate 200-frame sequences for interactive gaming world models (Table
+2
+) and 16-frame sequences for camera-controlled methods, since they do not support long-horizon inference and suffer from severe visual drift under window-based autoregressive rollout (Table
+4
+). For interactive gaming world models, action inputs are carefully mapped to each model’s corresponding trained action space. For camera-controlled models, which require explicit camera trajectories, we provide ground-truth camera poses.
+For visual quality and 3D consistency, we randomly select 50 starting images from our test dataset and predefine four simple closed-loop trajectories per image, resulting in 200 evaluation cases. We generate 200-frame sequences for interactive gaming world models (Table
+3
+). Here, camera-controlled methods are not included, as they do not support long-horizon video generation and therefore cannot be evaluated for long-horizon 3D consistency.
+Figure 4
+:
+Qualitative comparison with recent interactive gaming world models:
+Compared to prior works, WorldCam faithfully follows user actions and maintains coherent 3D scene structure with high visual fidelity over long horizons.
+5.3
+Evaluation Metrics
+Action controllability.
+We evaluate how accurately generated videos follow input actions using average Relative Pose Errors in translation (RPE
+trans
+{}_{\text{trans}}
+), rotation (RPE
+rot
+{}_{\text{rot}}
+), and camera extrinsics (RPE
+camera
+{}_{\text{camera}}
+) between camera trajectories estimated from generated videos by ViPE
+(
+huang2025vipe
+)
+and ground-truth camera motion. We apply Sim(3) Umeyama alignment
+(
+umeyama2002least
+)
+to compensate for differences in scale and coordinate frames.
+Visual quality.
+We evaluate long-horizon visual quality using VBench++
+(
+huang2024vbench++
+)
+metrics. We report Aesthetic Quality (Aesth.), Subject Consistency (Subj. Cons.), Background Consistency (Bg. Cons.), Imaging Quality (Img.), Temporal Flickering (Temp.), and Motion Smoothness (Motion.), along with the average score (Avg.) across all categories.
+Table 2
+:
+Quantitative comparison with recent interactive gaming world models
+in terms of action controllability and visual quality.
+All methods are evaluated under the same action trajectories with 200-frame video generation.
+Action Controllability
+Visual Quality
+Method
+RPE
+↓
+trans
+{}_{\text{trans}}\downarrow
+RPE
+(
+∘
+)
+rot
+↓
+{}_{\text{rot}}(^{\circ})\downarrow
+RPE
+↓
+camera
+{}_{\text{camera}}\downarrow
+Avg.
+↑
+\uparrow
+Aesth.
+↑
+\uparrow
+Subj. Cons.
+↑
+\uparrow
+Bg. Cons.
+↑
+\uparrow
+Img.
+↑
+\uparrow
+Temp.
+↑
+\uparrow
+Motion.
+↑
+\uparrow
+Yume
+(
+mao2025yume
+)
+0.111
+2.222
+0.137
+0.774
+0.476
+0.741
+0.892
+0.600
+0.955
+0.986
+Matrix-Game 2.0
+(
+he2025matrix
+)
+0.098
+1.656
+0.119
+0.766
+0.457
+0.741
+0.843
+0.633
+0.937
+0.981
+GameCraft
+(
+li2025hunyuan
+)
+0.086
+1.146
+0.100
+0.781
+0.464
+0.804
+0.850
+0.626
+0.958
+0.986
+WorldCam
+0.080
+0.696
+0.086
+0.844
+0.508
+0.896
+0.959
+0.752
+0.964
+0.984
+Table 3
+:
+Quantitative results for long-horizon 3D consistency.
+Method
+PSNR
+↑
+\uparrow
+LPIPS
+↓
+\downarrow
+MEt3R
+↓
+\downarrow
+DINO Sim.
+↑
+\uparrow
+Sharpness
+↑
+\uparrow
+Real Videos
+-
+-
+-
+-
+577
+Yume
+(
+mao2025yume
+)
+16.03
+0.5629
+0.0905
+0.4545
+95
+Matrix-Game 2.0
+(
+he2025matrix
+)
+13.66
+0.4997
+0.0662
+0.6153
+179
+GameCraft
+(
+li2025hunyuan
+)
+14.27
+0.5749
+0.0489
+0.5960
+201
+WorldCam
+16.69
+0.3277
+0.0342
+0.8884
+656
+3D consistency.
+To evaluate whether the generated environment maintains geometric consistency over long horizons, we measure view consistency using PSNR and LPIPS between all intermediate palindromic frame pairs in 200-frame closed-loop camera trajectories.
+To account for the potential effect of blur on pixel-level metrics, we additionally report Sharpness, measured as the variance of the Laplacian
+(
+pertuz2013analysis
+)
+, averaged over all frames in each video. Blurry outputs (low sharpness) tend to yield artificially high PSNR and low LPIPS due to reduced pixel variance.
+We further report MEt3R
+(
+asim2025met3r
+)
+, which measures geometric multi-view consistency by reconstructing dense 3D point maps with DUSt3R
+(
+wang2024dust3r
+)
+between consecutive frames, warping DINO features
+(
+caron2021emerging
+)
+across views via the estimated geometry, and computing their similarity.
+In addition, we report DINO Similarity, defined as the cosine similarity between DINOv2
+(
+oquab2023dinov2
+)
+features of palindrome-corresponding frame pairs, directly measuring appearance consistency at the same camera pose.
+Human evaluation.
+Due to the absence of comprehensive benchmarks for interactive gaming world models, we supplemented our quantitative results with a user study focusing on action controllability, visual quality, and 3D consistency. We recruited 30 participants, each assessing 20 test cases drawn randomly from a large evaluation pool. The evaluation was conducted in a blind and randomized manner. Participants rated each model on a scale of 1 (worst) to 5 (best) based on detailed evaluation criteria.
+5.4
+Comparison
+Table 4
+:
+Comparison with camera-controlled models under 16-frame generation.
+Method
+RPE
+↓
+trans
+{}_{\text{trans}}\downarrow
+RPE
+(
+∘
+)
+rot
+↓
+{}_{\text{rot}}(^{\circ})\downarrow
+RPE
+↓
+camera
+{}_{\text{camera}}\downarrow
+CameraCtrl
+(
+he2024cameractrl
+)
+0.071
+0.943
+0.083
+MotionCtrl
+(
+wang2024motionctrl
+)
+0.080
+1.271
+0.102
+WorldCam
+0.026
+0.386
+0.030
+Quantitative results.
+Table
+2
+and
+3
+summarize the quantitative comparison between our method and state-of-the-art interactive gaming world models
+(
+mao2025yume
+;
+he2025matrix
+;
+li2025hunyuan
+)
+. Our approach consistently outperforms existing baselines in terms of action controllability, visual quality, and 3D consistency on 200-frame long-horizon sequences by a large margin.
+In Table
+2
+, while prior methods relying on text prompts
+(
+mao2025yume
+)
+, raw action signals
+(
+he2025matrix
+)
+, or linearly approximated cameras
+(
+li2025hunyuan
+)
+suffer from suboptimal action accuracy, our model achieves the lowest errors across all pose metrics, with RPE
+camera
+{}_{\text{camera}}
+improved by 16.3% (from 0.086 for the second-best GameCraft to 0.100). In Table
+4
+, our method achieves the best camera accuracy in short-horizon comparisons with camera-controlled methods, improving RPE
+camera
+{}_{\text{camera}}
+by 36.1% (0.030 vs. 0.083 for the second-best CameraCtrl).
+In terms of long-horizon visual quality, our method achieves the highest VBench average score (0.844), outperforming the second-best GameCraft (0.781) by a relative margin of 8.1%. This improvement is attributed to progressive noise scheduling, attention sinks, and longer short-term latents, further analyzed in Section
+5.5
+.
+Regarding 3D consistency in Table
+3
+, our method achieves the best performance on all evaluation metrics. While Yume
+(
+mao2025yume
+)
+achieves comparable PSNR, this is primarily due to blurrier outputs, as indicated by its substantially lower Sharpness score (95 vs. 577 for real videos). Overall, our method demonstrates the strongest 3D consistency across all metrics.
+Qualitative results.
+Figures
+4
+,
+5
+, and
+6
+present qualitative results. As shown in Figure
+4
+, our method accurately follows user actions while maintaining high visual quality and consistent 3D geometry over long horizons. In contrast, prior methods often struggle with challenging action inputs, exhibit quality degradation over time, and fail to preserve 3D consistency beyond the denoising window.
+Figure
+5
+(a) demonstrates that our method effectively handles challenging coupled keyboard and mouse inputs, while Figure
+5
+(b) shows that it can generate plausible long-horizon outputs with newly emerging scenes while remaining faithful to user actions. Figure
+6
+further highlight that our method preserves consistent 3D geometry when users revisit previously seen locations and viewpoints beyond the denoising window.
+Table 5
+:
+Human evaluation results.
+We report average user ratings
+on a scale of 1 (worst) to 5 (best).
+Method
+Action
+Controllability
+↑
+\uparrow
+Visual
+Quality
+↑
+\uparrow
+3D
+Consistency
+↑
+\uparrow
+Yume
+(
+mao2025yume
+)
+2.47
+2.83
+1.44
+Matrix-2.0
+(
+he2025matrix
+)
+3.78
+3.42
+2.75
+GameCraft
+(
+li2025hunyuan
+)
+2.55
+3.34
+3.36
+WorldCam
+4.31
+4.44
+4.36
+Human evaluation.
+Table
+5
+further validates the effectiveness of our method across all three evaluation aspects, where our approach consistently outperforms prior methods by a clear margin, achieving relative improvements of 14.0%, 29.8%, and 29.8% over the second-best baselines in action controllability, visual quality, and 3D consistency, respectively.
+5.5
+Ablation Study
+Table 6
+:
+Ablation on the number of long-term memory latents for visual quality and 3D consistency.
+#
+Avg.
+↑
+\uparrow
+Aesth.
+↑
+\uparrow
+Subj. Cons.
+↑
+\uparrow
+Bg. Cons.
+↑
+\uparrow
+Img.
+↑
+\uparrow
+Temp.
+↑
+\uparrow
+Motion.
+↑
+\uparrow
+PSNR
+↑
+\uparrow
+LPIPS
+↓
+\downarrow
+0
+0.840
+0.511
+0.876
+0.955
+0.751
+0.961
+0.984
+12.163
+0.591
+1
+0.840
+0.511
+0.879
+0.955
+0.752
+0.961
+0.984
+12.624
+0.573
+4
+0.841
+0.510
+0.881
+0.956
+0.750
+0.961
+0.984
+12.950
+0.554
+Table 7
+:
+Ablation on the number of short-term memory latents for visual quality.
+#
+Avg.
+↑
+\uparrow
+Aesth.
+↑
+\uparrow
+Subj. Cons.
+↑
+\uparrow
+Bg. Cons.
+↑
+\uparrow
+Img.
+↑
+\uparrow
+Temp.
+↑
+\uparrow
+Motion.
+↑
+\uparrow
+1
+0.749
+0.317
+0.873
+0.947
+0.414
+0.959
+0.983
+4
+0.836
+0.514
+0.873
+0.947
+0.737
+0.959
+0.983
+8
+0.840
+0.511
+0.876
+0.955
+0.751
+0.961
+0.984
+Component analysis.
+Table
+7
+demonstrates that increasing the number of long-term memory latents improves PSNR and SSIM, thereby enhancing 3D consistency. Under our progressive noise scheduling, different noise levels require distinct historical contexts, consequently, a larger long-term memory provides richer cues to preserve spatial structures. Notably, visual quality remains stable even in the absence of long-term memory (
+0.841
+0.841
+Avg. with 4 frames vs.
+0.840
+0.840
+without), indicating the model’s robustness in generating new scenes without severe error drift, even when spatial constraints are relaxed.
+Table 8
+:
+Ablation on the effect of attention sinks for visual quality.
+Method
+Avg.
+↑
+\uparrow
+Aesth.
+↑
+\uparrow
+Subj. Cons.
+↑
+\uparrow
+Bg. Cons.
+↑
+\uparrow
+Img.
+↑
+\uparrow
+Temp.
+↑
+\uparrow
+Motion.
+↑
+\uparrow
+w/o attention sink
+0.840
+0.511
+0.876
+0.955
+0.751
+0.961
+0.984
+with attention sink
+0.841
+0.502
+0.883
+0.956
+0.753
+0.964
+0.984
+Tables
+7
+and
+8
+ablate the number of short-term latents and the inclusion of an attention sink regarding long-horizon visual quality. As discussed in Section
+3.5
+, increasing short-term latents and introducing an attention sink reduce long-horizon error drift, ultimately improving the Avg. score.
+Action-to-camera mapping.
+Table 9
+:
+Ablation study on action-to-camera mapping.
+Method
+RPE
+↓
+trans
+{}_{\text{trans}}\downarrow
+RPE
+(
+∘
+)
+rot
+↓
+{}_{\text{rot}}(^{\circ})\downarrow
+RPE
+↓
+camera
+{}_{\text{camera}}\downarrow
+Yume
+(
+mao2025yume
+)
+0.111
+2.222
+0.137
+Matrix-Game 2.0
+(
+he2025matrix
+)
+0.098
+1.656
+0.119
+GameCraft
+(
+li2025hunyuan
+)
+0.086
+1.146
+0.100
+WorldCam (Linear)
+0.093
+0.962
+0.102
+WorldCam (Lie)
+0.080
+0.696
+0.086
+Table
+9
+compares linear and Lie algebra-based approximations for action-to-camera mapping in our model. WorldCam (Linear) achieves performance comparable to GameCraft
+(
+li2025hunyuan
+)
+, while improving the rotational error. WorldCam (Lie) further improves all metrics
+and achieves the best overall performance. These results demonstrate that our method provides strong action controllability, and that the Lie algebra-based approximation more accurately models camera motion than the linear approximation.
+Memory retrieval.
+Table 10
+:
+Ablation study on long-term memory retrieval.
+Method
+PSNR
+↑
+\uparrow
+LPIPS
+↓
+\downarrow
+MEt3R
+↓
+\downarrow
+Random
+15.76
+0.3645
+0.041
+Temporal
+15.18
+0.3867
+0.040
+Ours
+16.42
+0.3496
+0.038
+Table
+10
+compares our memory retrieval strategy with random and temporal retrieval. The former randomly selects long-term latents from the memory pool, while the latter retrieves the most recent latents. Our camera pose-based retrieval significantly outperforms both baselines. For this ablation study, we evaluate on 100 generated videos, each consisting of 200 palindrome frames.
+Note that our framework is agnostic to the retrieval strategy. In this work, we adopt a lightweight method based on camera position and orientation. Field-of-View (FOV) overlap is a natural alternative used in prior works
+(
+yu2025context
+)
+, which typically assumes constant depth to unproject a generated 2D image into 3D and reproject it to a target camera pose to estimate viewpoint overlap. However, this approximation becomes unreliable in complex game environments with frequent occlusions and narrow corridors. Accurate FOV computation would require precise depth maps for generated frames, introducing additional overhead. Therefore, to keep retrieval efficient and compatible with our latent space memory design, we adopt a camera pose-based retrieval strategy.
+Figure 5
+:
+Qualitative Results (Best viewed in color and zoomed in):
+(a) WorldCam enables fine-grained action control coupled with simultaneous keyboard and mouse inputs. (b) WorldCam generates long-horizon videos exceeding 10 seconds (20 FPS) without error drift. Time (seconds at 20 FPS) is visualized in the top-left of each frame, while keyboard and mouse inputs are shown in the bottom-left and bottom-right, respectively.
+Figure 6
+:
+Qualitative Results (Best viewed in color and zoomed in):
+Our model preserves the underlying 3D scene consistently over long-horizon beyond the denoising window. Time (seconds at 20 FPS) is visualized in the top-left of each frame, while keyboard and mouse inputs are shown in the bottom-left and bottom-right, respectively. The red box highlights consistent 3D geometry in revisited views.
+6
+Conclusion
+We introduce WorldCam, a foundational interactive gaming world model that enables precise action control, long-horizon generation, and consistent 3D world modeling by using camera pose as a unifying geometric anchor for both immediate action control and long-horizon 3D world consistency. We also present WorldCam-50h, a large-scale dataset of human gameplay that includes open-licensed games, supporting research reproducibility. Extensive experiments demonstrate clear improvements over prior interactive world models and camera-controlled baselines in terms of action accuracy, long-horizon visual quality, and 3D consistency.
+Appendix Overview
+∙
+\bullet
+Section
+A
+: Data preprocessing pipeline.
+∙
+\bullet
+Section
+B
+: Detailed comparison with existing works and evaluation details for each comparison baseline.
+∙
+\bullet
+Section
+C
+: Detailed explanation of linear and Lie algebra-based action-to-camera approximation.
+∙
+\bullet
+Section
+D
+: Limitations and runtime comparison.
+Appendix A
+Data Preprocessing
+We segment the collected videos (with an average duration of 8 minutes) into 1-minute clips (1,800 frames at 30 FPS) and extract global camera extrinsic and intrinsic parameters for each clip using ViPE
+(
+huang2025vipe
+)
+. The 1,800-frame clips provide sufficient temporal context for selecting long-term memory frames. Each 1,800-frame clip is further divided into segments of 64 frames, consisting of 32 frames for short-term memory and 32 frames for generation.
+To train with long-term memory latents, long-term memory frames are selected from the same 1,800-frame clip based on camera translation and rotation similarity, following Section
+3.4
+. Specifically, using the camera pose of the last frame of the 64-frame segment as a spatial index, we select 4 long-term memory clips (4 frames each) from the remaining 1,736 frames, excluding the current 64-frame segment. To reduce training time, we precompute all VAE latents and store them in a cache.
+Appendix B
+Comparison Details
+B.1
+Comparison with Interactive Gaming World Models
+In this section, we highlight the novelty of our approach and provide evaluation details along with comparisons to recent interactive gaming world models, including Matrix-Game 2.0
+(
+he2025matrix
+)
+, GameCraft
+(
+li2025hunyuan
+)
+, and Yume
+(
+mao2025yume
+)
+. As summarized in Table
+1
+of the main paper, our model satisfies three key requirements for an interactive 3D gaming world model: precise action control, 3D consistency, and long-horizon inference.
+Many prior works focus on embedding raw action inputs directly into the model (The Matrix
+(
+feng2024matrix
+)
+, Matrix-Game
+(
+zhang2025matrix
+)
+, Matrix-Game 2.0
+(
+he2025matrix
+)
+, Genie
+(
+bruce2024genie
+)
+, Yan
+(
+ye2025yan
+)
+). However, these approaches cannot ensure 3D consistency, since raw actions cannot be directly used as spatial indices for memory retrieval. GameCraft
+(
+li2025hunyuan
+)
+employs camera poses for action control, but it does not leverage them to maintain long-term 3D consistency. Camera-controlled video generation models (CameraCtrl
+(
+he2024cameractrl
+)
+, MotionCtrl
+(
+wang2024motionctrl
+)
+) can achieve short-horizon 3D consistency (
+e.g
+.
+, within 16 frames), but they are not designed for world modeling, which limits both action control and long-horizon inference.
+Consequently, none of the prior works satisfy all three requirements for interactive gaming world models. In contrast, we adopt camera poses as a unified representation for both precise action control and long-horizon 3D consistency.
+B.2
+Evaluation Details of Comparison Works
+Matrix-Game 2.0
+(
+he2025matrix
+)
+is trained on an internal 1,200-hour dataset collected from Unreal Engine and GTA5 environments. Keyboard actions (
+W
+,
+A
+,
+S
+,
+D
+W,A,S,D
+) are embedded via cross-attention mechanisms, while mouse movements (
+d
+​
+x
+,
+d
+​
+y
+dx,dy
+) are injected into intermediate feature representations. The model adopts a few-step distillation strategy based on a causal architecture to enable low-latency streaming video generation.
+For evaluation, we convert our action space
+(
+v
+x
+,
+v
+z
+,
+ω
+x
+,
+ω
+y
+)
+(v_{x},v_{z},\omega_{x},\omega_{y})
+into the Matrix-Game 2.0 pre-trained action space
+(
+W
+,
+A
+,
+S
+,
+D
+,
+d
+​
+x
+,
+d
+​
+y
+)
+(W,A,S,D,dx,dy)
+. Since Matrix-Game does not control the speed of each action, we carefully select thresholds to activate each action. Specifically, linear velocities
+v
+x
+v_{x}
+and
+v
+z
+v_{z}
+are thresholded to remove noise and mapped to binary key inputs
+W
+,
+S
+W,S
+(forward/backward) and
+A
+,
+D
+A,D
+(left/right), while angular velocities
+ω
+x
+\omega_{x}
+and
+ω
+y
+\omega_{y}
+are thresholded and converted into mouse movements
+d
+​
+y
+dy
+and
+d
+​
+x
+dx
+, respectively.
+While Matrix-Game 2.0 directly injects raw action inputs into the generative model, our method maps input actions to camera poses and leverages these poses for precise action control and long-horizon 3D consistency.
+GameCraft
+(
+li2025hunyuan
+)
+employs a chunk-wise autoregressive video diffusion model with a convolutional camera embedder that encodes Plücker embeddings and injects them into video latents. The model is trained on more than 100 AAA games and synthetic datasets, with camera poses extracted using Monst3r
+(
+zhang2024monst3r
+)
+. During inference, discrete actions (
+e.g
+.
+, forward, backward, left, right, turn left/right, tilt up/down) and their associated speeds are converted into camera poses via linear approximations.
+For evaluation, we map our action space
+(
+v
+x
+,
+v
+z
+,
+ω
+x
+,
+ω
+y
+)
+(v_{x},v_{z},\omega_{x},\omega_{y})
+into their predefined action space (
+e.g
+.
+, mapping
+ω
+y
+\omega_{y}
+to turn left/right) and convert the corresponding velocities into speeds via scaling. We carefully select a speed scaling factor to match our velocity magnitudes with the speed settings used in the pre-trained GameCraft model.
+While GameCraft performs chunk-wise generation, our approach adopts autoregressive progressive noise scheduling for latent-by-latent generation, enabling interactive world modeling. Moreover, GameCraft relies on linear approximations for action-to-camera mappings, whereas our method introduces a Lie algebra-based action-to-camera mapping for fine-grained action control and further leverages predicted camera poses to support long-horizon world consistency.
+Yume
+(
+mao2025yume
+)
+employs a chunk-wise autoregressive masked video diffusion transformer trained on the Sekai-Real-HQ dataset
+(
+li2025sekai
+)
+. Camera motion is discretized into predefined actions (
+e.g
+.
+, forward, backward, left, right, turn left/right, still) and incorporated into text captions. To maintain spatial consistency, Yume adopts FramePack
+(
+zhang2025packing
+)
+, which compresses historical latents via downsampling.
+For evaluation, since the model generates chunks of eight latents at a time conditioned on text that encodes actions, we average our actions across the eight latents, apply thresholding, and convert them into Yume’s predefined textual action space (
+e.g
+.
+, mapping
+v
+z
+v_{z}
+to “
+Person moves forward
+”). Because Yume encodes actions through text prompts, the resulting action control is relatively coarse. We attempt to match the motion speed by specifying speed-related cues in the text prompts.
+While Yume encodes actions through textual prompts and compresses historical latents using FramePack, our model is trained directly on camera poses derived from action inputs and retrieves only relevant historical latents from a long-term memory pool.
+Appendix C
+Action-to-Camera Approximation
+In this section, we provide a detailed comparison between linear and Lie algebra-based action-to-camera approximations. The key difference lies in whether translation and rotation are updated independently or jointly integrated on the
+SE
+(3) manifold. This distinction is particularly important for interactive 3D world modeling, where user actions often induce coupled camera motions.
+Let the action at time step
+i
+i
+be represented as a 6-DoF velocity vector
+A
+i
+=
+[
+𝐯
+i
+𝝎
+i
+]
+=
+[
+v
+x
+,
+v
+y
+,
+v
+z
+,
+ω
+x
+,
+ω
+y
+,
+ω
+z
+]
+⊤
+,
+A_{i}=\begin{bmatrix}\mathbf{v}_{i}\\
+\boldsymbol{\omega}_{i}\end{bmatrix}=\begin{bmatrix}v_{x},v_{y},v_{z},\omega_{x},\omega_{y},\omega_{z}\end{bmatrix}^{\top},
+(8)
+where
+𝐯
+i
+∈
+ℝ
+3
+\mathbf{v}_{i}\in\mathbb{R}^{3}
+and
+𝝎
+i
+∈
+ℝ
+3
+\boldsymbol{\omega}_{i}\in\mathbb{R}^{3}
+denote the linear and angular velocities, respectively.
+Linear approximation.
+A common approximation used in prior works
+(
+li2025hunyuan
+;
+li2025hunyuan
+)
+is to update translation and rotation separately. Given the camera pose
+P
+i
+−
+1
+=
+[
+R
+i
+−
+1
+t
+i
+−
+1
+0
+⊤
+1
+]
+∈
+S
+​
+E
+​
+(
+3
+)
+,
+P_{i-1}=\begin{bmatrix}R_{i-1}&t_{i-1}\\
+0^{\top}&1\end{bmatrix}\in SE(3),
+the linear approximation computes
+t
+i
+=
+t
+i
+−
+1
++
+R
+i
+−
+1
+​
+𝐯
+i
+,
+R
+i
+=
+R
+i
+−
+1
+​
+exp
+⁡
+(
+𝝎
+^
+i
+)
+,
+t_{i}=t_{i-1}+R_{i-1}\mathbf{v}_{i},\qquad R_{i}=R_{i-1}\exp(\widehat{\boldsymbol{\omega}}_{i}),
+(9)
+where
+𝝎
+^
+i
+∈
+𝔰
+​
+𝔬
+​
+(
+3
+)
+\widehat{\boldsymbol{\omega}}_{i}\in\mathfrak{so}(3)
+is the skew-symmetric matrix of
+𝝎
+i
+\boldsymbol{\omega}_{i}
+. The resulting pose is then
+P
+i
+=
+[
+R
+i
+t
+i
+0
+⊤
+1
+]
+.
+P_{i}=\begin{bmatrix}R_{i}&t_{i}\\
+0^{\top}&1\end{bmatrix}.
+(10)
+Although simple, this formulation updates translation and rotation independently, failing to capture coupled rigid-body motions. Under screw motion (
+e.g
+.
+moving forward while turning right), the camera should follow a curved trajectory induced by simultaneous translation and rotation, whereas the linear approximation applies these updates separately, leading to accumulated trajectory drift.
+Lie algebra-based approximation.
+In contrast, our formulation represents the action directly as a twist in
+𝔰
+​
+𝔢
+​
+(
+3
+)
+\mathfrak{se}(3)
+. Specifically, we construct
+A
+^
+i
+=
+[
+𝝎
+^
+i
+𝐯
+i
+0
+⊤
+0
+]
+∈
+𝔰
+​
+𝔢
+​
+(
+3
+)
+,
+\widehat{A}_{i}=\begin{bmatrix}\widehat{\boldsymbol{\omega}}_{i}&\mathbf{v}_{i}\\
+0^{\top}&0\end{bmatrix}\in\mathfrak{se}(3),
+(11)
+and compute the relative camera motion via the matrix exponential
+Δ
+​
+P
+i
+=
+exp
+⁡
+(
+A
+^
+i
+)
+=
+[
+Δ
+​
+R
+i
+Δ
+​
+t
+i
+0
+⊤
+1
+]
+.
+\Delta P_{i}=\exp(\widehat{A}_{i})=\begin{bmatrix}\Delta R_{i}&\Delta t_{i}\\
+0^{\top}&1\end{bmatrix}.
+(12)
+The camera pose is then updated as
+P
+i
+=
+P
+i
+−
+1
+​
+Δ
+​
+P
+i
+.
+P_{i}=P_{i-1}\Delta P_{i}.
+(13)
+Unlike Equation
+9
+, Equation
+13
+jointly integrates linear and angular velocities on the
+S
+​
+E
+​
+(
+3
+)
+SE(3)
+manifold. Consequently, the translational component
+Δ
+​
+t
+i
+\Delta t_{i}
+is not treated as a simple vector addition, but as part of a geometrically consistent rigid transformation coupled with rotation. This allows the model to accurately represent screw motions and other complex camera trajectories arising from simultaneous translation and rotation.
+Figure 7
+:
+Visualization of the comparison between linear and Lie algebra-based action-to-camera mappings.
+Table 11
+:
+Comparison between linear and Lie algebra-based action-to-camera approximations.
+All values are scaled by
+10
+3
+10^{3}
+for better visibility.
+Method
+RPE
+trans
+↓
+\text{RPE}_{\text{trans}}\downarrow
+ATE
+avg
+↓
+\text{ATE}_{\text{avg}}\downarrow
+ATE
+final
+↓
+\text{ATE}_{\text{final}}\downarrow
+Linear
+0.564
+29.239
+91.149
+Lie algebra
+0.001
+0.005
+0.015
+Why screw motion matters.
+This difference is visualized in Figure
+7
+, which considers a simple screw motion example: moving forward while turning right. In this case, the ground-truth camera trajectory follows a smooth curved path. The linear approximation fails to reproduce this motion because it decouples translation from rotation, resulting in inaccurate relative motion and accumulated trajectory drift. In contrast, the Lie algebra-based formulation closely matches the ground-truth trajectory, since it preserves the coupling between translation and rotation at every step.
+Table
+11
+quantitatively confirms this behavior. For evaluation, we generate 50 trajectories of length 200 frames and compute Relative Pose Error (
+RPE
+trans
+\text{RPE}_{\text{trans}}
+) and Absolute Trajectory Error (
+ATE
+). Specifically,
+ATE
+avg
+\text{ATE}_{\text{avg}}
+and
+ATE
+final
+\text{ATE}_{\text{final}}
+measure the drift between the approximated and ground-truth camera trajectories over the full sequence and at the final frame, respectively. Linear approximations exhibit large
+RPE
+and accumulated
+ATE
+, indicating inaccurate relative camera motion and substantial long-term drift. In contrast, the Lie algebra–based approximation maintains near-zero error across all metrics. These results show that our formulation provides a stable and accurate camera representation, which is crucial for precise action control as well as stable long-term memory retrieval and spatial consistency (Section
+3.4
+).
+Appendix D
+Limitation
+While our approach improves generation quality and controllability, inference efficiency remains a limitation. This work primarily focuses on camera pose as a unifying geometric representation that jointly enables immediate action control and long-horizon, 3D consistent memory. Improving runtime is therefore orthogonal to our main contribution and could likely be achieved by integrating existing acceleration and distillation techniques. In particular, diffusion distillation methods
+(
+yin2025slow
+;
+geng2025mean
+;
+song2023consistency
+;
+yin2023one
+)
+could reduce the number of sampling timesteps per latent, potentially collapsing multi-step sampling into few-step generation, consistent with recent progress toward real-time video synthesis.
+Table 12
+:
+Inference time comparison.
+All methods are evaluated at a spatial resolution of
+480
+×
+832
+480\times 832
+on a single H100 GPU.
+Method
+Latent-wise AR
+Steps
+Frames/Chunk
+Time/Chunk (s)
+Time/Step (s)
+Yume
+(
+mao2025yume
+)
+×
+\times
+4
+32
+2.91
+0.73
+GameCraft
+(
+li2025hunyuan
+)
+×
+\times
+8
+33
+109.4
+13.68
+Matrix-Game 2.0
+(
+he2025matrix
+)
+✓
+\checkmark
+3
+12
+3.09
+1.03
+WorldCam
+✓
+\checkmark
+8
+4
+4.17
+0.52
+In Table
+12
+, we compare the inference time complexity of our model with several recent approaches. For a fair comparison, all methods are evaluated at a spatial resolution of
+480
+×
+832
+480\times 832
+on a single H100 GPU. Yume
+(
+mao2025yume
+)
+and GameCraft
+(
+li2025hunyuan
+)
+are chunk-wise autoregressive models that generate 32 and 33 frames per chunk, respectively. While this design improves throughput per chunk, it is not well-suited for interactive world models that require low-latency interaction. In particular, chunk-wise generation requires a sequence of actions corresponding to all frames within a chunk before generation, which limits responsiveness in interactive settings.
+In contrast, Matrix-Game 2.0
+(
+he2025matrix
+)
+and our method adopt latent-wise autoregressive generation, enabling low-latency interaction. Matrix-Game 2.0 generates three latent tokens every three sampling steps, whereas our method generates a single latent token using eight sampling steps. Notably, Matrix-Game 2.0 employs distillation to reduce the number of sampling steps, whereas our method does not use any distillation technique. Despite this, our method achieves a comparable time per chunk to Matrix-Game 2.0 while achieving the lowest time per step among all compared approaches. The low time per step suggests that further acceleration through distillation could potentially enable real-time interactive generation.
+References

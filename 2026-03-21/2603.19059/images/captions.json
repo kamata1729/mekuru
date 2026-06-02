@@ -1,0 +1,18 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1 : SignAgent architecture (left) and pipeline for downstream tasks: pseudo-glossing and ID-glossing (right). The architecture consists of three core components. The SignAgent Orchestrator is a reasoning Large Language model that acts as a linguistic expert, with access to a set of linguistic tools, and a knowledge retrieval agent, SignGraph which retrieves lexical and linguistic data from knowledge graphs , shown in blue and orange, respectively. The tools are assembled hierarchically, where Base Tools (red), act to extract foundational SL information, across a range of modalities. The Enhanced Tools (yellow) build upon the base tools to produce structured, task-ready evidence that the Orchestrator can use in downstream tasks."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2 : UMAP of SignRep sign embeddings for the gloss ‘Basketball’. Baseline SignRep clusters are shown by the dashed borders (one colour per cluster). The glowing borders denotes SignAgent (Ours) assigned clusters."
+  }
+]

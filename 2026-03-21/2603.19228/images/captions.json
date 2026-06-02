@@ -1,0 +1,99 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1: Teaser and overview. Top: qualitative comparisons on VIE-Bench, comparing SAMA with representative open- and closed-source systems. Bottom left: illustration of SAMA’s semantic–motion training objectives. Bottom right: fine-grained VIE-Bench performance comparison."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2: Overall pipeline. SAMA first performs factorized pre-training (stage 0) on additional perturbed videos by completing a pretext task conditioned on the given captions.\nIt then performs normal supervised fine-tuning (stage 1) on original source videos.\nSemantic Anchoring is incorporated in both stages to jointly facilitate semantic representation learning and instruction-guided video editing."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3: Illustration of pretext perturbations."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 4: Qualitative comparisons with prior methods on VIE-Bench and ReCo-Bench."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 5: Zero-shot qualitative results on VIE-Bench at two training stages."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-06.png",
+      "fig-07.png"
+    ],
+    "caption": "(a) Visual results of SAMA w/ SA (right column) and w/o SA (middle column)."
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-08.png"
+    ],
+    "caption": "Figure 7: Qualitative comparison of SAMA w/ and w/o MA ."
+  },
+  {
+    "num": 9,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-09.png"
+    ],
+    "caption": "Figure 8: Illustration of Type Embedding (TE)."
+  },
+  {
+    "num": 10,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-10.png"
+    ],
+    "caption": "Figure 9: Illustration of Pretext Prediction."
+  },
+  {
+    "num": 11,
+    "paper_fig_num": "10",
+    "files": [
+      "fig-11.png"
+    ],
+    "caption": "Figure 10: More qualitative results on VIE-Bench ."
+  },
+  {
+    "num": 12,
+    "paper_fig_num": "11",
+    "files": [
+      "fig-12.png"
+    ],
+    "caption": "Figure 11: More qualitative results on OpenVE-Bench ."
+  },
+  {
+    "num": 13,
+    "paper_fig_num": "12",
+    "files": [
+      "fig-13.png"
+    ],
+    "caption": "Figure 12: More qualitative results on ReCo-Bench ."
+  }
+]

@@ -1,0 +1,3595 @@
+ADAPT:
+A
+ttention
+D
+riven
+A
+daptive
+P
+rompt Scheduling and In
+T
+erpolating Orthogonal Complements for Rare Concepts Generation
+Kwanyoung Lee  Hyunwoo Oh  SeungJu Cha  Sungho Koh  Dong-Jin Kim
+Hanyang University, South Korea
+{mobled37, komjii, sju9020, ksh000906, djdkim}@hanyang.ac.kr
+Abstract
+Generating rare compositional concepts in text-to-image synthesis remains a challenge for diffusion models, particularly for attributes that are uncommon in the training data.
+While recent approaches, such as R2F, address this challenge by utilizing LLM for prompt scheduling, they suffer from inherent variance due to the randomness of language models and suboptimal guidance from iterative text embedding switching.
+To address these problems, we propose the ADAPT framework, a training-free framework that deterministically plans and semantically aligns prompt schedules, providing consistent guidance to enhance the composition of rare concepts.
+By leveraging attention scores and orthogonal components, ADAPT significantly enhances compositional generation of rare concepts in the RareBench benchmark without additional training or fine-tuning.
+Through comprehensive experiments, we demonstrate that ADAPT achieves superior performance in RareBench and accurately reflects the semantic information of rare attributes, providing deterministic and precise control over the generation of rare compositions without compromising visual integrity.
+Code is available
+here
+.
+Figure 1
+:
+Qualitative comparison between R2F and ADAPT (ours) across rare concepts. Our proposed method significantly enhances R2F in a zero-shot way, demonstrating superior capability in text-image alignment. All the pairs are generated with the same seed (42).
+1
+Introduction
+The generation of rare compositional images has become increasingly important as text-to-image models are widely used to create such compositions
+[
+11
+]
+.
+However, generating rare compositional concepts in text-to-image synthesis remains challenging for diffusion models
+[
+6
+,
+20
+,
+16
+]
+, particularly for attributes that are uncommon or absent in training data
+[
+21
+]
+.
+Furthermore, existing attribute binding methods
+[
+19
+,
+3
+]
+cannot accurately bind a rare attribute to the common object, such as “a banana-shaped car” and “a black and white checkerboard crocodile.”
+R2F
+[
+15
+]
+addresses this by leveraging GPT-4o
+[
+10
+]
+for concept mapping to generate auxiliary frequent prompts and to determine visual detail levels, which linearly map to scheduling stop points between rare and frequent concepts during generation.
+However, R2F’s dependence on GPT-4o induces variance in the created prompts and visual detail levels due to the inherent randomness of the language model.
+Additionally, linear mapping from visual detail levels to stop points is heuristic and misaligned with token-level semantic information during generation.
+Furthermore, R2F iteratively switches text embeddings between rare and frequent prompts, making it difficult to provide semantically precise and consistent guidance during the generation process.
+In this work, our goal is to utilize deterministic prompt schedules with semantically precise and consistent guidance through denoising steps for generating rare compositions.
+To address the problem of variance, we propose
+Adaptive Prompt Scheduling (APS)
+to mitigate GPT-4o variance on visual detail levels and semantically align prompt scheduling with text tokens.
+In particular, we leverage max spatial attention scores to measure attention activation for each token during generation
+[
+3
+]
+.
+Our key insight leverages spatial attention convergence
+[
+27
+]
+as a principled indicator of semantic feature saturation, thereby enabling semantically aligned determination of optimal stop points for prompt scheduling.
+Second, to improve guidance for rare and frequent concepts, we propose
+Pooled Embedding Manipulation (PEM)
+, which consistently applies a merged pooled embedding between rare and frequent prompts, rather than iteratively switching between them.
+When merging rare and frequent prompts, we propose to project the rare pooled text embedding onto the orthogonal complement of the frequent prompt, thereby extracting a direction that disentangles rare-specific semantics.
+We then interpolate between frequent and rare-specific semantics
+[
+5
+]
+, but uniform interpolation strength results in over-suppressing base semantics or under-emphasizing rare attributes.
+To address this, we introduce an adaptive weighting strategy
+[
+23
+]
+that determines the interpolation scale based on the cosine similarity of CLIP’s pooled embedding space.
+This adaptive scale is then used for linear interpolation along the projection directions, yielding modulated pooled embeddings that balance base semantic preservation with the enhancement of rare attributes.
+Lastly, some prompts exhibit substantial semantic differences between rare and frequent concepts (e.g., “A metallic humanoid figure” and “A clown made of steel”), making attribute-specific manipulation challenging.
+Therefore, we extract the attribute text (e.g., “made of steel” in “A clown made of steel”) by modifying R2F’s concept mapping instructions for LLM and introduce
+Latent Space Manipulation (LSM)
+to extract disentangled guidance from the attribute text and apply it to the model within attention layers through an orthogonal guidance vector with a tunable scaling factor.
+Through these contributions, we propose a framework that improves guidance with rare and frequent concepts,
+ADAPT
+, for generating rare compositional concepts:
+Our contributions are summarized as follows:
+•
+We propose
+APS
+, which leverages attention scores to determine optimal stop points for prompt scheduling, thereby eliminating GPT-4o dependency in determining stop points and achieving semantic alignment.
+•
+We introduce a dual-level embedding manipulation framework that combines
+PEM
+for precise and consistent guidance on rare semantics and
+LSM
+for attribute-specific guidance, enabling disentangled directional control over rare concept generation.
+•
+Through comprehensive experiments, we demonstrate that our framework achieves superior performance in accurately reflecting rare attribute semantic information during the generation process.
+2
+Related Work
+2.1
+Enhancing Text-Alignment in Diffusion Models
+Recently, diffusion models
+[
+20
+,
+16
+,
+4
+,
+6
+]
+have demonstrated impressive capabilities in generating photorealistic images conditioned on diverse textual inputs.
+However, they often struggle to fully comprehend complex text prompts, leading to suboptimal or misaligned generations
+[
+19
+]
+.
+To improve text-image alignment, various strategies have been proposed, including the use of additional conditions
+[
+12
+,
+28
+,
+24
+]
+, LLM-based instruction generation
+[
+7
+,
+26
+,
+14
+]
+, and cross-attention information
+[
+19
+,
+3
+,
+2
+]
+.
+For example,
+[
+28
+,
+12
+,
+24
+]
+employ spatial conditions such as bounding boxes to guide the layout according to the text.
+LLM instruction-based approaches
+[
+7
+,
+26
+,
+14
+]
+utilize textual refinements or additional context generated by large language models to improve semantic understanding.
+Another line of work
+[
+2
+,
+19
+,
+3
+]
+leverages cross-attention maps to extract token-wise alignments and enhance fine-grained semantic consistency.
+While these methods have addressed various text alignment problems, they primarily focus on generalizable and intuitive cases—those that are relatively easy for humans to imagine or interpret.
+2.2
+Rare Concept Generation
+To better utilize diffusion models in creative fields, some users have expressed the need to generate rare concept images that may not exist in the real world
+[
+11
+]
+.
+Although methods like SynGen
+[
+19
+]
+and Attend
+&
+\&
+Excite
+[
+3
+]
+can generate reasonably accurate images for certain rare concepts, they still struggle when the target concept is extremely rare (e.g., “A horned bearded spotted raccoon smiling”)
+[
+15
+]
+.
+To address this issue, researchers have proposed more generalized approaches
+[
+21
+,
+15
+]
+.
+For example,
+[
+21
+]
+shows that rare concepts can be successfully generated by carefully selecting generation seeds in the noise space, using a small set of reference images.
+More recently, R2F
+[
+15
+]
+improves the ability of diffusion models to generate rare compositional concepts in a training-free manner by leveraging responses from LLMs.
+Specifically, they construct an auxiliary frequent prompt from a rare concept and use it iteratively as input, guided by GPT-4o
+[
+10
+]
+responses.
+However, the inherent response variance of GPT-4o causes significant variation in the generated images, limiting the method’s applicability.
+Unlike R2F, we focus on producing more stable image outputs by addressing this response variance through attention-based scoring.
+3
+Method
+Our method leverages attention maps, pooled text embeddings, and latent space within the multi-modal diffusion transformers (MM-DiT) framework through three key components: (1) Adaptive Prompt Scheduling (APS) approach for deterministic and semantically aligned temporal control, (2) Pooled Embedding Manipulation (PEM) for consistent and improved guidance of both rare and frequent prompts, and (3) Latent Space Manipulation (LSM) for injecting attribute-specific guidance.
+Figure 2
+:
+Overview of our ADAPT framework.
+(a) Our framework introduces three complementary zero-shot control modules in the Stable Diffusion 3 (SD3) architecture.
+Adaptive Prompt Scheduling (APS)
+determines optimal stop points
+S
+i
+S^{i}
+based on each token’s spatial attention map score
+𝒮
+Attn
+\mathcal{S}_{\text{Attn}}
+at each step;
+Pooled Embedding Manipulation (PEM)
+operates on the CLIP’s pooled text embedding prior to modulation in the SD3 pipeline;
+Latent Space Manipulation (LSM)
+is applied at the feature level directly within the transformer block after attention computation.
+(b) The overview of attention scoring.
+We compute Top-k attention response scores
+s
+(
+k
+)
+s^{(k)}
+to determine when each token’s semantic content has been sufficiently established.
+(c) Visualization of adaptive prompt scheduling between
+y
+prog
+y_{\text{prog}}
+and target prompt
+y
+tar
+y_{\text{tar}}
+based on stop points
+S
+i
+S^{i}
+.
+3.1
+Preliminaries
+Attention layer.
+In multi-modal diffusion transformers, such as MM-DiT
+[
+6
+]
+, text-image correspondence is achieved through the attention mechanism within the unified transformer blocks, which enables text-conditioned guidance during generation.
+The pre-trained CLIP and T5 text encoder
+[
+17
+,
+18
+]
+processes the text prompt
+y
+y
+and transforms it into a sequential embedding.
+Similarly, the noised latent
+x
+t
+x_{t}
+is patchified and processed through positional embedding to create image token embeddings.
+These text and image embeddings are concatenated into a unified sequence and fed into the MM-DiT blocks. Within each MM-DiT block, the attention mechanism computes relationships across both modalities. The attention map
+𝐀
+\mathbf{A}
+is calculated as follows:
+𝐀
+=
+softmax
+​
+(
+𝐐𝐊
+T
+d
+)
+,
+\mathbf{A}=\text{softmax}\left(\frac{\mathbf{Q}\mathbf{K}^{T}}{\sqrt{d}}\right),
+(1)
+where
+𝐐
+\mathbf{Q}
+and
+𝐊
+\mathbf{K}
+are derived from the concatenated sequence of text and image tokens, and
+d
+d
+represents the channel dimension. For clarity, we omit the denoising timestep
+t
+t
+from this notation.
+We denote the spatial attention map for the
+i
+i
+-th token as
+𝐀
+y
+i
+c
+\mathbf{A}^{c}_{y_{i}}
+, where
+c
+c
+indicates the spatial map.
+Prompt Scheduling.
+R2F
+[
+15
+]
+constructs
+m
+m
+number of concept pairs
+{
+(
+y
+f
+i
+,
+y
+r
+i
+)
+}
+i
+=
+1
+m
+\{(y_{f}^{i},y_{r}^{i})\}_{i=1}^{m}
+from a single target prompt
+y
+tar
+y_{\text{tar}}
+, where
+y
+r
+i
+y_{r}^{i}
+denotes rare prompts (e.g., “a hairy frog”) and
+y
+f
+i
+y_{f}^{i}
+are frequent prompts derived from
+y
+r
+i
+y_{r}^{i}
+using GPT-4o
+[
+10
+]
+(e.g., “a hairy animal”).
+R2F has proposed a prompt scheduling method by measuring integer visual detail scores
+V
+i
+∈
+{
+1
+,
+…
+,
+5
+}
+V^{i}\in\{1,\dots,5\}
+using GPT-4o and normalizing the score values in
+α
+i
+∈
+[
+0.9
+,
+0.8
+,
+0.6
+,
+0.4
+,
+0.2
+]
+\alpha^{i}\in[0.9,0.8,0.6,0.4,0.2]
+.
+They iterate between
+y
+r
+i
+y_{r}^{i}
+and
+y
+f
+i
+y_{f}^{i}
+until the stop point
+S
+i
+=
+α
+i
+​
+T
+S^{i}=\alpha^{i}T
+(e.g.,
+S
+i
+=
+0.9
+​
+T
+S^{i}=0.9T
+for
+V
+i
+=
+1
+V^{i}=1
+) diffusion steps, and only use
+y
+r
+i
+y_{r}^{i}
+after the stop point.
+However, the stop point using GPT-4o introduces two limitations: (1) variability in GPT-4o’s visual detail levels outputs results in inconsistent scheduling for identical prompts, and (2) the fixed stop points fail to adapt to the semantic progression of generation, reducing controllability and reliability.
+Algorithm 1
+Adaptive Prompt Scheduling (APS)
+0:
+Original prompt with rare prompts
+{
+y
+r
+i
+}
+i
+=
+1
+m
+\{y_{r}^{i}\}_{i=1}^{m}
+and frequent prompts
+{
+y
+f
+i
+}
+i
+=
+1
+m
+\{y_{f}^{i}\}_{i=1}^{m}
+, attention threshold
+τ
+s
+\tau_{s}
+, total timesteps
+T
+T
+0:
+Generated image with enhanced rare concept representation
+1:
+Initialize
+P
+trans
+←
+0
+P_{\text{trans}}\leftarrow 0
+2:
+Initialize
+y
+tar
+←
+Reconstruct
+⁡
+(
+{
+y
+r
+i
+}
+i
+=
+1
+m
+)
+y_{\text{tar}}\leftarrow\operatorname{Reconstruct}(\{y_{r}^{i}\}_{i=1}^{m})
+3:
+Initialize
+y
+prog
+←
+Reconstruct
+⁡
+(
+{
+y
+f
+i
+}
+i
+=
+1
+m
+)
+y_{\text{prog}}\leftarrow\operatorname{Reconstruct}(\{y_{f}^{i}\}_{i=1}^{m})
+4:
+for
+each timestep
+t
+t
+from
+T
+T
+to
+1
+1
+do
+5:
+if
+(
+T
+−
+t
+)
+%
+​
+2
+=
+0
+(T-t)\%2=0
+then
+6:
+Calculate
+𝒮
+Attn
+​
+(
+y
+tar
+)
+=
+{
+z
+i
+}
+i
+=
+1
+n
+\mathcal{S}_{\text{Attn}}(y_{\text{tar}})=\{z_{i}\}_{i=1}^{n}
+where
+7:
+z
+i
+=
+max
+⁡
+(
+𝐀
+y
+tar
+,
+i
+c
+)
+z_{i}=\max(\mathbf{A}^{c}_{y_{\text{tar},i}})
+8:
+if
+P
+trans
+<
+m
+P_{\text{trans}}<m
+then
+9:
+k
+←
+m
+−
+P
+trans
+k\leftarrow m-P_{\text{trans}}
+10:
+s
+(
+k
+)
+←
+TopK
+⁡
+(
+𝒮
+Attn
+​
+(
+y
+tar
+)
+,
+k
+)
+s^{(k)}\leftarrow\operatorname{TopK}(\mathcal{S}_{\text{Attn}}(y_{\text{tar}}),k)
+{
+k
+k
+-th largest score}
+11:
+if
+s
+(
+k
+)
+<
+τ
+s
+s^{(k)}<\tau_{s}
+then
+12:
+P
+trans
+←
+P
+trans
++
+1
+P_{\text{trans}}\leftarrow P_{\text{trans}}+1
+13:
+y
+prog
+←
+Reconstruct
+(
+{
+y
+f
+i
+}
+i
+=
+1
+m
+y_{\text{prog}}\leftarrow\operatorname{Reconstruct}\left(\{y_{f}^{i}\}_{i=1}^{m}\right.
+14:
+∖
+{
+y
+f
+P
+trans
+}
+∪
+{
+y
+r
+P
+trans
+}
+)
+\setminus\{y_{f}^{P_{\text{trans}}}\}\left.\cup\{y_{r}^{P_{\text{trans}}}\}\right)
+15:
+end
+if
+16:
+else
+17:
+y
+prog
+←
+y
+tar
+y_{\text{prog}}\leftarrow y_{\text{tar}}
+18:
+end
+if
+19:
+y
+~
+t
+←
+y
+tar
+\tilde{y}_{t}\leftarrow y_{\text{tar}}
+20:
+else
+21:
+y
+~
+t
+←
+y
+prog
+\tilde{y}_{t}\leftarrow y_{\text{prog}}
+22:
+end
+if
+23:
+Perform diffusion step with prompt
+y
+~
+t
+\tilde{y}_{t}
+24:
+end
+for
+25:
+return
+Generated image
+3.2
+Adaptive Prompt Scheduling (APS)
+To address R2F’s variability and limited semantic alignments, we introduce
+Adaptive Prompt Scheduling (APS)
+—a deterministic and adaptive strategy that transitions from general to specific concepts by leveraging attention dynamics.
+Unlike R2F, which determines stop points
+S
+i
+S^{i}
+via fixed visual detail heuristics, APS adaptively computes
+S
+i
+S^{i}
+based on the attention scores observed during the generation process.
+In SD3’s
+[
+6
+]
+sequence representation branch, two types of reconstructed prompts are alternated: the progressive prompt
+y
+prog
+y_{\text{prog}}
+that transitions over timesteps, and a target prompt
+y
+tar
+y_{\text{tar}}
+that contains all rare concepts.
+The target prompt is reconstructed as
+y
+tar
+=
+Reconstruct
+⁡
+(
+{
+y
+r
+i
+}
+i
+=
+1
+m
+)
+y_{\text{tar}}=\operatorname{Reconstruct}(\{y_{r}^{i}\}_{i=1}^{m})
+, composed of only rare concept terms.
+The
+Reconstruct
+\operatorname{Reconstruct}
+operation creates a modified prompt by substituting the detected concept words from the original prompt with their corresponding frequent or rare concept mappings, illustrated in Fig.
+2
+(c).
+When we construct a
+y
+prog
+y_{\text{prog}}
+to enable smooth transitions from general to specific concepts, we introduce a counter
+P
+trans
+P_{\text{trans}}
+, initialized to 0 and maximum of
+m
+m
+, which tracks how many frequent concepts have been successfully replaced by their rare counterparts.
+We determine whether to increment
+P
+trans
+P_{\text{trans}}
+by analyzing attention probabilities, as they directly reflect the model’s focus intensity on specific concepts during generation
+[
+3
+]
+.
+We calculate the attention response score
+𝒮
+Attn
+​
+(
+y
+tar
+)
+=
+{
+z
+i
+}
+i
+=
+1
+n
+\mathcal{S}_{\text{Attn}}(y_{\text{tar}})=\{z_{i}\}_{i=1}^{n}
+for all tokens in the target prompt
+y
+tar
+y_{\text{tar}}
+except
+⟨
+S
+​
+O
+​
+S
+⟩
+\langle SOS\rangle
+token, where
+z
+i
+=
+max
+⁡
+(
+𝐀
+y
+tar
+,
+i
+c
+)
+z_{i}=\operatorname{max}(\mathbf{A}^{c}_{y_{\text{tar},i}})
+represents the maximum spatial attention for the
+i
+i
+-th token and
+n
+n
+is the number of tokens.
+These scores guide the transition timing for each rare concept during generation.
+While spatial attention generally spreads across all tokens as generation progresses
+[
+27
+]
+, we observed that tokens differentiating rare and frequent concepts (e.g., “frog” in “A hairy animal” versus “A hairy frog”) consistently exhibit the slowest convergence, leading us to switch prompts at these saturation points.
+We then inspect the attention scores of the rare concepts that have not yet been transitioned.
+Single Object
+Multi Objects
+Models
+Property
+Shape
+Texture
+Action
+Complex
+Concat
+Relation
+Complex
+Avg
+SD1.5
+[
+20
+]
+55.0
+38.8
+33.8
+23.1
+36.9
+23.1
+24.4
+36.3
+33.9
+SDXL
+[
+16
+]
+60.0
+56.9
+71.3
+47.5
+58.1
+39.4
+35.0
+47.5
+52.0
+PixArt
+[
+4
+]
+49.4
+58.8
+76.9
+56.3
+63.1
+35.6
+30.0
+48.1
+52.3
+SD3.0
+[
+6
+]
+49.4
+76.3
+53.1
+71.9
+65.0
+55.0
+51.2
+70.0
+61.5
+FLUX
+[
+1
+]
+58.1
+71.9
+47.5
+52.5
+60.0
+55.0
+48.1
+70.3
+57.9
+SynGen
+[
+19
+]
+61.3
+59.4
+54.4
+33.8
+50.6
+30.6
+33.1
+29.4
+44.1
+LMD
+[
+13
+]
+23.8
+35.6
+27.5
+23.8
+35.6
+33.1
+34.4
+33.1
+30.9
+RPG
+[
+26
+]
+33.8
+54.4
+66.3
+31.9
+37.5
+21.9
+15.6
+29.4
+36.4
+ELLA
+[
+9
+]
+31.3
+61.6
+64.4
+43.1
+66.3
+42.5
+50.6
+51.9
+51.5
+R2F (SD3)
+[
+15
+]
+89.4
+79.4
+81.9
+80.0
+72.5
+70.0
+58.8
+73.8
+75.7
+ADAPT (Ours)
+96.3
+88.8
+83.8
+81.9
+79.4
+76.9
+75.0
+82.5
+83.1
+Table 1
+:
+Text-to-image alignment performances in the RareBench with other baselines with GPT-4o based evaluation. Best values are notated with
+bold
+, second-best with
+underlined
+.
+Single
+Multi
+Method
+Property
+Shape
+Texture
+Action
+Complex
+Concat
+Relation
+Complex
+Avg
+R2F (SD3)
+89.4
+79.4
+81.9
+80.0
+72.5
+70.0
+58.8
+73.8
+75.7
+PEM (w/o Adaptive)
+90.0
+84.4
+78.8
+71.9
+76.9
+71.9
+73.8
+79.4
+78.4
+PEM
+92.5
+91.3
+78.8
+69.4
+78.1
+70.6
+77.5
+80.0
+79.8
+PEM + LSM
+92.5
+91.3
+80.6
+71.9
+77.5
+73.1
+76.9
+79.4
+80.4
+PEM + APS
+96.3
+88.8
+80.0
+77.5
+78.1
+74.4
+71.3
+79.4
+80.7
+PEM + LSM + APS (Ours)
+96.3
+88.8
+83.8
+81.9
+79.4
+76.9
+75.0
+82.5
+83.1
+Table 2
+:
+Ablation studies demonstrating the incremental contribution of each proposed component (PEM, LSM, and APS) to text-to-image alignment performance across different evaluation categories on the RareBench dataset.
+Let
+k
+=
+m
+−
+P
+trans
+k=m-P_{\text{trans}}
+be the number of remaining concepts to transition.
+We use the top-
+k
+k
+attention scores from
+𝒮
+Attn
+​
+(
+y
+tar
+)
+\mathcal{S}_{\text{Attn}}(y_{\text{tar}})
+as our transition indicator, where
+s
+(
+k
+)
+s^{(k)}
+denotes the
+k
+k
+-th largest score in this set.
+This ranking-based strategy ensures that we transition the next concept only when at least
+k
+k
+concepts have achieved sufficient attention convergence, naturally ordering transitions from most to least saturated concepts.
+When
+s
+(
+k
+)
+s^{(k)}
+falls below threshold
+τ
+s
+\tau_{s}
+, indicating that the top-
+k
+k
+concepts have sufficiently converged, we trigger a transition: we update
+P
+trans
+←
+P
+trans
++
+1
+P_{\text{trans}}\leftarrow P_{\text{trans}}+1
+and replace the
+P
+trans
+P_{\text{trans}}
+-th frequent concept with its rare counterpart:
+y
+prog
+=
+Reconstruct
+⁡
+(
+{
+y
+f
+i
+}
+i
+=
+1
+m
+∖
+{
+y
+f
+P
+trans
+}
+∪
+{
+y
+r
+P
+trans
+}
+)
+.
+y_{\text{prog}}=\operatorname{Reconstruct}\left(\{y_{f}^{i}\}_{i=1}^{m}\setminus\{y_{f}^{P_{\text{trans}}}\}\cup\{y_{r}^{P_{\text{trans}}}\}\right).
+(2)
+As
+P
+trans
+P_{\text{trans}}
+increases,
+k
+k
+decreases, progressively raising the convergence requirement for subsequent transitions.
+This adaptive mechanism contrasts with R2F’s fixed stop points
+S
+i
+=
+α
+i
+​
+T
+S^{i}=\alpha^{i}T
+, which cannot respond to token-level attention dynamics during generation.
+After constructing
+y
+prog
+y_{\text{prog}}
+, at each timestep
+t
+t
+of the diffusion process, we alternate these two types of reconstructed prompts:
+y
+~
+t
+=
+{
+y
+prog
+,
+if
+​
+(
+T
+−
+t
+)
+%
+​
+2
+≠
+0
+y
+tar
+,
+if
+​
+(
+T
+−
+t
+)
+%
+​
+2
+=
+0
+.
+\tilde{y}_{t}=\begin{cases}y_{\text{prog}},&\text{if }(T-t)\%2\neq 0\\
+y_{\text{tar}},&\text{if }(T-t)\%2=0\end{cases}\quad.
+(3)
+Once all concepts have been transitioned
+(
+P
+trans
+=
+m
+)
+(P_{\text{trans}}=m)
+, the progressive prompt is locked to the target prompt
+y
+prog
+=
+y
+tar
+y_{\text{prog}}=y_{\text{tar}}
+.
+The overall procedure is summarized in Alg.
+1
+, and a detailed explanation is provided in Appendix
+7
+.
+Figure 3
+:
+Qualitative comparison between previous methods and our method across rare concept prompts from RareBench.
+Our approach significantly improves upon R2F in a zero-shot setting, demonstrating superior alignment between image and text for a wide range of challenging attributes and compositions.
+All samples are generated with the same random seed (42) for fair comparison.
+3.3
+Pooled Embedding Manipulation (PEM)
+To improve semantic alignment and ensure more consistent guidance during generation, we employ a single, rare-specific pooled embedding that provides disentangled and stable guidance throughout generation.
+We use pooled text embeddings from the CLIP model, where
+𝒄
+f
+,
+pool
+\boldsymbol{c}_{f,\text{pool}}
+and
+𝒄
+r
+,
+pool
+\boldsymbol{c}_{r,\text{pool}}
+represent the pooled text embeddings for frequent and rare concepts, respectively.
+The corresponding prompts are reconstructed as
+y
+f
+=
+Reconstruct
+⁡
+(
+{
+y
+f
+i
+}
+i
+=
+1
+m
+)
+y_{f}=\operatorname{Reconstruct}(\{y_{f}^{i}\}_{i=1}^{m})
+and
+y
+r
+=
+Reconstruct
+⁡
+(
+{
+y
+r
+i
+}
+i
+=
+1
+m
+)
+y_{r}=\operatorname{Reconstruct}(\{y_{r}^{i}\}_{i=1}^{m})
+.
+When combining
+𝒄
+f
+,
+pool
+\boldsymbol{c}_{f,\text{pool}}
+and
+𝒄
+r
+,
+pool
+\boldsymbol{c}_{r,\text{pool}}
+, in order to disentangle the frequent and rare concept components, we construct the guidance signal
+Δ
+r
+\Delta_{r}
+by orthogonally projecting the rare embedding onto the frequent embedding to isolate novel semantics unique to the rare prompt:
+Δ
+r
+=
+𝒄
+r
+,
+pool
+−
+𝒄
+f
+,
+pool
+⋅
+𝒄
+r
+,
+pool
+‖
+𝒄
+f
+,
+pool
+‖
+2
+⋅
+𝒄
+f
+,
+pool
+.
+\Delta_{r}=\boldsymbol{c}_{r,\text{pool}}-\frac{\boldsymbol{c}_{f,\text{pool}}\cdot\boldsymbol{c}_{r,\text{pool}}}{\|\boldsymbol{c}_{f,\text{pool}}\|^{2}}\cdot\boldsymbol{c}_{f,\text{pool}}.
+(4)
+In
+[
+5
+]
+, they applied orthogonal components to edit specific directions using
+Δ
+r
+\Delta_{r}
+with a simple linear hyperparameter, which can result in over-suppression of base semantics or insufficient emphasis on rare attributes.
+Since cosine similarity in CLIP’s pooled embedding reflects semantic alignment, we follow
+[
+23
+]
+and adaptively scale the edit strength based on the semantic novelty of the rare prompt, measured by its cosine distance from the base embedding.
+We define a cosine-based shift factor
+δ
+​
+(
+γ
+)
+\delta(\gamma)
+as:
+δ
+​
+(
+γ
+)
+=
+s
+1
++
+e
+−
+p
+​
+(
+γ
+−
+ϵ
+)
+,
+\delta(\gamma)=\frac{s}{1+e^{-p(\gamma-\epsilon)}},
+(5)
+where
+γ
+=
+cos
+⁡
+(
+𝒄
+r
+,
+pool
+,
+𝒄
+f
+,
+pool
+)
+\gamma=\cos(\boldsymbol{c}_{r,\text{pool}},\boldsymbol{c}_{f,\text{pool}})
+measures angular similarity between rare and frequent embeddings.
+Parameters
+s
+>
+0
+s>0
+,
+p
+>
+0
+p>0
+, and
+ϵ
+∈
+(
+0
+,
+1
+)
+\epsilon\in(0,1)
+control the scaling range, sharpness, and similarity threshold, respectively.
+The final pooled embedding is:
+𝒄
+pool
+=
+(
+1
+−
+λ
+pool
+)
+⋅
+𝒄
+f
+,
+pool
++
+λ
+pool
+⋅
+δ
+​
+(
+γ
+)
+⋅
+Δ
+r
+,
+\boldsymbol{c}_{\text{pool}}=(1-\lambda_{\text{pool}})\cdot\boldsymbol{c}_{f,\text{pool}}+\lambda_{\text{pool}}\cdot\delta(\gamma)\cdot\Delta_{r},
+(6)
+where
+λ
+pool
+∈
+[
+0
+,
+1
+]
+\lambda_{\text{pool}}\in[0,1]
+adjusts the rare direction’s contribution and
+δ
+​
+(
+γ
+)
+\delta(\gamma)
+dynamically modulates influence based on semantic dissimilarity. We set
+λ
+pool
+=
+0.3
+\lambda_{\text{pool}}=0.3
+and
+(
+s
+,
+p
+,
+ϵ
+)
+=
+(
+2.0
+,
+100
+,
+0.93
+)
+(s,p,\epsilon)=(2.0,100,0.93)
+following
+[
+23
+]
+across all experiments.
+3.4
+Latent Space Manipulation (LSM)
+For some samples, the frequent prompt has significantly different meanings from the rare prompt (e.g., “A metallic humanoid figure” versus “A clown made of steel”), which leads to unintended semantic directions.
+To provide attribute-specific directions, we adapt the Fine-Grained Editing method
+[
+5
+]
+to work with the SD3 model, enabling attribute-specific direction control in the SD3 latent space.
+We extract attribute prompts
+{
+y
+attr
+i
+}
+i
+=
+1
+m
+\{y_{\text{attr}}^{i}\}_{i=1}^{m}
+(e.g., “made of steel” in “A clown made of steel”) by modifying LLM instructions for R2F concept mapping (Appendix
+18
+).
+We use
+𝒄
+attr
+\boldsymbol{c}_{\text{attr}}
+as the text embedding corresponding to prompt
+y
+attr
+P
+trans
+′
+y_{\text{attr}}^{P_{\text{trans}}^{\prime}}
+, where
+P
+trans
+′
+=
+min
+⁡
+(
+P
+trans
++
+1
+,
+m
+)
+P_{\text{trans}}^{\prime}=\operatorname{min}(P_{\text{trans}}+1,m)
+.
+To isolate the unique influence of the attribute control, we compute the orthogonal component:
+l
+θ
+′
+​
+(
+x
+t
+,
+𝒄
+attr
+,
+t
+)
+\displaystyle l^{\prime}_{\theta}(x_{t},\boldsymbol{c}_{\text{attr}},t)
+=
+l
+θ
+​
+(
+x
+t
+,
+𝒄
+attr
+,
+t
+)
+\displaystyle=l_{\theta}(x_{t},\boldsymbol{c}_{\text{attr}},t)
+−
+l
+θ
+​
+(
+x
+t
+,
+𝒄
+attr
+,
+t
+)
+⋅
+l
+θ
+​
+(
+x
+t
+,
+𝒄
+ϕ
+,
+t
+)
+‖
+l
+θ
+​
+(
+x
+t
+,
+𝒄
+ϕ
+,
+t
+)
+‖
+2
+⋅
+l
+θ
+​
+(
+x
+t
+,
+𝒄
+ϕ
+,
+t
+)
+,
+\displaystyle\quad-\frac{l_{\theta}(x_{t},\boldsymbol{c}_{\text{attr}},t)\cdot l_{\theta}(x_{t},\boldsymbol{c}_{\phi},t)}{\|l_{\theta}(x_{t},\boldsymbol{c}_{\phi},t)\|^{2}}\,\cdot l_{\theta}(x_{t},\boldsymbol{c}_{\phi},t),
+(7)
+where
+l
+θ
+​
+(
+⋅
+)
+l_{\theta}(\cdot)
+is attention layer output and
+𝒄
+ϕ
+\boldsymbol{c}_{\phi}
+is null text embedding.
+The final guided representation is computed via linear interpolation:
+l
+^
+θ
+​
+(
+x
+t
+,
+𝒄
+~
+t
+,
+𝒄
+attr
+,
+t
+)
+=
+l
+θ
+​
+(
+x
+t
+,
+𝒄
+~
+t
+,
+t
+)
++
+λ
+attr
+⋅
+l
+θ
+′
+​
+(
+x
+t
+,
+𝒄
+attr
+,
+t
+)
+,
+\hat{l}_{\theta}(x_{t},\tilde{\boldsymbol{c}}_{t},\boldsymbol{c}_{\text{attr}},t)=l_{\theta}(x_{t},\tilde{\boldsymbol{c}}_{t},t)+\lambda_{\text{attr}}\cdot\,l^{\prime}_{\theta}(x_{t},\boldsymbol{c}_{\text{attr}},t),
+(8)
+where
+𝒄
+~
+t
+\tilde{\boldsymbol{c}}_{t}
+is the text embedding of
+y
+~
+t
+\tilde{y}_{t}
+and
+λ
+attr
+∈
+[
+0
+,
+1
+]
+\lambda_{\text{attr}}\in[0,1]
+controls the strength of semantic guidance for target attribute alignment.
+We set
+λ
+attr
+=
+0.15
+\lambda_{\text{attr}}=0.15
+across all experiments.
+Single
+Multi
+Method
+Property
+Shape
+Texture
+Action
+Complex
+Concat
+Relation
+Complex
+Avg
+Simple
+y
+tar
+y_{\text{tar}}
+49.4
+76.3
+53.1
+71.9
+65.0
+55.0
+51.2
+70.0
+61.5
+Simple
+y
+prog
+y_{\text{prog}}
+57.5
+72.5
+55.0
+46.3
+56.7
+42.5
+48.8
+53.1
+54.1
+Gram-Schmidt
+y
+tar
+y_{\text{tar}}
+and
+y
+prog
+y_{\text{prog}}
+33.8
+50.0
+38.1
+16.9
+42.5
+18.8
+30.6
+31.2
+42.7
+R2F (SD3)
+89.4
+79.4
+81.9
+80.0
+72.5
+70.0
+58.8
+73.8
+75.7
+ADAPT (Ours)
+96.3
+88.8
+83.8
+81.9
+79.4
+76.9
+75.0
+82.5
+83.1
+Table 3
+:
+Ablation study on text embedding strategies for the SD3’s sequence representation branch. The top section shows single text embedding methods: using only
+y
+tar
+y_{\text{tar}}
+, using only
+y
+prog
+y_{\text{prog}}
+, and orthogonal decomposition of
+y
+tar
+y_{\text{tar}}
+with
+y
+prog
+y_{\text{prog}}
+. The bottom section shows iterative switching text embedding methods.
+Single
+Multi
+Method
+Property
+Shape
+Texture
+Action
+Complex
+Concat
+Relation
+Complex
+Avg
+Noun-Only
+95.6
+93.8
+79.4
+78.1
+73.8
+76.9
+71.3
+78.8
+81.0
+Rare Phrases
+96.3
+93.1
+77.5
+78.8
+76.9
+78.8
+75.0
+78.8
+81.9
+All tokens (w
+⟨
+S
+​
+O
+​
+S
+⟩
+\langle SOS\rangle
+)
+92.5
+81.9
+76.3
+73.8
+76.9
+72.5
+75.6
+78.1
+78.5
+All tokens (w/o
+⟨
+S
+​
+O
+​
+S
+⟩
+\langle SOS\rangle
+)
+96.3
+88.8
+83.8
+81.9
+79.4
+76.9
+75.0
+82.5
+83.1
+Table 4
+:
+Ablation studies examine different attention score extraction strategies.
+4
+Experiments
+Implementation Details.
+Our work is specifically tailored for the Stable Diffusion 3.0 (SD3.0) architecture.
+During inference, we fix the sampling steps to
+T
+=
+50
+T=50
+and use a consistent random seed
+(
+42
+)
+(42)
+.
+The hyperparameters for each components are set as follows:
+τ
+s
+=
+0.025
+\tau_{s}=0.025
+,
+λ
+pool
+=
+0.3
+\lambda_{\text{pool}}=0.3
+,
+(
+s
+,
+p
+,
+ϵ
+)
+=
+(
+2.0
+,
+100
+,
+0.93
+)
+(s,p,\epsilon)=(2.0,100,0.93)
+, and
+λ
+attr
+=
+0.15
+\lambda_{\text{attr}}=0.15
+.
+All experiments are implemented using PyTorch 2.7.0 and executed on a single NVIDIA A6000 GPU.
+Evaluation.
+We evaluate the text-to-image alignment score by GPT-4o, which was originally proposed by
+[
+15
+]
+, and user study (Appendix
+14
+).
+4.1
+Main Results on RareBench
+We evaluate on RareBench
+[
+15
+]
+, a benchmark assessing image generation quality for rare semantic concepts.
+Tab.
+1
+shows the text-to-image alignment performance on the RareBench benchmark, comparing our method against a range of baselines using GPT-4o evaluation.
+Numerically, our approach achieves performance gains ranging from
++
+1.9
++1.9
+to
++
+16.2
++16.2
+over R2F in all categories.
+Notably, we observe significant improvements in categories such as
+Single-Object Shape
+(
++
+9.4
++9.4
+),
+Multi-Object Relation
+(
++
+16.2
++16.2
+), and
+Multi-Object Complex
+(
++
+8.7
++8.7
+), indicating stronger alignment with rare compositional semantics.
+Fig.
+3
+illustrates the qualitative comparison on RareBench across all categories.
+These results suggest that our method demonstrates superior rare semantic composition while maintaining the realism of the image across diverse prompt scenarios.
+Additional qualitative results under varying random seeds are provided in Appendix
+17
+.
+5
+Ablation Study
+Single
+Multi
+Method
+Property
+Shape
+Texture
+Action
+Complex
+Concat
+Relation
+Complex
+Avg
+Mean
+71.9
+87.5
+63.7
+76.3
+75.0
+67.5
+65.1
+79.4
+73.3
+Cumulative
+94.4
+80.0
+80.6
+78.1
+81.3
+67.5
+68.1
+80.6
+78.8
+Individual
+96.3
+88.8
+83.8
+81.9
+79.4
+76.9
+75.0
+82.5
+83.1
+Table 5
+:
+Quantitative results for different token aggregation methods in attention scoring.
+Quantitative Comparison of Each Proposed Component.
+Tab.
+2
+shows the quantitative analysis of ADAPT’s components and their various combinations.
+Incorporating adaptive weighting into PEM results in a notable performance improvement, demonstrating its importance in balancing interpolation strength.
+Introducing LSM yields a moderate improvement, enhancing attribute-specific guidance.
+Furthermore, integrating APS notably boosts generation quality in
+Property
+and
+Action
+categories, demonstrating its effectiveness in semantically aligning prompt guidance.
+By integrating all components—PEM, LSM, and APS—we obtain the best overall performance, achieving consistent gains across both single- and multi-object settings, validating the effectiveness of our unified framework.
+Comparing Single Text Embedding.
+Tab.
+3
+compares three single guidance approaches with the iterative switching approaches on the SD3’s sequence representation branch.
+(1) simple
+y
+tar
+y_{\text{tar}}
+, (2) simple
+y
+prog
+y_{\text{prog}}
+, and (3) Gram-Schmidt
+y
+tar
+y_{\text{tar}}
+and
+y
+prog
+y_{\text{prog}}
+using orthogonal decomposition and linear interpolation between text embeddings.
+Overall, using single-prompt embedding leads to significant performance degradation across all evaluation categories.
+Notably, (3) performs considerably worse than even (1), indicating that in the sequence representation branch, iterative prompt guidance is necessary for generating rare compositional concepts.
+Attention Score Extraction Strategies.
+Tab.
+4
+evaluates different attention extraction strategies applied to text tokens.
+We extract nouns and rare phrases by using Spacy as a parser.
+Noun-only extracts scores exclusively from noun tokens, rare phrases extracts scores from the identified rare phrases, and all tokens extracts scores from all tokens, either including or excluding the
+⟨
+S
+​
+O
+​
+S
+⟩
+\langle SOS\rangle
+token.
+Both noun-only and rare phrase strategies underperform compared to the all-tokens approach, as they struggle with complex compositional prompts such as “A lion wearing a detective hat and magnifying glass investigating a crime scene on a pirate ship navigated by penguins.”
+Excluding the
+⟨
+S
+​
+O
+​
+S
+⟩
+\langle SOS\rangle
+token yields better results than including it, since the
+⟨
+S
+​
+O
+​
+S
+⟩
+\langle SOS\rangle
+token fails to converge as generation progresses.
+The attention score behavior of the
+⟨
+S
+​
+O
+​
+S
+⟩
+\langle SOS\rangle
+token is visualized in Appendix
+8
+.
+Figure 4
+:
+Qualitative comparison on the hyperparameters introduced within the ADAPT framework.
+Impacts on
+λ
+pool
+\lambda_{\text{pool}}
+,
+λ
+attr
+\lambda_{\text{attr}}
+, and
+τ
+s
+\tau_{s}
+.
+Fig.
+4
+shows hyperparameter impacts on rare attribute generation.
+Increasing
+λ
+pool
+\lambda_{\text{pool}}
+enhances the visibility of rare attributes, but values exceeding
+0.5
+0.5
+degrade visual quality.
+A higher
+λ
+attr
+\lambda_{\text{attr}}
+strengthens the fidelity of attribute and object identity, but values above
+0.2
+0.2
+degrade the fidelity of the crocodile.
+The optimal value
+τ
+s
+=
+0.025
+\tau_{s}=0.025
+enables complete koala generation, whereas
+τ
+s
+=
+0.02
+\tau_{s}=0.02
+fails to produce the koala entirely, and excessive thresholds (
+τ
+s
+=
+0.03
+,
+0.035
+\tau_{s}=0.03,0.035
+) result in incomplete generation with only koala heads appearing.
+Additional visualization results are provided in Appendix
+12
+.
+Attention Score Aggregation.
+Tab.
+5
+evaluates different token aggregation strategies for attention scoring.
+Instead of considering each token’s attention score individually, we compare with (1) mean aggregation, which averages attention scores across all tokens into a single value, and (2) cumulative aggregation, which sums all tokens’ attention scores together.
+Results show that token-wise scoring significantly outperforms these global aggregation methods.
+This performance gap can be attributed to the varying sentence lengths in prompts, which cause mean and cumulative scores to fluctuate considerably across different inputs, making it difficult to establish consistent thresholds.
+Scores
+LAION-aesthetic
+PickScore
+ImageReward
+SD3
+6.362±0.128
+21.812±0.487
+0.959±0.204
+R2F
+6.395±0.166
+22.157±0.301
+0.997±0.297
+Ours
+6.332±0.168
+22.188±0.268
+1.039±0.260
+Table 6
+:
+Aesthetic scores of generated images evaluated on RareBench. Our method shows superior PickScore and ImageReward, both capturing human-preference metrics, while maintaining comparable LAION-aesthetic scores.
+Quantitative Image Quality Analysis
+For quantitative image quality evaluation, we employ three complementary metrics: LAION-Aesthetic
+[
+22
+]
+, PickScore
+[
+11
+]
+, and ImageReward
+[
+25
+]
+.
+We assess images generated by R2F
+[
+15
+]
+, SD3.0, and our method using all three evaluators, evaluating all methods across the full RareBench benchmark.
+As shown in Tab.
+6
+, our approach achieves the highest scores on both ImageReward and PickScore—indicating improved semantic consistency and alignment with human preferences—while maintaining a LAION-Aesthetic score comparable to R2F.
+6
+Conclusion
+We present
+ADAPT
+, a training-free framework that addresses key limitations in rare compositional concept generation.
+ADAPT mitigates prompt scheduling variance and suboptimal guidance through three complementary components:
+(1) Adaptive Prompt Scheduling (APS) that removes GPT-4o dependency on prompt scheduling via attention-based scheduling,
+(2) Pooled Embedding Manipulation (PEM) that offers rare-specific structural guidance through orthogonal projection, and
+(3) Latent Space Manipulation (LSM) that enables fine-grained attribute control.
+Extensive experiments on
+RareBench
+demonstrate that ADAPT consistently outperforms existing methods across all categories, effectively handling complex multi-object compositions while preserving visual fidelity and semantic alignment.
+Overall, ADAPT establishes a deterministic and semantically grounded paradigm for rare concept generation in text-to-image synthesis.
+Acknowledgments
+This was partly supported by the Institute of Information & Communications Technology Planning & Evaluation (IITP) grant funded by the Korean government (MSIT) (No.
+1
+RS-2020-II201373, Artificial Intelligence Graduate School Program(Hanyang University)) and the Institute of Information & Communications Technology Planning & Evaluation (IITP) grant funded by the Korea government (MSIT) (No.
+2
+RS-2025-02219062, Self-training framework for VLM-based defect detection and explanation model in manufacturing process).
+References
+[1]
+BlackForestLabs
+(2024)
+FLUX: a powerful tool for text generation
+.
+https://blackforestlabs.ai/
+.
+Cited by:
+Table 1
+.
+[2]
+S. Cha, K. Lee, Y. Kim, H. Oh, and D. Kim
+(2025)
+VerbDiff: text-only diffusion models with enhanced interaction awareness
+.
+In
+Proceedings of the Computer Vision and Pattern Recognition Conference
+,
+pp. 8041–8050
+.
+Cited by:
+§2.1
+.
+[3]
+H. Chefer, Y. Alaluf, Y. Vinker, L. Wolf, and D. Cohen-Or
+(2023)
+Attend-and-excite: attention-based semantic guidance for text-to-image diffusion models
+.
+ACM transactions on Graphics (TOG)
+42
+(
+4
+),
+pp. 1–10
+.
+Cited by:
+§1
+,
+§1
+,
+§2.1
+,
+§2.2
+,
+§3.2
+.
+[4]
+J. Chen, J. Yu, C. Ge, L. Yao, E. Xie, Y. Wu, Z. Wang, J. Kwok, P. Luo, H. Lu,
+et al.
+(2023)
+Pixart-
+α
+\alpha
+: fast training of diffusion transformer for photorealistic text-to-image synthesis
+.
+arXiv preprint arXiv:2310.00426
+.
+Cited by:
+§2.1
+,
+Table 1
+.
+[5]
+Y. Dalva, K. Venkatesh, and P. Yanardag
+(2024)
+FluxSpace: disentangled semantic editing in rectified flow transformers
+.
+arXiv preprint arXiv:2412.09611
+.
+Cited by:
+§1
+,
+§3.3
+,
+§3.4
+.
+[6]
+P. Esser, S. Kulal, A. Blattmann, R. Entezari, J. Müller, H. Saini, Y. Levi, D. Lorenz, A. Sauer, F. Boesel,
+et al.
+(2024)
+Scaling rectified flow transformers for high-resolution image synthesis
+.
+In
+Forty-first international conference on machine learning
+,
+Cited by:
+§1
+,
+§2.1
+,
+§3.1
+,
+§3.2
+,
+Table 1
+.
+[7]
+W. Feng, W. Zhu, T. Fu, V. Jampani, A. Akula, X. He, S. Basu, X. E. Wang, and W. Y. Wang
+(2023)
+Layoutgpt: compositional visual planning and generation with large language models
+.
+Advances in Neural Information Processing Systems
+36
+,
+pp. 18225–18250
+.
+Cited by:
+§2.1
+.
+[8]
+A. Grattafiori, A. Dubey, A. Jauhri, A. Pandey, A. Kadian, A. Al-Dahle, A. Letman, A. Mathur, A. Schelten, A. Vaughan,
+et al.
+(2024)
+The llama 3 herd of models
+.
+arXiv preprint arXiv:2407.21783
+.
+Cited by:
+§19
+.
+[9]
+X. Hu, R. Wang, Y. Fang, B. Fu, P. Cheng, and G. Yu
+(2024)
+Ella: equip diffusion models with llm for enhanced semantic alignment
+.
+arXiv preprint arXiv:2403.05135
+.
+Cited by:
+Table 1
+.
+[10]
+A. Hurst, A. Lerer, A. P. Goucher, A. Perelman, A. Ramesh, A. Clark, A. Ostrow, A. Welihinda, A. Hayes, A. Radford,
+et al.
+(2024)
+Gpt-4o system card
+.
+arXiv preprint arXiv:2410.21276
+.
+Cited by:
+§1
+,
+§2.2
+,
+§3.1
+.
+[11]
+Y. Kirstain, A. Polyak, U. Singer, S. Matiana, J. Penna, and O. Levy
+(2023)
+Pick-a-pic: an open dataset of user preferences for text-to-image generation
+.
+Advances in neural information processing systems
+36
+,
+pp. 36652–36663
+.
+Cited by:
+§1
+,
+§2.2
+,
+§5
+.
+[12]
+Y. Li, H. Liu, Q. Wu, F. Mu, J. Yang, J. Gao, C. Li, and Y. J. Lee
+(2023)
+Gligen: open-set grounded text-to-image generation
+.
+In
+Proceedings of the IEEE/CVF conference on computer vision and pattern recognition
+,
+pp. 22511–22521
+.
+Cited by:
+§2.1
+.
+[13]
+L. Lian, B. Li, A. Yala, and T. Darrell
+(2023)
+Llm-grounded diffusion: enhancing prompt understanding of text-to-image diffusion models with large language models
+.
+arXiv preprint arXiv:2305.13655
+.
+Cited by:
+Table 1
+.
+[14]
+H. Oh, S. Cha, K. Lee, S. Kim, and D. Kim
+(2025)
+CatchPhrase: exprompt-guided encoder adaptation for audio-to-image generation
+.
+In
+Proceedings of the 33rd ACM International Conference on Multimedia
+,
+Cited by:
+§2.1
+.
+[15]
+D. Park, S. Kim, T. Moon, M. Kim, K. Lee, and J. Cho
+(2024)
+Rare-to-frequent: unlocking compositional generation power of diffusion models on rare concepts with llm guidance
+.
+arXiv preprint arXiv:2410.22376
+.
+Cited by:
+§1
+,
+§2.2
+,
+§3.1
+,
+Table 1
+,
+§4.1
+,
+§4
+,
+§5
+.
+[16]
+D. Podell, Z. English, K. Lacey, A. Blattmann, T. Dockhorn, J. Müller, J. Penna, and R. Rombach
+(2023)
+Sdxl: improving latent diffusion models for high-resolution image synthesis
+.
+arXiv preprint arXiv:2307.01952
+.
+Cited by:
+§1
+,
+§2.1
+,
+Table 1
+.
+[17]
+A. Radford, J. W. Kim, C. Hallacy, A. Ramesh, G. Goh, S. Agarwal, G. Sastry, A. Askell, P. Mishkin, J. Clark,
+et al.
+(2021)
+Learning transferable visual models from natural language supervision
+.
+In
+International conference on machine learning
+,
+pp. 8748–8763
+.
+Cited by:
+§3.1
+.
+[18]
+C. Raffel, N. Shazeer, A. Roberts, K. Lee, S. Narang, M. Matena, Y. Zhou, W. Li, and P. J. Liu
+(2020)
+Exploring the limits of transfer learning with a unified text-to-text transformer
+.
+Journal of machine learning research
+21
+(
+140
+),
+pp. 1–67
+.
+Cited by:
+§3.1
+.
+[19]
+R. Rassin, E. Hirsch, D. Glickman, S. Ravfogel, Y. Goldberg, and G. Chechik
+(2023)
+Linguistic binding in diffusion models: enhancing attribute correspondence through attention map alignment
+.
+Advances in Neural Information Processing Systems
+36
+,
+pp. 3536–3559
+.
+Cited by:
+§1
+,
+§2.1
+,
+§2.2
+,
+Table 1
+.
+[20]
+R. Rombach, A. Blattmann, D. Lorenz, P. Esser, and B. Ommer
+(2022)
+High-resolution image synthesis with latent diffusion models
+.
+In
+Proceedings of the IEEE/CVF conference on computer vision and pattern recognition
+,
+pp. 10684–10695
+.
+Cited by:
+§1
+,
+§2.1
+,
+Table 1
+.
+[21]
+D. Samuel, R. Ben-Ari, S. Raviv, N. Darshan, and G. Chechik
+(2024)
+Generating images of rare concepts using pre-trained diffusion models
+.
+In
+Proceedings of the AAAI Conference on Artificial Intelligence
+,
+Vol.
+38
+,
+pp. 4695–4703
+.
+Cited by:
+§1
+,
+§2.2
+.
+[22]
+C. Schuhmann, R. Beaumont, R. Vencu, C. Gordon, R. Wightman, M. Cherti, T. Coombes, A. Katta, C. Mullis, M. Wortsman,
+et al.
+(2022)
+Laion-5b: an open large-scale dataset for training next generation image-text models
+.
+Advances in neural information processing systems
+35
+,
+pp. 25278–25294
+.
+Cited by:
+§5
+.
+[23]
+Y. Wang, O. Li, T. Mu, Y. Hao, K. Liu, X. Wang, and X. He
+(2025)
+Precise, fast, and low-cost concept erasure in value space: orthogonal complement matters
+.
+In
+Proceedings of the Computer Vision and Pattern Recognition Conference
+,
+pp. 28759–28768
+.
+Cited by:
+§1
+,
+§15
+,
+§3.3
+,
+§3.3
+.
+[24]
+J. Xie, Y. Li, Y. Huang, H. Liu, W. Zhang, Y. Zheng, and M. Z. Shou
+(2023)
+Boxdiff: text-to-image synthesis with training-free box-constrained diffusion
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+,
+pp. 7452–7461
+.
+Cited by:
+§2.1
+.
+[25]
+J. Xu, X. Liu, Y. Wu, Y. Tong, Q. Li, M. Ding, J. Tang, and Y. Dong
+(2023)
+Imagereward: learning and evaluating human preferences for text-to-image generation
+.
+Advances in Neural Information Processing Systems
+36
+,
+pp. 15903–15935
+.
+Cited by:
+§5
+.
+[26]
+L. Yang, Z. Yu, C. Meng, M. Xu, S. Ermon, and B. Cui
+(2024)
+Mastering text-to-image diffusion: recaptioning, planning, and generating with multimodal llms
+.
+In
+Forty-first International Conference on Machine Learning
+,
+Cited by:
+§2.1
+,
+Table 1
+.
+[27]
+M. Yi, A. Li, Y. Xin, and Z. Li
+(2024)
+Towards understanding the working mechanism of text-to-image diffusion model
+.
+Advances in Neural Information Processing Systems
+37
+,
+pp. 55342–55369
+.
+Cited by:
+§1
+,
+§3.2
+,
+§8
+.
+[28]
+L. Zhang, A. Rao, and M. Agrawala
+(2023)
+Adding conditional control to text-to-image diffusion models
+.
+In
+Proceedings of the IEEE/CVF international conference on computer vision
+,
+pp. 3836–3847
+.
+Cited by:
+§2.1
+.
+\thetitle
+Supplementary Material
+Figure 5
+:
+Attention response score
+𝒮
+Attn
+\mathcal{S}_{\text{Attn}}
+of target prompt “A horned pelican”.
+Figure 6
+:
+Attention map visualization for each step. The images are ordered sequentially from left to right across each row, starting from the top.
+7
+Algorithm Pseudocode for Adaptive Prompt Scheduling
+Alg.
+1
+details the complete adaptive prompt scheduling procedure for ADAPT.
+The algorithm operates in two main stages: attention map scoring and prompt scheduling.
+In the attention map scoring stage, for timestep
+(
+T
+−
+t
+)
+%
+​
+2
+=
+0
+(T-t)\%2=0
+, we extract the maximum attention score
+𝒮
+Attn
+​
+(
+y
+tar
+)
+\mathcal{S}_{\text{Attn}}(y_{\text{tar}})
+over all tokens in the target prompt
+y
+tar
+y_{\text{tar}}
+, excluding the
+⟨
+SOS
+⟩
+\langle\text{SOS}\rangle
+token.
+This quantifies the attention intensity for each rare concept at the current denoising step.
+If the number of transition counter
+P
+trans
+P_{\text{trans}}
+is less than the total number of rare concepts
+m
+m
+, we compute the top-
+k
+k
+attention scores
+s
+(
+k
+)
+s^{(k)}
+using the TopK operation.
+If the
+k
+k
+-th highest attention score falls below the threshold
+τ
+s
+\tau_{s}
+, this indicates that the semantic meaning of the token is sufficiently saturated, triggering a prompt transition.
+In the prompt scheduling stage, upon detecting low attention, we first increment the transition counter
+P
+trans
+P_{\text{trans}}
+to track the scheduling progress.
+We then reconstruct the progressive prompt
+y
+prog
+y_{\text{prog}}
+by replacing the
+P
+trans
+P_{\text{trans}}
+-th frequent concept
+y
+f
+P
+trans
+{y_{f}^{P_{\text{trans}}}}
+with corresponding rare concepts
+y
+r
+P
+trans
+{y_{r}^{P_{\text{trans}}}}
+.
+If no transition occurs,
+y
+prog
+y_{\text{prog}}
+defaults to
+y
+tar
+y_{\text{tar}}
+.
+When
+(
+T
+−
+t
+)
+%
+​
+2
+≠
+0
+(T-t)\%2\neq 0
+, the progressive prompt
+y
+prog
+y_{\text{prog}}
+is used without scoring.
+This alternation ensures gradual rare concept injection while maintaining global coherence.
+8
+Why except the
+<
+S
+​
+O
+​
+S
+>
+<SOS>
+token?
+Fig.
+5
+illustrates attention score evolution for ”A horned pelican.”
+While semantic tokens exhibit saturation patterns converging to stable values, the
+<
+<
+SOS
+>
+>
+token (blue dashed line) maintains high scores throughout all timesteps.
+This occurs because CLIP’s causal attention prevents
+<
+<
+SOS
+>
+>
+from receiving contextual information
+[
+27
+]
+, making it a structural artifact rather than a semantic signal.
+Including
+<
+<
+SOS
+>
+>
+would prevent transitions in our stopping criterion as it never saturates, so we exclude it and compute
+𝒮
+Attn
+​
+(
+y
+tar
+)
+=
+{
+z
+i
+}
+i
+=
+1
+n
+\mathcal{S}_{\text{Attn}}(y_{\text{tar}})=\{z_{i}\}_{i=1}^{n}
+only over
+n
+n
+semantic tokens.
+9
+Attention Map Aggregation and Scoring
+Before computing attention scores, we aggregate attention maps from all MM-DiT transformer blocks in SD3.
+For each of the
+L
+L
+transformer blocks, the attention mechanism produces an attention tensor of shape
+[
+B
+,
+num_heads
+,
+H
+,
+W
+,
+S
+]
+[B,\text{num\_heads},H,W,S]
+, where
+B
+B
+is the batch size,
+num_heads
+is the number of attention heads,
+H
+×
+W
+H\times W
+are spatial dimensions, and
+S
+S
+is the sequence length.
+We perform a two-stage aggregation process.
+First, within each block, we compute the arithmetic mean across all attention heads
+𝐀
+ℓ
+block
+=
+1
+|
+num_heads
+|
+​
+∑
+h
+=
+1
+num_heads
+​
+𝐀
+ℓ
+,
+h
+block
+\mathbf{A}^{\text{block}}_{\ell}=\frac{1}{|\text{num\_heads}|\sum_{h=1}^{\text{num\_heads}}}\mathbf{A}^{\text{block}}_{\ell,h}
+.
+This reduces the shape from
+[
+B
+,
+num_heads
+,
+H
+,
+W
+,
+S
+]
+[B,\text{num\_heads},H,W,S]
+to
+[
+B
+,
+H
+,
+W
+,
+S
+]
+[B,H,W,S]
+for block
+ℓ
+\ell
+.
+Then we stack attention maps from all
+L
+L
+blocks and compute their arithmetic mean
+𝐀
+c
+=
+1
+L
+​
+∑
+ℓ
+=
+1
+L
+𝐀
+ℓ
+block
+\mathbf{A}^{c}=\frac{1}{L}\sum_{\ell=1}^{L}\mathbf{A}^{\text{block}}_{\ell}
+.
+This produces the final aggregated attention map
+𝐀
+c
+∈
+ℝ
+[
+B
+×
+H
+×
+W
+×
+S
+]
+\mathbf{A}^{c}\in\mathbb{R}^{[B\times H\times W\times S]}
+.
+From the aggregated attention map
+𝐀
+c
+\mathbf{A}^{c}
+, we extract attention scores for each token in the target prompt
+y
+tar
+y_{\text{tar}}
+.
+For the
+i
+i
+-th token, we compute
+z
+i
+=
+max
+h
+,
+w
+⁡
+𝐀
+h
+,
+w
+,
+i
+c
+z_{i}=\max_{h,w}\mathbf{A}_{h,w,i}^{c}
+where the
+max
+\max
+operation is applied over the spatial dimensions
+(
+h
+,
+w
+)
+(h,w)
+.
+This yields the attention response score set
+𝒮
+Attn
+​
+(
+y
+tar
+)
+=
+{
+z
+i
+}
+i
+=
+1
+n
+\mathcal{S}_{\text{Attn}}(y_{\text{tar}})=\{z_{i}\}^{n}_{i=1}
+, where
+n
+n
+is the number of tokens excluding the
+⟨
+S
+​
+O
+​
+S
+⟩
+\langle SOS\rangle
+token.
+The spatial maximum operation captures the strongest attention activation for each token across the entire spatial feature map, providing a robust measure of the model’s focus intensity on that token during generation.
+10
+Attention Map Visualization
+Attention-based Prompt Scheduling (APS) uses attention scores to determine optimal stop points.
+As shown in Fig.
+6
+, the spatial attention map sharpens after certain steps, indicating generation completion of that specific token when
+s
+(
+k
+)
+<
+τ
+s
+s^{(k)}<\tau_{s}
+.
+Furthermore, we observe the spatial attention map pattern difference between the target and progressive prompts.
+We find that this attention pattern difference hinders the convergence of the spatial attention score for the rare concept during the inference stage.
+11
+Attention Scores Visualization
+Figure
+13
+illustrates the temporal evolution of attention scores
+S
+Attn
+S_{\text{Attn}}
+throughout the denoising process. For relatively simple rare concepts such as “A wooly alligator,” we observe that the differentiating token “alligator” (which distinguishes the rare prompt from its frequent counterpart “A wooly animal”) tends to exhibit slower convergence compared to shared tokens like “wooly.” In such cases, the attention convergence pattern aligns with our intuition that rare semantic features require sustained focus during generation.
+However, in complex multi-object or relational prompts, the convergence order becomes less predictable. Despite this variability, our APS approach using top-
+k
+k
+attention scores consistently outperforms R2F’s fixed stop points across all categories.
+This suggests that even without a strict correspondence between differentiating tokens and convergence order, attention scores provide a more semantically-aware scheduling signal than predetermined timestep ratios. By adaptively determining stop points based on observed attention dynamics rather than relying on fixed heuristics, APS better aligns prompt transitions with the actual generation process.
+Figure 7
+:
+Further visualization on ADAPT hyperparameters for rare image generation. We vary the pooled embedding scale
+λ
+pool
+\lambda_{\text{pool}}
+, the latent manipulation scale
+λ
+attr
+\lambda_{\text{attr}}
+, and the attention threshold
+τ
+s
+\tau_{s}
+to analyze their effects on generation quality.
+Figure 8
+:
+Ablation study with and without Attention-based Prompt Scheduling.
+12
+Further Visualization of Ablation Studies
+Fig.
+7
+shows an ablation study on ADAPT hyperparameters for rare image generation, analyzing the effects of pooled embedding scale
+λ
+pool
+\lambda_{\text{pool}}
+, latent manipulation scale
+λ
+attr
+\lambda_{\text{attr}}
+, and attention threshold
+τ
+s
+\tau_{s}
+on generation quality.
+Pooled embedding scale
+λ
+pool
+\lambda_{\text{pool}}
+modulates the rare-specific disentangled semantic direction in the pooled text embedding for “A bearded giraffe”.
+The results show that
+λ
+pool
+=
+0.3
+\lambda_{\text{pool}}=0.3
+produces optimal results with clear beard generation while maintaining giraffe fidelity.
+When
+λ
+pool
+<
+0.3
+\lambda_{\text{pool}}<0.3
+, the beard attribute is weakly expressed.
+However, when
+λ
+pool
+≥
+0.4
+\lambda_{\text{pool}}\geq 0.4
+, image fidelity begins to degrade, and at
+λ
+pool
+≥
+0.7
+\lambda_{\text{pool}}\geq 0.7
+, the rare-specific “bearded” attribute disappears entirely while the image becomes severely distorted, eventually reducing to a simple icon-like representation.
+Latent manipulation scale
+λ
+attr
+\lambda_{\text{attr}}
+controls the attribute-specific disentangled semantic direction in the latent space for “A black white checkered crocodile.”
+The optimal result occurs at
+λ
+attr
+=
+0.15
+\lambda_{\text{attr}}=0.15
+, where the checkered pattern is clearly visible while preserving crocodile fidelity.
+When
+λ
+attr
+<
+0.15
+\lambda_{\text{attr}}<0.15
+, the checkered pattern is insufficiently expressed.
+Conversely, when
+λ
+attr
+>
+0.15
+\lambda_{\text{attr}}>0.15
+, the crocodile structure gradually deteriorates, and at
+λ
+attr
+≥
+0.4
+\lambda_{\text{attr}}\geq 0.4
+, the “black white checkered” attribute completely vanishes.
+Attention threshold
+τ
+s
+\tau_{s}
+determines the optimal stopping points
+S
+i
+S^{i}
+by measuring maximum spatial attention scores for “A mustachioed strawberry driving a banana shaped car is following a dancing koala.”
+The results demonstrate that
+τ
+s
+=
+0.025
+\tau_{s}=0.025
+achieves optimal generation with all elements properly generated.
+When
+τ
+s
+<
+0.025
+\tau_{s}<0.025
+, some objects (particularly the koala) fail to appear or are incompletely generated.
+When
+τ
+s
+>
+0.025
+\tau_{s}>0.025
+, object generation becomes truncated, with only partial elements (e.g., koala head only) being produced.
+13
+Impacts on Attention-based Prompt Scheduling
+Fig.
+8
+shows the qualitative analysis of the Adaptive Prompt Scheduling (APS), comparing results with and without APS.
+Without APS, “A thorny building,” “A dancing vase,” “A wrinkled shark is swimming around a banana shaped car,” and “A rabbit in medieval armor and a raccoon in pajamas milling on the moon,” miss critical elements “building,” “dancing,” “banana shaped car,” and “A rabbit” in the generated results.
+However, with APS, all prompt components are successfully incorporated.
+This demonstrates the superiority of APS that ensures comprehensive semantic coverage by adaptively scheduling attention across all prompt components.
+<
+<
+Instructions for Image Preference Evaluation
+>
+>
+In this study, you will be shown a series of image pairs, each accompanied by a text prompt describing a rare or unusual concept. For each pair, please select the image that you believe best matches the given text prompt.
+What to Consider
+(1) Semantic accuracy: Does the image contain all objects and attributes mentioned in the prompt?
+(2) Visual coherence: Is the rare concept visually well-integrated and believable?
+Please focus on how well each image represents the described rare concept, even if such concepts don’t exist in reality. The study consists of 40 prompts, selected from each category of RareBench. The entire process should only take about 20 minutes. Your input is extremely valuable and will help us understand how different image generation methods handle rare and unusual concepts.
+Table 7
+:
+User Study Instructions.
+Figure 9
+:
+User study results for each category in the RareBench benchmark. Participants consistently preferred images generated by ADAPT over R2F, indicating stronger text-to-image alignment and rare concept fidelity.
+Figure 10
+:
+Qualitative analysis of adaptive weighting in PEM with varying parameters
+(
+s
+,
+p
+,
+ϵ
+)
+(s,p,\epsilon)
+for scaling range, sharpness, and similarity threshold, respectively.
+14
+User Study
+Fig.
+9
+summarizes our user study evaluating human preferences for rare concept generation.
+We recruited 20 anonymous participants, each of whom compared 40 side-by-side image pairs generated by our method and R2F.
+The pairs were randomly drawn from RareBench, with 5 prompts sampled from each category to ensure balanced coverage.
+For every pair, participants selected the image that best matched the prompt based on two criteria—semantic accuracy and visual coherence—with image positions randomized to avoid bias.
+Overall, our method received
+22.7
+%
+22.7\%
+more preferences than R2F, demonstrating consistently stronger text-to-image alignment across categories.
+Tab.
+7
+provides the full evaluation instructions.
+15
+Qualitative Results on Adaptive Weighting
+Fig.
+10
+shows the adaptive weighting hyperparameters used in the PEM.
+We follow the hyperparameter settings from
+[
+23
+]
+.
+When
+s
+≥
+3
+s\geq 3
+, the “hairy” feature in “A hairy frog” disappears.
+And when the
+p
+≥
+100
+p\geq 100
+, “lion” attribute appears on the “An lion cheerleading.”
+For the threshold
+ϵ
+\epsilon
+, values above
+0.6
+0.6
+produce images with correct features of “a tulip made of diamonds.”
+Figure 11
+:
+4-step inference qualitative results of ADAPT combined with FLUX-schnell.
+RareBench
+Property
+Shape
+Texture
+Action
+Complex
+FLUX
+72.5
+68.1
+49.3
+61.2
+73.7
+R2F (FLUX)
+78.7
+75.0
+56.8
+67.5
+68.7
+ADAPT (FLUX)
+81.9
+80.6
+61.3
+70.0
+77.5
+Table 8
+:
+4-step inference quantitative results of ADAPT combined with FLUX-schnell.
+16
+ADAPT with FLUX-schnell
+Here, we further propose an accelerated version of ADAPT integrated with FLUX-schnell, which requires only 4 or fewer steps to generate each image.
+We maintain only the core ideas of PEM and LSM, while following R2F’s prompt scheduling for FLUX-schnell integration to handle short inference steps.
+Tab.
+8
+shows the 4-step inference results of ADAPT combined with FLUX-schnell on RareBench.
+While R2F applies the Composable method to pooled text prompts, we employ PEM for pooled text embeddings.
+To inject attribute-specific guidance, we utilize LSM within the FLUX latent space.
+Fig.
+11
+shows the generated images of ADAPT combined with FLUX-schnell.
+Overall, ADAPT enhances text-to-image alignment while maintaining image quality, demonstrating that disentangled guidance is crucial for rare concept generation.
+17
+Further Visualization
+Fig.
+14
+shows generated images on various seeds of ADAPT on RareBench.
+We randomly select eight prompts from RareBench’s various categories and generate images using eight random seeds.
+Overall, most of the generated images are well-aligned with the input prompt, without compromising the fidelity and quality.
+18
+LLM Instruction for ADAPT
+Tab.
+10
+presents the complete LLM instruction and in-context examples for ADAPT. To support LSM requirements, we incorporate
+Context
+fields corresponding to
+{
+y
+attr
+i
+}
+i
+=
+1
+m
+\{y_{\text{attr}}^{i}\}_{i=1}^{m}
+in the example outputs.
+The LLM decomposes input prompts into rare-to-frequent concept mappings with extracted contexts
+{
+y
+r
+i
+,
+y
+f
+i
+,
+y
+attr
+i
+}
+i
+=
+1
+m
+\{y_{r}^{i},y_{f}^{i},y_{\text{attr}}^{i}\}_{i=1}^{m}
+, enabling automatic rare concept identification, frequent concept generation, and attribute extraction in a one-shot LLM inference.
+Figure 12
+:
+Illustration of failure cases. For the fair comparison, we use the same reconstructed prompts as R2F.
+19
+Frequent Prompt Selection Strategies.
+To examine the sensitivity of ADAPT to the quality of frequent prompts, we generate three frequent prompt selection strategies on RareBench (Tab.
+9
+).
+The
+Human Generated
+frequent prompt leverage expert-curated frequent prompts released by R2F authors; due to missing annotations for the complex category, we report the average over the remaining categories.
+For the
+LLaMA3-8B-Instruct
+[
+8
+]
+and
+GPT-4o
+configurations, we rely on LLM-generated frequent prompts produced according to our LLM instructions.
+Across all prompt selection strategies, ADAPT consistently outperforms R2F, demonstrating strong robustness to the choice and quality of frequent prompts.
+Notably, frequent prompts generated by GPT-4o lead to stronger results than human-curated prompts, suggesting that LLM-assisted prompt construction can provide richer or more semantically suitable anchors for rare concept generation.
+Models
+Property
+Shape
+Texture
+Action
+Complex
+Avg
+SD3.0
+49.4
+76.3
+53.1
+71.9
+65.0
+63.1
+Human Generated (R2F)
+79.8
+68.8
+76.3
+78.5
+-
+75.9
+Human Generated (Ours)
+92.5
+83.8
+81.9
+79.9
+-
+84.5
+LLaMA3 (R2F)
+81.9
+77.1
+76.3
+78.8
+67.7
+76.4
+LLaMA3 (Ours)
+78.8
+80.6
+76.3
+78.1
+70.0
+76.8
+GPT-4o (R2F)
+89.4
+79.4
+81.9
+80.0
+72.5
+80.6
+GPT-4o (Ours)
+96.3
+88.8
+83.8
+81.9
+79.4
+86.0
+Table 9
+:
+Experiments with different frequent prompt strategies.
+20
+Limitation
+Fig.
+12
+shows that when reconstructed and target prompts differ greatly in length or semantics, the prompt schedule becomes challenging due to insufficient attention saturation.
+While our framework demonstrates robust performance across a wide range of prompt pairs, a possible extension is to generate frequent prompts that are semantically aligned and length-consistent with the target prompt, ensuring more stable scheduling.
+Figure 13
+:
+Visualization of
+S
+Attn
+S_{\text{Attn}}
+on each tokens and images.
+Figure 14
+:
+Random seeds visualization results of ADAPT on RareBench. Images are generated from eight random prompts with eight random seeds.
+<
+<
+System Prompt
+>
+>
+You are a helper language model for a text-to-image generation program that aims to create images based on input text. The program often struggles to accurately generate images when the input text contains rare concepts that are not commonly found in reality. To address this, when a rare concept is identified in the input text, you should replace it with relevant yet more frequent concepts.
+<
+<
+User Prompt
+>
+>
+Extract rare concepts from the input text and replace them with relevant yet more frequent ones. Perform the following process step by step:
+a. Identify and extract any rare concepts from the provided input text. If the text contains one or more rare concepts, extract them all. If there are no rare concepts present, do not extract any concepts. The extracted rare concepts should not overlap.
+b. Given the rare concepts, replace each extracted rare concept with a more frequent concept. Specifically, split each rare concept into the main noun subject and the context, and replace the main noun subject with a more frequent noun subject that is likely to appear in the context of the original rare concept.
+c. Generate a text sequence that starts from the text with replaced frequent concepts and ends with the text with the original rare concepts.
+The output should follow the format of the examples below:
+<
+<
+In-context Examples
+>
+>
+Input:
+A peach made of glass
+Output:
+Num Rare Concepts:
+1
+a. Rare concept: A peach made of glass
+b. A peach made of glass does not exist in reality, while the possibility of a pink sphere made of glass existing is much higher. Main noun subject: peach, Context: made of glass, Replaced frequent subject: pink sphere
+c. A pink sphere made of glass BREAK A peach made of glass
+Context:
+made of glass
+Final Prompt Sequence:
+A pink sphere made of glass BREAK A peach made of glass
+Input:
+A horned frog
+Output:
+Num Rare Concepts:
+1
+a. Rare concept: A horned frog
+b. A horned frog does not exist in reality, while a horned animal does. Main noun subject: frog, Context: a horned, Replaced frequent subject: animal
+c. A horned animal BREAK A horned frog
+Context:
+a horned
+Final Prompt Sequence:
+A horned animal BREAK A horned frog
+Input:
+A horned lion and a hairy frog
+Output:
+Num Rare Concepts:
+2
+a. Rare concept: A horned lion
+b. A horned lion does not exist in reality, while a horned animal does. Main noun subject: lion, Context: horned, Replaced frequent subject: animal
+c. A horned animal BREAK A horned lion
+AND
+a. Rare concept: A hairy frog
+b. A hairy frog does not exist in reality, while a hairy animal does. Main noun subject: frog, Context: a hairy, Replaced frequent subject: animal
+c. A hairy animal BREAK A hairy frog
+Context:
+horned AND a hairy
+Final Prompt Sequence:
+A horned animal BREAK A horned lion AND A hairy animal BREAK A hairy frog
+Table 10
+:
+Full LLM instruction for ADAPT to generate rare-to-frequent concept mappings.

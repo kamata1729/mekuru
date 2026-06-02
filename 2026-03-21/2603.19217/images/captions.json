@@ -1,0 +1,83 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1 : We introduce LVOmniBench to provide a rigorous assessment of the performance of OmniLLMs on long audio-visual inputs, comprising strictly manually curated videos and annotations.\nEach question is assigned a specific difficulty level to facilitate hierarchical evaluation of model performance.\nIn the first example, the model should comprehend the entire audio-visual context.\nSolving this question initially requires cross-modal alignment to identify “Toby” and finally necessitates visual counting and scene recognition.\nEven SoTA models, such as Gemini 3 Pro, struggle to answer this question correctly.\nThe second example presents questions at two additional difficulty tiers, demonstrating that a correct answer requires a combination of audio and visual."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2 : The construction of LVOmniBench follows a rigorous pipeline encompassing video collection, filtering, and question annotation. To guarantee both high-fidelity data quality and sufficient challenge for OmniLLMs, every component, from raw videos to the final questions, underwent meticulous manual selection and annotation."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3 : Distribution of videos. Left: Videos in LVOmniBench span five primary categories encompassing 21 fine-grained subcategories.\nEach video is selected to ensure sufficient audio-visual information and dynamic variations. Right: The durations of the collected videos range from 10 to 90 minutes, with most between 20 and 50 minutes."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 4 : Distribution of questions. Left: LVOmniBench comprises nine question subcategories, with each demonstrating a balanced distribution across difficulty levels and video durations. Right: This panel illustrates the distribution of question difficulty and the corresponding audio types required to answer the questions."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-05.png",
+      "fig-06.png"
+    ],
+    "caption": "Figure 5 : Comparison between proprietary models and open-source models on LVOmniBench across different tasks.\nThe blue, red, orange, and gray in the outer\ncircle stands for perception, logical, inference, and understanding tasks. As can be observed, proprietary models demonstrate a substantial performance advantage over their open-source counterparts. Furthermore, across all models, significant vulnerabilities remain in specific sub-tasks, notably Counting and Music Perception."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-07.png"
+    ],
+    "caption": "Figure 6 : Results across various audio categories and difficulty levels.\nThe findings demonstrate that proprietary models consistently outperform open-source models across all evaluated dimensions.\nFurthermore, OmniLLMs generally face greater challenges in perceiving musical audio; specifically, at high difficulty levels, the performance of open-source models declines to a level approaching random chance."
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-08.png"
+    ],
+    "caption": "Figure 7 : Error distribution of six types in 153 annotated Gemini 3 Flash errors of LVOmniBench. Perception errors were divided into audio and visual categories, accounting for 60% and 40%, respectively."
+  },
+  {
+    "num": 9,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-09.png"
+    ],
+    "caption": "Figure 8 : Cases of perception errors.\nWe present examples of failures that arise from the misperception of underlying visual or audio information by models."
+  },
+  {
+    "num": 10,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-10.png"
+    ],
+    "caption": "Figure 9 : Cases of localization errors.\nIt is observed that models are unable to accurately locate the temporal occurrences of events within long-form audio and video inputs, leading to incorrect predictions."
+  },
+  {
+    "num": 11,
+    "paper_fig_num": "10",
+    "files": [
+      "fig-11.png"
+    ],
+    "caption": "Figure 10 : Cases of cross-modal semantic gaps and reasoning errors.\nFor complex problems, models fail to fully exploit audio and video information; instead, they often over-rely on a single modality during reasoning, hindering the alignment of cross-modal features.\nAddressing this limitation represents a critical direction for future enhancements to OmniLLMs.\nFurthermore, models frequently exhibit errors in reasoning tasks, such as spatial localization."
+  }
+]

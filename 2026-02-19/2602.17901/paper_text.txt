@@ -1,0 +1,6404 @@
+MeDUET: Disentangled Unified Pretraining for 3D Medical Image
+Synthesis and Analysis
+Junkai Liu
+1
+, Ling Shao
+2
+, Le Zhang
+1
+1
+School of Engineering, University of Birmingham, UK
+2
+UCAS-Terminus AI Lab, University of Chinese Academy of Sciences, Beijing, China
+jxl1920@student.bham.ac.uk; l.zhang.16@bham.ac.uk
+Abstract
+Self-supervised learning (SSL) and diffusion models have advanced representation learning and image synthesis. However, in 3D medical imaging, they remain separate: diffusion for synthesis, SSL for analysis. Unifying 3D medical image synthesis and analysis is intuitive yet challenging, as multi-center datasets exhibit dominant style shifts, while downstream tasks rely on anatomy, and site-specific style co-varies with anatomy across slices, making factors unreliable without explicit constraints. In this paper, we propose MeDUET, a 3D
+Me
+dical image
+D
+isentangled
+U
+nifi
+E
+d Pre
+T
+raining framework that performs SSL in the Variational Autoencoder (VAE) latent space which explicitly disentangles domain-invariant content from domain-specific style. The token demixing mechanism serves to turn disentanglement from a modeling assumption into an empirically identifiable property. Two novel proxy tasks, Mixed-Factor Token Distillation (MFTD) and Swap-invariance Quadruplet Contrast (SiQC), are devised to synergistically enhance disentanglement. Once pretrained, MeDUET is capable of (i) delivering higher fidelity, faster convergence, and improved controllability for synthesis, and (ii) demonstrating strong domain generalization and notable label efficiency for analysis across diverse medical benchmarks. In summary, MeDUET converts multi-source heterogeneity from an obstacle into a learning signal, enabling unified pretraining for 3D medical image synthesis and analysis. The code is available at
+https://github.com/JK-Liu7/MeDUET
+.
+1
+Introduction
+Recently, self-supervised learning (SSL) following the pretraining-finetuning paradigm has emerged as a powerful approach, significantly improving performance across diverse downstream applications
+[
+7
+,
+53
+,
+29
+,
+28
+]
+. Meanwhile, image generation has seen remarkable progress with diffusion models
+[
+33
+,
+17
+,
+60
+]
+. Motivated by the intuition that generative modeling can foster a deeper understanding of visual data, pioneering studies
+[
+78
+,
+82
+]
+have shown that diffusion models possess outstanding representational capability for perception tasks. In medical AI, both SSL and generative models have attracted considerable attention for 3D medical image synthesis
+[
+25
+,
+69
+]
+and analysis
+[
+4
+,
+80
+]
+, respectively. Nonetheless, the potential of diffusion models in medical perception tasks, i.e., unified pretraining for both generation and understanding, remains largely unexplored. Inspired by prior work
+[
+14
+]
+, we ask the following research question:
+How can we establish a unified pretraining framework that benefits both 3D medical image synthesis and analysis tasks?
+Figure 1
+:
+The
+motivation
+of our proposed MeDUET. (a) Latent similarity heatmap across domains (
+S
+i
+​
+n
+​
+t
+​
+e
+​
+r
+S_{inter}
+/
+S
+i
+​
+n
+​
+t
+​
+r
+​
+a
+S_{intra}
+: inter-/intra-domain similarity). Compared with baseline medical SSL, which exhibits site-driven feature blocks, MeDUET isolates
+domain shifts
+within the style map while maintaining a uniformly consistent content map across domains. (b) Latent t-SNE colored by domain. The baseline SSL clusters embeddings primarily by domain rather than anatomy, indicating style-dominated representations, whereas MeDUET disentangles content and style in separate embedding spaces, enhancing
+factor identifiability
+.
+Real-world 3D medical datasets aggregate heterogeneous sites, scanners, field strengths, sequences, and cohorts
+[
+4
+,
+80
+,
+79
+]
+, amplifying
+domain shifts
+mainly at the
+style
+level. For example, a liver CT model trained on Hospital A (Siemens, 120 kVp, venous, 2.5 mm, soft kernel) degrades on Hospital B (GE, 100 kVp, arterial, 1.0 mm, sharp) because HU histograms, noise, and edge profiles change while anatomy does not. In contrast, downstream tasks rely on
+content
+such as organ topology, lesion morphology, and anatomical continuity
+[
+44
+,
+54
+]
+. A naïve unification of synthesis and analysis entangles style and anatomy, reducing generator controllability and causing perception models to overfit to style cues, which weakens generalization and label efficiency
+[
+52
+,
+67
+]
+. Thus, domain generalization is vital for unified pretraining but remains underexplored in current SSL frameworks (Fig.
+1
+(a))
+[
+70
+,
+90
+,
+65
+,
+68
+]
+.
+In light of this challenge and opportunity, we formalize each volume as composed of two factors, a domain-invariant
+content
+factor that encodes intrinsic anatomy and captures stable semantics across domains, and a domain-specific
+style
+that reflects acquisition conditions and visual appearance, accounts for peripheral, domain-varying changes
+[
+5
+,
+23
+,
+90
+,
+52
+]
+. However, clinical style differences are often subtle or even imperceptible, where the same structure can look different across centers while its geometry is unchanged, making
+factor identifiability
+non-trivial for reliable encoding (Fig.
+1
+(b))
+[
+44
+,
+85
+]
+. For instance, in contrast-enhanced CT, hyperattenuation may stem from true lesion enhancement (content) or from contrast timing, kVp, or reconstruction kernel (style). Without explicit disentanglement, multiple content and style explanations can account for the same image, rendering the factors unidentifiable.
+Figure 2
+:
+(a)
+Comparison
+between existing medical image synthesis/analysis paradigms and our unified strategy. (b)
+Overview
+of our proposed MeDUET.
+Motivated by the above analysis, we present MeDUET, a 3D
+Me
+dical image
+D
+isentangled
+U
+nifi
+E
+d Pre
+T
+raining model performed in the VAE latent space, facilitating both synthesis and analysis (Fig.
+2
+(a)). This latent space enables compact spatial tokenization of 3D volumes while naturally interfacing with latent diffusion. Our key insight is to reconcile the distinct goals of generation and perception by explicitly disentangling latent tokens into a domain-invariant content pathway and a domain-specific style pathway. Opposing task objectives encourage content tokens to be domain-invariant while style tokens capture acquisition-related variations. To ensure practical identifiability, a demixing module simulates “shared anatomy, different styles,” yielding more robust features than masked reconstruction. Two complementary pretext tasks reinforce the learning signals on the factorized tokens: Mixed Factor Token Distillation (MFTD) guides inference at mixed positions via teacher signals, and Swap-invariance Quadruplet Contrast (SiQC) enforces within-factor consistency under content-style swaps while preserving inter-factor discriminability. The pretrained MeDUET can be seamlessly adapted to both synthesis and analysis tasks, providing a strong weight initialization for both applications (Fig.
+2
+(b)).
+Our contributions are summarized as follows:
+•
+We propose MeDUET, which, to the best of our knowledge, is the first unified pretraining framework in medical imaging that supports both synthesis and analysis.
+•
+To bridge the gap in medical imaging, we propose a novel SSL paradigm within the VAE latent space, employing a disentanglement formulation that aligns the objectives of synthesis and analysis, reinforced by a demixing objective that encourages factor separation identifiable.
+•
+We design two factor-aware pretext tasks, MFTD and SiQC, which target mixed-token inference and swap-invariant contrast within the factor spaces, respectively, jointly optimizing these complementary objectives.
+•
+Comprehensive evaluation demonstrates the superior performance of MeDUET in both downstream synthesis and analysis tasks across 5 datasets, 4 tasks and 2 modalities. For synthesis, it yields substantial improvements over baseline methods in generation fidelity, diversity, convergence speed, and controllability, while for analysis, it exhibits strong domain generalization and remarkable data efficiency.
+2
+Related Work
+Figure 3
+:
+The overall framework of our MeDUET:
+(a)
+Mixing & Dual Reconstruction
+aims to perform demixing between two mixed patch tokens. (b)
+Factor Disentanglement
+module explicitly decomposes encoded latent patches into content and style representations, using a domain classifier to empower them as domain-invariant and domain-identifiable, respectively. (c)
+MFTD
+performs knowledge distillation on the mixed regions within the factor space. (d)
+SiQC
+enforces contrastive consistency within the factor space, encouraging invariance to the swapped factor while preserving the discriminability of the retained one.
+3D Medical Image Synthesis.
+3D medical image synthesis aims to produce synthetic volumetric data for various clinical applications
+[
+75
+,
+93
+]
+. Advances in natural-image diffusion have accelerated progress in this area
+[
+36
+,
+10
+]
+, with multiple works showing high-fidelity 3D generations capturing intricate structures and realistic details
+[
+56
+,
+24
+]
+. Diffusion models have also been applied to diverse clinical tasks, including data augmentation
+[
+69
+]
+, CT reconstruction
+[
+15
+]
+, and counterfactual generation
+[
+88
+]
+. In this work, we propose initializing diffusion models with pretrained SSL models in the VAE latent space, which not only accelerates convergence but also improves synthesis quality. Moreover, the content and style factors encoded by the disentangled representation learning in MeDUET enable promising controllability in generation.
+3D Medical Image Analysis.
+Given the scarcity of labeled data in medical imaging, pretraining SSL on large unlabeled 3D data has become a strong paradigm for medical image analysis
+[
+39
+,
+13
+]
+. Most methods follow contrastive learning (CL)
+[
+30
+,
+80
+]
+or masked image modeling (MIM)
+[
+96
+,
+72
+]
+. Previous CL-based approaches rely on strong volumetric augmentations
+[
+61
+]
+, while mask or remove 3D patches and learn to reconstruct them
+[
+65
+]
+. However, existing methods tend to overemphasize scanner appearance, entangling content and style
+[
+65
+,
+2
+,
+57
+]
+, which hinders their performance in cross-domain and low-data settings. In contrast, our method employs explicit factor disentanglement to learn robust and domain-consistent semantics, thus improving out-of-distribution performance and data efficiency.
+Diffusion Models for Representation Learning.
+Given the competitive performance of diffusion models in various generation tasks, recent studies have emerged to explore their representational capabilities
+[
+78
+,
+35
+,
+14
+]
+, demonstrating that diffusion models can serve as effective visual learners
+[
+51
+,
+71
+]
+. Other approaches modify diffusion architectures to learn discriminative representations for visual perception tasks
+[
+82
+,
+12
+,
+58
+]
+. However, large-scale applications in medical imaging remain underexplored.
+Disentangled Representation Learning.
+Disentangled representation learning aims to train models that can separate interpretable and informative factors hidden in observed data
+[
+73
+,
+32
+,
+45
+]
+. Prior works focus on augmenting generative models to enhance their disentanglement capability
+[
+41
+,
+86
+]
+. In medical imaging, typical applications include disease decomposition
+[
+66
+]
+, harmonization
+[
+81
+]
+, controllable generation
+[
+50
+,
+8
+,
+52
+]
+, and domain generalization
+[
+23
+,
+85
+]
+. In this paper, our MeDUET is inspired by recent trends of decomposing input volumes into domain-invariant content and domain-specific style
+[
+23
+,
+6
+,
+52
+]
+.
+3
+Method
+The overall framework of MeDUET is presented in Fig.
+3
+, which is based on the VAE latent space, disentangling content from style and using token demixing as supervision. A student-teacher design supports two auxiliary proxy tasks, MFTD and SiQC, which provide targeted guidance to mixed tokens and enforce swap-invariant structure.
+3.1
+Demixing & Dual Reconstruction
+To turn multi-center heterogeneity into an explicit supervisory signal and make factor disentanglement practically identifiable, we introduce a token demixing module that constructs and inverts controlled factor mixtures, which are consistent with real clinical shifts. Specifically, given an input volume, we first obtain its latent representation via the frozen VAE tokenizer, and all subsequent operations are performed in latent space during pretraining. Two sets of latent volume patches
+{
+𝐳
+i
+,
+𝐳
+j
+}
+\{\mathbf{z}_{i},\mathbf{z}_{j}\}
+are sampled from two random volumes within a batch. Following the MIM paradigm, we then generate a mixed patch using a mixing function
+ϕ
+m
+\phi_{m}
+that combines the corresponding visible cubic tokens from
+𝐳
+i
+\mathbf{z}_{i}
+and
+𝐳
+j
+\mathbf{z}_{j}
+according to a binary mask
+M
+M
+[
+9
+,
+43
+]
+. Then the ViT encoder
+ℱ
+e
+​
+n
+​
+c
+\mathcal{F}_{enc}
+takes the mixed tokens as input for representation learning. An unmixing function
+ϕ
+u
+\phi_{u}
+restores tokens to their original spatial positions based on the mixing notation
+M
+M
+. The factor disentanglement module
+ℱ
+d
+\mathcal{F}_{d}
+is then applied, while the lightweight decoder
+ℱ
+d
+​
+e
+​
+c
+\mathcal{F}_{dec}
+reconstructs the original volumetric patches
+{
+𝐳
+^
+i
+,
+𝐳
+^
+j
+}
+\{\hat{\mathbf{z}}_{i},\hat{\mathbf{z}}_{j}\}
+from the visible tokens. Finally, the dual reconstruction loss is formulated as
+ℒ
+r
+=
+‖
+(
+𝐳
+^
+i
+−
+𝐳
+i
+)
+⊙
+M
+‖
+2
+2
++
+‖
+(
+𝐳
+^
+j
+−
+𝐳
+j
+)
+⊙
+(
+1
+−
+M
+)
+‖
+2
+2
+.
+\mathcal{L}_{r}=\|(\hat{\mathbf{z}}_{i}-\mathbf{z}_{i})\odot M\|_{2}^{2}+\|(\hat{\mathbf{z}}_{j}-\mathbf{z}_{j})\odot(1-M)\|_{2}^{2}.
+(1)
+3.2
+Factor Disentanglement
+The factor disentanglement module
+ℱ
+d
+\mathcal{F}_{d}
+decomposes the encoder output into two factors that serve complementary purposes: a domain-invariant content representation
+𝐜
+i
+∈
+ℝ
+L
+×
+D
+c
+\mathbf{c}_{i}\in\mathbb{R}^{L\times D_{c}}
+and a domain-specific style representation
+𝐬
+i
+∈
+ℝ
+L
+×
+D
+s
+\mathbf{s}_{i}\in\mathbb{R}^{L\times D_{s}}
+, where
+L
+L
+is the token length. We implement
+ℱ
+d
+\mathcal{F}_{d}
+with a lightweight convolutional layer.
+Domain Classifier.
+To further reinforce disentanglement, we introduce domain classifiers to both factor learning process. The content branch is trained in an adversarial manner via a gradient-reversal layer (GRL)
+[
+19
+]
+so that the encoder removes domain shift information from
+𝐜
+i
+\mathbf{c}_{i}
+, whereas the style branch is trained normally to make
+𝐬
+i
+\mathbf{s}_{i}
+distinguishable of the domain. Specifically, each branch uses a three-layer MLP domain classifier with a cross-entropy loss:
+ℒ
+d
+​
+(
+i
+)
+=
+−
+log
+⁡
+(
+[
+σ
+​
+(
+𝒢
+c
+​
+(
+ℛ
+​
+(
+𝐜
+¯
+i
+)
+)
+)
+]
+y
+i
+)
+−
+log
+⁡
+(
+[
+σ
+​
+(
+𝒢
+s
+​
+(
+𝐬
+¯
+i
+)
+)
+]
+y
+i
+′
+)
+,
+\mathcal{L}_{d}(i)=-\log\left([\sigma(\mathcal{G}_{c}(\mathcal{R}(\bar{\mathbf{c}}_{i})))]_{y_{i}}\right)-\log\left([\sigma(\mathcal{G}_{s}(\bar{\mathbf{s}}_{i}))]_{y_{i}^{\prime}}\right),
+(2)
+where
+y
+i
+y_{i}
+is the domain label,
+𝐜
+¯
+i
+\bar{\mathbf{c}}_{i}
+and
+𝐬
+¯
+i
+\bar{\mathbf{s}}_{i}
+denote the factor vectors after token-level pooling,
+𝒢
+c
+\mathcal{G}_{c}
+and
+𝒢
+s
+\mathcal{G}_{s}
+are domain classifiers for content and style disentanglement modules, respectively,
+ℛ
+\mathcal{R}
+represents the GRL, and
+σ
+\sigma
+denotes the softmax function. We perform the same operation on
+𝐳
+j
+\mathbf{z}_{j}
+, yielding
+ℒ
+d
+​
+(
+j
+)
+\mathcal{L}_{d}(j)
+. The overall domain classifier loss is expressed as
+ℒ
+d
+=
+ℒ
+d
+​
+(
+i
+)
++
+ℒ
+d
+​
+(
+j
+)
+.
+\mathcal{L}_{d}=\mathcal{L}_{d}(i)+\mathcal{L}_{d}(j).
+(3)
+Then the two factor tokens are integrated via another convolutional layer to obtain aggregated tokens for subsequent reconstruction process.
+3.3
+MFTD
+Intuitively, token mixing introduces information loss, leaving mixed regions ambiguous and thereby weakening the constraints on the factor space. To this end, we devise MFTD, which provides factor-specific teacher supervision by distilling content from the content source and style from the style source to prevent factor leakage, enforce invariance under incomplete contextual information, and strengthen disentanglement through fine-grained factor-level rather than coarse patch-level alignment.
+Concretely, given the recovered patch tokens
+𝐳
+^
+i
+\hat{\mathbf{z}}_{i}
+and
+𝐳
+^
+j
+\hat{\mathbf{z}}_{j}
+, we re-encode them by feeding them into
+ℱ
+e
+​
+n
+​
+c
+\mathcal{F}_{enc}
+and
+ℱ
+d
+\mathcal{F}_{d}
+again without mixing, yielding novel factor tokens
+{
+𝐜
+^
+i
+,
+𝐬
+^
+i
+}
+\{\hat{\mathbf{c}}_{i},\hat{\mathbf{s}}_{i}\}
+and
+{
+𝐜
+^
+j
+,
+𝐬
+^
+j
+}
+\{\hat{\mathbf{c}}_{j},\hat{\mathbf{s}}_{j}\}
+, which denote the full patch factors. Additionally, we introduce a teacher model, which is updated via the Exponential Moving Average (EMA). For the MFTD teacher network, we obtain
+{
+𝐜
+^
+i
+T
+,
+𝐬
+^
+i
+T
+}
+\{\hat{\mathbf{c}}_{i}^{T},\hat{\mathbf{s}}_{i}^{T}\}
+and
+{
+𝐜
+^
+j
+T
+,
+𝐬
+^
+j
+T
+}
+\{\hat{\mathbf{c}}_{j}^{T},\hat{\mathbf{s}}_{j}^{T}\}
+through an identical re-encoding and re-disentanglement process performed by the teacher model, which provides global contextual priors to guide the student model. The objective functions are designed to minimize the discrepancy between the teacher and student factor outputs in the mixed regions:
+Δ
+i
+c
+=
+1
+D
+c
+​
+‖
+𝐜
+^
+i
+−
+sg
+​
+[
+𝐜
+^
+i
+T
+]
+‖
+2
+2
+,
+Δ
+j
+c
+=
+1
+D
+c
+​
+‖
+𝐜
+^
+j
+−
+sg
+​
+[
+𝐜
+^
+j
+T
+]
+‖
+2
+2
+,
+\Delta_{i}^{c}=\frac{1}{D_{c}}\|\hat{\mathbf{c}}_{i}-\mathrm{sg}[\hat{\mathbf{c}}_{i}^{T}]\|_{2}^{2},\quad\Delta_{j}^{c}=\frac{1}{D_{c}}\|\hat{\mathbf{c}}_{j}-\mathrm{sg}[\hat{\mathbf{c}}_{j}^{T}]\|_{2}^{2},
+(4)
+ℒ
+MFTD
+c
+=
+‖
+Δ
+i
+c
+⊙
+M
++
+Δ
+j
+c
+⊙
+(
+1
+−
+M
+)
+‖
+1
+L
+,
+\mathcal{L}_{\mathrm{MFTD}}^{c}=\frac{\|\Delta_{i}^{c}\odot M+\Delta_{j}^{c}\odot(1-M)\|_{1}}{L},
+(5)
+where
+sg
+​
+[
+⋅
+]
+\mathrm{sg}[\cdot]
+denotes the stop gradient operation. Notably, the token distances are calculated by averaging across dimensions to mitigate the influence of high-dimensional factor representations. By combining it with the similarly computed loss of style tokens, the total token distillation loss is defined as the weighted sum:
+ℒ
+MFTD
+=
+λ
+c
+​
+ℒ
+MFTD
+c
++
+ℒ
+MFTD
+s
+.
+\mathcal{L}_{\mathrm{MFTD}}=\lambda_{c}\mathcal{L}_{\mathrm{MFTD}}^{c}+\mathcal{L}_{\mathrm{MFTD}}^{s}.
+(6)
+3.4
+SiQC
+Mixing yields paired views that share either content or style. To make disentanglement effective in practice, a specialized objective is required to (i) pull together views sharing the same content while remaining sensitive to style, and (ii) symmetrically, pull together views sharing the same style while remaining sensitive to content, which generic contrastive objectives fail to enforce. To this end, SiQC employs a swap-invariant quadruplet objective that pulls together same-content (different-style) and same-style (different-content) pairs while pushing apart cross-factor negatives, thus explicitly structuring both factor spaces.
+Content-style swapping.
+Given the learned factors, we exchange factors between two input volumes, producing
+{
+𝐜
+i
+,
+𝐬
+j
+}
+\{\mathbf{c}_{i},\mathbf{s}_{j}\}
+and
+{
+𝐜
+j
+,
+𝐬
+i
+}
+\{\mathbf{c}_{j},\mathbf{s}_{i}\}
+, which are then fed into
+ℱ
+d
+​
+e
+​
+c
+\mathcal{F}_{dec}
+to generate recovered patches
+𝐳
+i
+​
+j
+\mathbf{z}_{ij}
+and
+𝐳
+j
+​
+i
+\mathbf{z}_{ji}
+, respectively. Next,
+ℱ
+e
+​
+n
+​
+c
+\mathcal{F}_{enc}
+and
+ℱ
+d
+\mathcal{F}_{d}
+are utilized again for re-encoding without mixing operation, yielding
+{
+𝐜
+i
+​
+j
+,
+𝐬
+i
+​
+j
+}
+\{\mathbf{c}_{ij},\mathbf{s}_{ij}\}
+and
+{
+𝐜
+j
+​
+i
+,
+𝐬
+j
+​
+i
+}
+\{\mathbf{c}_{ji},\mathbf{s}_{ji}\}
+. The former retains the anatomical structure information of
+𝐳
+i
+\mathbf{z}_{i}
+and domain style characteristics of
+𝐳
+j
+\mathbf{z}_{j}
+, while the latter does the opposite.
+Quadruplet construction.
+Let the two inputs be
+𝐳
+i
+\mathbf{z}_{i}
+and
+𝐳
+j
+\mathbf{z}_{j}
+, we form the quadruplet
+𝒱
+​
+(
+i
+,
+j
+)
+=
+{
+𝐳
+i
+,
+𝐳
+j
+,
+𝐳
+i
+​
+j
+,
+z
+j
+​
+i
+}
+\mathcal{V}(i,j)=\{\mathbf{z}_{i},\mathbf{z}_{j},\mathbf{z}_{ij},\textbf{z}_{ji}\}
+. Taking the content space contrastive learning as an example,
+𝐪
+c
+​
+(
+a
+)
+\mathbf{q}_{c}(a)
+and
+𝐤
+c
+​
+(
+b
+)
+\mathbf{k}_{c}(b)
+are defined as the pooled and L2-normalized student/teacher content features for view
+a
+,
+b
+∈
+𝒱
+​
+(
+i
+,
+j
+)
+a,b\in\mathcal{V}(i,j)
+.
+Contrastive loss.
+Drawing inspiration from
+[
+40
+]
+, we define the binary positive mask as
+δ
+c
+​
+(
+𝐳
+i
+)
+=
+δ
+c
+​
+(
+𝐳
+i
+​
+j
+)
+=
+i
+,
+δ
+c
+​
+(
+𝐳
+j
+)
+=
+δ
+c
+​
+(
+𝐳
+j
+​
+i
+)
+=
+j
+,
+\delta_{c}(\mathbf{z}_{i})=\delta_{c}(\mathbf{z}_{ij})=i,\quad\delta_{c}(\mathbf{z}_{j})=\delta_{c}(\mathbf{z}_{ji})=j,
+(7)
+P
+c
+​
+(
+a
+,
+b
+)
+=
+𝟏
+​
+{
+δ
+c
+​
+(
+a
+)
+=
+δ
+c
+​
+(
+b
+)
+}
+⋅
+𝟏
+​
+{
+a
+≠
+b
+}
+,
+P_{c}(a,b)=\mathbf{1}\{\delta_{c}(a)=\delta_{c}(b)\}\cdot\mathbf{1}\{a\neq b\},
+(8)
+where
+δ
+c
+​
+(
+⋅
+)
+\delta_{c}(\cdot)
+is the content identity map, and
+𝟏
+\mathbf{1}
+is the indicator function. Then the similarity and loss are defined as
+S
+c
+​
+(
+a
+,
+b
+)
+=
+exp
+⁡
+(
+α
+c
+)
+​
+𝐪
+c
+​
+(
+a
+)
+⋅
+sg
+​
+[
+𝐤
+c
+T
+​
+(
+b
+)
+]
+,
+S
+c
+​
+(
+a
+,
+a
+)
+=
+−
+∞
+,
+S_{c}(a,b)=\exp(\alpha_{c})\,\mathbf{q}_{c}(a)\cdot\mathrm{sg}[\mathbf{k}_{c}^{T}(b)],\quad S_{c}(a,a)=-\infty,
+(9)
+ℓ
+c
+​
+(
+a
+,
+b
+)
+=
+S
+c
+​
+(
+a
+,
+b
+)
+−
+log
+​
+∑
+b
+′
+∈
+𝒱
+​
+(
+i
+,
+j
+)
+∖
+{
+a
+}
+exp
+⁡
+(
+S
+c
+​
+(
+a
+,
+b
+′
+)
+)
+,
+\ell_{c}(a,b)=S_{c}(a,b)-\log\sum_{b^{\prime}\in\mathcal{V}(i,j)\setminus\{a\}}\exp(S_{c}(a,b^{\prime})),
+(10)
+ℒ
+SiQC
+c
+=
+𝔼
+a
+∈
+𝒱
+​
+(
+i
+,
+j
+)
+​
+[
+−
+∑
+b
+∈
+𝒱
+​
+(
+i
+,
+j
+)
+P
+c
+​
+(
+a
+,
+b
+)
+​
+ℓ
+c
+​
+(
+a
+,
+b
+)
+∑
+b
+∈
+𝒱
+​
+(
+i
+,
+j
+)
+P
+c
+​
+(
+a
+,
+b
+)
+]
+,
+\mathcal{L}_{\mathrm{SiQC}}^{c}=\mathbb{E}_{a\in\mathcal{V}(i,j)}\!\left[-\frac{\sum_{b\in\mathcal{V}(i,j)}P_{c}(a,b)\,\ell_{c}(a,b)}{\sum_{b\in\mathcal{V}(i,j)}P_{c}(a,b)}\right],
+(11)
+ℒ
+SiQC
+=
+ℒ
+SiQC
+c
++
+ℒ
+SiQC
+s
+.
+\mathcal{L}_{\mathrm{SiQC}}=\mathcal{L}_{\mathrm{SiQC}}^{c}+\mathcal{L}_{\mathrm{SiQC}}^{s}.
+(12)
+where
+α
+c
+\alpha_{c}
+is a learnable scale. This objective pulls the positive pairs
+{
+𝐳
+i
+,
+𝐳
+i
+​
+j
+}
+\{\mathbf{z}_{i},\mathbf{z}_{ij}\}
+and
+{
+𝐳
+j
+,
+𝐳
+j
+​
+i
+}
+\{\mathbf{z}_{j},\mathbf{z}_{ji}\}
+together in content space while pushing apart all other pairs. During SiQC, teacher features are stop-grad, while student features and the student path that produces swapped views remain fully differentiable, so that SiQC improves both factor encoders and the swap mechanism.
+The total loss of MeDUET pretraining is formulated as
+ℒ
+=
+ℒ
+r
++
+λ
+1
+​
+ℒ
+d
++
+λ
+2
+​
+ℒ
+MFTD
++
+λ
+3
+​
+ℒ
+SiQC
+.
+\mathcal{L}=\mathcal{L}_{r}+\lambda_{1}\mathcal{L}_{d}+\lambda_{2}\mathcal{L}_{\mathrm{MFTD}}+\lambda_{3}\mathcal{L}_{\mathrm{SiQC}}.
+(13)
+where
+λ
+i
+\lambda_{i}
+are coefficients to balance loss contribution.
+3.5
+Initialization for Downstream Applications
+For downstream generative tasks, we carefully modify the pretrained ViT model to adapt and initialize the DiT/SiT
+[
+55
+,
+49
+]
+models for diffusion-based generation. Following
+[
+14
+]
+, we reintroduce the shift (
+β
+\beta
+) and scale (
+γ
+\gamma
+) parameters to implement AdaLN-Zero and layer normalization blocks as conditional input modules. For analysis tasks, we adopt UNETR
+[
+27
+]
+as the backbone, which seamlessly inherits the pretrained ViT weights from MeDUET. To address inconsistencies in positional embeddings, trilinear interpolation is applied to upscale them, ensuring consistency between the patch sizes used during pretraining and those in the downstream phases.
+4
+Experiments
+4.1
+Experimental Setup
+Datasets.
+To ensure a fair comparison with previous works, we employ the VoCo-10k dataset
+[
+80
+,
+79
+]
+for pretraining, which includes 10 public CT datasets covering diverse sources and anatomical regions
+[
+42
+,
+97
+,
+63
+,
+16
+,
+62
+,
+59
+,
+48
+,
+1
+,
+22
+,
+77
+]
+, consisting of 10,500 CT scans in total. For downstream experiments, all diffusion models are trained using the VoCo-10k dataset. Additionally, we conduct analysis experiments on five public datasets: BTCV
+[
+42
+]
+, WORD
+[
+47
+]
+, AMOS
+[
+38
+]
+and BraTS 21
+[
+3
+]
+for segmentation tasks, and CC-CCII
+[
+91
+]
+for the COVID-19 classification task. We use consistent dataset settings as previous works
+[
+80
+,
+65
+,
+96
+,
+95
+]
+. Further details of the datasets can be found in the supplementary materials.
+Implementation Details.
+We employ MAISI-VAE
+[
+24
+]
+as the tokenizer to generate latent representations of the input volumes, which are cached to facilitate efficient training and inference. The pretraining process consists of 200k steps, using the AdamW
+[
+46
+]
+optimizer with a cosine learning rate schedule. The isotropic voxel spacing is set to 1.5 mm, and each subvolume patch has a size of
+96
+×
+96
+×
+96
+96\times 96\times 96
+. We introduce the MFTD module at 40k steps when the teacher model has been updated stably. We treat each dataset as a domain because it typically reflects a distinct center/protocol/scanner and thus serves as a stable proxy for style shifts. We generate content and style vectors for entire volumes using the pretrained MeDUET weights. For synthesis, we condition DiT/SiT on the content and style, replacing coarse metadata with fine-grained control. For analysis, we use the style vector to drive label-preserving style augmentation. Additional implementation details are provided in the supplementary materials.
+Table 1
+:
+Synthesis performance comparison.
+The best results are
+bolded
+, and the second best results are
+underlined
+.
+†
+\dagger
+: using pre-defined metadata vectors.
+‡
+\ddagger
+: using learned content and style vectors. 100k/200k: pretrained steps of MeDUET. We evaluate SiT B/4 + MeDUET for subsequent experiments, using pretraining weights from 200k steps by default.
+Method
+FID
+↓
+\downarrow
+MMD
+↓
+\downarrow
+MS-SSIM
+↓
+\downarrow
+Medical Image Synthesis Models
+WDM
+[
+18
+]
+0.9668
+0.6612
+0.2284
+MedSyn
+[
+84
+]
+0.9873
+0.6734
+0.2325
+MAISI
+[
+24
+]
+0.9139
+0.6292
+0.2057
+3D MedDiffusion
+[
+69
+]
+0.9216
+0.6327
+0.2032
+General Diffusion Models
+DiT-B/4
+†
+0.9207
+0.6329
+0.1957
+DiT-B/4
+‡
+0.9074
+0.6175
+0.1906
+MeDUET 100k/200k
+†
+0.8763 / 0.8727
+0.6097 / 0.6074
+0.1892 / 0.1876
+MeDUET 100k/200k
+‡
+0.8642 / 0.8611
+0.6028 / 0.6003
+0.1824 / 0.1803
+SiT-B/4
+†
+0.8670
+0.6023
+0.1834
+SiT-B/4
+‡
+0.8533
+0.6012
+0.1798
+MeDUET 100k/200k
+†
+0.8039 / 0.8011
+0.5806 / 0.5782
+0.1712 / 0.1692
+MeDUET 100k/200k
+‡
+0.7908
+/
+0.7874
+0.5627
+/
+0.5598
+0.1677
+/
+0.1659
+Figure 4
+:
+Qualitative comparison
+of synthesized volumes.
+4.2
+Medical Image Synthesis
+We compare MeDUET with SOTA 3D medical image synthesis methods
+[
+18
+,
+84
+,
+24
+,
+69
+]
+. Furthermore, we integrate our pretrained model into two diffusion transformers: DiT
+[
+55
+]
+and SiT
+[
+49
+]
+, which we follow the training settings by default. We reimplemented all baseline methods from scratch using the pretraining dataset. Notably, we leverage the learned content and style vectors as condition with classifier-free guidance (CFG)
+[
+34
+]
+instead of pre-defined metadata vectors (e.g. body region, voxel spacing). Evaluations are conducted on the generated 1k volumes. For evaluation metrics, following
+[
+69
+]
+, Fréchet Inception Distance (FID)
+[
+31
+]
+and Maximum Mean Discrepancy (MMD)
+[
+21
+]
+are used to assess the fidelity and realism of the synthetic images, while Multi-Scale Structural Similarity Index (MS-SSIM)
+[
+76
+]
+is employed to evaluate the diversity. For FID and MMD evaluation, we use the MedicalNet 3D
+[
+11
+]
+as the feature extractor to compute whole-volume 3D features per scan.
+Synthesis Quality Comparison.
+We exclude any improvements to DiT and SiT, such as architectural modifications
+[
+20
+,
+94
+]
+and acceleration techniques
+[
+89
+,
+87
+]
+, which are not line with our core objective. From Table
+1
+, MeDUET achieves SOTA performance across all three metrics, with FID scores of 0.7874 and 0.8611 for SiT and DiT, respectively, and achieves lower MMD and MS-SSIM values than all baselines, indicating superior anatomical fidelity and appearance diversity. The learned disentangled factors consistently outperform the previously used metadata vectors, emphasizing the effectiveness of our disentangled factor learning. Fig.
+4
+presents a visual comparison of images synthesized by our method and baselines.
+Figure 5
+:
+Convergence speed comparison.
+Left: Convergence acceleration for DiT. Right: Convergence acceleration for SiT.
+†
+\dagger
+: using pre-defined metadata.
+‡
+\ddagger
+: using learned content and style.
+Figure 6
+:
+Performance comparison of
+data augmentation
+.
+†
+\dagger
+: using pre-defined metadata vectors.
+‡
+\ddagger
+: using learned content and style vectors.
+S
+1
+S_{1}
+: 100% synthetic data.
+S
+2
+S_{2}
+: 50% real data and 50% synthetic data.
+S
+3
+S_{3}
+: 100% real data.
+S
+4
+S_{4}
+: 100% real data and 50% synthetic data.
+S
+5
+S_{5}
+: 100% real data and 100% synthetic data.
+Figure 7
+:
+Content and style consistency surface.
+w
+c
+w_{c}
+,
+w
+s
+w_{s}
+: CFG scales for content and style.
+R
+D
+R_{D}
+: Dice ratio between the segmentations of the reference and the generated volumes; a higher value indicates greater anatomical similarity and thus higher content consistency.
+R
+C
+R_{C}
+: Hit rate of the style classifier on the generated volumes; a higher value reflects greater style similarity, i.e., higher style consistency.
+Convergence Acceleration.
+Fig.
+5
+displays the training progress for DiT, SiT, and MeDUET. With MeDUET initialization, DiT achieves a
+9.3 ×
+faster FID convergence speed and SiT achieves an
+8.4 ×
+speedup. The gains grow with learned factor and longer pretraining, confirming the effectiveness of our disentanglement and initialization.
+Table 2
+:
+Results on the
+segmentation task
+under different data proportions. The third row denotes the data ratios for training. We report the mean Dice score (%). The best results are
+bolded
+, and the second best results are
+underlined
+.
+Method
+Dice Score (%)
+↑
+\uparrow
+BTCV
+AMOS
+WORD
+BraTS 21
+1-shot
+10%
+50%
+100%
+Avg
+1-shot
+10%
+50%
+100%
+Avg
+1-shot
+10%
+50%
+100%
+Avg
+1-shot
+10%
+50%
+100%
+Avg
+From Scratch
+UNETR
+[
+27
+]
+68.19
+78.30
+87.28
+92.33
+81.53
+60.29
+86.82
+93.54
+94.62
+83.82
+62.48
+90.76
+92.87
+94.03
+85.03
+51.91
+77.41
+84.56
+85.24
+74.78
+Swin UNETR
+[
+26
+]
+71.28
+78.54
+88.06
+92.65
+82.63
+63.18
+87.26
+93.80
+95.29
+84.88
+64.39
+91.05
+92.93
+94.01
+85.59
+55.82
+79.56
+85.42
+86.15
+76.74
+General SSL
+MAE3D
+[
+13
+]
+65.95
+76.71
+85.81
+91.28
+79.94
+57.39
+85.27
+92.63
+94.25
+82.38
+58.96
+90.24
+92.68
+94.06
+83.98
+54.57
+78.86
+85.29
+86.19
+76.23
+SimMIM
+[
+83
+]
+65.42
+76.08
+84.93
+90.89
+79.33
+57.82
+85.06
+92.48
+93.94
+82.33
+57.75
+90.05
+92.51
+93.81
+83.53
+52.39
+77.63
+85.12
+85.54
+75.17
+MoCo v3
+[
+29
+]
+66.49
+77.86
+86.57
+91.83
+80.69
+59.60
+86.29
+93.37
+94.67
+83.48
+57.83
+90.22
+92.46
+93.92
+83.61
+52.20
+77.72
+85.24
+85.76
+75.23
+Medical Image SSL
+Swin UNETR
+[
+26
+]
+72.87
+80.42
+89.93
+92.96
+84.05
+63.01
+89.75
+93.52
+94.69
+85.24
+66.85
+91.13
+93.26
+94.03
+86.32
+56.93
+79.70
+85.58
+86.62
+77.21
+SwinMM
+[
+74
+]
+72.28
+81.97
+91.36
+93.58
+84.80
+63.56
+89.24
+93.75
+94.84
+85.35
+74.65
+91.39
+93.48
+94.19
+88.43
+57.12
+79.51
+85.40
+86.73
+77.19
+GVSL
+[
+30
+]
+74.92
+83.75
+91.41
+93.43
+85.88
+63.70
+89.72
+93.68
+94.97
+85.52
+76.92
+91.30
+93.39
+94.12
+88.93
+54.79
+80.20
+85.61
+86.92
+76.88
+VoCo
+[
+80
+]
+73.27
+84.15
+90.20
+93.62
+85.31
+62.75
+89.84
+94.07
+95.37
+85.51
+70.90
+91.47
+93.51
+94.24
+87.53
+57.30
+80.71
+85.77
+87.09
+77.72
+GL-MAE
+[
+95
+]
+69.29
+79.63
+89.61
+93.07
+82.90
+61.93
+87.52
+93.70
+95.14
+84.57
+65.93
+91.66
+93.13
+94.16
+86.22
+54.98
+79.38
+84.42
+86.75
+76.38
+MIM
+[
+96
+]
+71.86
+81.05
+90.23
+93.14
+84.07
+61.84
+88.68
+94.05
+95.03
+84.90
+71.49
+91.91
+93.30
+94.02
+87.68
+56.36
+79.06
+84.82
+86.84
+76.77
+Hi-End-MAE
+[
+65
+]
+72.45
+83.02
+90.80
+93.19
+84.86
+63.23
+90.03
+94.16
+95.76
+85.80
+77.24
+92.24
+93.65
+94.34
+89.37
+54.46
+80.23
+85.71
+87.33
+76.93
+MeDUET
+78.72
+87.04
+92.24
+94.06
+88.02
+65.18
+90.36
+94.34
+95.48
+86.34
+79.56
+92.61
+93.83
+94.28
+90.07
+58.05
+80.83
+85.82
+87.39
+78.02
+Conditional Generation for Data Augmentation.
+Following
+[
+24
+,
+69
+]
+, we integrate ControlNet
+[
+92
+,
+64
+]
+and condition the diffusion model on segmentation masks to improve controllability. Subsequently, the synthesized volumes are employed as augmented data to enhance segmentation performance. We train nnU-Net
+[
+37
+]
+on TotalSegmentator
+[
+77
+]
+under five training regimes. As illustrated in Fig.
+6
+, our MeDUET-guided, controllable synthesis consistently surpasses baselines across the five augmentation settings. Disentangled factors further boost segmentation, indicating anatomy-preserving content control and style-aware diversification, and validating our disentangled, controllable generation framework.
+Content and Style Consistency.
+To assess controllable generation without manual latent edits, we use dual-conditional CFG
+[
+34
+]
+, independently scaling content
+w
+c
+w_{c}
+and style
+w
+s
+w_{s}
+during sampling. For content consistency, we fix TotalSegmentator
+[
+77
+]
+content references, sample styles from other domains, sweep
+(
+w
+c
+,
+w
+s
+)
+(w_{c},w_{s})
+, and compute the Dice ratio
+R
+D
+R_{D}
+between segmentations of the references and the generated volumes. For style consistency, we fix style references and report the style-classifier hit rate
+R
+C
+R_{C}
+and its monotonicity with
+w
+s
+w_{s}
+. We use nnU-Net
+[
+37
+]
+as the segmenter and MeDUET’s domain classifier as the style classifier. As shown in Fig.
+7
+,
+R
+D
+R_{D}
+increases with
+w
+c
+w_{c}
+and quickly saturates near 1 across
+w
+s
+w_{s}
+, while
+R
+C
+R_{C}
+rises strictly with
+w
+s
+w_{s}
+and is insensitive to
+w
+c
+w_{c}
+. Thus, content tokens remain geometrically stable and style tokens control appearance, demonstrating MeDUET’s impressive controllability.
+Table 3
+:
+Results on the
+classification task
+on the CC-CCII dataset under different data proportions. The second row denotes the data ratios for training. We report the Accuracy (%).
+Method
+Accuracy (%)
+↑
+\uparrow
+10%
+50%
+100%
+Avg
+From Scratch
+UNETR
+[
+27
+]
+73.80
+82.40
+88.65
+81.62
+Swin UNETR
+[
+26
+]
+77.01
+86.62
+88.32
+83.98
+Medical Image SSL
+Swin-UNETR
+[
+26
+]
+77.64
+87.33
+89.42
+84.80
+SwinMM
+[
+74
+]
+81.49
+91.27
+92.23
+88.33
+GVSL
+[
+30
+]
+86.16
+91.08
+93.26
+90.17
+VoCo
+[
+80
+]
+86.85
+91.86
+93.45
+90.72
+GL-MAE
+[
+95
+]
+80.63
+88.62
+92.13
+87.13
+MIM
+[
+96
+]
+82.57
+89.74
+92.75
+88.35
+Hi-End-MAE
+[
+65
+]
+78.76
+88.15
+92.59
+86.50
+MeDUET
+88.68
+91.79
+93.59
+91.35
+4.3
+Medical Image Analysis
+We validate MeDUET with both General
+[
+28
+,
+13
+,
+83
+,
+29
+]
+and Medical SSL
+[
+27
+,
+26
+,
+74
+,
+30
+,
+80
+,
+95
+,
+96
+,
+65
+]
+on analysis tasks for a thorough comparison. The experimental results are reported using official pretrained model weights for Medical SSL methods.
+Superior Performance for Cross-Domains and Data Efficiency.
+We fine-tune pretrained models for segmentation tasks on four datasets with varying proportions of labeled data, and the results are summarized in Table
+2
+. AMOS and WORD correspond to unseen domains during pretraining, while BraTS 21 represents an unseen modality (from CT to MRI). MeDUET consistently improves Dice across domains and label ratios, while prior methods are less stable and underperform with unseen domains or limited labels. The robustness and data efficiency of MeDUET can be attributed to its strong capability to learn invariant anatomical representations that are robust to domain variations.
+Remarkable One-shot Segmentation Performance.
+From Table
+2
+, under the one-shot segmentation setting, MeDUET surpasses the strongest SSL baseline by an average of 2.09% Dice Scores across four 3D medical benchmarks. These results suggest that the factor disentanglement and demixing mechanism in MeDUET enables more label-efficient representations.
+Strong Generalization Capability for MRI data.
+As shown in Table
+2
+, MeDUET outperforms existing SOTA methods on the BraTS 21 dataset under various data proportions, demonstrating the promising generalization ability of our MeDUET for unseen modalities.
+Classification Tasks.
+From Table
+3
+, our MeDUET yields outperformance over SOTA baselines for the classification task on the CC-CCII dataset, which achieves a 0.63% improvement of accuracy in average under various data ratios.
+Table 4
+:
+Synthesis performance comparison with 3D medical image SSL in the latent space.
+†
+\dagger
+: using pre-defined metadata vectors.
+‡
+\ddagger
+: using learned content and style vectors.
+Method
+FID
+↓
+\downarrow
+MMD
+↓
+\downarrow
+MS-SSIM
+↓
+\downarrow
+SiT-B/4 + MAE3D
+†
+[
+13
+]
+0.8416
+0.5972
+0.1871
+SiT-B/4 + MAE3D
+‡
+[
+13
+]
+0.8265
+(-0.0151)
+0.5816
+(-0.0156)
+0.1796
+(-0.0075)
+SiT-B/4 + GL-MAE
+†
+[
+95
+]
+0.8322
+0.5947
+0.1803
+SiT-B/4 + GL-MAE
+‡
+[
+95
+]
+0.8147
+(-0.0175)
+0.5803
+(-0.0144)
+0.1762
+(-0.041)
+SiT-B/4 + Hi-End-MAE
+†
+[
+65
+]
+0.8189
+0.5846
+0.1773
+SiT-B/4 + Hi-End-MAE
+‡
+[
+65
+]
+0.8094
+(-0.0095)
+0.5785
+(-0.0061)
+0.1736
+(-0.0037)
+SiT-B/4 + MeDUET
+†
+0.8011
+0.5782
+0.1692
+SiT-B/4 + MeDUET
+‡
+0.7874
+(-0.0137)
+0.5598
+(-0.0184)
+0.1659
+(-0.0033)
+4.4
+Medical SSL for Generative Transfer
+To isolate the contribution of our disentangling objectives, we reimplement representative 3D ViT-based medical SSL
+[
+13
+,
+95
+,
+65
+]
+within the same VAE latent space and transfer their encoders to initialize SiT. Under matched experimental protocols, we compare their synthesis quality, as reported in Table
+4
+. As shown, MeDUET surpasses baselines transferred within the identical latent space. Furthermore, the introduction of our disentangled factors leads to varying degrees of improvement for latent medical SSL. Crucially, with setups all held fixed, the consistent gains across three metrics isolate the benefit of our disentangling components rather than model capacity or data advantages. Taken together, these results establish MeDUET as a more transferable and effective pretraining paradigm for 3D medical imaging than latent-space SSL alone.
+4.5
+Ablation Study
+Table 5
+:
+Ablation results
+on loss functions and model components. w/o Disent.: Factor disentanglement is removed by excluding
+ℒ
+d
+\mathcal{L}_{d}
+and
+ℒ
+SiQC
+\mathcal{L}_{\mathrm{SiQC}}
+, and MFTD is modified to perform token-level distillation. w/o Demix.: The demixing module is disabled, resulting in a vanilla masked reconstruction paradigm.
+Method
+Synthesis
+Analysis
+FID
+↓
+\downarrow
+MMD
+↓
+\downarrow
+MS-SSIM
+↓
+\downarrow
+Dice Score (%)
+↑
+\uparrow
+BTCV
+WORD
+1-shot
+100%
+1-shot
+100%
+Loss Functions
+w/o
+ℒ
+d
+\mathcal{L}_{d}
+0.8147
+0.5836
+0.1758
+73.86
+93.34
+72.18
+94.14
+w/o
+ℒ
+MFTD
+\mathcal{L}_{\mathrm{MFTD}}
+0.7916
+0.5623
+0.1689
+77.43
+93.81
+78.62
+94.17
+w/o
+ℒ
+SIQC
+\mathcal{L}_{\mathrm{SIQC}}
+0.7929
+0.5619
+0.1696
+77.94
+93.78
+79.30
+94.21
+Components
+w/o Disent.
+0.8460
+0.5924
+0.1802
+71.63
+93.28
+70.41
+94.06
+w/o Demix.
+0.7962
+0.5677
+0.1713
+78.09
+93.92
+79.27
+94.19
+MeDUET
+0.7874
+0.5598
+0.1659
+78.72
+94.06
+79.56
+94.28
+Table 6
+:
+Linear probe
+classification results of learned content and style codes. We report the Accuracy (%) and AUC (%).
+Method
+Content
+Style
+Accuracy (%)
+↓
+\downarrow
+AUC (%)
+↓
+\downarrow
+Accuracy (%)
+↑
+\uparrow
+AUC (%)
+↑
+\uparrow
+w/o
+ℒ
+d
+\mathcal{L}_{d}
+57.53
+75.48
+51.46
+71.52
+w/o
+ℒ
+MFTD
+\mathcal{L}_{\mathrm{MFTD}}
+24.20
+63.21
+96.07
+93.11
+w/o
+ℒ
+SIQC
+\mathcal{L}_{\mathrm{SIQC}}
+28.77
+68.98
+92.04
+90.23
+w/o Demix.
+23.95
+62.92
+96.18
+93.26
+MeDUET
+23.59
+61.56
+96.43
+93.59
+Loss Functions and Components.
+From Table
+5
+, removing any single loss consistently worsens synthesis, and disabling disentanglement leads to the largest few-shot Dice drop. With all components enabled, MeDUET achieves the best synthesis and highest segmentation Dice, indicating these components are complementary and essential for both generative quality and segmentation generalization.
+Factor Identifiability.
+In this section, we analyze the effectiveness of disentanglement both quantitatively and qualitatively by investigating factor identifiability empirically: the content vector should be domain-invariant and sufficient for downstream tasks, while the style vector should be domain-specific and task-independent. We first conduct linear-probe classification experiments using the learned factors as input and domain categories as labels. As reported in Table
+6
+, the linear probe trained on style vectors achieves high domain sensitivity than variants, confirming that the style branch effectively captures more protocol-specific cues. Conversely, the probe trained on content vectors yields lower domain discriminative that is approximately random classification, indicating lower domain leakage and more effective factor disentanglement.
+Figure 8
+:
+The
+t-SNE visualization
+of MeDUET content and style codes, where points are color-coded according to their domain labels. Left: Content distribution. Right: Style distribution.
+In addition, we visualize the t-SNE of factor codes learned by MeDUET and its variant w/o Demix. As shown in Fig.
+8
+, the content vectors learned by MeDUET exhibit an entangled and interspersed distribution across domain labels, with a lower silhouette score than the variant w/o Demix., verifying its ability to extract domain-invariant knowledge. In contrast, the style representations display better domain alignment, with clear and distinct boundaries and a higher silhouette score, indicating their capability to capture domain-specific information. These results further justify the rationale behind our demixing module, which facilitates more disentangled and identifiable factor learning.
+5
+Conclusion
+In this work, we present MeDUET, a unified pretraining framework for 3D medical imaging that learns identifiable content-style factors within a VAE latent space and transfers seamlessly to both generative and analytical tasks. Our design explicitly enforces disentanglement so that content governs anatomical structure while style captures domain attributes. Extensive experiments demonstrate that MeDUET achieves superior performance for versatile synthesis and analysis applications. By unleashing the potential of SSL for both medical image generation and understanding, we believe MeDUET provides valuable insights that can guide future research on pretraining strategies for 3D medical imaging.
+References
+[1]
+S. G. Armato III, G. McLennan, L. Bidaut, M. F. McNitt-Gray, C. R. Meyer, A. P. Reeves, B. Zhao, D. R. Aberle, C. I. Henschke, E. A. Hoffman, E. A. Kazerooni, H. MacMahon, E. J. R. van Beek, D. Yankelevitz, A. M. Biancardi, P. H. Bland, M. S. Brown, R. M. Engelmann, G. E. Laderach, D. Max, R. C. Pais, D. P.-Y. Qing, R. Y. Roberts, A. R. Smith, A. Starkey, P. Batra, P. Caligiuri, A. Farooqi, G. W. Gladish, C. M. Jude, R. F. Munden, I. Petkovska, L. E. Quint, L. H. Schwartz, B. Sundaram, L. E. Dodd, C. Fenimore, D. Gur, N. Petrick, J. Freymann, J. Kirby, B. Hughes, A. Vande Casteele, S. Gupte, M. Sallam, M. D. Heath, M. H. Kuhn, E. Dharaiya, R. Burns, D. S. Fryd, M. Salganicoff, V. Anand, U. Shreter, S. Vastagh, B. Y. Croft, and L. P. Clarke
+(2011)
+The lung image database consortium (lidc) and image database resource initiative (idri): a completed reference database of lung nodules on ct scans
+.
+Medical Physics
+38
+(
+2
+),
+pp. 915–931
+.
+External Links:
+Document
+Cited by:
+§B.1
+,
+Table 7
+,
+§4.1
+.
+[2]
+M. Assran, M. Caron, I. Misra, P. Bojanowski, F. Bordes, P. Vincent, A. Joulin, M. Rabbat, and N. Ballas
+(2022)
+Masked siamese networks for label-efficient learning
+.
+In
+European conference on computer vision
+,
+pp. 456–473
+.
+Cited by:
+§2
+.
+[3]
+U. Baid, S. Ghodasara, S. Mohan, M. Bilello, E. Calabrese, E. Colak, K. Farahani, J. Kalpathy-Cramer, F. C. Kitamura, S. Pati,
+et al.
+(2021)
+The rsna-asnr-miccai brats 2021 benchmark on brain tumor segmentation and radiogenomic classification
+.
+arXiv preprint arXiv:2107.02314
+.
+Cited by:
+Table 8
+,
+§E.2
+,
+§4.1
+.
+[4]
+Q. Bi, J. Yi, H. Zheng, W. Ji, Y. Huang, Y. Li, and Y. Zheng
+(2025)
+Learning generalized medical image representation by decoupled feature queries
+.
+IEEE Transactions on Pattern Analysis and Machine Intelligence
+(
+),
+pp. 1–18
+.
+External Links:
+Document
+Cited by:
+§1
+,
+§1
+.
+[5]
+M. Bui, T. Tran, A. Tran, and D. Phung
+(2021)
+Exploiting domain-specific features to enhance domain generalization
+.
+In
+Advances in Neural Information Processing Systems
+,
+M. Ranzato, A. Beygelzimer, Y. Dauphin, P.S. Liang, and J. W. Vaughan (Eds.)
+,
+Vol.
+34
+,
+pp. 21189–21201
+.
+Cited by:
+§1
+.
+[6]
+Z. Cai, J. Xin, C. You, P. Shi, S. Dong, N. C. Dvornek, N. Zheng, and J. S. Duncan
+(2025)
+Style mixup enhanced disentanglement learning for unsupervised domain adaptation in medical image segmentation
+.
+Medical Image Analysis
+101
+,
+pp. 103440
+.
+External Links:
+ISSN 1361-8415
+,
+Document
+Cited by:
+§2
+.
+[7]
+M. Caron, H. Touvron, I. Misra, H. Jégou, J. Mairal, P. Bojanowski, and A. Joulin
+(2021-10)
+Emerging properties in self-supervised vision transformers
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)
+,
+pp. 9650–9660
+.
+Cited by:
+§1
+.
+[8]
+Z. Che, Z. Zhang, Y. Wu, and M. Wang
+(2025)
+Disentangle and then fuse: a cross-modal network for synthesizing gadolinium-enhanced brain mr images
+.
+IEEE Transactions on Circuits and Systems for Video Technology
+35
+(
+6
+),
+pp. 6021–6033
+.
+External Links:
+Document
+Cited by:
+§2
+.
+[9]
+K. Chen, Z. Liu, L. Hong, H. Xu, Z. Li, and D. Yeung
+(2023-06)
+Mixed autoencoder for self-supervised visual representation learning
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+pp. 22742–22751
+.
+Cited by:
+§3.1
+.
+[10]
+Q. Chen, X. Chen, H. Song, Z. Xiong, A. Yuille, C. Wei, and Z. Zhou
+(2024-06)
+Towards generalizable tumor synthesis
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+pp. 11147–11158
+.
+Cited by:
+§2
+.
+[11]
+S. Chen, K. Ma, and Y. Zheng
+(2019)
+Med3d: transfer learning for 3d medical image analysis
+.
+arXiv preprint arXiv:1904.00625
+.
+Cited by:
+§4.2
+.
+[12]
+X. Chen, Z. Liu, S. Xie, and K. He
+(2025)
+Deconstructing denoising diffusion models for self-supervised learning
+.
+In
+The Thirteenth International Conference on Learning Representations
+,
+Cited by:
+§2
+.
+[13]
+Z. Chen, D. Agarwal, K. Aggarwal, W. Safta, M. M. Balan, and K. Brown
+(2023-01)
+Masked image modeling advances 3d medical image analysis
+.
+In
+Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)
+,
+pp. 1970–1980
+.
+Cited by:
+§C.1
+,
+§2
+,
+§4.3
+,
+§4.4
+,
+Table 2
+,
+Table 4
+,
+Table 4
+.
+[14]
+X. Chu, R. Li, and Y. Wang
+(2025-10)
+USP: unified self-supervised pretraining for image generation and understanding
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)
+,
+pp. 18475–18486
+.
+Cited by:
+§1
+,
+§2
+,
+§3.5
+.
+[15]
+H. Chung, S. Lee, and J. C. Ye
+(2024)
+Decomposed diffusion sampler for accelerating large-scale inverse problems
+.
+In
+The Twelfth International Conference on Learning Representations
+,
+External Links:
+Link
+Cited by:
+§2
+.
+[16]
+K. Clark, B. Vendt, K. Smith, J. Freymann, J. Kirby, P. Koppel, S. Moore, S. Phillips, D. Maffitt, M. Pringle,
+et al.
+(2013)
+The cancer imaging archive (tcia): maintaining and operating a public information repository
+.
+Journal of digital imaging
+26
+(
+6
+),
+pp. 1045–1057
+.
+Cited by:
+§B.1
+,
+Table 7
+,
+§4.1
+.
+[17]
+P. Dhariwal and A. Nichol
+(2021)
+Diffusion models beat gans on image synthesis
+.
+In
+Advances in Neural Information Processing Systems
+,
+M. Ranzato, A. Beygelzimer, Y. Dauphin, P.S. Liang, and J. W. Vaughan (Eds.)
+,
+Vol.
+34
+,
+pp. 8780–8794
+.
+Cited by:
+§1
+.
+[18]
+P. Friedrich, J. Wolleb, F. Bieder, A. Durrer, and P. C. Cattin
+(2024)
+Wdm: 3d wavelet diffusion models for high-resolution medical image synthesis
+.
+In
+MICCAI workshop on deep generative models
+,
+pp. 11–21
+.
+Cited by:
+§4.2
+,
+Table 1
+.
+[19]
+Y. Ganin, E. Ustinova, H. Ajakan, P. Germain, H. Larochelle, F. Laviolette, M. March, and V. Lempitsky
+(2016)
+Domain-adversarial training of neural networks
+.
+Journal of Machine Learning Research
+17
+(
+59
+),
+pp. 1–35
+.
+Cited by:
+§3.2
+.
+[20]
+S. Gao, P. Zhou, M. Cheng, and S. Yan
+(2023-10)
+Masked diffusion transformer is a strong image synthesizer
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)
+,
+pp. 23164–23173
+.
+Cited by:
+§4.2
+.
+[21]
+A. Gretton, K. M. Borgwardt, M. J. Rasch, B. Schölkopf, and A. Smola
+(2012-03)
+A kernel two-sample test
+.
+J. Mach. Learn. Res.
+13
+(
+null
+),
+pp. 723–773
+.
+External Links:
+ISSN 1532-4435
+Cited by:
+§4.2
+.
+[22]
+A. J. Grossberg, A. S. Mohamed, H. Elhalawani, W. C. Bennett, K. E. Smith, T. S. Nolan, B. Williams, S. Chamchod, J. Heukelom, M. E. Kantor,
+et al.
+(2018)
+Imaging and clinical data archive for head and neck squamous cell carcinoma patients treated with radiotherapy
+.
+Scientific data
+5
+(
+1
+),
+pp. 1–10
+.
+Cited by:
+§B.1
+,
+Table 7
+,
+§4.1
+.
+[23]
+R. Gu, G. Wang, J. Lu, J. Zhang, W. Lei, Y. Chen, W. Liao, S. Zhang, K. Li, D. N. Metaxas, and S. Zhang
+(2023)
+CDDSA: contrastive domain disentanglement and style augmentation for generalizable medical image segmentation
+.
+Medical Image Analysis
+89
+,
+pp. 102904
+.
+External Links:
+ISSN 1361-8415
+,
+Document
+Cited by:
+§1
+,
+§2
+.
+[24]
+P. Guo, C. Zhao, D. Yang, Z. Xu, V. Nath, Y. Tang, B. Simon, M. Belue, S. Harmon, B. Turkbey, and D. Xu
+(2025)
+MAISI: medical ai for synthetic imaging
+.
+In
+2025 IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)
+,
+Vol.
+,
+pp. 4430–4441
+.
+External Links:
+Document
+Cited by:
+§C.1
+,
+§C.3
+,
+§E.1
+,
+§E.1
+,
+Table 14
+,
+Table 15
+,
+§2
+,
+§4.1
+,
+§4.2
+,
+§4.2
+,
+Table 1
+.
+[25]
+I. E. Hamamci, S. Er, A. Sekuboyina, E. Simsar, A. Tezcan, A. G. Simsek, S. N. Esirgun, F. Almas, I. Doğan, M. F. Dasdelen,
+et al.
+(2024)
+GenerateCT: text-conditional generation of 3d chest ct volumes
+.
+In
+European Conference on Computer Vision
+,
+pp. 126–143
+.
+Cited by:
+§1
+.
+[26]
+A. Hatamizadeh, V. Nath, Y. Tang, D. Yang, H. R. Roth, and D. Xu
+(2021)
+Swin unetr: swin transformers for semantic segmentation of brain tumors in mri images
+.
+In
+International MICCAI brainlesion workshop
+,
+pp. 272–284
+.
+Cited by:
+§4.3
+,
+Table 2
+,
+Table 2
+,
+Table 3
+,
+Table 3
+.
+[27]
+A. Hatamizadeh, Y. Tang, V. Nath, D. Yang, A. Myronenko, B. Landman, H. R. Roth, and D. Xu
+(2022-01)
+UNETR: transformers for 3d medical image segmentation
+.
+In
+Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)
+,
+pp. 574–584
+.
+Cited by:
+§C.4
+,
+§3.5
+,
+§4.3
+,
+Table 2
+,
+Table 3
+.
+[28]
+K. He, X. Chen, S. Xie, Y. Li, P. Dollár, and R. Girshick
+(2022-06)
+Masked autoencoders are scalable vision learners
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+pp. 16000–16009
+.
+Cited by:
+§1
+,
+§4.3
+.
+[29]
+K. He, H. Fan, Y. Wu, S. Xie, and R. Girshick
+(2020-06)
+Momentum contrast for unsupervised visual representation learning
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+Cited by:
+§1
+,
+§4.3
+,
+Table 2
+.
+[30]
+Y. He, G. Yang, R. Ge, Y. Chen, J. Coatrieux, B. Wang, and S. Li
+(2023-06)
+Geometric visual similarity learning in 3d medical image self-supervised pre-training
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+pp. 9538–9547
+.
+Cited by:
+§C.1
+,
+§2
+,
+§4.3
+,
+Table 2
+,
+Table 3
+.
+[31]
+M. Heusel, H. Ramsauer, T. Unterthiner, B. Nessler, and S. Hochreiter
+(2017)
+GANs trained by a two time-scale update rule converge to a local nash equilibrium
+.
+In
+Advances in Neural Information Processing Systems
+,
+I. Guyon, U. V. Luxburg, S. Bengio, H. Wallach, R. Fergus, S. Vishwanathan, and R. Garnett (Eds.)
+,
+Vol.
+30
+,
+pp.
+.
+Cited by:
+§4.2
+.
+[32]
+I. Higgins, D. Amos, D. Pfau, S. Racaniere, L. Matthey, D. Rezende, and A. Lerchner
+(2018)
+Towards a definition of disentangled representations
+.
+arXiv preprint arXiv:1812.02230
+.
+Cited by:
+§2
+.
+[33]
+J. Ho, A. Jain, and P. Abbeel
+(2020)
+Denoising diffusion probabilistic models
+.
+In
+Advances in Neural Information Processing Systems
+,
+H. Larochelle, M. Ranzato, R. Hadsell, M.F. Balcan, and H. Lin (Eds.)
+,
+Vol.
+33
+,
+pp. 6840–6851
+.
+Cited by:
+§1
+.
+[34]
+J. Ho and T. Salimans
+(2022)
+Classifier-free diffusion guidance
+.
+arXiv preprint arXiv:2207.12598
+.
+Cited by:
+§C.3
+,
+§4.2
+,
+§4.2
+.
+[35]
+D. A. Hudson, D. Zoran, M. Malinowski, A. K. Lampinen, A. Jaegle, J. L. McClelland, L. Matthey, F. Hill, and A. Lerchner
+(2024-06)
+SODA: bottleneck diffusion models for representation learning
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+pp. 23115–23127
+.
+Cited by:
+§2
+.
+[36]
+M. Ibrahim, Y. A. Khalil, S. Amirrajab, C. Sun, M. Breeuwer, J. Pluim, B. Elen, G. Ertaylan, and M. Dumontier
+(2025)
+Generative ai for synthetic data across multiple medical modalities: a systematic review of recent developments and challenges
+.
+Computers in Biology and Medicine
+189
+,
+pp. 109834
+.
+External Links:
+ISSN 0010-4825
+,
+Document
+Cited by:
+§2
+.
+[37]
+F. Isensee, J. Petersen, A. Klein, D. Zimmerer, P. F. Jaeger, S. Kohl, J. Wasserthal, G. Koehler, T. Norajitra, S. Wirkert,
+et al.
+(2018)
+Nnu-net: self-adapting framework for u-net-based medical image segmentation
+.
+arXiv preprint arXiv:1809.10486
+.
+Cited by:
+§4.2
+,
+§4.2
+.
+[38]
+Y. Ji, H. Bai, C. GE, J. Yang, Y. Zhu, R. Zhang, Z. Li, L. Zhanng, W. Ma, X. Wan, and P. Luo
+(2022)
+AMOS: a large-scale abdominal multi-organ benchmark for versatile medical image segmentation
+.
+In
+Advances in Neural Information Processing Systems
+,
+S. Koyejo, S. Mohamed, A. Agarwal, D. Belgrave, K. Cho, and A. Oh (Eds.)
+,
+Vol.
+35
+,
+pp. 36722–36732
+.
+Cited by:
+Table 8
+,
+§4.1
+.
+[39]
+Y. Jiang, M. Sun, H. Guo, X. Bai, K. Yan, L. Lu, and M. Xu
+(2023-10)
+Anatomical invariance modeling and semantic alignment for self-supervised learning in 3d medical image analysis
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)
+,
+pp. 15859–15869
+.
+Cited by:
+§2
+.
+[40]
+P. Khosla, P. Teterwak, C. Wang, A. Sarna, Y. Tian, P. Isola, A. Maschinot, C. Liu, and D. Krishnan
+(2020)
+Supervised contrastive learning
+.
+In
+Advances in Neural Information Processing Systems
+,
+H. Larochelle, M. Ranzato, R. Hadsell, M.F. Balcan, and H. Lin (Eds.)
+,
+Vol.
+33
+,
+pp. 18661–18673
+.
+Cited by:
+§3.4
+.
+[41]
+H. Kim and A. Mnih
+(2018-10–15 Jul)
+Disentangling by factorising
+.
+In
+Proceedings of the 35th International Conference on Machine Learning
+,
+J. Dy and A. Krause (Eds.)
+,
+Proceedings of Machine Learning Research
+, Vol.
+80
+,
+pp. 2649–2658
+.
+Cited by:
+§2
+.
+[42]
+B. Landman, Z. Xu, J. Igelsias, M. Styner, T. Langerak, and A. Klein
+(2015)
+Miccai multi-atlas labeling beyond the cranial vault–workshop and challenge
+.
+In
+Proc. MICCAI multi-atlas labeling beyond cranial vault—workshop challenge
+,
+Vol.
+5
+,
+pp. 12
+.
+Cited by:
+§B.1
+,
+Table 7
+,
+§4.1
+.
+[43]
+J. Liu, X. Huang, J. Zheng, Y. Liu, and H. Li
+(2023-06)
+MixMAE: mixed and masked autoencoder for efficient pretraining of hierarchical vision transformers
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+pp. 6252–6261
+.
+Cited by:
+§3.1
+.
+[44]
+X. Liu, P. Sanchez, S. Thermos, A. Q. O’Neil, and S. A. Tsaftaris
+(2022)
+Learning disentangled representations in the imaging domain
+.
+Medical Image Analysis
+80
+,
+pp. 102516
+.
+External Links:
+ISSN 1361-8415
+,
+Document
+Cited by:
+§1
+,
+§1
+.
+[45]
+F. Locatello, S. Bauer, M. Lucic, G. Raetsch, S. Gelly, B. Schölkopf, and O. Bachem
+(2019-09–15 Jun)
+Challenging common assumptions in the unsupervised learning of disentangled representations
+.
+In
+Proceedings of the 36th International Conference on Machine Learning
+,
+K. Chaudhuri and R. Salakhutdinov (Eds.)
+,
+Proceedings of Machine Learning Research
+, Vol.
+97
+,
+pp. 4114–4124
+.
+Cited by:
+§2
+.
+[46]
+I. Loshchilov and F. Hutter
+(2019)
+Decoupled weight decay regularization
+.
+In
+International Conference on Learning Representations
+,
+Cited by:
+§4.1
+.
+[47]
+X. Luo, W. Liao, J. Xiao, J. Chen, T. Song, X. Zhang, K. Li, D. N. Metaxas, G. Wang, and S. Zhang
+(2022)
+WORD: a large scale dataset, benchmark and clinical applicable study for abdominal organ segmentation from ct image
+.
+Medical Image Analysis
+82
+,
+pp. 102642
+.
+External Links:
+ISSN 1361-8415
+,
+Document
+Cited by:
+Table 8
+,
+§4.1
+.
+[48]
+J. Ma, Y. Zhang, S. Gu, C. Ge, E. Wang, Q. Zhou, Z. Huang, P. Lyu, J. He, and B. Wang
+(2024)
+Automatic organ and pan-cancer segmentation in abdomen ct: the flare 2023 challenge
+.
+arXiv preprint arXiv:2408.12534
+.
+Cited by:
+§B.1
+,
+Table 7
+,
+§4.1
+.
+[49]
+N. Ma, M. Goldstein, M. S. Albergo, N. M. Boffi, E. Vanden-Eijnden, and S. Xie
+(2024)
+Sit: exploring flow and diffusion-based generative models with scalable interpolant transformers
+.
+In
+European Conference on Computer Vision
+,
+pp. 23–40
+.
+Cited by:
+§C.3
+,
+§3.5
+,
+§4.2
+.
+[50]
+Y. Mao, L. Jiang, X. Chen, and C. Li
+(2023)
+Disc-diff: disentangled conditional diffusion model for multi-contrast mri super-resolution
+.
+In
+International Conference on Medical Image Computing and Computer-Assisted Intervention
+,
+pp. 387–397
+.
+Cited by:
+§2
+.
+[51]
+S. Mukhopadhyay, M. Gwilliam, Y. Yamaguchi, V. Agarwal, N. Padmanabhan, A. Swaminathan, T. Zhou, J. Ohya, and A. Shrivastava
+(2024)
+Do text-free diffusion models learn discriminative visual representations?
+.
+In
+European Conference on Computer Vision
+,
+pp. 253–272
+.
+Cited by:
+§2
+.
+[52]
+S. Müller, L. M. Koch, H. P.A. Lensch, and P. Berens
+(2025)
+Disentangling representations of retinal images with generative models
+.
+Medical Image Analysis
+105
+,
+pp. 103628
+.
+External Links:
+ISSN 1361-8415
+,
+Document
+Cited by:
+§1
+,
+§1
+,
+§2
+.
+[53]
+M. Oquab, T. Darcet, T. Moutakanni, H. V. Vo, M. Szafraniec, V. Khalidov, P. Fernandez, D. HAZIZA, F. Massa, A. El-Nouby, M. Assran, N. Ballas, W. Galuba, R. Howes, P. Huang, S. Li, I. Misra, M. Rabbat, V. Sharma, G. Synnaeve, H. Xu, H. Jegou, J. Mairal, P. Labatut, A. Joulin, and P. Bojanowski
+(2024)
+DINOv2: learning robust visual features without supervision
+.
+Transactions on Machine Learning Research
+.
+Note:
+Featured Certification
+External Links:
+ISSN 2835-8856
+,
+Link
+Cited by:
+§1
+.
+[54]
+M. Öttl, F. Wilm, J. Steenpass, J. Qiu, M. Rübner, A. Hartmann, M. Beckmann, P. Fasching, A. Maier, R. Erber,
+et al.
+(2024)
+Style-extracting diffusion models for semi-supervised histopathology segmentation
+.
+In
+European Conference on Computer Vision
+,
+pp. 236–252
+.
+Cited by:
+§1
+.
+[55]
+W. Peebles and S. Xie
+(2023-10)
+Scalable diffusion models with transformers
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)
+,
+pp. 4195–4205
+.
+Cited by:
+§C.3
+,
+§C.3
+,
+§3.5
+,
+§4.2
+.
+[56]
+K. Qiu, Z. Gao, Z. Zhou, M. Sun, and Y. Guo
+(2025-06)
+Noise-consistent siamese-diffusion for medical image synthesis and segmentation
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+pp. 15672–15681
+.
+Cited by:
+§2
+.
+[57]
+Z. Qiu, X. Wang, Z. Xie, J. Zhou, Y. Wang, L. Yang, X. Jiang, J. Bae, M. H. Son, Q. Ye,
+et al.
+(2025)
+Large-scale multi-sequence pretraining for generalizable mri analysis in versatile clinical applications
+.
+arXiv preprint arXiv:2508.07165
+.
+Cited by:
+§2
+.
+[58]
+R. Ravishankar, Z. Patel, J. Rajasegaran, and J. Malik
+(2025-06)
+Scaling properties of diffusion models for perceptual tasks
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+pp. 12945–12954
+.
+Cited by:
+§2
+.
+[59]
+M. Revel, S. Boussouar, C. de Margerie-Mellon, I. Saab, T. Lapotre, D. Mompoint, G. Chassagnon, A. Milon, M. Lederlin, S. Bennani,
+et al.
+(2021)
+Study of thoracic ct in covid-19: the stoic project
+.
+Radiology
+301
+(
+1
+),
+pp. E361–E370
+.
+External Links:
+Document
+Cited by:
+§B.1
+,
+Table 7
+,
+§4.1
+.
+[60]
+R. Rombach, A. Blattmann, D. Lorenz, P. Esser, and B. Ommer
+(2022-06)
+High-resolution image synthesis with latent diffusion models
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+pp. 10684–10695
+.
+Cited by:
+§1
+.
+[61]
+S. Rui, L. Chen, Z. Tang, L. Wang, M. Liu, S. Zhang, and X. Wang
+(2025-06)
+Multi-modal vision pre-training for medical image analysis
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+pp. 5164–5174
+.
+Cited by:
+§2
+.
+[62]
+A. A. A. Setio, A. Traverso, T. de Bel, M. S.N. Berens, C. van den Bogaard, P. Cerello, H. Chen, Q. Dou, M. E. Fantacci, B. Geurts, R. van der Gugten, P. A. Heng, B. Jansen, M. M.J. de Kaste, V. Kotov, J. Y. Lin, J. T.M.C. Manders, A. Sóñora-Mengana, J. C. García-Naranjo, E. Papavasileiou, M. Prokop, M. Saletta, C. M. Schaefer-Prokop, E. T. Scholten, L. Scholten, M. M. Snoeren, E. L. Torres, J. Vandemeulebroucke, N. Walasek, G. C.A. Zuidhof, B. van Ginneken, and C. Jacobs
+(2017)
+Validation, comparison, and combination of algorithms for automatic detection of pulmonary nodules in computed tomography images: the luna16 challenge
+.
+Medical Image Analysis
+42
+,
+pp. 1–13
+.
+External Links:
+ISSN 1361-8415
+,
+Document
+Cited by:
+§B.1
+,
+Table 7
+,
+§4.1
+.
+[63]
+A. L. Simpson, M. Antonelli, S. Bakas, M. Bilello, K. Farahani, B. Van Ginneken, A. Kopp-Schneider, B. A. Landman, G. Litjens, B. Menze,
+et al.
+(2019)
+A large annotated medical image dataset for the development and evaluation of segmentation algorithms
+.
+arXiv preprint arXiv:1902.09063
+.
+Cited by:
+§B.1
+,
+Table 7
+,
+§4.1
+.
+[64]
+Z. Tan, S. Liu, X. Yang, Q. Xue, and X. Wang
+(2025-10)
+OminiControl: minimal and universal control for diffusion transformer
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)
+,
+pp. 14940–14950
+.
+Cited by:
+§4.2
+.
+[65]
+F. Tang, Q. Yao, W. Ma, C. Wu, Z. Jiang, and S. K. Zhou
+(2026)
+Hi-end-mae: hierarchical encoder-driven masked autoencoders are stronger vision learners for medical image segmentation
+.
+Medical Image Analysis
+107
+,
+pp. 103770
+.
+External Links:
+ISSN 1361-8415
+,
+Document
+Cited by:
+§B.2
+,
+§C.1
+,
+§C.4
+,
+Table 13
+,
+Appendix D
+,
+§1
+,
+§2
+,
+§4.1
+,
+§4.3
+,
+§4.4
+,
+Table 2
+,
+Table 3
+,
+Table 4
+,
+Table 4
+.
+[66]
+Y. Tang, Y. Tang, Y. Zhu, J. Xiao, and R. M. Summers
+(2021)
+A disentangled generative model for disease decomposition in chest x-rays via normal image synthesis
+.
+Medical Image Analysis
+67
+,
+pp. 101839
+.
+External Links:
+ISSN 1361-8415
+,
+Document
+Cited by:
+§2
+.
+[67]
+P. Tiwary, K. Bhattacharyya, and P. AP
+(2025)
+LangDAug: langevin data augmentation for multi-source domain generalization in medical image segmentation
+.
+In
+Forty-second International Conference on Machine Learning
+,
+Cited by:
+§1
+.
+[68]
+T. Wald, C. Ulrich, S. Lukyanenko, A. Goncharov, A. Paderno, M. Miller, L. Maerkisch, P. Jaeger, and K. Maier-Hein
+(2025-06)
+Revisiting mae pre-training for 3d medical image segmentation
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+pp. 5186–5196
+.
+Cited by:
+§1
+.
+[69]
+H. Wang, Z. Liu, K. Sun, X. Wang, D. Shen, and Z. Cui
+(2025)
+3D meddiffusion: a 3d medical latent diffusion model for controllable and high-quality medical image generation
+.
+IEEE Transactions on Medical Imaging
+(
+),
+pp. 1–1
+.
+External Links:
+Document
+Cited by:
+§E.1
+,
+§E.1
+,
+Table 14
+,
+Table 15
+,
+§1
+,
+§2
+,
+§4.2
+,
+§4.2
+,
+Table 1
+.
+[70]
+J. Wang, C. Lan, C. Liu, Y. Ouyang, T. Qin, W. Lu, Y. Chen, W. Zeng, and P. S. Yu
+(2023)
+Generalizing to unseen domains: a survey on domain generalization
+.
+IEEE Transactions on Knowledge and Data Engineering
+35
+(
+8
+),
+pp. 8052–8072
+.
+External Links:
+Document
+Cited by:
+§1
+.
+[71]
+J. Wang, X. Li, J. Zhang, Q. Xu, Q. Zhou, Q. Yu, L. Sheng, and D. Xu
+(2025)
+Diffusion model is secretly a training-free open vocabulary semantic segmenter
+.
+IEEE Transactions on Image Processing
+34
+(
+),
+pp. 1895–1907
+.
+External Links:
+Document
+Cited by:
+§2
+.
+[72]
+S. Wang, C. Wang, F. Gao, L. Su, F. Zhang, Y. Wang, and Y. Yu
+(2025-Apr.)
+Autoregressive sequence modeling for 3d medical image representation
+.
+Proceedings of the AAAI Conference on Artificial Intelligence
+39
+(
+8
+),
+pp. 7871–7879
+.
+External Links:
+Document
+Cited by:
+§2
+.
+[73]
+X. Wang, H. Chen, S. Tang, Z. Wu, and W. Zhu
+(2024)
+Disentangled representation learning
+.
+IEEE Transactions on Pattern Analysis and Machine Intelligence
+46
+(
+12
+),
+pp. 9677–9696
+.
+External Links:
+Document
+Cited by:
+§2
+.
+[74]
+Y. Wang, Z. Li, J. Mei, Z. Wei, L. Liu, C. Wang, S. Sang, A. L. Yuille, C. Xie, and Y. Zhou
+(2023)
+Swinmm: masked multi-view with swin transformers for 3d medical image segmentation
+.
+In
+International conference on medical image computing and computer-assisted intervention
+,
+pp. 486–496
+.
+Cited by:
+§4.3
+,
+Table 2
+,
+Table 3
+.
+[75]
+Y. Wang, Z. Wan, Y. Qiu, and Z. Wang
+(2024)
+Devil is in details: locality-aware 3d abdominal ct volume generation for self-supervised organ segmentation
+.
+In
+Proceedings of the 32nd ACM International Conference on Multimedia
+,
+MM ’24
+,
+pp. 10640–10648
+.
+External Links:
+ISBN 9798400706868
+,
+Document
+Cited by:
+§2
+.
+[76]
+Z. Wang, E.P. Simoncelli, and A.C. Bovik
+(2003)
+Multiscale structural similarity for image quality assessment
+.
+In
+The Thrity-Seventh Asilomar Conference on Signals, Systems & Computers, 2003
+,
+Vol.
+2
+,
+pp. 1398–1402 Vol.2
+.
+External Links:
+Document
+Cited by:
+§4.2
+.
+[77]
+J. Wasserthal, H. Breit, M. T. Meyer, M. Pradella, D. Hinck, A. W. Sauter, T. Heye, D. T. Boll, J. Cyriac, S. Yang,
+et al.
+(2023)
+TotalSegmentator: robust segmentation of 104 anatomic structures in ct images
+.
+Radiology: Artificial Intelligence
+5
+(
+5
+),
+pp. e230024
+.
+Cited by:
+§B.1
+,
+Table 7
+,
+§4.1
+,
+§4.2
+,
+§4.2
+.
+[78]
+C. Wei, K. Mangalam, P. Huang, Y. Li, H. Fan, H. Xu, H. Wang, C. Xie, A. Yuille, and C. Feichtenhofer
+(2023-10)
+Diffusion models as masked autoencoders
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)
+,
+pp. 16284–16294
+.
+Cited by:
+§1
+,
+§2
+.
+[79]
+L. Wu, J. Zhuang, and H. Chen
+(2024)
+Large-scale 3d medical image pre-training with geometric context priors
+.
+arXiv preprint arXiv:2410.09890
+.
+Cited by:
+§1
+,
+§4.1
+.
+[80]
+L. Wu, J. Zhuang, and H. Chen
+(2024-06)
+VoCo: a simple-yet-effective volume contrastive learning framework for 3d medical image analysis
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+pp. 22873–22882
+.
+Cited by:
+§B.1
+,
+§B.2
+,
+§C.1
+,
+§C.4
+,
+Table 13
+,
+Appendix D
+,
+§1
+,
+§1
+,
+§2
+,
+§4.1
+,
+§4.3
+,
+Table 2
+,
+Table 3
+.
+[81]
+M. Wu, L. Zhang, P. Yap, H. Zhu, and M. Liu
+(2025)
+Disentangled latent energy-based style translation: an image-level structural mri harmonization framework
+.
+Neural Networks
+184
+,
+pp. 107039
+.
+External Links:
+ISSN 0893-6080
+,
+Document
+Cited by:
+§2
+.
+[82]
+W. Xiang, H. Yang, D. Huang, and Y. Wang
+(2023-10)
+Denoising diffusion autoencoders are unified self-supervised learners
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)
+,
+pp. 15802–15812
+.
+Cited by:
+§1
+,
+§2
+.
+[83]
+Z. Xie, Z. Zhang, Y. Cao, Y. Lin, J. Bao, Z. Yao, Q. Dai, and H. Hu
+(2022-06)
+SimMIM: a simple framework for masked image modeling
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+pp. 9653–9663
+.
+Cited by:
+§4.3
+,
+Table 2
+.
+[84]
+Y. Xu, L. Sun, W. Peng, S. Jia, K. Morrison, A. Perer, A. Zandifar, S. Visweswaran, M. Eslami, and K. Batmanghelich
+(2024)
+MedSyn: text-guided anatomy-aware synthesis of high-fidelity 3-d ct images
+.
+IEEE Transactions on Medical Imaging
+43
+(
+10
+),
+pp. 3648–3660
+.
+External Links:
+Document
+Cited by:
+§4.2
+,
+Table 1
+.
+[85]
+S. Yan, Z. Yu, C. Liu, L. Ju, D. Mahapatra, B. Betz-Stablein, V. Mar, M. Janda, P. Soyer, and Z. Ge
+(2025)
+Prompt-driven latent domain generalization for medical image classification
+.
+IEEE Transactions on Medical Imaging
+44
+(
+1
+),
+pp. 348–360
+.
+External Links:
+Document
+Cited by:
+§1
+,
+§2
+.
+[86]
+T. Yang, C. Lan, Y. Lu, and N. Zheng
+(2024)
+Diffusion model with cross attention as an inductive bias for disentanglement
+.
+In
+Advances in Neural Information Processing Systems
+,
+A. Globerson, L. Mackey, D. Belgrave, A. Fan, U. Paquet, J. Tomczak, and C. Zhang (Eds.)
+,
+Vol.
+37
+,
+pp. 82465–82492
+.
+Cited by:
+§2
+.
+[87]
+J. Yao, B. Yang, and X. Wang
+(2025-06)
+Reconstruction vs. generation: taming optimization dilemma in latent diffusion models
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+pp. 15703–15712
+.
+Cited by:
+§4.2
+.
+[88]
+Y. Yeganeh, A. Farshad, I. Charisiadis, M. Hasny, M. Hartenberger, B. Ommer, N. Navab, and E. Adeli
+(2025-06)
+Latent drifting in diffusion models for counterfactual medical image synthesis
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+,
+pp. 7685–7695
+.
+Cited by:
+§2
+.
+[89]
+S. Yu, S. Kwak, H. Jang, J. Jeong, J. Huang, J. Shin, and S. Xie
+(2025)
+Representation alignment for generation: training diffusion transformers is easier than you think
+.
+In
+The Thirteenth International Conference on Learning Representations
+,
+Cited by:
+§4.2
+.
+[90]
+A. Zhang, H. Wang, X. Wang, and T. Chua
+(2024)
+Disentangling masked autoencoders for unsupervised domain generalization
+.
+In
+European Conference on Computer Vision
+,
+pp. 126–151
+.
+Cited by:
+§1
+,
+§1
+.
+[91]
+K. Zhang, X. Liu, J. Shen, Z. Li, Y. Sang, X. Wu, Y. Zha, W. Liang, C. Wang, K. Wang,
+et al.
+(2020)
+Clinically applicable ai system for accurate diagnosis, quantitative measurements, and prognosis of covid-19 pneumonia using computed tomography
+.
+Cell
+181
+(
+6
+),
+pp. 1423–1433
+.
+Cited by:
+Table 8
+,
+§4.1
+.
+[92]
+L. Zhang, A. Rao, and M. Agrawala
+(2023-10)
+Adding conditional control to text-to-image diffusion models
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)
+,
+pp. 3836–3847
+.
+Cited by:
+§4.2
+.
+[93]
+Q. Zhao, Y. Zhang, M. Zhu, S. Gu, Y. Gao, X. Yang, and L. Zhao
+(2024)
+DUE: dynamic uncertainty-aware explanation supervision via 3d imputation
+.
+In
+Proceedings of the 30th ACM SIGKDD Conference on Knowledge Discovery and Data Mining
+,
+KDD ’24
+,
+pp. 6335–6343
+.
+External Links:
+ISBN 9798400704901
+,
+Document
+Cited by:
+§2
+.
+[94]
+H. Zheng, W. Nie, A. Vahdat, and A. Anandkumar
+(2024)
+Fast training of diffusion models with masked transformers
+.
+Transactions on Machine Learning Research
+.
+Note:
+External Links:
+ISSN 2835-8856
+Cited by:
+§4.2
+.
+[95]
+J. Zhuang, L. Luo, Q. Wang, M. Wu, L. Luo, and H. Chen
+(2025)
+Advancing volumetric medical image segmentation via global-local masked autoencoders
+.
+IEEE Transactions on Medical Imaging
+(
+),
+pp. 1–1
+.
+External Links:
+Document
+Cited by:
+§B.1
+,
+§C.1
+,
+§C.4
+,
+§4.1
+,
+§4.3
+,
+§4.4
+,
+Table 2
+,
+Table 3
+,
+Table 4
+,
+Table 4
+.
+[96]
+J. Zhuang, L. Wu, Q. Wang, P. Fei, V. Vardhanabhuti, L. Luo, and H. Chen
+(2025)
+MiM: mask in mask self-supervised pre-training for 3d medical image analysis
+.
+IEEE Transactions on Medical Imaging
+44
+(
+9
+),
+pp. 3727–3740
+.
+External Links:
+Document
+Cited by:
+§B.1
+,
+§C.1
+,
+§C.4
+,
+Table 13
+,
+Appendix D
+,
+§2
+,
+§4.1
+,
+§4.3
+,
+Table 2
+,
+Table 3
+.
+[97]
+X. Zhuang
+(2019)
+Multivariate mixture model for myocardial segmentation combining multi-source images
+.
+IEEE Transactions on Pattern Analysis and Machine Intelligence
+41
+(
+12
+),
+pp. 2933–2946
+.
+External Links:
+Document
+Cited by:
+§B.1
+,
+Table 7
+,
+§4.1
+.
+\thetitle
+Supplementary Material
+This supplementary material is organized as follows:
+•
+Section
+A
+presents the full pretraining algorithm of MeDUET.
+•
+Section
+B
+describes the pretraining datasets and downstream analysis datasets.
+•
+Section
+C
+provides additional training and implementation details, including factor extraction for downstream tasks, dual classifier-free guidance for synthesis, and the style augmentation scheme for analysis.
+•
+Section
+D
+reports a computational analysis comparing FLOPs, wall-clock time, and overall efficiency with existing medical SSL baselines.
+•
+Section
+E
+presents additional experiments, including ablations on the VAE tokenizer, factor effectiveness and generalization, and failure case analysis.
+•
+Section
+F
+provides discussions on domain configurations, empirical factor identifiability, and remaining limitations.
+Appendix A
+Algorithm
+Algorithm
+1
+illustrates the detailed pretraining procedure of MeDUET.
+Algorithm 1
+Pretraining procedure of MeDUET
+0:
+Dataset with multi domains and domain labels; VAE encoder; MeDUET student model; EMA teacher model.
+0:
+Model parameters of student network. Initialize model parameters.
+1:
+for
+each training iteration
+do
+2:
+Sample two batches
+{
+𝐱
+i
+,
+𝐱
+j
+}
+\{\mathbf{x}_{i},\mathbf{x}_{j}\}
+and encode into latent tokens
+{
+𝐳
+i
+,
+𝐳
+j
+}
+\{\mathbf{z}_{i},\mathbf{z}_{j}\}
+by the VAE.
+⊳
+\triangleright
+Demixing & Dual Reconstruction
+3:
+Mix and encode tokens
+𝐳
+i
+​
+j
+m
+​
+i
+​
+x
+=
+ϕ
+m
+​
+(
+𝐳
+i
+,
+𝐳
+j
+,
+M
+)
+\mathbf{z}_{ij}^{mix}=\phi_{m}(\mathbf{z}_{i},\mathbf{z}_{j},M)
+,
+𝐳
+i
+e
+,
+𝐳
+j
+e
+=
+ϕ
+u
+​
+(
+ℱ
+e
+​
+n
+​
+c
+​
+(
+𝐳
+i
+​
+j
+m
+​
+i
+​
+x
+)
+,
+M
+)
+\mathbf{z}^{e}_{i},\mathbf{z}^{e}_{j}=\phi_{u}(\mathcal{F}_{enc}(\mathbf{z}_{ij}^{mix}),M)
+.
+4:
+Apply
+ℱ
+d
+\mathcal{F}_{d}
+and
+ℱ
+d
+​
+e
+​
+c
+\mathcal{F}_{dec}
+to obtain factors
+(
+𝐜
+i
+,
+𝐬
+i
+,
+𝐜
+j
+,
+𝐬
+j
+)
+(\mathbf{c}_{i},\mathbf{s}_{i},\mathbf{c}_{j},\mathbf{s}_{j})
+,
+and reconstructed tokens
+(
+𝐳
+^
+i
+,
+𝐳
+^
+j
+)
+(\hat{\mathbf{z}}_{i},\hat{\mathbf{z}}_{j})
+.
+5:
+Compute the dual reconstruction loss
+ℒ
+r
+\mathcal{L}_{\text{r}}
+by
+Eq.
+1
+.
+⊳
+\triangleright
+Factor Disentanglement
+6:
+Obtain disentangled factors by convolution
+(
+𝐜
+i
+,
+𝐬
+i
+)
+,
+(
+𝐜
+j
+,
+𝐬
+j
+)
+=
+conv
+​
+(
+𝐳
+i
+e
+)
+,
+conv
+​
+(
+𝐳
+j
+e
+)
+(\mathbf{c}_{i},\mathbf{s}_{i}),(\mathbf{c}_{j},\mathbf{s}_{j})=\text{conv}(\mathbf{z}^{e}_{i}),\text{conv}(\mathbf{z}^{e}_{j})
+.
+7:
+Compute domain classifier loss
+ℒ
+d
+\mathcal{L}_{\text{d}}
+by
+Eq.
+2
+.
+8:
+Re-aggregate factors to tokens
+𝐳
+^
+i
+e
+=
+conv
+​
+(
+𝐜
+i
+,
+𝐬
+i
+)
+\hat{\mathbf{z}}^{e}_{i}=\text{conv}(\mathbf{c}_{i},\mathbf{s}_{i})
+,
+𝐳
+^
+j
+e
+=
+conv
+​
+(
+𝐜
+j
+,
+𝐬
+j
+)
+\hat{\mathbf{z}}^{e}_{j}=\text{conv}(\mathbf{c}_{j},\mathbf{s}_{j})
+.
+⊳
+\triangleright
+MFTD
+9:
+Re-encode
+(
+𝐳
+^
+i
+,
+𝐳
+^
+j
+)
+(\hat{\mathbf{z}}_{i},\hat{\mathbf{z}}_{j})
+with student and teacher branches
+(teacher stop-gradient) to obtain student factors
+(
+𝐜
+^
+i
+,
+𝐬
+^
+i
+,
+𝐜
+^
+j
+,
+𝐬
+^
+j
+)
+(\hat{\mathbf{c}}_{i},\hat{\mathbf{s}}_{i},\hat{\mathbf{c}}_{j},\hat{\mathbf{s}}_{j})
+and teacher factors
+(
+𝐜
+^
+i
+T
+,
+𝐬
+^
+i
+T
+,
+𝐜
+^
+j
+T
+,
+𝐬
+^
+j
+T
+)
+(\hat{\mathbf{c}}^{T}_{i},\hat{\mathbf{s}}^{T}_{i},\hat{\mathbf{c}}^{T}_{j},\hat{\mathbf{s}}^{T}_{j})
+.
+10:
+Distill tokens of mixed regions using
+ℒ
+MFTD
+\mathcal{L}_{\text{MFTD}}
+by
+Eq.
+6
+.
+⊳
+\triangleright
+SiQC
+11:
+Generate swapped tokens
+𝐳
+i
+​
+j
+=
+ℱ
+d
+​
+e
+​
+c
+​
+(
+conv
+​
+(
+𝐜
+i
+,
+𝐬
+j
+)
+)
+\mathbf{z}_{ij}=\mathcal{F}_{dec}(\text{conv}(\mathbf{c}_{i},\mathbf{s}_{j}))
+,
+𝐳
+j
+​
+i
+=
+ℱ
+d
+​
+e
+​
+c
+​
+(
+conv
+​
+(
+𝐜
+j
+,
+𝐬
+i
+)
+)
+\mathbf{z}_{ji}=\mathcal{F}_{dec}(\text{conv}(\mathbf{c}_{j},\mathbf{s}_{i}))
+.
+12:
+Re-encode
+{
+𝐳
+i
+,
+𝐳
+j
+,
+𝐳
+i
+​
+j
+,
+𝐳
+j
+​
+i
+}
+\{\mathbf{z}_{i},\mathbf{z}_{j},\mathbf{z}_{ij},\mathbf{z}_{ji}\}
+to obtain pooled
+content/style factors
+{
+𝐪
+c
+,
+𝐤
+c
+,
+𝐪
+s
+,
+𝐤
+s
+}
+\{\mathbf{q}_{c},\mathbf{k}_{c},\mathbf{q}_{s},\mathbf{k}_{s}\}
+and construct the
+quadruplet
+𝒱
+​
+(
+i
+,
+j
+)
+\mathcal{V}(i,j)
+.
+13:
+Build positive masks in content/style spaces and compute
+ℒ
+SiQC
+\mathcal{L}_{\text{SiQC}}
+by
+Eq.
+12
+.
+14:
+Compute total loss
+ℒ
+\mathcal{L}
+by
+Eq.
+13
+.
+15:
+Update the student model with
+ℒ
+\mathcal{L}
+and update the teacher model by EMA.
+16:
+end
+for
+Appendix B
+Datasets
+B.1
+Pretraining Datasets
+Details of the pretraining VoCo-10k dataset are provided in Table
+7
+. Specifically, VoCo-10k comprises 10 public datasets: BTCV
+[
+42
+]
+, MM-WHS
+[
+97
+]
+, Spleen
+[
+63
+]
+, TCIA Covid19
+[
+16
+]
+, LUNA16
+[
+62
+]
+, STOIC 2021
+[
+59
+]
+, FLARE23
+[
+48
+]
+, LiDC
+[
+1
+]
+, HNSCC
+[
+22
+]
+, and TotalSegmentator
+[
+77
+]
+. We follow the previously released open-source data splits
+[
+80
+,
+95
+,
+96
+]
+for the pretraining datasets to ensure consistency and fair comparison.
+B.2
+Downstream Analysis Task Datasets
+For downstream analysis tasks, we perform a comprehensive evaluation on four datasets covering both segmentation and classification across two modalities. Details of the downstream datasets used in the analysis tasks are provided in Table
+8
+. We also follow the data splits used in prior work
+[
+80
+,
+65
+]
+to ensure fair comparison.
+Table 7
+:
+The details of pretraining datasets.
+Dataset
+Modality
+Region of Interest
+#Volumes
+BTCV
+[
+42
+]
+CT
+Abdomen
+24
+MM-WHS
+[
+97
+]
+CT
+Chest
+16
+Spleen
+[
+63
+]
+CT
+Spleen
+32
+TCIA Covid19
+[
+16
+]
+CT
+Chest
+722
+LUNA16
+[
+62
+]
+CT
+Chest
+843
+STOIC 2021
+[
+59
+]
+CT
+Chest
+2000
+FLARE23
+[
+48
+]
+CT
+Abdomen
+4000
+LiDC
+[
+1
+]
+CT
+Chest
+589
+HNSCC
+[
+22
+]
+CT
+Head/Neck
+1071
+TotalSegmentator
+[
+77
+]
+CT
+Head/Neck/Chest/leg/
+Abdomen/pelvis/feet
+1203
+Table 8
+:
+The details of downstream analysis datasets.
+Dataset
+Modality
+#Train
+#Valid
+Full
+1-shot
+10%
+50%
+100%
+AMOS
+[
+38
+]
+CT
+240
+1
+24
+120
+240
+120
+WORD
+[
+47
+]
+CT
+100
+1
+10
+50
+100
+20
+BraTS21
+[
+3
+]
+MRI
+1000
+1
+100
+500
+1000
+251
+CC-CCII
+[
+91
+]
+CT
+2514
+1
+251
+1257
+2514
+1664
+Appendix C
+Additional Training Details
+C.1
+Implementation Details
+All experiments are implemented using PyTorch and MONAI, and training is conducted on four NVIDIA A100 GPUs. Following previous works
+[
+13
+,
+95
+,
+65
+]
+, we adopt ViT-B as the backbone encoder of MeDUET, which is an appropriate choice given the dataset scale. The input and output channels are modified to 4 to match the latent dimensionality of our VAE tokenizer
+[
+24
+]
+. The class tokens are discarded in all downstream applications. The remaining experimental settings follow prior methods
+[
+30
+,
+80
+,
+95
+,
+96
+,
+65
+]
+for fair comparison.
+The dimensions of the content and style representations,
+D
+c
+D_{c}
+,
+D
+s
+D_{s}
+, are set to 768 and 192, respectively. The hyperparameters of the loss functions are set as follows:
+λ
+1
+=
+0.2
+,
+λ
+2
+=
+0.5
+,
+λ
+3
+=
+0.3
+\lambda_{1}=0.2,\lambda_{2}=0.5,\lambda_{3}=0.3
+, and
+λ
+c
+=
+0.5
+\lambda_{c}=0.5
+. The GRL strength of the domain classifier is set to 1.0. For the EMA teacher, the decay rate is initialized at 0.997 and gradually increased to 0.9997 during pretraining using a cosine schedule. Details of the pre-processing and pretraining settings are provided in Table
+9
+.
+Table 9
+:
+The overview of pre-processing and pretraining settings in the experiments.
+Pre-processing Settings
+Spacing
+1.5
+×
+1.5
+×
+1.5
+1.5\times 1.5\times 1.5
+Intensity
+[
+−
+175
+,
+250
+]
+[-175,250]
+Norm
+[
+0
+,
+1
+]
+[0,1]
+Sub-volume size
+96
+×
+96
+×
+96
+96\times 96\times 96
+Latent size
+4
+×
+24
+×
+24
+×
+24
+4\times 24\times 24\times 24
+Augmentation
+Random Rotate and Flip
+Pretraining Settings
+Pretraining steps
+200k
+Optimizer
+AdamW
+Weight decay
+1e-2
+Optimizer momentum
+β
+1
+,
+β
+2
+=
+0.9
+,
+0.95
+\beta_{1},\beta_{2}=0.9,0.95
+Optimizer lr
+1e-4
+Batch size
+64
+×
+4
+=
+256
+64\times 4=256
+Lr schedule
+Warmup cosine
+Warmup steps
+2k
+Factor dimension
+D
+c
+,
+D
+s
+=
+768
+,
+192
+D_{c},D_{s}=768,192
+Loss coefficients
+λ
+1
+,
+λ
+2
+,
+λ
+3
+,
+λ
+c
+=
+0.2
+,
+0.5
+,
+0.3
+,
+0.5
+\lambda_{1},\lambda_{2},\lambda_{3},\lambda_{c}=0.2,0.5,0.3,0.5
+EMA decay
+0.997, 0.9997
+GRL coefficient
+1.0
+C.2
+Factor Generation for Downstream Applications
+We extract the content and style vectors for each volume for use in downstream tasks. Specifically, each volume is cropped into fixed-size sub-volumes and fed into the frozen MeDUET model, where the factor disentanglement module produces content and style representations
+𝐜
+∈
+ℝ
+L
+×
+D
+c
+\mathbf{c}\in\mathbb{R}^{L\times D_{c}}
+and
+𝐬
+∈
+ℝ
+L
+×
+D
+s
+\mathbf{s}\in\mathbb{R}^{L\times D_{s}}
+. The sub-volume size is kept identical to the pre-processing configuration (i.e.,
+96
+×
+96
+×
+96
+96\times 96\times 96
+) to ensure consistency. The resulting content and style representations from all sub-volumes are then aggregated at the volume level. With the sub-volumes covering the full volume, we apply patch-level and token-level mean pooling to the aggregated representations, yielding the final content and style vectors
+𝐜
+0
+∈
+ℝ
+D
+c
+\mathbf{c}_{0}\in\mathbb{R}^{D_{c}}
+and
+𝐬
+0
+∈
+ℝ
+D
+s
+\mathbf{s}_{0}\in\mathbb{R}^{D_{s}}
+, which capture the domain-invariant anatomical information and domain-discriminative style characteristics of the entire volume, respectively.
+Table 10
+:
+The overview of downstream synthesis settings in the experiments.
+DiT-B/4
+SiT-B/4
+Pre-processing
+Spacing
+1.5
+×
+1.5
+×
+1.5
+1.5\times 1.5\times 1.5
+1.5
+×
+1.5
+×
+1.5
+1.5\times 1.5\times 1.5
+Intensity
+[
+−
+175
+,
+250
+]
+[-175,250]
+[
+−
+175
+,
+250
+]
+[-175,250]
+Norm
+[
+0
+,
+1
+]
+[0,1]
+[
+0
+,
+1
+]
+[0,1]
+Sub-volume size
+256
+×
+256
+×
+128
+256\times 256\times 128
+256
+×
+256
+×
+128
+256\times 256\times 128
+Latent size
+4
+×
+64
+×
+64
+×
+32
+4\times 64\times 64\times 32
+4
+×
+64
+×
+64
+×
+32
+4\times 64\times 64\times 32
+Architecture
+Input dim.
+4
+×
+64
+×
+64
+×
+32
+4\times 64\times 64\times 32
+4
+×
+64
+×
+64
+×
+32
+4\times 64\times 64\times 32
+Hidden dim.
+768
+768
+Num. blocks
+12
+12
+Num. heads
+12
+12
+Patch size
+4
+4
+Optimization
+Batch size
+16
+×
+4
+=
+64
+16\times 4=64
+16
+×
+4
+=
+64
+16\times 4=64
+Optimizer
+AdamW
+AdamW
+Lr
+5
+​
+e
+−
+5
+5\mathrm{e}{-5}
+5
+​
+e
+−
+5
+5\mathrm{e}{-5}
+(
+β
+1
+,
+β
+2
+)
+(\beta_{1},\beta_{2})
+(
+0.9
+,
+0.999
+)
+(0.9,0.999)
+(
+0.9
+,
+0.999
+)
+(0.9,0.999)
+Lr schedule
+Warmup cosine
+Warmup cosine
+Training steps
+2M
+2M
+EMA decay
+0.9999
+0.9999
+Interpolants
+α
+t
+\alpha_{t}
+1
+−
+t
+1-t
+–
+σ
+t
+\sigma_{t}
+t
+t
+–
+ω
+t
+\omega_{t}
+σ
+t
+\sigma_{t}
+–
+T
+T
+–
+1000
+Training objective
+v-prediction
+noise-prediction
+Sampler
+Euler-Maruyama
+DDPM
+Sampling steps
+250
+250
+Dropout prob
+p
+c
+,
+p
+s
+=
+0.2
+,
+0.2
+p_{c},p_{s}=0.2,0.2
+p
+c
+,
+p
+s
+=
+0.2
+,
+0.2
+p_{c},p_{s}=0.2,0.2
+Guidance
+w
+c
+,
+w
+s
+=
+3.0
+,
+3.0
+w_{c},w_{s}=3.0,3.0
+w
+c
+,
+w
+s
+=
+3.0
+,
+3.0
+w_{c},w_{s}=3.0,3.0
+Table 11
+:
+The overview of downstream analysis settings in the experiments.
+Pre-processing Settings
+Spacing
+1.5
+×
+1.5
+×
+1.5
+1.5\times 1.5\times 1.5
+Intensity
+[
+−
+175
+,
+250
+]
+[-175,250]
+Norm
+[
+0
+,
+1
+]
+[0,1]
+Sub-volume size
+96
+×
+96
+×
+96
+96\times 96\times 96
+Latent size
+4
+×
+24
+×
+24
+×
+24
+4\times 24\times 24\times 24
+Num. sub-crops
+4
+Augmentation
+Random Rotate, Flip,
+Scale, Shift
+Fine-tuning Settings
+Optimizer
+AdamW
+Weight decay
+1e-5
+Optimizer momentum
+β
+1
+,
+β
+2
+=
+0.9
+,
+0.999
+\beta_{1},\beta_{2}=0.9,0.999
+Optimizer lr
+2e-4
+Batch size
+1
+×
+4
+=
+4
+1\times 4=4
+Inference
+Sliding Window Inference
+Inference overlap
+0.5
+Sw batch size
+32
+C.3
+Downstream Synthesis
+Hyperparameters.
+For the diffusion-based synthesis task, we build our model upon the original DiT and SiT implementations and adopt the same hyperparameter configurations
+[
+55
+,
+49
+]
+. The latent representations and factor codes are precomputed using MAISI-VAE
+[
+24
+]
+and MeDUET, respectively. The hyperparameter settings of DiT/SiT used in our generation experiments are summarized in Table
+10
+. During both training and sampling, we apply dual classifier-free dropout and dual CFG conditioning
+[
+34
+]
+based on the learned disentangled content and style codes.
+Training: Dual Classifier-Free Dropout.
+Given a 3D volume, our frozen MeDUET produces a content vector
+𝐜
+0
+∈
+ℝ
+D
+c
+\mathbf{c}_{0}\in\mathbb{R}^{D_{c}}
+and a style vector
+𝐬
+0
+∈
+ℝ
+D
+s
+\mathbf{s}_{0}\in\mathbb{R}^{D_{s}}
+.
+We standardize each vector with per-sample
+L
+2
+L_{2}
+normalization and
+temperature scaling as
+norm
+τ
+​
+(
+v
+)
+=
+v
+∥
+v
+∥
+2
++
+ε
+⋅
+1
+τ
+,
+\mathrm{norm}_{\tau}(v)=\frac{v}{\lVert v\rVert_{2}+\varepsilon}\cdot\frac{1}{\tau},
+(14)
+𝐜
+^
+=
+norm
+τ
+c
+​
+(
+𝐜
+0
+)
+,
+𝐬
+^
+=
+norm
+τ
+s
+​
+(
+𝐬
+0
+)
+,
+\hat{\mathbf{c}}=\mathrm{norm}_{\tau_{c}}(\mathbf{c}_{0}),\qquad\hat{\mathbf{s}}=\mathrm{norm}_{\tau_{s}}(\mathbf{s}_{0}),
+(15)
+where
+τ
+c
+,
+τ
+s
+>
+0
+\tau_{c},\tau_{s}>0
+are learnable scalars. We maintain
+learnable null embeddings
+𝐜
+∅
+∈
+ℝ
+D
+c
+\mathbf{c}_{\emptyset}\in\mathbb{R}^{D_{c}}
+,
+𝐬
+∅
+∈
+ℝ
+D
+s
+\mathbf{s}_{\emptyset}\in\mathbb{R}^{D_{s}}
+, which pass through the
+same normalization path:
+𝐜
+^
+∅
+=
+norm
+τ
+c
+​
+(
+𝐜
+∅
+)
+\hat{\mathbf{c}}_{\emptyset}=\mathrm{norm}_{\tau_{c}}(\mathbf{c}_{\emptyset})
+,
+𝐬
+^
+∅
+=
+norm
+τ
+s
+​
+(
+𝐬
+∅
+)
+\hat{\mathbf{s}}_{\emptyset}=\mathrm{norm}_{\tau_{s}}(\mathbf{s}_{\emptyset})
+.
+At each step we draw independent Bernoulli masks for content and style:
+m
+c
+∼
+Bernoulli
+​
+(
+1
+−
+p
+c
+)
+,
+m
+s
+∼
+Bernoulli
+​
+(
+1
+−
+p
+s
+)
+,
+m_{c}\sim\mathrm{Bernoulli}(1-p_{c}),\qquad m_{s}\sim\mathrm{Bernoulli}(1-p_{s}),
+(16)
+with drop probabilities
+p
+c
+,
+p
+s
+∈
+[
+0
+,
+1
+]
+p_{c},p_{s}\in[0,1]
+, which are set to
+0.2
+0.2
+in our
+model. The conditional vectors used by the diffusion transformer (DiT/SiT)
+are
+𝐜
+~
+=
+m
+c
+​
+c
+^
++
+(
+1
+−
+m
+c
+)
+​
+𝐜
+^
+∅
+,
+𝐬
+~
+=
+m
+s
+​
+s
+^
++
+(
+1
+−
+m
+s
+)
+​
+𝐬
+^
+∅
+.
+\tilde{\mathbf{c}}=m_{c}\hat{c}+(1-m_{c})\hat{\mathbf{c}}_{\emptyset},\qquad\tilde{\mathbf{s}}=m_{s}\hat{s}+(1-m_{s})\hat{\mathbf{s}}_{\emptyset}.
+(17)
+We inject
+(
+c
+~
+,
+s
+~
+)
+(\tilde{c},\tilde{s})
+via dual-branch AdaLN-Zero
+[
+55
+]
+. For each
+block we predict affine/gate parameters from content/style and combine them:
+(
+γ
+c
+,
+β
+c
+)
+=
+W
+c
+​
+𝐜
+~
+,
+(
+γ
+s
+,
+β
+s
+)
+=
+W
+s
+​
+𝐬
+~
+,
+(\gamma^{c},\beta^{c})=W_{c}\tilde{\mathbf{c}},\qquad(\gamma^{s},\beta^{s})=W_{s}\tilde{\mathbf{s}},
+(18)
+γ
+=
+γ
+c
++
+γ
+s
+,
+β
+=
+β
+c
++
+β
+s
+,
+\gamma=\gamma^{c}+\gamma^{s},\qquad\beta=\beta^{c}+\beta^{s},
+(19)
+Given pre-LN activations
+h
+h
+, AdaLN-Zero modulation is
+AdaLN
+​
+(
+h
+)
+=
+(
+1
++
+γ
+)
+⊙
+LN
+​
+(
+h
+)
++
+β
+.
+\mathrm{AdaLN}(h)=(1+\gamma)\odot\mathrm{LN}(h)+\beta.
+(20)
+Sampling: Dual CFG.
+For a target pair
+(
+𝐜
+i
+,
+𝐬
+j
+)
+(\mathbf{c}_{i},\mathbf{s}_{j})
+(e.g., content and style from reference cases), we
+form normalized
+𝐜
+^
+i
+,
+𝐬
+^
+j
+\hat{\mathbf{c}}_{i},\hat{\mathbf{s}}_{j}
+and their null counterparts
+𝐜
+^
+∅
+,
+𝐬
+^
+∅
+\hat{\mathbf{c}}_{\emptyset},\hat{\mathbf{s}}_{\emptyset}
+.
+At each time step we compute three model evaluations:
+e
+c
+​
+s
+\displaystyle e_{cs}
+=
+ϵ
+θ
+​
+(
+𝐳
+t
+,
+t
+;
+𝐜
+^
+i
+,
+𝐬
+^
+j
+)
+,
+\displaystyle=\epsilon_{\theta}(\mathbf{z}_{t},t;\hat{\mathbf{c}}_{i},\hat{\mathbf{s}}_{j}),
+(21)
+e
+n
+​
+s
+\displaystyle e_{ns}
+=
+ϵ
+θ
+​
+(
+𝐳
+t
+,
+t
+;
+𝐜
+^
+∅
+,
+𝐬
+^
+j
+)
+,
+\displaystyle=\epsilon_{\theta}(\mathbf{z}_{t},t;\hat{\mathbf{c}}_{\emptyset},\hat{\mathbf{s}}_{j}),
+(22)
+e
+c
+​
+n
+\displaystyle e_{cn}
+=
+ϵ
+θ
+​
+(
+𝐳
+t
+,
+t
+;
+𝐜
+^
+i
+,
+𝐬
+^
+∅
+)
+,
+\displaystyle=\epsilon_{\theta}(\mathbf{z}_{t},t;\hat{\mathbf{c}}_{i},\hat{\mathbf{s}}_{\emptyset}),
+(23)
+where
+𝐳
+t
+\mathbf{z}_{t}
+denotes the input of diffusion transformers, and
+t
+t
+is the timestep. We then apply dual guidance with independent strengths
+w
+c
+,
+w
+s
+≥
+0
+w_{c},w_{s}\geq 0
+:
+ϵ
+CFG
+=
+e
+c
+​
+s
++
+w
+c
+​
+(
+e
+c
+​
+s
+−
+e
+n
+​
+s
+)
++
+w
+s
+​
+(
+e
+c
+​
+s
+−
+e
+c
+​
+n
+)
+.
+\epsilon_{\mathrm{CFG}}=e_{cs}+w_{c}(e_{cs}-e_{ns})+w_{s}(e_{cs}-e_{cn}).
+(24)
+Setting
+w
+c
+=
+w
+s
+=
+0
+w_{c}=w_{s}=0
+yields near unconditional sampling.
+In our experiment, we set
+w
+c
+=
+3.0
+w_{c}=3.0
+and
+w
+s
+=
+3.0
+w_{s}=3.0
+by default.
+To sum up, our dual CFG design lets us (i) train with missing-condition
+robustness through the dual CF-dropout, and (ii) perform finely controllable
+generation at inference time with independent knobs for content consistency and
+style strength, all while keeping the content/style semantics disentangled.
+Table 12
+:
+The hyperparameter settings of style augmentation under different data ratios in the downstream analysis tasks.
+Config
+Data Ratios
+1-shot
+10%
+50%
+100%
+p
+aug
+p_{\text{aug}}
+0.9
+0.8
+0.6
+0.3
+α
+min
+,
+α
+max
+\alpha_{\min},\alpha_{\max}
+0.4, 0.8
+0.4, 0.8
+0.3, 0.6
+0.2, 0.5
+λ
+aug
+\lambda_{\text{aug}}
+0.4
+0.4
+0.4
+0.4
+λ
+cons
+\lambda_{\text{cons}}
+0.3
+0.3
+0.3
+0.3
+EMA decay
+0.90
+0.90
+0.90
+0.90
+Table 13
+:
+The computational cost and wall-clock time comparison of medical SSL methods.
+Method
+Backbone
+Param. (M)
+Flops (G)
+Per Epoch
+Time (s)
+Pretrain Time
+(GPU hours)
+Dice Score (%)
+↑
+\uparrow
+Accuracy
+(%)
+↑
+\uparrow
+BTCV
+AMOS
+WORD
+BraTS21
+CC-CCII
+VoCo
+[
+80
+]
+Swin-B
+127.44
+1264.9
+1867.3
+331.9
+85.31
+85.51
+87.53
+77.72
+90.72
+MIM
+[
+96
+]
+ViT-B
+71.0
+1002.5
+615.4
+683.8
+84.07
+84.90
+87.68
+76.77
+88.35
+Hi-End-MAE
+[
+65
+]
+ViT-B
+98.9
+133.9
+164.6
+731.6
+84.86
+85.80
+89.37
+76.93
+86.50
+MeDUET
+ViT-B
+105.1
+50.1
+72.9
+405.2
+88.02
+86.34
+90.07
+78.02
+91.35
+C.4
+Downstream Analysis
+Hyperparameters.
+Following prior work
+[
+80
+,
+95
+,
+96
+,
+65
+]
+, the fine-tuning setups for the analysis tasks are kept largely consistent with the pretraining configurations, as summarized in Table
+11
+. For segmentation tasks, the latent-space outputs of UNETR are passed through the VAE decoder to reconstruct the predicted segmentation masks. For classification tasks, we remove the VAE decoder and modify the final output layer of UNETR
+[
+27
+]
+to directly produce the predictive logits. Moreover, we further evaluate our disentangled latent space on downstream analysis by introducing a style augmentation scheme for both segmentation and classification tasks.
+Style Augmentation.
+With the learned style representations from pretrained MeDUET, for cross-domain
+adaptation, we first build a style prototype from
+K
+K
+unlabeled target-domain
+volumes:
+𝐬
+pro
+=
+1
+K
+​
+∑
+i
+=
+1
+K
+𝐬
+(
+i
+)
+.
+\mathbf{s}^{\text{pro}}=\frac{1}{K}\sum_{i=1}^{K}\mathbf{s}^{(i)}.
+(25)
+To reduce sensitivity to the particular choice of
+K
+K
+volumes and to track the empirical target distribution, we further update the prototype online using an EMA over target-domain mini-batches. During training, for each labeled source sample
+(
+𝐳
+,
+𝐲
+)
+(\mathbf{z},\mathbf{y})
+, we stochastically generate a style-augmented volume in the MeDUET latent space. We keep the content tokens fixed and linearly mix the style tokens toward the target prototype with a random strength
+α
+\alpha
+:
+𝐬
+′
+=
+(
+1
+−
+α
+)
+​
+𝐬
++
+α
+​
+𝐬
+pro
+,
+\mathbf{s}^{\prime}=(1-\alpha)\,\mathbf{s}+\alpha\,\mathbf{s}^{\text{pro}},
+(26)
+𝐳
+aug
+=
+ℱ
+d
+​
+e
+​
+c
+​
+(
+conv
+​
+(
+𝐜
+,
+𝐬
+′
+)
+)
+.
+\mathbf{z}_{\text{aug}}=\mathcal{F}_{dec}(\mathrm{conv}(\mathbf{c},\mathbf{s^{\prime}})).
+(27)
+where
+ℱ
+d
+​
+e
+​
+c
+\mathcal{F}_{dec}
+is the decoder of MeDUET that reconstruct the patch tokens from factors, and
+conv
+\mathrm{conv}
+denotes the convolutional layer used to aggregate factors. Let
+f
+θ
+f_{\theta}
+be the segmentation/classification network (UNETR in our experiments), for each mini-batch we optimize a combined supervised and
+consistency objective:
+ℒ
+sup
+=
+ℒ
+task
+​
+(
+f
+θ
+​
+(
+𝐳
+)
+,
+𝐲
+)
++
+λ
+aug
+​
+ℒ
+task
+​
+(
+f
+θ
+​
+(
+𝐳
+aug
+)
+,
+𝐲
+)
+,
+\mathcal{L}_{\text{sup}}=\mathcal{L}_{\text{task}}(f_{\theta}(\mathbf{z}),\mathbf{y})+\lambda_{\text{aug}}\,\mathcal{L}_{\text{task}}(f_{\theta}(\mathbf{z}_{\text{aug}}),\mathbf{y}),
+(28)
+ℒ
+cons
+=
+D
+KL
+​
+(
+σ
+​
+(
+f
+θ
+​
+(
+𝐳
+aug
+)
+)
+∥
+σ
+​
+(
+f
+θ
+​
+(
+𝐳
+)
+)
+)
+,
+\mathcal{L}_{\text{cons}}=\mathrm{D}_{\text{KL}}\!\left(\sigma\!\left(f_{\theta}(\mathbf{z}_{\text{aug}})\right)\,\|\,\sigma\!\left(f_{\theta}(\mathbf{z})\right)\right),\\
+(29)
+ℒ
+=
+ℒ
+sup
++
+λ
+cons
+​
+ℒ
+cons
+.
+\mathcal{L}=\mathcal{L}_{\text{sup}}+\lambda_{\text{cons}}\mathcal{L}_{\text{cons}}.
+(30)
+where
+ℒ
+task
+\mathcal{L}_{\text{task}}
+is task loss for corresponding perception tasks,
+D
+KL
+\mathrm{D}_{\text{KL}}
+represents the KL divergence,
+σ
+\sigma
+is the softmax function,
+λ
+aug
+\lambda_{\text{aug}}
+and
+λ
+cons
+\lambda_{\text{cons}}
+are coefficients for balancing the loss term contributions. We apply latent style augmentation to a fraction
+p
+aug
+p_{\text{aug}}
+of training samples per batch, drawing
+α
+∼
+𝒰
+​
+[
+α
+min
+,
+α
+max
+]
+\alpha\sim\mathcal{U}[\alpha_{\min},\alpha_{\max}]
+. Table
+12
+illustrates the hyperparameter settings of our style augmentation strategy under different label proportions.
+Appendix D
+Computational Analysis
+Considering that the overall pretraining pipeline of our MeDUET is relatively complex, containing multiple components and loss terms, we provide a computational analysis to illustrate the practicality of our method. Specifically, we implement a compute cost and wall-clock time comparison with several Medical SSL methods
+[
+80
+,
+96
+,
+65
+]
+to ensure a fair comparison, as demonstrated in Table
+13
+. Notably, all comparisons are conducted on identical pre-processing settings and the pretrain time is measured on four NVIDIA A100 GPUs. It can be observed that MeDUET achieves the best Dice/Accuracy while also enjoying the lowest Flops and per-epoch wall-clock time among all compared methods. This efficiency mainly comes from performing SSL in the VAE latent space with a
+4
+×
+4\times
+spatial compression ratio, which greatly reduces the number of tokens processed by the ViT backbone. Hence, the overall pretraining time remains comparable to VoCo
+[
+80
+]
+and is substantially lower than MIM
+[
+96
+]
+and Hi-End-MAE
+[
+65
+]
+, despite our more elaborate disentanglement objectives.
+Appendix E
+Experiments
+E.1
+More Ablation Study
+Role of the VAE Tokenizer.
+To assess the sensitivity of MeDUET to the choice of VAE tokenizer, we further evaluate our framework using alternative VAE models. Given that tailored 3D VAEs for medical imaging remain relatively underexplored, we adopt the Patch-Volume Autoencoder from 3D MedDiffusion
+[
+69
+]
+, a 3D VQGAN-based tokenizer pretrained on large-scale CT and MRI datasets. As shown in Table
+14
+, replacing MAISI-VAE
+[
+24
+]
+with the Patch-Volume Autoencoder leads to only minor fluctuations in both synthesis and analysis performance. While MAISI-VAE achieves slightly higher averages, both tokenizers maintain consistently strong results, suggesting that the improvements of MeDUET arise primarily from the disentangled pretraining scheme rather than from any specific VAE design. These findings indicate that our framework is relatively insensitive to the tokenizer choice.
+Table 14
+:
+Ablation experiments on the role of VAE.
+Method
+Synthesis
+Analysis
+FID
+↓
+\downarrow
+MMD
+↓
+\downarrow
+MS-SSIM
+↓
+\downarrow
+Dice Score (%)
+↑
+\uparrow
+BTCV
+WORD
+1-shot
+100%
+1-shot
+100%
+Patch-Volume Autoencoder
+[
+69
+]
+0.7948
+0.5630
+0.1686
+78.55
+94.13
+79.29
+94.22
+MAISI-VAE
+[
+24
+]
+0.7874
+0.5598
+0.1659
+78.72
+94.06
+79.56
+94.28
+Table 15
+:
+Ablation experiments on the impact of our learned factor codes on baseline medical synthesis methods.
+Method
+FID
+↓
+\downarrow
+MMD
+↓
+\downarrow
+MS-SSIM
+↓
+\downarrow
+MAISI
+[
+24
+]
+0.9139
+0.6292
+0.2057
++ Factor Conditions (Ours)
+0.9046
+(-0.093)
+0.6159
+(-0.133)
+0.1918
+(-0.139)
+3D MedDiffusion
+[
+69
+]
+0.9216
+0.6327
+0.2032
++ Factor Conditions (Ours)
+0.9081
+(-0.135)
+0.6198
+(-0.129)
+0.1931
+(-0.101)
+Factor Impact for Medical Synthesis Baselines.
+To further assess the usefulness of the learned factors, we replace the original metadata condition vectors in medical synthesis baselines
+[
+24
+,
+69
+]
+with our pretrained content and style embeddings. As shown in Table
+15
+, plugging in our factors yields consistent improvements on all three metrics for both baselines, even though the generative architectures and training setups are unchanged. This indicates that MeDUET provides richer and more informative conditioning signals than handcrafted metadata, capturing continuous, image-derived anatomy and appearance cues that are not fully described by discrete site labels, and can thus benefit a broad class of medical synthesis models.
+E.2
+Factor Generalization for MRI
+To further demonstrate the generalization capability of our disentanglement scheme, we perform t-SNE visualization on the content and style factors extracted from the BraTS dataset
+[
+3
+]
+, as shown in Fig.
+9
+. On this out-of-distribution MRI dataset, the t-SNE plots reveal that the style embeddings form distinct clusters corresponding to the four MRI modalities (T1, T1ce, T2, FLAIR), whereas the content embeddings remain mixed across modalities. Notably, these BraTS modalities are never used as domain labels during pretraining. This emergent clustering indicates that our style branch automatically adapts to unseen modality-specific appearance factors, while the content branch remains modality-invariant. Together, these observations provide empirical evidence that the proposed disentanglement scheme generalizes beyond the supervised domains.
+E.3
+Failure Cases Analysis
+Several failure cases of factor-guided synthesis with MeDUET are shown in Fig.
+10
+. Typical qualitative failures include anatomically implausible shapes, missing or inaccurate pathology representation, and incomplete content-style disentanglement. Below, we discuss several plausible causes and outline potential mitigation strategies: (i) In multi-center datasets, anatomical and pathological patterns often correlate with specific scanners or sites, causing the style branch to inadvertently learn anatomical cues. This issue may be alleviated by improving cross-center data balancing and introducing independence regularization between content factors and domain labels. (ii) Because content and style factors originate from a shared encoder and must satisfy strong reconstruction constraints, the model may redundantly store anatomical information in both branches. Stronger architectural separation, such as decorrelation constraints between branches, may help reduce this leakage. (iii) Joint optimization across multiple objectives can prioritize reconstruction fidelity over perfectly disentangled factor separation. In addition, extreme factor guidance during inference may push sampling into underexplored regions where residual entanglement becomes more apparent. Future work will investigate harder factor-swap sampling, as well as calibrated or regularized guidance ranges, to mitigate these effects.
+Appendix F
+Discussions
+F.1
+Exploration for Domain Setups
+It is worth noting that not all datasets provide reliable style metadata (e.g., scanner vendor, field strength, kVp, reconstruction kernel). Consequently, we do not exploit such fine-grained style annotations; instead, we use dataset-level domain IDs as domain labels to ensure consistency across datasets. This choice is admittedly coarse, where each dataset may still contain multiple protocols and gradual shifts, but it roughly captures the dominant cross-dataset appearance differences that the style branch is meant to model. Because the style encoder learns a continuous style space under weak domain supervision, MeDUET does not rely on perfectly clean domains, and our experiments show that this simple labeling already yields stable disentanglement and strong performance, with finer-grained domain definitions left for future work.
+Figure 9
+:
+The t-SNE visualization of MeDUET content and style representations on the BraTS dataset, where points are color-coded according to their modality labels. Left: Content code distribution. Right: Style code distribution.
+Figure 10
+:
+Some failure cases of synthesized images generated by MeDUET.
+F.2
+Empirical Factor Identifiability
+We emphasize that our use of the term identifiability is purely empirical rather than theoretical. MeDUET does not provide formal guarantees that content and style factors are uniquely recoverable. Instead, we demonstrate approximate disentanglement through diagnostics such as domain linear probes, t-SNE visualizations, and factor-controlled generation. These results suggest that the learned domain-invariant content and domain-specific style spaces behave in a factorized manner under our training setup.
+F.3
+Limitations
+While MeDUET demonstrates strong performance across diverse medical imaging tasks through a unified pretraining framework, several limitations remain. First, MeDUET introduces multiple components, increasing implementation complexity compared with simpler SSL baselines. Although operating in a compressed latent space keeps the computational cost and wall-clock time manageable, the overall pretraining pipeline remains resource-intensive. A promising future direction is to design lighter-weight objectives or distillation strategies that retain the learned factors while reducing architectural and training overhead. Additionally, our generative evaluation is primarily conducted on datasets sharing similar anatomical distributions as those used for pretraining. Cross-dataset or out-of-distribution synthesis is not extensively explored and warrants further investigation. Moreover, we currently focus on segmentation and classification as downstream analysis tasks. Extending MeDUET to other tasks such as detection, registration, or report generation, as well as to multi-institutional real-world data with heterogeneous protocols, is an important future direction.

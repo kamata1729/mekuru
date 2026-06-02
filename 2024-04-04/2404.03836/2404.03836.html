@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: PARIS3D: Reasoning-based 3D Part Segmentation Using Large Multimodal Model</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2404.03836 | cs.CV | 2024-04-04</div>
+    <h1>PARIS3D: Reasoning-based 3D Part Segmentation Using Large Multimodal Model</h1>
+    <div class="subtitle">
+      <span class="ja-only">暗黙的なテキストクエリから3Dオブジェクトの部位をセグメントする推論ベースの新タスクと大規模データセット</span>
+      <span class="en-only">A novel reasoning-based 3D part segmentation task that handles implicit text queries to identify and segment object parts</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Amrin Kareem, Jean Lahoud, Hisham Cholakkal (Mohamed bin Zayed University of AI)</span>
+    </div>
+    <div class="tags">
+      <span class="tag">3D Segmentation</span>
+      <span class="tag">Multimodal LLM</span>
+      <span class="tag">Point Cloud</span>
+      <span class="tag">Reasoning</span>
+      <span class="tag">SAM</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2404.03836</span>
+      <div class="paper-info-text">
+        <h3>PARIS3D: Reasoning-based 3D Part Segmentation Using Large Multimodal Model</h3>
+        <p>Mohamed bin Zayed University of AI | cs.CV | 2024</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">56.77</div>
+        <div class="stat-label"><span class="ja-only">テストセット mIoU</span><span class="en-only">Test mIoU</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">60k+</div>
+        <div class="stat-label"><span class="ja-only">データセット命令数</span><span class="en-only">Dataset Instructions</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">718</div>
+        <div class="stat-label"><span class="ja-only">3Dオブジェクト数</span><span class="en-only">3D Objects</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">LLaVA-13B</div>
+        <div class="stat-label"><span class="ja-only">ベースモデル</span><span class="en-only">Base Model</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>3D知覚システムは近年、セグメンテーションなどの視覚認識タスクで大きく進歩した。しかし既存手法は「椅子の脚を選択して」のような明示的な指示に依存しており、「座り心地に関係する部位を教えて」といった暗黙的なクエリを処理できない。PARIS3D は、この空白を埋める「推論ベース3D部位セグメンテーション」という新タスクを提案する。</p>
+      <p>具体的には、3Dオブジェクトの点群を複数視点から2D画像にレンダリングし、大規模マルチモーダルLLM（LLaVA-13B）と視覚バックボーン（ViT-H SAM）を組み合わせて、暗黙的テキストクエリに対応するセグメンテーションマスクと自然言語説明を同時に生成する。</p>
+      <p>また、60k以上の命令と正解マスクのペアからなる評価用データセット RPSeg3D を新たに構築した。実験では、明示的クエリを使うベースラインと比較して競争力のある性能（テストmIoU: 56.77）を達成し、推論・説明能力も持つことを示した。</p>
+    </div>
+    <div class="en-only">
+      <p>While 3D perception systems have improved dramatically, they still depend on explicit human instructions like "select the chair leg." PARIS3D introduces reasoning part segmentation for 3D objects — a task that handles implicit queries such as "which part affects sitting comfort?" and outputs a segmentation mask along with a natural language explanation.</p>
+      <p>The model renders point clouds into multi-view images, processes them through LLaVA-13B with a ViT-H SAM backbone, and lifts the 2D predictions back to 3D. A new dataset, RPSeg3D, provides over 60k instruction-annotation pairs for benchmarking this task.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">「椅子のどの部位が最も硬いか？」のような暗黙的な質問から、3D点群上の対応部位を自動的に特定してセグメントマスクと説明文を生成する。明示的クエリのモデルに匹敵するmIoU 56.77を達成。</span>
+      <span class="en-only">PARIS3D segments 3D object parts from implicit queries like "which part is hardest to sit on?" achieving test mIoU of 56.77 — competitive with models that use explicit part names.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">明示的クエリへの依存</span><span class="en-only">Reliance on Explicit Queries</span></h4>
+        <p><span class="ja-only">既存の3Dセグメンテーション手法は「部位クラスID」や「部位名」を直接与える必要がある。ユーザーの意図を自然言語から推論する能力を持たない。</span><span class="en-only">Existing methods require explicit part class IDs or part names. They cannot infer user intent from natural language descriptions.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">2Dから3Dへの拡張の難しさ</span><span class="en-only">2D-to-3D Transfer Gap</span></h4>
+        <p><span class="ja-only">推論セグメンテーションは2D画像では研究が進んでいるが、点群という非ユークリッドデータへの適用は非自明。視点ごとに異なる射影が生じ、マスクの整合性が保ちにくい。</span><span class="en-only">Reasoning segmentation is well-studied for 2D images but extending it to point clouds is non-trivial due to varying projections across viewpoints.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">評価データの欠如</span><span class="en-only">Lack of Evaluation Data</span></h4>
+        <p><span class="ja-only">推論ベース3D部位セグメンテーションに特化した大規模データセットが存在しなかった。60k以上の命令-マスクペアを持つ RPSeg3D を新規構築した。</span><span class="en-only">No large-scale dataset existed for reasoning-based 3D part segmentation. The authors built RPSeg3D with over 60k instruction-mask pairs.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">説明能力の欠如</span><span class="en-only">No Explanatory Capability</span></h4>
+        <p><span class="ja-only">従来手法はマスクだけを出力し、なぜその部位を選んだかを説明しない。PARIS3D はセグメンテーションと同時に自然言語の根拠を生成する。</span><span class="en-only">Prior methods output only masks without explaining their selection. PARIS3D generates natural language rationales alongside segmentation masks.</span></p>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="PARIS3D の能力を示す例">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 1</strong> — PARIS3D の動作例。形状・位置・素材・色・概念など多様な暗黙的クエリに応じて3Dオブジェクトの部位をセグメントし、選択理由を説明する。金色でハイライトされた領域が予測セグメント。</span>
+        <span class="en-only"><strong>Fig. 1</strong> — PARIS3D capabilities: parts are segmented based on reasoning, shape, location, material, colour, and concept queries. The model also explains why it chose each region. Segmented parts are highlighted in gold.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contribution">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">推論ベース3D部位セグメンテーションの新タスク定義</span><span class="en-only">New Task: Reasoning-based 3D Part Segmentation</span></strong>
+          <p><span class="ja-only">明示的な部位名ではなく、複雑かつ暗黙的なテキストクエリから3D点群の部位マスクを生成するタスクを初めて定義した。</span><span class="en-only">First formulation of reasoning part segmentation for 3D objects, requiring implicit textual queries rather than explicit part names.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">RPSeg3D データセットの構築</span><span class="en-only">RPSeg3D Dataset</span></strong>
+          <p><span class="ja-only">60k以上の命令と部位セグメンテーション正解アノテーションのペアを含む大規模3Dデータセットを構築。GPT-3.5を用いて命令を多様化し、色・形状・位置情報を付加している。</span><span class="en-only">A large 3D dataset with over 60k instruction-annotation pairs for reasoning-based part segmentation, enriched with color, shape, and location attributes via GPT-3.5.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">多視点推論アーキテクチャ PARIS3D</span><span class="en-only">Multi-view Reasoning Architecture</span></strong>
+          <p><span class="ja-only">点群をK=10視点から2D画像にレンダリングし、LLaVA-13B と SAM を組み合わせて各視点のセグメントマスクを生成。その後マスクを3Dに戻す view-guided スコアリングを適用。</span><span class="en-only">Renders point clouds into K=10 viewpoints, applies LLaVA-13B + SAM per view, and lifts 2D masks back to 3D via view-guided scoring.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">蒸留ベースの説明生成パイプライン</span><span class="en-only">Distillation-based Explanation Generation</span></strong>
+          <p><span class="ja-only">教師モデルから擬似ラベルとして説明文を生成し、3D特徴で補強したアノテーションを用いてモデルに説明能力を与える。</span><span class="en-only">Generates explanation pseudo-labels from a teacher model, augmented with 3D features to train the student model's explanation capability.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="ja-only">
+      <p>PARIS3D は4段階のパイプラインで動作する。</p>
+      <p><strong>（1）多視点レンダリング</strong> — 入力点群をPyTorch3Dを使いK=10の視点から2D画像にラスタライズ。人間が複数の視点から空間を理解するプロセスを模倣している。</p>
+      <p><strong>（2）推論モジュール</strong> — 凍結した視覚バックボーン（ViT-H SAM）で特徴抽出し、LLaVA-13B に入力。テキストクエリも同時に受け取り、各視点に対してテキスト出力を生成。</p>
+      <p><strong>（3）デコーダ</strong> — 最終層の埋め込みに付加された特殊トークンをデコードして、K枚分のセグメンテーションマスクを生成。</p>
+      <p><strong>（4）3D復元</strong> — マスクを3Dに逆投影し、view-guided スコアリングモジュールで最終的なマスクとテキスト応答を確定。</p>
+    </div>
+    <div class="en-only">
+      <p>PARIS3D operates in four stages.</p>
+      <p><strong>(1) Multi-view rendering</strong> — Input point clouds are rasterized into K=10 viewpoint images using PyTorch3D, mimicking how humans synthesize perspectives to understand 3D space.</p>
+      <p><strong>(2) Reasoning module</strong> — Features are extracted via a frozen ViT-H SAM backbone and fed to LLaVA-13B together with the text query, generating text outputs per viewpoint.</p>
+      <p><strong>(3) Decoder</strong> — Extra tokens from the final LLM layer are decoded into K segmentation masks.</p>
+      <p><strong>(4) 3D lifting</strong> — 2D masks are back-projected to 3D; a view-guided scoring module selects the final mask and text response.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="PARIS3D アーキテクチャ概要">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 4</strong> — PARIS3D のアーキテクチャ全体像。点群を多視点画像にレンダリング→凍結視覚バックボーン＋マルチモーダルLLMで処理→デコーダがセグメントマスクを生成→3Dに逆投影して最終回答。</span>
+        <span class="en-only"><strong>Fig. 4</strong> — PARIS3D pipeline: render point cloud to multi-view images → frozen vision backbone + multimodal LLM → decoder produces K segmentation masks → back-project to 3D for final answer.</span>
+      </div>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 RPSeg3D データセットの構築</span><span class="en-only">🔧 RPSeg3D Dataset Construction</span></div>
+      <span class="ja-only">GPT-3.5にシンプルなテンプレートを与え、部位情報に基づく命令を自動生成。同時に3D点群から色・形状・位置・サイズ情報を抽出し、命令を豊かにする。最終的に手動チェックを実施して60k以上の高品質なペアを確保。</span>
+      <span class="en-only">Simple templates are given to GPT-3.5, which populates them with part-related instructions. Color, shape, location, and size data are simultaneously extracted from 3D point clouds. After manual quality checks, over 60k high-quality pairs are obtained.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="RPSeg3D データセットの構築フロー">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 3</strong> — RPSeg3D の命令生成パイプライン。GPT-3.5 によるテンプレート拡張と3D点群からの属性抽出を組み合わせ、推論型命令を大規模に生成する。</span>
+        <span class="en-only"><strong>Fig. 3</strong> — RPSeg3D instruction construction pipeline combining GPT-3.5 template expansion with 3D attribute extraction from point clouds.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <div class="ja-only">
+      <p><strong>推論部位セグメンテーション（Table 2）</strong> — ファインチューニングなしの LISA-MV はテスト mIoU 19.08。少数ショットで微調整した LISA-MV (ft) は 50.78 に改善。PARIS3D は 3D クエリを活用することで <strong>56.77</strong> を達成し、どちらのベースラインも上回る。</p>
+      <p><strong>3D意味セグメンテーション（Table 3）</strong> — 全教師ありベースラインと比較しても良好な結果。部位名の曖昧さが複数カテゴリで学習する際に課題となることを分析し、カテゴリ別モデルとの性能差の原因を明らかにした。</p>
+    </div>
+    <div class="en-only">
+      <p><strong>Reasoning Part Segmentation (Table 2)</strong> — Zero-shot LISA-MV achieves 19.08 mIoU on the test set; few-shot fine-tuned LISA-MV (ft) reaches 50.78. PARIS3D with 3D queries achieves <strong>56.77</strong>, surpassing both baselines.</p>
+      <p><strong>3D Semantic Segmentation (Table 3)</strong> — PARIS3D achieves competitive results against fully supervised methods. Analysis shows redundant part names across categories impede multi-category learning, explaining the gap between per-category and unified models.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="PARIS3D の定性的結果">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 5</strong> — PARIS3D の定性的結果。推論部位セグメンテーション・オブジェクト記述・推論質問応答の3タスクをカバーし、3D理解・部位セグメント・会話能力を示す。</span>
+        <span class="en-only"><strong>Fig. 5</strong> — Qualitative results across three tasks: reasoning part segmentation, object description, and reasoning QA — demonstrating 3D understanding, part segmentation, and conversational abilities.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="実世界点群での結果">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 6</strong> — 実世界点群での汎化性能。家具の取っ手など微小な部位も正しくセグメントできており、学習データとドメインが大きく異なる点群に対してもロバストに動作する。</span>
+        <span class="en-only"><strong>Fig. 6</strong> — Generalization to real-world point clouds. The model correctly segments small parts like a furniture knob even with a significant domain gap from training data.</span>
+      </div>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 成果まとめ</span><span class="en-only">✅ Results Summary</span></div>
+      <span class="ja-only">PARIS3D はテストセットで mIoU 56.77 を達成し、同タスクの fine-tuned ベースライン（50.78）を6ポイント以上上回る。明示的クエリを必要とするモデルと同等の精度を保ちつつ、暗黙的推論と説明生成という新たな能力を付加した。</span>
+      <span class="en-only">PARIS3D achieves 56.77 mIoU on the test set, outperforming the fine-tuned baseline (50.78) by over 6 points. It matches explicit-query models in accuracy while adding reasoning and explanation generation capabilities.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="summary">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Summary</span></h2>
+
+    <div class="ja-only">
+      <p>PARIS3D は、暗黙的テキストクエリによる3D部位セグメンテーションという新たなタスクを定義し、そのための大規模データセット RPSeg3D とモデルアーキテクチャを提案した。多視点レンダリングを通じて2D事前学習済みモデルの知識を3D点群に活用する設計は、今後の3D-LLM研究への拡張性が高い。</p>
+      <p>コード・データセット・学習済みモデルは GitHub（<a href="https://github.com/AmrinKareem/PARIS3D" target="_blank">AmrinKareem/PARIS3D</a>）で公開されている。</p>
+    </div>
+    <div class="en-only">
+      <p>PARIS3D defines a new task of reasoning-based 3D part segmentation, proposes the RPSeg3D dataset, and introduces an architecture that leverages 2D pretrained models via multi-view rendering for 3D point cloud understanding.</p>
+      <p>Code, dataset, and trained models are available at <a href="https://github.com/AmrinKareem/PARIS3D" target="_blank">github.com/AmrinKareem/PARIS3D</a>.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="RPSeg3D のアノテーション例">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 2</strong> — RPSeg3D のサンプル。左が2Dレンダリング画像、右が正解セグメンテーションマスク（緑色）。2種類のクエリ（通常・3D）に対応したペアが用意されている。</span>
+        <span class="en-only"><strong>Fig. 2</strong> — Sample from RPSeg3D. Left: 2D rendered image; right: ground-truth segmentation mask (green). Pairs cover both normal and 3D query types.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Insight-V++: Towards Advanced Long-Chain Visual Reasoning with Multimodal Large Language Models</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.18118 | cs.CV | 2026-03-21</div>
+    <h1>Insight-V++: Towards Advanced Long-Chain Visual Reasoning with Multimodal Large Language Models</h1>
+    <div class="subtitle">
+      <span class="ja-only">推論エージェントと要約エージェントが自己進化するマルチエージェント視覚推論フレームワーク</span>
+      <span class="en-only">A self-evolving multi-agent framework where reasoning and summary agents co-improve visual reasoning</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Yuhao Dong, Zuyan Liu, Shulin Tian, Yongming Rao, Ziwei Liu（南洋理工大学 S-Lab・Tencent Hunyuan・清華大学）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Multimodal LLM</span>
+      <span class="tag">Visual Reasoning</span>
+      <span class="tag">Multi-Agent</span>
+      <span class="tag">Reinforcement Learning</span>
+      <span class="tag">Video Understanding</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.18118</span>
+      <div class="paper-info-text">
+        <h3>Insight-V++: Towards Advanced Long-Chain Visual Reasoning with Multimodal Large Language Models</h3>
+        <p>NTU S-Lab / Tencent Hunyuan / Tsinghua University | cs.CV | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">+8.1%</div>
+        <div class="stat-label"><span class="ja-only">画像推論スコア向上（LLaVA-NeXT）</span><span class="en-only">Image reasoning gain (LLaVA-NeXT)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">53.9</div>
+        <div class="stat-label"><span class="ja-only">高度推論タスク平均（全モデル最高）</span><span class="en-only">Advanced reasoning avg (SOTA)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">+4.8%</div>
+        <div class="stat-label"><span class="ja-only">画像推論向上（Qwen2.5-VL ベース）</span><span class="en-only">Reasoning gain (Qwen2.5-VL base)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">+6.9%</div>
+        <div class="stat-label"><span class="ja-only">動画推論平均向上（6ベンチ）</span><span class="en-only">Video reasoning avg gain (6 benchmarks)</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>テキスト専用LLMの分野では、長い思考連鎖（Chain-of-Thought）がOpenAI o1のような高度な推論を可能にした。しかし、マルチモーダルLLM（MLLM）への展開は難しい。視覚的な推論データは収集が難しく、既存の訓練手法では長い推論チェーンを学習させにくいからだ。</p>
+      <p>Insight-V++はこの問題を、データ生成・マルチエージェント設計・自己進化学習の三つを組み合わせて解決する。前身のInsight-V（画像中心）を動画対応に拡張し、新たなRL手法ST-GRPO・J-GRPOと自己進化ループで継続的に推論能力を高めた。</p>
+    </div>
+    <div class="en-only">
+      <p>While long-chain reasoning has transformed text-only LLMs (e.g., OpenAI o1), extending these capabilities to MLLMs remains hard due to the scarcity of high-quality visual reasoning data and the lack of effective training pipelines. Directly supervising MLLMs on complex reasoning trajectories tends to produce sub-optimal results.</p>
+      <p>Insight-V++ addresses these challenges with three components: a scalable data generation pipeline, a dual-agent architecture, and a self-evolving training loop. It extends the image-centric Insight-V to video understanding via new RL objectives ST-GRPO and J-GRPO.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">推論エージェントと要約エージェントが互いにフィードバックしながら自己進化する。Qwen2.5-VLベースで高度画像推論タスク平均53.9（全モデル最高）、動画推論6ベンチで平均+6.9%を達成した。</span>
+      <span class="en-only">Reasoning and summary agents co-evolve through mutual feedback. On Qwen2.5-VL, Insight-V++ achieves 53.9 average on advanced image reasoning (best across all models) and +6.9% on six video reasoning benchmarks.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">視覚推論データの不足</span><span class="en-only">Scarcity of Visual Reasoning Data</span></h4>
+        <p><span class="ja-only">長い推論チェーンを持つ視覚データは人手アノテーションが必要で収集コストが高い。テキストデータと違い、スケーラブルな自動生成パイプラインがなかった。</span><span class="en-only">Visual reasoning data with long chain-of-thought requires expensive human annotation. Unlike text, there was no scalable automatic generation pipeline for complex visual trajectories.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">単一モデルの推論限界</span><span class="en-only">Single-Model Reasoning Limits</span></h4>
+        <p><span class="ja-only">1つのモデルに推論と答え導出の両方を担わせると、誤りが複数ステップにわたって蓄積する。推論の正確さと最終回答の信頼性を同時に最適化しにくい。</span><span class="en-only">A single model performing both reasoning and answer synthesis suffers from error compounding across steps, making it hard to simultaneously optimize reasoning quality and final answer reliability.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">off-policy DPO の制限</span><span class="en-only">Limitations of off-policy DPO</span></h4>
+        <p><span class="ja-only">オフラインで生成したデータでDPO訓練を進めるとモデル分布が変化し、データが古くなる。特に動画の長期時空間推論では不安定さが顕著で、性能の天井が低い。</span><span class="en-only">Offline DPO diverges from the current model distribution as training progresses. For long-horizon video reasoning, this instability particularly constrains performance.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">スケーラブルなデータ生成パイプライン</span><span class="en-only">Scalable data generation pipeline</span></strong>
+          <p><span class="ja-only">多段階推論パスをプログレッシブに生成し、多粒度評価システムで自動スコアリングする。人手アノテーションなしで画像・動画両ドメインの高品質推論データを合成する。</span><span class="en-only">Progressively generates structured long-chain reasoning trajectories and scores them with a multi-granularity assessment system, producing high-quality image and video reasoning data without human intervention.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">デュアルエージェントアーキテクチャ</span><span class="en-only">Dual-agent architecture</span></strong>
+          <p><span class="ja-only">単一ベースモデルから推論エージェントと要約エージェントの2つを派生させる。推論エージェントが長い思考連鎖を生成し、要約エージェントがそれを評価して最終答えを導く。</span><span class="en-only">Derives a reasoning agent (generates long analysis chains) and a summary agent (critically evaluates and distills final answers) from a single base model, decomposing the task to reduce error compounding.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">ST-GRPO と J-GRPO：動画向けオンポリシーRL</span><span class="en-only">ST-GRPO and J-GRPO: on-policy RL for video</span></strong>
+          <p><span class="ja-only">ST-GRPOは推論エージェントに時空間的整合性の報酬を与え、J-GRPOは要約エージェントの判定信頼性を高める。DPOのオフポリシー問題を解決し、動画長期推論で安定した最適化を実現する。</span><span class="en-only">ST-GRPO provides spatial-temporal reward signals to force the reasoning agent to master temporal alignment; J-GRPO improves the summary agent's evaluative robustness. Together they replace the unstable off-policy DPO.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">自己進化ループ：人手アノテーション不要の継続改善</span><span class="en-only">Self-evolving loop: annotation-free continuous improvement</span></strong>
+          <p><span class="ja-only">要約エージェントのフィードバックを使って推論エージェントが推論パスを精錬し、高品質なパスを再訓練データに使う。SFT→RL→SFT→RLのループが両エージェントを同時に向上させる。</span><span class="en-only">The summary agent's feedback drives the reasoning agent to iteratively refine trajectories. The resulting high-quality data re-trains both agents in a SFT→RL→SFT loop, autonomously scaling reasoning capacity.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="Insight-V と Insight-V++ のモデル設計概要">
+      <div class="figure-caption">
+        <span class="ja-only">図3. 左：Insight-Vのデュアルエージェント設計。単一ベースモデルから推論エージェントと要約エージェントを派生させる。右：Insight-V++の自己進化ループ。ST-GRPO/J-GRPOによるRLとSFTを交互に繰り返す。</span>
+        <span class="en-only">Figure 3. Left: Insight-V dual-agent design—reasoning and summary agents derived from one base model. Right: Insight-V++ self-evolving loop alternating SFT and customized RL (ST-GRPO / J-GRPO).</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">データ生成パイプライン</span><span class="en-only">Data Generation Pipeline</span></h3>
+    <div class="figure">
+      <img src="images/fig-02.png" alt="データ生成パイプライン">
+      <div class="figure-caption">
+        <span class="ja-only">図2. 推論パスをプログレッシブに生成し、多粒度評価システムで品質を保証する。難しい質問には長い推論チェーンを、簡単な質問には短い推論を生成する。</span>
+        <span class="en-only">Figure 2. The pipeline progressively generates reasoning paths and scores them at multiple granularities, allocating long chains to hard questions and short ones to easy questions.</span>
+      </div>
+    </div>
+    <div class="ja-only">
+      <p>Qwen2-VL 72Bが解けない問題を難問として選別し、100Kのデータを構築する。さらにOCR・数学などMLLMに重要な100Kを別途サンプリングし、計200Kの推論訓練データを作る。Insight-V++ではこれをビデオドメインに拡張し、最終的に約100万画像・動画ペアのSFTデータセットを構築した。RL訓練用には、pass@8によるリジェクトサンプリングで約12万件の高難度データを抽出する。</p>
+    </div>
+    <div class="en-only">
+      <p>Hard image samples are identified as questions Qwen2-VL 72B fails on (100K), supplemented by 100K samples emphasizing OCR and math. For Insight-V++, the pipeline extends to video, yielding ~1M image-video SFT pairs. RL training uses ~120K high-difficulty samples selected by pass@8 reject sampling.</p>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 ST-GRPO：時空間推論の強化</span><span class="en-only">🔧 ST-GRPO: Spatial-temporal reasoning</span></div>
+      <span class="ja-only">GRPOはグループ内での相対的な報酬正規化でベースラインを推定し、クリティックモデル不要でRL訓練を安定化する。ST-GRPOはこれに時間的整合性への報酬を加え、推論エージェントが動画の時系列を正確に追跡できるよう強制する。J-GRPOは要約エージェントに判定報酬と回答報酬を段階的に与え、難しい推論パスの誤りを修正する能力を高める。</span>
+      <span class="en-only">GRPO normalizes rewards within a group to estimate a baseline without a separate critic network. ST-GRPO adds spatial-temporal alignment rewards, forcing the reasoning agent to track video content over time. J-GRPO uses a two-stage curriculum (judge reward → answer reward) to strengthen the summary agent's ability to correct flawed reasoning paths.</span>
+    </div>
+
+    <h3><span class="ja-only">自己進化の仕組み</span><span class="en-only">Self-Evolving Mechanism</span></h3>
+    <div class="ja-only">
+      <p>RL後に得た推論エージェント・要約エージェントを使い、SFT訓練データに対して協調推論を行う。推論エージェントが推論パスを生成し、要約エージェントが欠陥を指摘してフィードバックを送る。推論エージェントはこのフィードバックを受け取り推論パスを修正する。この相互作用は要約エージェントが満足するまで（最大3回）繰り返される。生成された高品質パスをデータ評価パイプラインでフィルタリングし、両エージェントの再訓練に使う。その後RLを追加実施することで、さらに強固なシステムが完成する。</p>
+    </div>
+    <div class="en-only">
+      <p>After RL, the two agents perform collaborative reasoning on the SFT dataset. The reasoning agent produces an initial path; the summary agent identifies flaws and provides feedback; the reasoning agent revises. This loop runs up to 3 iterations. High-quality trajectories are filtered and used to re-train both agents, followed by another RL phase—a fully closed, autonomous self-improvement cycle.</p>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <h3><span class="ja-only">一般画像推論・理解タスク</span><span class="en-only">General Image Reasoning & Understanding</span></h3>
+    <div class="ja-only">
+      <p>LLaVA-NeXTベースでInsight-Vを適用すると、推論スコア平均が46.8%から54.9%（+8.1%）、知覚スコアが65.5%から72.3%に改善する。ChartQAで+8.0%、MMStarで+14.3%、MMMU-Proで+7.8%という大きな伸びが見られる。</p>
+      <p>Qwen2.5-VL（7B）ベースのInsight-V++は、推論スコアを66.3%から71.1%（+4.8%）に高めながら、知覚性能をほぼ維持する。MMMUで64.8%、MMMU-Proで45.6%を達成し、RLベースマルチエージェント単独より1.6%高い。</p>
+    </div>
+    <div class="en-only">
+      <p>With LLaVA-NeXT, Insight-V raises average reasoning from 46.8% to 54.9% (+8.1%) and perception from 65.5% to 72.3%. Strongest gains: ChartQA +8.0%, MMStar +14.3%, MMMU-Pro +7.8%.</p>
+      <p>Insight-V++ on Qwen2.5-VL lifts reasoning from 66.3% to 71.1% (+4.8%) while preserving perception. MMMU: 64.8%, MMMU-Pro: 45.6%—+1.6% over the RL multi-agent baseline.</p>
+    </div>
+
+    <h3><span class="ja-only">高度画像推論タスク</span><span class="en-only">Advanced Image Reasoning</span></h3>
+    <div class="ja-only">
+      <p>MathVision・MathVerse・WeMath・DynaMath・LogicVista・CharXivの6ベンチマーク平均でInsight-V++は53.9を達成し、全モデル中最高スコアとなった。OpenMMReasoner（52.9）、Open-Vision-Reasoner（50.7）を上回る。自己進化設計の恩恵は高度推論タスクでより大きく（+2.4%）、一般タスクより顕著だ。</p>
+    </div>
+    <div class="en-only">
+      <p>Insight-V++ scores 53.9 average across six advanced reasoning benchmarks (MathVision, MathVerse, WeMath, DynaMath, LogicVista, CharXiv)—highest among all models, outperforming OpenMMReasoner (52.9) and Open-Vision-Reasoner (50.7). Self-evolving gains are larger on these harder tasks (+2.4%) than on general benchmarks (+1.6%).</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 動画推論結果</span><span class="en-only">✅ Video Reasoning Results</span></div>
+      <span class="ja-only">VideoMME・VideoMMMU・MMVU・VideoMMLU・VideoHolmes・Video-TTの6ベンチマークで平均+6.9%の改善。GPT-4oやGemini-1.5-Proなどプロプライエタリモデルとも比較可能な水準に達した。</span>
+      <span class="en-only">+6.9% average improvement across six video benchmarks: VideoMME, VideoMMMU, MMVU, VideoMMLU, VideoHolmes, Video-TT—reaching competitive performance with proprietary models like GPT-4o and Gemini-1.5-Pro.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="定性的な推論比較">
+      <div class="figure-caption">
+        <span class="ja-only">図5. 定性比較。Chain-of-Thought直接適用やVanilla SFTと比較して、Insight-Vの推論エージェントは一貫した構造的な推論プロセスを生成し、要約エージェントを正解へ導く。</span>
+        <span class="en-only">Figure 5. Qualitative comparison. Insight-V's reasoning agent produces coherent structured reasoning that guides the summary agent to the correct answer, where CoT and Vanilla SFT fail on complex tasks.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>Insight-V++は、スケーラブルなデータ生成・デュアルエージェント設計・ST-GRPO/J-GRPOによるオンポリシーRL・自己進化ループを統合した視覚推論フレームワークだ。Insight-V（画像専用）をベースに動画ドメインへ拡張し、追加の人手アノテーションなしで画像・動画推論の双方で最高水準を達成した。</p>
+      <p>LLaVA-NeXTベースとQwen2.5-VLベースの両方で有効性が確認されており、フレームワークは異なるベースモデルに適用できる汎用性を持つ。データスケーリングの追加実験（図4）では推論エージェントがスケーリング則に従って改善することも示された。</p>
+    </div>
+    <div class="en-only">
+      <p>Insight-V++ integrates scalable data generation, dual-agent design, on-policy RL (ST-GRPO / J-GRPO), and a self-evolving loop into a unified visual reasoning framework. It extends image-centric Insight-V to video and achieves state-of-the-art results on both modalities without additional human annotation.</p>
+      <p>Effectiveness is demonstrated on both LLaVA-NeXT and Qwen2.5-VL bases, showing broad applicability. Ablation on data scaling (Fig. 4) confirms the reasoning agent benefits from data scaling laws.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 Insight-V との関係</span><span class="en-only">💡 Relationship to Insight-V</span></div>
+      <span class="ja-only">本論文はInsight-V（CVPR等での発表論文）の拡張版。新たにST-GRPO・J-GRPO・動画データパイプライン・自己進化ループを追加した。コアのデュアルエージェント設計はInsight-Vから継承している。</span>
+      <span class="en-only">This is an extended version of Insight-V, adding ST-GRPO, J-GRPO, a video data pipeline, and the self-evolving loop. The core dual-agent architecture is inherited from Insight-V.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

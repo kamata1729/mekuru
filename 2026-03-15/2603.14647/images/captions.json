@@ -1,0 +1,26 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1 : Visualization of failure cases corrected by TopoCL on ISIC2019 [ 39 ] .\nTwo dermatofibroma (DF) cases are misclassified by the baseline MoCo-v3 [ 9 ] as actinic keratosis (AK, top) and melanocytic nevi (NV, bottom). MoCo-v3+TopoCL correctly\nclassifies both as DF by capturing characteristic topological features: circular-to-oval\nboundary patterns with uniform internal connectivity (top) and radial pigmentation structures\nwith a consistent boundary configuration despite hair overlay (bottom). Grad-CAM [ 35 ] heatmaps show that TopoCL focuses on lesion boundaries and internal structural patterns,\nwhile the baseline exhibits scattered attention on peripheral or irrelevant regions."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2 : An overview of our TopoCL framework. (a) Topological Contrastive Learning : Given an input image x x , we generate two views with topology-weak ( x topo w x_{\\text{topo}}^{w} ) and topology-strong ( x topo s x_{\\text{topo}}^{s} ) augmentations, and compute their persistence diagrams topo w \\text{topo}^{w} and topo s \\text{topo}^{s} . The visual encoder processes x topo w x_{\\text{topo}}^{w} , x topo s x_{\\text{topo}}^{s} while the topology encoder processes topo w \\text{topo}^{w} , topo s \\text{topo}^{s} , with projection heads producing visual features 𝐟 w \\mathbf{f}^{w} , 𝐟 s \\mathbf{f}^{s} and topological features 𝐭 w \\mathbf{t}^{w} , 𝐭 s \\mathbf{t}^{s} . The TopoCL MoE module fuses these features through five\nexperts (the colors distinguish the fusion strategies: Vis-Only, Topo-Only, Concat, Gated, and Cross-Attn) with learned gating weights, producing fused representations 𝐡 w \\mathbf{h}^{w} , 𝐡 s \\mathbf{h}^{s} . A projection head maps these to the final representations 𝐳 w \\mathbf{z}^{w} , 𝐳 s \\mathbf{z}^{s} , optimized via contrastive loss. (b) The structure of H-Topo. Encoder : It uses hierarchical self- and cross-attention to capture topological features from PDs with both H 0 H_{0} and H 1 H_{1} homology dimensions."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3 : Expert gating analysis for TopoCL integrated with BYOL on five datasets. Error bars show standard deviation across test samples. Five experts: visual-only (Vis), topology-only (Topo), concatenation (Conc), gated blending (Gate), and cross-attention (Attn)."
+  }
+]

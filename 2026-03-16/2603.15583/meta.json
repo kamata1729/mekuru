@@ -1,0 +1,18 @@
+{
+  "id": "2603.15583",
+  "title": "Grounding World Simulation Models in a Real-World Metropolis",
+  "subtitle_ja": "実在する都市・ソウルを舞台に長距離動画生成を現実に根ざす世界モデル",
+  "subtitle_en": "Seoul World Model grounds autoregressive video generation in a real city via street-view retrieval",
+  "date": "2026-03-16",
+  "date_ja": "2026年3月16日",
+  "date_en": "Mar 16, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Video World Model", "Street-View", "Retrieval-Augmented Generation", "Long-Horizon Generation", "Urban AI", "Diffusion Transformer", "Seoul", "Autonomous Driving", "動画生成", "都市"],
+  "card_tags": [
+    {"label": "Video World Model"},
+    {"label": "Street-View RAG", "type": "alt"},
+    {"label": "Long-Horizon", "type": "neutral"},
+    {"label": "Urban AI", "type": "neutral"}
+  ],
+  "search_extra": "Seoul World Model SWM ストリートビュー 世界モデル 長距離生成 都市スケール Virtual Lookahead Sink cross-temporal pairing Cosmos KAIST NAVER"
+}

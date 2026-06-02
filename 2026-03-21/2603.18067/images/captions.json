@@ -1,0 +1,98 @@
+[
+  {
+    "num": 3,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.jpg",
+      "fig-02.jpg",
+      "fig-03.jpg"
+    ],
+    "caption": "(a)"
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 2 : Setup of sensors on the automated vehicle and their coordinate systems."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-05.jpg"
+    ],
+    "caption": "Figure 3 : Details of the large real-world closed driving test field at Chang’an University. From top to bottom: satellite image of driving test field, local and global demos of its High-Precision Point Cloud Map."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-06.jpg"
+    ],
+    "caption": "Figure 4 : The pipeline of the automatic day-and-night Trajectory Tracking based Pose Matching (TTPM) method for data collection. One example of the desired trajectories is shown here. Best view in color."
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-07.jpg",
+      "fig-08.jpg"
+    ],
+    "caption": "(a) Diverse Types of Road Scenes"
+  },
+  {
+    "num": 29,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-09.jpg",
+      "fig-10.jpg",
+      "fig-11.jpg",
+      "fig-12.jpg",
+      "fig-13.jpg",
+      "fig-14.jpg",
+      "fig-15.jpg",
+      "fig-16.jpg",
+      "fig-17.jpg",
+      "fig-18.jpg",
+      "fig-19.jpg",
+      "fig-20.jpg",
+      "fig-21.jpg",
+      "fig-22.jpg",
+      "fig-23.jpg",
+      "fig-24.jpg",
+      "fig-25.jpg",
+      "fig-26.jpg",
+      "fig-27.jpg",
+      "fig-28.jpg",
+      "fig-29.jpg"
+    ],
+    "caption": "Figure 6 : Visual comparison of nighttime image enhancement methods on the testing set of DarkDriving. The input is the nighttime image (a) and the outputs (b–f) are to approximate the corresponding daytime image (g)."
+  },
+  {
+    "num": 32,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-30.jpg",
+      "fig-31.jpg",
+      "fig-32.jpg"
+    ],
+    "caption": "Figure 7 : Visual Cross-dataset Enhancement on nuScenes ."
+  },
+  {
+    "num": 40,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-33.jpg",
+      "fig-34.jpg",
+      "fig-35.jpg",
+      "fig-36.jpg",
+      "fig-37.jpg",
+      "fig-38.jpg",
+      "fig-39.jpg",
+      "fig-40.jpg"
+    ],
+    "caption": "Figure 8 : 2D detection errors on nighttime images can be reduced after low-light enhancement. (a) and (d) are night-day paired data of DarkDriving dataset."
+  }
+]

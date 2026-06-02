@@ -1,0 +1,154 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ==========================================================
+%                      APPENDIX SECTION
+% ==========================================================
+\clearpage
+
+\begin{center}
+    \textbf{\Large Towards Generalizable Robotic Manipulation \\in Dynamic Environments}
+    \\ [0.8cm]
+    {\Large Supplementary Material}
+    \\ [0.8cm]
+\end{center}
+This is the supplementary material for the paper "Towards Generalizable Robotic Manipulation in Dynamic Environments". 
+We organize the content as follows:\\
+
+\vspace{-0.3em}
+
+\textbf{\hyperref[appendix:setup]{A}} -- Datasets and Implementation Details
+
+\textbf{\hyperref[appendix:qualitative]{B}} -- Qualitative Results and Visualizations
+
+\textbf{\hyperref[appendix:methodology]{C}} -- Additional Methodology Description
+
+\textbf{\hyperref[appendix:quantitative]{D}} -- Additional Quantitative Experiments
+
+\input{fig/video}
+
+
+\clearpage
+
+
+% ############ 1. Datasets and Implementation Details ############
+\section{Datasets and Implementation Details}
+\label{appendix:setup}
+
+\subsection{Datasets}
+
+\dybench comprises 117,000 expert trajectories covering 35 dynamic tasks across five robot embodiments. Each trajectory captures synchronized multi-view RGB observations from head and wrist cameras, alongside proprioceptive states including joint positions and end-effector poses. We apply domain randomization to enhance policy generalization. Full list of 35 dynamic tasks is in~\tab{tab:35_tasks}.
+
+\begin{table}[h]
+    \vspace{-1em}
+    \centering
+    \caption{The full list of 35 dynamic manipulation tasks in \dybench, categorized by dynamic task type.}
+    \label{tab:35_tasks}
+    \vspace{-10pt}
+    \scriptsize
+    \setlength{\tabcolsep}{4mm}
+    \begin{tabular}{lll}
+    \toprule
+    \multicolumn{3}{l}{\textbf{Dynamic Interception}} \\
+    \midrule
+    Adjust Bottle & Dump Bin Bigbin & Grab Roller \\
+    Handover Block & Handover Mic & Hanging Mug \\
+    Move Can Pot & Move Playing Card Away & Place A2B Left \\
+    Place A2B Right & Place Bread Skillet & Place Can Basket \\
+    Place Object Basket & Put Bottles Dustbin & Put Object Cabinet \\
+    Rotate QRcode & Scan Object & Shake Bottle \\
+    Shake Bottle Horizontally & & \\
+    \midrule
+    \multicolumn{3}{l}{\textbf{Dynamic Tracking}} \\
+    \midrule
+    Beat Block Hammer & Click Alarmclock & Click Bell \\
+    Move Pillbottle Pad & Move Stapler Pad & Place Bread Basket \\
+    Place Container Plate & Place Empty Cup & Place Fan \\
+    Place Mouse Pad & Place Object Scale & Place Object Stand \\
+    Place Phone Stand & Place Shoe & Press Stapler \\
+    Stamp Seal & & \\
+    \bottomrule
+    \end{tabular}
+    \vspace{-1.5em}
+\end{table}
+
+\paragraph{\textbf{\emph{Data Storage Format.}}}
+During data collection, per-frame observations are initially stored as individual pickle files before being merged into per-episode HDF5 files. Each HDF5 file contains JPEG-encoded multi-view RGB images, dual-arm and gripper joint actions, end-effector poses, and optional depth maps and point clouds. To facilitate integration with various policy learning frameworks, we provide scripts to convert the raw HDF5 data into widely used formats, such as the ALOHA HDF5 and LeRobot dataset formats. Users can also extend the pipeline to export data into custom formats.
+
+\paragraph{\textbf{\emph{Static Counterpart.}}}
+To establish a rigorous comparison between static and dynamic manipulation capabilities, we adopt the corresponding static tasks from RoboTwin 2.0~\cite{chen2025robotwin}. This paired design ensures identical object models and task configurations, effectively isolating the performance impact of dynamics.
+
+
+\subsection{Implementation Details}
+
+\paragraph{\textbf{\emph{Training Details.}}}
+All baseline models are trained on the proposed \dybench dataset using their official default configurations. All experiments are conducted on NVIDIA A100 GPUs. 
+The VLA action model predicts a future action window of 15 steps. The visual observations are resized to $224 \times 224$. The models are optimized using the AdamW optimizer ($\beta_1=0.9, \beta_2=0.95$, weight decay $10^{-8}$) with a cosine learning rate scheduler and a linear warmup over the first 5,000 steps. The base learning rate is set to $10^{-5}$, while that for the action model is $10^{-4}$. The training process spans 100 epochs with a maximum of 100,000 steps and a per-device batch size of 16.
+
+
+For the proposed \dymethod, we introduce hyperparameters to effectively model the dynamic world representations and historical flow.
+Specifically, we expand both the history and future windows to 4 frames with a stride of 4. The resolution for historical images and optical flow computation is set to $64 \times 64$. We employ 4 world queries and assign a weight of 0.05 to the world model loss.
+
+
+\paragraph{\textbf{\emph{Evaluation Details.}}}
+We conduct closed-loop evaluations to assess the policy performance. For each task, the policy is evaluated over 100 episodes. In dynamic environments, object motion is dynamically initialized at the beginning of each episode. To simulate realistic physical interactions, the environment continuously monitors contacts between the gripper and dynamic objects. Once a contact is detected, the object stops its autonomous motion to reflect the grasping state. We enforce strict boundary checks where an episode is immediately terminated and recorded as a failure if a dynamic object moves out of the camera view. For specific tasks like lifting, success requires the vertical position of the target object to exceed a predefined threshold. In addition to the overall success rate, we track metrics including manipulation score and route completion. We also penalize erratic behaviors to thoroughly assess the robustness of the policy in dynamic environments.
+For the Level~1/2/3 dynamic complexity experiment in the main paper (\fig{fig:level_perf}), the five selected tasks are \textit{Adjust Bottle}, \textit{Handover Mic}, \textit{Hanging Mug}, \textit{Move Can Pot}, and \textit{Place Container Plate}.
+
+
+
+% ############ 2. Qualitative Results and Visualizations ############
+\section{Qualitative Results and Visualizations}
+\label{appendix:qualitative}
+
+We provide qualitative visualizations of the \dybench dataset in~\fig{fig:appendix_demo}. As discussed in the main paper, \dybench is designed to evaluate robotic manipulation in dynamic environments. We build this dataset using a two-stage spatiotemporal synchronization method to collect high-quality expert demonstrations. Figures show diverse manipulation tasks across different hierarchical dynamic complexities. These tasks include both dynamic interception and dynamic tracking. 
+
+
+
+% ############ 3. Additional Methodology Description ############
+\section{Additional Methodology Description}
+\label{appendix:methodology}
+
+This section provides supplementary details on two core components of \dymethod: the optical flow computation pipeline (\S\ref{appendix:flow_computation}) and the Grounded-SAM~\cite{ren2024grounded} configuration for object-centric supervision (\S\ref{appendix:grounding_sam}).
+
+\subsection{Optical Flow Computation}
+\label{appendix:flow_computation}
+
+We encode scene-centric historical dynamics using optical flow maps rather than raw frames. We detail the flow computation procedure and the caching strategy designed to minimize computational overhead during training and inference.
+
+\paragraph{\textbf{\emph{Flow Computation.}}}
+Given $h$ sampled historical frames and the current frame, we construct $h$ frame pairs. Both frames in each pair are first downsampled and converted to grayscale. We then compute dense optical flow using the Farneback algorithm~\cite{farneback2003two}. The resulting two-channel flow field (horizontal and vertical displacements) is mapped to an HSV color space, where hue encodes motion direction and value represents motion magnitude. This HSV image is subsequently converted to RGB format to serve as the flow map input for the visual encoder. 
+To enhance robustness, we apply percentile-based normalization to the flow magnitude, preventing occasional large motions from dominating the representation. If the magnitude falls below a predefined threshold, the flow map is zeroed out to suppress noise.
+
+
+\paragraph{\textbf{\emph{Caching Strategy.}}}
+Computing optical flow on-the-fly during training introduces significant overhead. To mitigate this, we employ a disk-based caching mechanism. Each flow map is uniquely identified by a hash key encoding the dataset path, trajectory ID, step index, frame offsets, camera view, and target resolution. During the first training epoch, the computed RGB flow maps are saved as compressed NumPy arrays. In subsequent epochs, these cached maps are loaded directly, effectively amortizing the computational cost across the training process. 
+During inference, optical flow is computed in real time. The system maintains a buffer of historical observations. At each step, the current and buffered frames are paired to compute the flow maps, which are then resized and fed into the model alongside the multi-view observations.
+
+\subsection{Grounded-SAM Configuration}
+\label{appendix:grounding_sam}
+
+We utilize a frozen grounding module to extract object-centric supervisions for auxiliary future predictor. We detail its configuration and implementation.
+
+\paragraph{\textbf{\emph{Module Setup.}}}
+The grounding pipeline comprises two frozen models. GroundingDINO~\cite{liu2023grounding} uses a Swin-T backbone for open-vocabulary object detection. SAM2~\cite{ravi2024sam2segmentimages} uses a Hiera-Large backbone for mask prediction. GroundingDINO takes an image and a text prompt as input and outputs bounding boxes with confidence scores. We filter these bounding boxes using a box threshold of 0.35 and a text threshold of 0.25. The box with the highest score is then fed into SAM2 to generate a binary segmentation mask. Both models remain frozen during training and introduce no additional learnable parameters.
+We employ a rule-based parser to extract the specific target object from the language instruction as the text prompt for GroundingDINO. If this extraction fails, the complete instruction serves as the fallback prompt. This strategy ensures the grounding module focuses precisely on the manipulated objects.
+
+\paragraph{\textbf{\emph{Caching Strategy.}}}
+Similar to the optical flow pipeline, we employ a disk-based caching mechanism for the grounding masks. Each mask is indexed by a hash comprising the model configuration, frame identity, and text prompt. Masks are computed and cached once during the initial training phase, ensuring that subsequent epochs only require disk read operations, thereby minimizing computational overhead.
+
+
+% ############ 4. Additional Quantitative Experiments ############
+\section{Additional Quantitative Experiments}
+\label{appendix:quantitative}
+
+% \subsection{Performance on Real-World}
+
+
+The main paper reports the average performance metrics across all 35 tasks. This section presents the complete evaluation results for each individual task. We provide two additional sets of experimental results.~\tab{tab:dy_full} shows the detailed performance comparison between our approach and all baseline methods on 35 dynamic tasks. We also include comprehensive data for four transfer evaluation settings.~\tab{tab:robotwin-ss},~\tab{tab:robotwin-sd},~\tab{tab:robotwin-ds}, and~\tab{tab:robotwin-dd} detail the full results for the static-to-static, static-to-dynamic, dynamic-to-static, and dynamic-to-dynamic scenarios respectively.
+
+\vspace{1.7em}
+\input{table/dy_full}
+\input{table/all_task-S-S}
+\input{table/all_task-S-D}
+\input{table/all_task-D-S}
+\input{table/all_task-D-D}
+
+

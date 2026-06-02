@@ -1,0 +1,72 @@
+{
+  "arxiv_id": "2603.11047",
+  "date": "2026-03-11",
+  "paper_dir": "/Users/Hiromichi.Kamata/arxiv_claude/2026-03-11/2603.11047",
+  "images_dir": "/Users/Hiromichi.Kamata/arxiv_claude/2026-03-11/2603.11047/images",
+  "paper_text_path": "/Users/Hiromichi.Kamata/arxiv_claude/2026-03-11/2603.11047/paper_text.txt",
+  "source_type": "html",
+  "license": {
+    "url": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+    "type": "CC BY-NC-ND",
+    "status": "restricted",
+    "display": "本論文は CC BY-NC-ND ライセンスのもとで公開されています（非商用・改変物の配布不可）。"
+  },
+  "images": [
+    "fig-01.png",
+    "fig-02.png",
+    "fig-03.png",
+    "fig-04.png",
+    "fig-05.png",
+    "fig-06.png"
+  ],
+  "captions": [
+    {
+      "num": 1,
+      "paper_fig_num": "1",
+      "files": [
+        "fig-01.png"
+      ],
+      "caption": "Figure 1: LiTo tokenizes surface light fields into a latent representation. It models 3D geometry and view-dependent appearance such as specular reflection. The figure shows reconstructions (first 3 columns) and single-image-to-3D results (last two columns).\nMesh credit: Anthony Schmidt ( 2016 ); @sanyabeast ( 2021 ); LLOYDO ( 2019 ); brysew ( 2015 ); Osho ( 2018 ) .\nSee more on the project page ."
+    },
+    {
+      "num": 2,
+      "paper_fig_num": "2",
+      "files": [
+        "fig-02.png"
+      ],
+      "caption": "Figure 2: Overview of the 3D latent representation. Given samples of the surface light field of the scene, we learn a latent representation that reconstruct the full surface light field information.\nThe encoder (pink block) condenses input information into the latent representation. We jointly supervise the latent representation to contain full 3D geometry and view-dependent radiance information beyond the input samples.\nIn the architectures, we design localized attention pattern to improve efficiency and support 1 million input tokens."
+    },
+    {
+      "num": 3,
+      "paper_fig_num": "3",
+      "files": [
+        "fig-03.png"
+      ],
+      "caption": "Figure 3: 3D patchification"
+    },
+    {
+      "num": 4,
+      "paper_fig_num": "4",
+      "files": [
+        "fig-04.png"
+      ],
+      "caption": "Figure 4: Reconstruction results on various lighting conditions. Boxes on ground-truth highlight specular and Fresnel reflection.\nPlease refer to Tab. 1 for quantitative results.\nMesh credit: DigitalSouls ( 2019 ); 3Dji ( 2025 ); Virtual Museums of Małopolska ( 2020 ) ."
+    },
+    {
+      "num": 5,
+      "paper_fig_num": "5",
+      "files": [
+        "fig-05.png"
+      ],
+      "caption": "Figure 5: Single image to 3D results. The input image is shown at the center of each set with black border.\nThe rendering at the input view is shown with the input image.\nPlease refer to Tab. 3 for quantitative results.\nMesh credit: Eleanie ( 2025 ); Rigsters ( 2017 ); 3d-coat ( 2015 ); 3Dji ( 2025 ) ."
+    },
+    {
+      "num": 6,
+      "paper_fig_num": "6",
+      "files": [
+        "fig-06.png"
+      ],
+      "caption": "Figure 6: Fidelity to input view. Our image-to-3d generative model respects the coordinate system of the input view. In contrast, existing state-of-the-art techniques, e.g . , TRELLIS (Xiang et al., 2025 ) , do not. Mesh credit: Virtual Museums of Małopolska ( 2016 ); animanyarty ( 2022 ) ."
+    }
+  ]
+}

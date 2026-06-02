@@ -1,0 +1,34 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 2 : System Overview. The proposed DROID-W takes a sequence of RGB images as inputs and simultaneously estimates camera poses while recovering scene geometry. It alternatingly performs pose-depth refinement and uncertainty optimization in an iterative manner. The proposed uncertainty-aware dense bundle adjustment weights reprojection residuals with per-pixel uncertainty 𝐮 \\mathbf{u} to mitigate the influence of dynamic distractors. In addition, we use predicted monocular depth 𝐃 {\\mathbf{D}} as regularization of bundle adjustment, to improve its robustness under highly dynamic environments. For the uncertainty optimization module, we first extract DINOv2 [ 37 ] features from the input images and then iteratively update the dynamic uncertainty map by leveraging multi-view feature consistency. Specifically, feature consistency is measured by the cosine similarity between features of image 𝐈 i \\mathbf{I}_{i} and its corresponding features in image 𝐈 j \\mathbf{I}_{j} , where the rigid-motion correspondences 𝐩 i ​ j \\mathbf{p}_{ij} are derived using the current pose and depth estimates."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 6 : Uncertainty Visualization for Consecutive Frames of YouTube Tomyum 1 . We observe that our method robustly handles scenarios in which an object transitions from a static state to dynamic motion, such as a door being pushed open by a person. Prior to the onset of motion, our approach leverages stable visual correspondences on the door to help tracking, since our uncertainty optimization is based on frame-to-frame feature alignment."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 7 : Uncertainty Visualization for Consecutive Frames of YouTube Tomyum 2 . Our approach assigns high uncertainty to regions exhibiting strong view-dependent effects (e.g., the mirror)."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 9 : Point Clouds Visualization from 4 Views. Top view : reconstructed static scene from 4 input views shown in the figure. Bottom view : reconstructed dynamic point clouds.\nThe comparisons between the dynamic and static point clouds further demonstrate the effectiveness of our uncertainty estimation.\nIn both visualizations, the static point clouds remain highly consistent, indicating that our method reliably preserves static geometry while filtering dynamic regions."
+  }
+]

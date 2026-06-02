@@ -1,0 +1,239 @@
+% ############ 4. Experiment ############
+\section{Experiment}
+\label{sec:experiments}
+All VLA models are trained on NVIDIA A100 GPUs, while data generation and evaluation are performed on NVIDIA RTX GPUs.
+Appendix provides additional implementation details and hyperparameters.
+To balance broad experimental coverage with limited compute, unless otherwise stated, all experiments are conducted in clean setting with the Aloha-AgileX robot, using a training mixture of 35 dynamic tasks under Level 1 dynamics with dynamic coefficient $\alpha=0.1$.
+
+
+\subsection{Experimental Setup}
+\label{subsec:exp_setup}
+
+\paragraph{\emph{\textbf{Benchmarks.}}}
+We primarily evaluate on our proposed \dybenchwo$@$0.1 benchmark, reporting the Success Rate (SR) and Manipulation Score (MS). Additionally, we provide selected results in static environments using RoboTwin 2.0~\cite{chen2025robotwin}.
+
+\vspace{-0.5em}
+\paragraph{\emph{\textbf{Baselines.}}}
+We evaluate \dymethod against the standard policy learning framework ACT~\cite{zhao2023act} and several state-of-the-art VLA models, including OpenVLA~\cite{kim2024openvla}, OpenVLA-OFT~\cite{kim2025openvlaoft}, RDT~\cite{liu2024rdt}, $\pi_0$~\cite{pi0}, $\pi_{0.5}$~\cite{pi05}, $\pi_0$-FAST~\cite{pertsch2025fast}, VLA-Adapter~\cite{wang2025vlaadapter}, InternVLA-M1~\cite{internvlam1}, and Qwen-based VLAs~\cite{starvla2025}. For a fair comparison, all baselines are fine-tuned on our proposed \dybench dataset. 
+Note that while the VLA models are fine-tuned across all tasks, ACT is fine-tuned on a per-task basis.
+
+
+
+\vspace{-1em}
+\subsection{Challenges of the Proposed \dybench Dataset}
+\label{subsec:exp_challenge}
+\vspace{-0.5em}
+
+\begin{table*}[ht]
+\centering
+\vspace{-2em}
+\scriptsize
+\setlength{\tabcolsep}{0.5mm}
+\caption{Quantitative evaluation of VLA models in static and our proposed \dybenchwo. $X\to Y$ denotes training in environment $X$ and testing in $Y$ (S: static, D: dynamic), with ZS representing zero-shot evaluation and FT indicating fine-tuning. Subscripts denote performance $\Delta$ (ZS vs. Static; FT vs. ZS).}
+\vspace{-10pt}
+\begin{tabular}{l *{9}{C{9mm}}}
+\toprule
+\multirow{2}{*}{\textbf{Simulation Task}}
+  & \multicolumn{3}{c}{\textbf{ACT~\cite{zhao2023act}}}
+  & \multicolumn{3}{c}{\textbf{OpenVLA-OFT~\cite{kim2025openvlaoft}}}
+  & \multicolumn{3}{c}{$\mathbf{\pi}_{\mathbf{0.5}}$~\cite{pi05}} \\
+  \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}
+& \shortstack{Static \\[-0.5ex] \tiny S$\to$S} 
+& \shortstack{ZS \\[-0.5ex] \tiny S$\to$D} 
+& \shortstack{FT \\[-0.5ex] \tiny D$\to$D}  
+& \shortstack{Static \\[-0.5ex] \tiny S$\to$S} 
+& \shortstack{ZS \\[-0.5ex] \tiny S$\to$D} 
+& \shortstack{FT \\[-0.5ex] \tiny D$\to$D}  
+& \shortstack{Static \\[-0.5ex] \tiny S$\to$S} 
+& \shortstack{ZS \\[-0.5ex] \tiny S$\to$D} 
+& \shortstack{FT \\[-0.5ex] \tiny D$\to$D} \\
+\midrule
+\textit{Adjust Bottle} & 97\% & 37\% & 65\% & 47\% & 16\% & 58\% & 92\% & 12\% & 52\% \\
+\textit{Click Alarmclock} & 29\% & \phantom{0}3\% & \phantom{0}8\% & 57\% & \phantom{0}9\% & \phantom{0}6\% & 48\% & \phantom{0}8\% & 14\% \\
+\textit{Grab Roller} & 95\% & 24\% & 23\% & 47\% & 24\% & 28\% & 98\% & \phantom{0}6\% & 10\% \\
+\textit{Handover Block} & 43\% & \phantom{0}0\% & 11\% & \phantom{0}3\% & \phantom{0}3\% & \phantom{0}9\% & \phantom{0}2\% & \phantom{0}0\% & \phantom{0}1\% \\
+\textit{Handover Mic} & 82\% & 13\% & 23\% & 93\% & \phantom{0}8\% & 25\% & 63\% & \phantom{0}7\% & \phantom{0}5\% \\
+\textit{Move Can Pot} & 23\% & \phantom{0}0\% & 26\% & 34\% & 29\% & 29\% & 14\% & \phantom{0}5\% & \phantom{0}7\% \\
+\textit{Move Pillbottle Pad} & \phantom{0}1\% & \phantom{0}0\% & \phantom{0}1\% & \phantom{0}1\% & \phantom{0}0\% & \phantom{0}1\% & 20\% & \phantom{0}5\% & \phantom{0}6\% \\
+\textit{Place Bread Skillet} & \phantom{0}9\% & \phantom{0}5\% & 12\% & \phantom{0}4\% & \phantom{0}1\% & \phantom{0}1\% & 39\% & \phantom{0}5\% & \phantom{0}9\% \\
+\textit{Place Fan} & \phantom{0}0\% & \phantom{0}0\% & \phantom{0}1\% & \phantom{0}3\% & \phantom{0}0\% & \phantom{0}1\% & 30\% & \phantom{0}1\% & \phantom{0}2\% \\
+\textit{Place Object Basket} & 18\% & 19\% & 21\% & 19\% & 16\% & 18\% & 57\% & \phantom{0}6\% & 11\% \\
+\textit{......(35 tasks)} &&&&&&&&& \\
+\textit{Press Stapler} & 31\% & \phantom{0}2\% & \phantom{0}4\% & 35\% & \phantom{0}2\% & \phantom{0}5\% & 35\% & \phantom{0}1\% & \phantom{0}6\% \\
+\textit{Rotate QRcode} & \phantom{0}3\% & \phantom{0}0\% & \phantom{0}0\% & 10\% & \phantom{0}8\% & 11\% & 54\% & \phantom{0}2\% & \phantom{0}4\% \\
+\textit{Scan Object} & \phantom{0}1\% & \phantom{0}2\% & \phantom{0}2\% & \phantom{0}0\% & \phantom{0}0\% & \phantom{0}4\% & \phantom{0}7\% & \phantom{0}0\% & \phantom{0}1\% \\
+\textit{Shake Bottle} & 74\% & 18\% & 14\% & 63\% & 12\% & 17\% & 95\% & 19\% & 33\% \\
+\textit{Shake Bottle Horiz.} & 63\% & 23\% & 18\% & 57\% & 19\% & 31\% & 97\% & 24\% & 42\% \\
+\midrule
+\textbf{\textit{Average (\%)}} & 27.7 & \phantom{0}6.5\textsubscript{\color{red}{-21.2}} & \phantom{0}9.4\textsubscript{\color{kaiming-green}{+2.9}} & 17.5 & \phantom{0}6.7\textsubscript{\color{red}{-10.8}} & \phantom{0}9.1\textsubscript{\color{kaiming-green}{+2.4}} & 44.8 & \phantom{0}7.5\textsubscript{\color{red}{-37.3}} & \phantom{0}9.6\textsubscript{\color{kaiming-green}{+2.1}} \\
+\bottomrule
+\end{tabular}
+\vspace{-1.7em}
+\label{tab:vla_in_sd}
+\end{table*}
+
+
+\input{fig/liner}
+To investigate the challenges of dynamic environments, we evaluate representative VLA architectures in both static and dynamic settings. As shown in~\tab{tab:vla_in_sd}, these models exhibit satisfactory performance in static scenarios (S$\to$S), but their performance degrades significantly in dynamic environments (S$\to$D). Under identical task settings with moving targets, the average success rate drops drastically. For instance, the performance of $\pi_{0.5}$~\cite{pi05} falls from 44.8\% to 7.5\%.
+
+Furthermore, we explore whether fine-tuning these baselines with dynamic data (D$\to$D) can bridge this gap. We observe only marginal improvements, with average success rates increasing by less than 3\%. 
+We attribute this bottleneck to fundamental architectural limitations rather than mere data distribution shifts. 
+Standard VLA architectures rely on single-frame observations, inherently limiting their dynamic awareness.
+We argue that effective dynamic manipulation requires \textit{capturing historical object context and anticipating future motion}. The current VLA paradigm lacks these essential dynamic modeling capabilities, resulting in sub-optimal dynamic manipulation performance.
+
+While our primary experiments focus on Level 1 dynamics, we also investigate the impact of higher dynamic complexities. We train ACT models per-task on five tasks and evaluate them across all three dynamic levels. As illustrated in~\fig{fig:level_perf}, performance deteriorates rapidly as complexity increases. Level 2 and Level 3 environments are significantly more challenging than Level 1, highlighting the need for stronger dynamic modeling architectures in future research.
+
+\begin{conclusionbox}
+    \textit{\textbf{Finding 1}: Dynamic manipulation presents a challenging new frontier.} 
+    The transition from static to dynamic environments introduces complex spatiotemporal challenges that fundamentally degrade the reliability of existing paradigms. It represents a distinct and demanding domain that cannot be solved by merely scaling static manipulation approaches.
+\end{conclusionbox}
+
+
+\begin{table}[t]
+\setlength{\tabcolsep}{2.5mm}
+\centering
+\scriptsize
+\caption{Results of explicitly modeling future trajectories.}
+\label{tab:exp_oracle}
+\vspace{-10pt}
+\begin{tabular}{ llcC{11mm}C{11mm} }
+\toprule
+Method & Settings & w/ GT Traj. & \makecell{SR (\%)$\uparrow$} & \makecell{MS$\uparrow$} \\
+\midrule
+\multirow{3}{*}{OpenVLA-OFT~\cite{kim2025openvlaoft}} & Static & $\times$ & 17.51 & 17.51 \\
+ & Dynamic & $\times$ & 9.06 & 24.06 \\
+ & Dynamic & \checkmark & 10.33 & 32.00 \\
+\bottomrule
+\end{tabular}
+\vspace{-1.5em}
+\end{table}
+
+To validate this hypothesis and isolate the performance bottleneck of current VLAs, we conduct an oracle experiment, as detailed in~\tab{tab:exp_oracle}. We introduce an auxiliary dynamic ground-truth encoder, implemented as an MLP. This encoder takes the target object's future pose window combined with a continuous trajectory parameter vector as input to generate a dynamic conditional representation. During the forward pass, this conditional vector is concatenated with the action queries and passed through a subsequent MLP layer. 
+Experimental 
+results reveal a nuanced behavior: while the explicit introduction of future trajectories yields only a marginal improvement in overall SR, it significantly boosts MS. Qualitative analysis of the evaluation rollouts indicates that the policy successfully acquires and tracks the correct trajectory but exhibits control jitter and temporal inconsistency during the actual manipulation phase. We attribute this to the lack of historical frame observations; without historical context, the model fails to comprehend the target's underlying physical dynamics. Instead, the policy overfits to naive trajectory following, which inadvertently interferes with closed-loop manipulation learning. However, in successful episodes, the introduction of ground-truth trajectories yields exceptionally high manipulation quality that approaches expert demonstrations, confirming the potential of future spatial cues if appropriately grounded in physical context.
+
+\begin{conclusionbox}
+    \textit{\textbf{Finding 2}: Naive future trajectory injection is insufficient for dynamic manipulation.}
+    While providing future spatial cues improves motion tracking, the absence of historical observations prevents the model from understanding physical dynamics, leading to control instability during manipulation. Effective dynamic manipulation requires a holistic integration of both historical context and future anticipation.
+\end{conclusionbox}
+
+\vspace{-1em}
+\subsection{Effectiveness of Dynamic-Aware VLA}
+\label{subsec:exp_method}
+
+\begin{table}[t]
+\setlength{\tabcolsep}{3.5mm}
+\centering
+\scriptsize
+\caption{Comparison with SOTA methods on \dybench.}
+\label{tab:main_result}
+\vspace{-10pt}
+\begin{tabular}{ l c l C{11mm} C{11mm} }
+\toprule
+Method & Venue & LLM & \makecell{SR (\%)$\uparrow$} & \makecell{MS$\uparrow$} \\
+\midrule
+OpenVLA~\cite{kim2024openvla} & CoRL 24 & Llama-2 & 1.54 & 6.10 \\
+RDT-1B~\cite{liu2024rdt} & ICLR 25 & DiT-1B & 5.34 & 17.71 \\
+$\mathbf{\pi}_{\mathbf{0}}$~\cite{pi0} & RSS 25 & PaliGemma & 8.17 & 23.96 \\
+$\mathbf{\pi}_{\mathbf{0.5}}$~\cite{pi05} & CoRL 25 & PaliGemma & 9.63 & 26.17 \\
+InternVLA-M1~\cite{internvlam1} & arXiv 25 & InternVL & 5.40 & 27.57 \\
+Isaac-GR00T~\cite{bjorck2025gr00t} & arXiv 25 & QwenVL* & 6.10 & 28.60 \\
+VLA-Adapter~\cite{wang2025vlaadapter} & AAAI 26 & QwenVL & 4.40 & 24.31 \\
+\midrule
+\multirow{2}{*}{$\mathbf{\pi}_{\mathbf{0}}$-FAST~\cite{pertsch2025fast}} & \multirow{2}{*}{RSS 25} & PaliGemma & 3.54 & 20.87 \\
+ & & QwenVL* & 5.74 & 20.66 \\
+\multirow{2}{*}{OpenVLA-OFT~\cite{kim2025openvlaoft}} & \multirow{2}{*}{RSS 25} & Llama-2 & 9.06 & 24.06 \\
+ & & QwenVL* & 10.86 & 30.49 \\
+\midrule
+\rowcolor{lightblue} \textbf{\dymethod(OURS)} & \textbf- & QwenVL & \textbf{17.20} & \textbf{34.97} \\
+\bottomrule
+\end{tabular}
+\leftline{\tiny{\qquad\qquad* Methods with QwenVL backbones are our re-implementations for fair comparison.}}
+\vspace{-2.5em}
+\end{table}
+
+Building upon the insight that effective dynamic manipulation requires both historical context and future anticipation, we evaluate \dymethod as a solution to these spatiotemporal challenges. As shown in~\tab{tab:main_result}, \dymethod demonstrates a performance advantage over SOTA VLA models on dynamic manipulation tasks.
+
+\input{fig/radar}
+Specifically, \dymethod achieves the highest average success rate of 17.20\%, substantially outperforming recent strong baselines such as OpenVLA-OFT (Qwen-based)~\cite{starvla2025} (10.90\%) and $\pi_{0.5}$~\cite{pi05} (9.63\%). Furthermore, our method attains a peak Manipulation Score of 34.97, indicating a higher quality of interaction with moving targets. We attribute this performance leap to the explicit integration of historical observation frames and the introduction of the auxiliary future feature predictor $\psi_\omega$. By forcing shared representation to anticipate object dynamics during training, model learns to infer future states of moving objects during inference. This design effectively mitigates the dynamic awareness bottleneck identified in previous section.
+
+To provide a detailed task-level comparison, we visualize the performance breakdown across individual manipulation tasks in Fig.~\ref{fig:radar}. Notably, \dymethod yields substantial improvements on highly challenging dynamic tasks where baseline methods struggle and achieve only marginal success rates. These pronounced performance gains underscore robustness of our approach in handling complex object dynamics. Overall, the quantitative results validate that our unified, dynamics-aware design represents an effective step toward generalizable manipulation in dynamic environments.
+
+
+\vspace{-1em}
+\subsection{The Role of Dynamic Data in Generalization}
+\label{subsec:exp_data}
+\vspace{-0.5em}
+
+
+\begin{table}[t]
+\setlength{\tabcolsep}{4mm}
+\centering
+\scriptsize
+\caption{Comparison between co-training and dynamic data training. * indicates our reproduction of OpenVLA-OFT~\cite{starvla2025} utilizing the same Qwen-VL backbone to ensure fairness. To strictly isolate the performance gains yielded by data mixing, \dymethod is evaluated under a controlled configuration (prediction horizon $N=2$).}
+\label{tab:exp_mix}
+\vspace{-10pt}
+\makebox[\textwidth][c]{
+\begin{tabular}{ lccC{11mm}C{11mm} }
+\toprule
+Method & Static & Dynamic & \makecell{SR (\%)$\uparrow$} & \makecell{MS$\uparrow$} \\
+\midrule
+\multirow{2}{*}{OpenVLA-OFT*~\cite{starvla2025}} & $\times$ & \checkmark & 10.86\phantom{\textsubscript{+0.00}} & 30.49\phantom{\textsubscript{+0.00}} \\
+ & \checkmark & \checkmark & 12.89\textsubscript{\color{kaiming-green}{+2.03}} & 30.80\textsubscript{\color{kaiming-green}{+0.31}} \\
+\midrule
+\multirow{2}{*}{\dymethod} & $\times$ & \checkmark & 14.80\phantom{\textsubscript{+0.00}} & 32.74\phantom{\textsubscript{+0.00}} \\
+ & \checkmark & \checkmark & 19.71\textsubscript{\color{kaiming-green}{+4.91}} & 37.76\textsubscript{\color{kaiming-green}{+5.02}} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2em}
+\includegraphics[width=1\textwidth]{static/zeroshot.pdf}
+\vspace{-2em}
+\begin{tablenotes}[para, flushleft]
+    \scriptsize
+    The model trained on \dybench(\textcolor{coral}{coral}) demonstrates generalization ability when tested in zero-shot scenarios to static scenes, and achieves comparable results to static data(\textcolor{iceblue}{blue}) in some tasks.
+\end{tablenotes}
+\vspace{-1.5em}
+\end{table}
+
+To investigate the generalization capability of dynamic data, we evaluate the zero-shot performance of policies trained exclusively on dynamic datasets when deployed in static environments. As shown in the bar charts of~\tab{tab:exp_mix}, dynamic-trained models achieve comparable performance to their static-trained counterparts on certain tasks. For instance, using the OpenVLA-OFT baseline, the dynamic-trained policy outperforms the static-trained policy on Adjust Bottle (65\% vs. 47\%) and Place Container Plate (40\% vs. 27\%) tasks, while maintaining parity on Adjust Bottle task (97\%) under ACT baseline. This indicates that tracking and interacting with moving targets subsumes skills required for static manipulation, effectively mitigating overfitting to stationary configurations.
+
+Furthermore, we evaluate co-training policies on mixed static and dynamic datasets. As detailed in~\tab{tab:exp_mix}, this hybrid training strategy yields significant performance improvements in dynamic environments. Specifically, for \dymethod, incorporating static data increases the overall SR by 4.91\% (from 14.80\% to 19.71\%) and the MS by 5.02 compared to training on dynamic data alone. We hypothesize that this synergy arises because static data provides stable structural priors for foundational manipulation, while dynamic data introduces the spatiotemporal variations necessary for reactive dexterity.
+
+\begin{conclusionbox}
+    \textit{\textbf{Finding 3}: Dynamic data fosters generalizable representations.}
+    Exposure to dynamic interactions mitigates overfitting to static positional biases, encouraging the policy to learn robust spatiotemporal representations. This facilitates effective zero-shot transfer to static environments and, when co-trained with static data, maximizes dynamic manipulation performance by combining stable foundational priors with reactive dexterity.
+\end{conclusionbox}
+
+\vspace{-1em}
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5mm}
+\caption{Ablation of core components and future prediction steps ($N$). We evaluate the impact of historical representations (Hist. Rep.), auxiliary future prediction (Aux. Pred.), and the horizon of prediction in dynamic environments.}
+\label{tab:ablation_unified}
+\vspace{-8pt}
+\begin{tabular}{ l ccc C{11mm}C{11mm} }
+\toprule
+\multirow{2}{*}{Method} & \multicolumn{3}{c}{Components} & \multirow{2}{*}{SR (\%)$\uparrow$} & \multirow{2}{*}{MS$\uparrow$} \\
+\cmidrule(lr){2-4}
+& Hist. Rep. & Aux. Pred. & Steps ($N$) & & \\
+\midrule
+Baseline & $\times$ & $\times$ & - & 10.86 & 30.49 \\
++ Hist. Flow & \checkmark & $\times$ & - & 11.71 & 31.02 \\
++ Hist. Flow & \checkmark & \checkmark & 2 & 14.80 & 32.74 \\
++ Hist. Frames & \checkmark & \checkmark & 2 & 8.15 & 28.62 \\
+\rowcolor{lightblue} + Hist. Flow & \checkmark & \checkmark & 4 & \textbf{17.20} & \textbf{34.97} \\
+\bottomrule
+\end{tabular}
+\vspace{-2em}
+\end{table}
+
+\vspace{-1em}
+\subsection{Ablation Study}
+\label{subsec:exp_al}
+
+We conduct an ablation study to evaluate our proposed modules, as detailed in~\tab{tab:ablation_unified}. First, providing explicit motion cues via optical flow (+ Hist. Flow) improves the baseline SR from 10.86\% to 11.71\%. Adding the auxiliary future prediction task at $N=2$ (+ Hist. Flow with Aux. Pred.) further boosts the SR to 14.80\%, confirming that anticipating future states effectively regularizes the action policy. Crucially, replacing optical flow with raw historical frames (+ Hist. Frames) degrades the SR to 8.10\%, demonstrating that implicitly deducing temporal dynamics from raw frames is suboptimal compared to utilizing explicit flow representations. Finally, extending the prediction horizon to $N=4$ achieves the best performance (17.20\% SR, 34.97 MS), suggesting that a longer anticipation horizon enables a more robust understanding of future trajectories.
+
+
+\vspace{-1em}

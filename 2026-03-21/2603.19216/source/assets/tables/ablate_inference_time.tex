@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\caption{\textbf{Inference-time Comparison.} We report per-sample inference latency. Methods are grouped by task type (object-level, part-level, or scene-level generation); timings should be interpreted within each row. \colorbox{CustomLightPurple}{Best} time is highlighted.}
+% \vspace{-0.4cm}
+\label{tab:inference_time_only}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{l c c c c c c}
+\toprule
+\textbf{Task} 
+& \textbf{HoloPart} 
+& \textbf{PartCrafter} 
+& \textbf{TRELLIS} 
+& \textbf{CLAY} 
+& \textbf{MIDI} 
+& \textbf{\modelnamegradient} \\
+\midrule
+Object Gen.      & --   & --   & 95s  & 118s & --   & \colorbox{CustomLightPurple}{45s}   \\
+Part-level Gen.  & 21m  & 112s & --   & --   & --   & \colorbox{CustomLightPurple}{109s}  \\
+3D Scene Gen.    & --   & 64s  & --   & --   & 102s & \colorbox{CustomLightPurple}{52s}   \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Revisiting Autoregressive Models for Generative Image Classification</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.19122 | 画像認識・生成モデル | 2026-03-21</div>
+    <h1>Revisiting Autoregressive Models for Generative Image Classification</h1>
+    <div class="subtitle">
+      <span class="ja-only">トークン順序の周辺化によって、自己回帰モデルを拡散モデルより精度・速度ともに優れた生成的分類器に変える</span>
+      <span class="en-only">Order-marginalized autoregressive models surpass diffusion classifiers in both accuracy and efficiency through multi-order token prediction</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Ilia Sudakov, Artem Babenko, Dmitry Baranchuk（Yandex Research）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Autoregressive Models</span>
+      <span class="tag">Generative Classifiers</span>
+      <span class="tag">Image Classification</span>
+      <span class="tag">RandAR</span>
+      <span class="tag">Token Order</span>
+      <span class="tag">ImageNet</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.19122</span>
+      <div class="paper-info-text">
+        <h3>Revisiting Autoregressive Models for Generative Image Classification</h3>
+        <p>Yandex Research | 画像認識・生成的分類 | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">81.3%</div>
+        <div class="stat-label"><span class="ja-only">RandAR-XL Top-1精度（IN-Val）</span><span class="en-only">RandAR-XL Top-1 (IN-Val)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">25×</div>
+        <div class="stat-label"><span class="ja-only">拡散分類器より高速</span><span class="en-only">Faster than diffusion classifiers</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">K=20</div>
+        <div class="stat-label"><span class="ja-only">最適なトークン順序サンプル数</span><span class="en-only">Optimal order samples</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">53.0%</div>
+        <div class="stat-label"><span class="ja-only">IN-R精度（XL、OOD強化）</span><span class="en-only">IN-R accuracy (XL, OOD)</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>クラス条件付き生成モデルを分類器として使う「生成的分類（Generative Classification）」の研究では、これまで拡散モデルが優勢とされてきた。自己回帰（AR）モデルは、固定されたラスタースキャン順でトークンを生成するという制約が、画像理解の帰納的バイアスとして働き、分類精度を下げていた。</p>
+      <p>本研究は、この問題の原因がトークン順序の固定にあると特定し、任意の順序で生成できる RandAR モデルを用いた「順序周辺化生成分類（Order-marginalized Generative Classification）」を提案する。$K$ 個のランダム順序でログ尤度の下界を推定することで、精度と効率を両立する。</p>
+      <p>RandAR-XL（K=20）は ImageNet バリデーションセットで 81.3% の Top-1 精度を達成し、拡散ベース分類器（DiT-XL: 77.2%）を上回る。さらに単一画像分類の推論速度は拡散モデルの最大 25 倍速い。DINOv2-XL との比較でも、5 つの OOD ベンチマーク中 3 つで上回り、2 つで同等となっている。</p>
+    </div>
+    <div class="en-only">
+      <p>Class-conditional generative models have emerged as classifiers with strong robustness properties. Prior work focused on diffusion classifiers (DCs), while autoregressive (AR) models lagged behind due to their reliance on a fixed raster-scan token order — an inductive bias that limits image understanding.</p>
+      <p>This work identifies token order fixation as the key limitation of AR-based classifiers and proposes order-marginalized generative classification using RandAR, an any-order AR model. By averaging log-likelihood lower bounds across $K$ random token orders, the approach achieves both higher accuracy and better efficiency.</p>
+      <p>RandAR-XL (K=20) reaches 81.3% Top-1 accuracy on ImageNet validation, surpassing diffusion classifier DiT-XL (77.2%), while running up to 25× faster. Against DINOv2-XL, it matches or exceeds performance on 4 of 5 OOD benchmarks.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">AR モデルの弱点はトークン順序の固定にある。複数の順序でログ尤度を平均する「順序周辺化」により、AR モデルは拡散分類器を精度・速度の両面で超える。</span>
+      <span class="en-only">The bottleneck of AR classifiers is fixed token order. Order-marginalized likelihood estimation enables AR models to outperform diffusion classifiers in both accuracy and speed.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>生成的分類器は、クラス条件付き尤度 $p(\mathbf{x}|c)$ を推定し、ベイズの定理で事後確率 $p(c|\mathbf{x})$ を得ることで分類を行う。拡散モデルはこの枠組みで優れた性能を示してきたが、1 枚の画像の尤度推定に 100〜250 回のモデル評価が必要という計算コストの問題を抱える。</p>
+      <p>AR モデルは 1 回の前向きパスで正確な対数尤度を計算できるという利点を持つ。しかし従来の AR 分類器は、ラスター順（左上から右下へ）という固定のトークン順序に縛られており、この制約が分類精度を制限してきた。</p>
+    </div>
+    <div class="en-only">
+      <p>Generative classifiers estimate class-conditional likelihoods $p(\mathbf{x}|c)$ and apply Bayes' rule to obtain posterior probabilities. Diffusion models excel in this setting but require 100–250 model evaluations per image for likelihood estimation. AR models can compute exact log-likelihoods in a single forward pass, but conventional AR classifiers are constrained to a fixed raster-scan token order, which limits classification accuracy.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">拡散分類器の計算コスト</span><span class="en-only">Diffusion Classifier Cost</span></h4>
+        <p><span class="ja-only">ELBO 推定に 100〜250 回のモデル評価が必要。1 枚の画像を 1000 クラスで分類するには膨大な計算資源を要する。</span><span class="en-only">ELBO estimation requires 100–250 model forward passes per image, making 1000-class classification computationally expensive.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">固定トークン順序の帰納的バイアス</span><span class="en-only">Fixed Token Order Bias</span></h4>
+        <p><span class="ja-only">ラスター順序でトークンを処理する AR モデルは、画像の局所的な手がかりに過度に依存し、クラス全体の特徴を捉えにくい。同じ画像でも順序が変わると分類結果が変わるケースが多い。</span><span class="en-only">Raster-order AR models rely on localized cues and fail to capture holistic class information. Classification results often change depending on the token order used.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">単一順序の偏り</span><span class="en-only">Single-Order Bias</span></h4>
+        <p><span class="ja-only">1 つの順序による予測は部分的な識別手がかりに依存しやすい。K=1 でのランダム順序モデルはラスター順序より低精度（70.1% → 67.0%）になることすらある。</span><span class="en-only">Single-order predictions rely on partial discriminative cues. A random-order model with K=1 can even underperform raster-order (67.0% vs 70.1%) due to weaker inductive bias.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">従来 AR 分類器の精度不足</span><span class="en-only">Prior AR Classifier Accuracy Gap</span></h4>
+        <p><span class="ja-only">LlamaGen（64.0%）や VAR（65.6%）など既存の AR 分類器は拡散モデル（77.1%）に大きく及ばず、生成的分類においては劣った手法とみなされてきた。</span><span class="en-only">Existing AR classifiers like LlamaGen (64.0%) and VAR (65.6%) lag far behind diffusion models (77.1%), establishing AR as inferior for generative classification.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">トークン順序が生成的分類に与える影響の解析</span><span class="en-only">Analysis of Token Order Impact on Generative Classification</span></strong>
+          <p><span class="ja-only">同一画像でも使用するトークン順序によって分類結果が大きく変わることを実証し、単一順序への依存が AR 分類器の根本的な弱点であることを示した。</span><span class="en-only">Demonstrated that classification outcome varies substantially across token orders for the same image, identifying single-order dependence as the fundamental limitation of AR classifiers.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">順序周辺化生成分類フレームワークの提案</span><span class="en-only">Order-Marginalized Generative Classification Framework</span></strong>
+          <p><span class="ja-only">RandAR の任意順序生成能力を活用し、K 個のランダム順序でのログ尤度下界を平均することで、順序に依存しない尤度推定を実現した。Jensen の不等式による下界 $\frac{1}{K}\sum_{k=1}^{K}\log p(\mathbf{x}|\pi_k,c)$ が直接の尤度推定より有効であることを確認した。</span><span class="en-only">Leveraged RandAR's any-order generation to estimate the order-unconditional log-likelihood lower bound $\frac{1}{K}\sum_{k=1}^{K}\log p(\mathbf{x}|\pi_k,c)$, which outperforms direct likelihood estimation across all K values.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">拡散分類器との精度・効率の比較優位</span><span class="en-only">Superior Accuracy and Efficiency Over Diffusion Classifiers</span></strong>
+          <p><span class="ja-only">ImageNet および複数の OOD ベンチマークで拡散ベース分類器（DiT、SiT）を精度で上回りつつ、推論速度は最大 25 倍速いことを示した。</span><span class="en-only">Outperformed diffusion-based classifiers (DiT, SiT) on ImageNet and multiple OOD benchmarks while achieving up to 25× faster inference speed.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">自己教師あり識別モデルとの初比較</span><span class="en-only">First Comparison Against State-of-the-Art SSL Models</span></strong>
+          <p><span class="ja-only">生成的分類器の先行研究が見落としていた DINOv2 との公平な比較を実施し、RandAR-XL が 5 つの OOD ベンチマーク中 3 つで DINOv2-XL を上回ることを示した。</span><span class="en-only">Conducted the first comparison of generative classifiers against leading SSL models like DINOv2, showing RandAR-XL surpasses DINOv2-XL on 3 of 5 OOD benchmarks.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <h3><span class="ja-only">RandAR：任意順序の自己回帰モデル</span><span class="en-only">RandAR: Any-Order Autoregressive Model</span></h3>
+
+    <div class="ja-only">
+      <p>RandAR は画像トークン列 $\mathbf{x}=\{\mathbf{x}_1,...,\mathbf{x}_N\}$ に位置命令トークン $P=\{\mathbf{p}_1,...\mathbf{p}_N\}$ を付与し、任意の順列 $\pi$ でインターリーブした列 $[\mathbf{p}^{\pi(1)}_1,\mathbf{x}^{\pi(1)}_1,...,\mathbf{p}^{\pi(N)}_N,\mathbf{x}^{\pi(N)}_N]$ を処理する。これにより、順序に条件付けた尤度を明示的に計算できる。</p>
+    </div>
+    <div class="en-only">
+      <p>RandAR augments image token sequences $\mathbf{x}=\{\mathbf{x}_1,...,\mathbf{x}_N\}$ with position instruction tokens $P=\{\mathbf{p}_1,...\mathbf{p}_N\}$, constructing interleaved sequences $[\mathbf{p}^{\pi(1)}_1,\mathbf{x}^{\pi(1)}_1,...,\mathbf{p}^{\pi(N)}_N,\mathbf{x}^{\pi(N)}_N]$ under any permutation $\pi$. This enables explicit computation of order-conditional likelihoods.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="順序周辺化生成分類フレームワークの概要図">
+      <div class="figure-caption">
+        <span class="ja-only">図2: 順序周辺化生成分類の手順。画像を VQ-VAE でトークン化し、K 個のランダム順序列を構成。各クラストークンを付与してログ尤度を計算し、最大対数尤度のクラスを予測する。</span>
+        <span class="en-only">Figure 2: Order-marginalized generative classification framework. Images are tokenized via VQ-VAE, K randomly permuted sequences are constructed, class tokens are appended, and the class with maximum log-likelihood is predicted.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">順序周辺化ログ尤度の推定</span><span class="en-only">Order-Marginalized Log-Likelihood Estimation</span></h3>
+
+    <div class="ja-only">
+      <p>Jensen の不等式により、順序に条件付かない対数尤度の下界は次のように得られる。</p>
+    </div>
+    <div class="en-only">
+      <p>Via Jensen's inequality, a lower bound on the order-unconditional log-likelihood is derived as:</p>
+    </div>
+
+    <div class="math-block">$$\log p(\mathbf{x}|c) \geq \mathbb{E}_{\pi}\left[\log p(\mathbf{x}|\pi,c)\right] \approx \frac{1}{K}\sum_{k=1}^{K}\log p(\mathbf{x}|\pi_k,c)$$</div>
+
+    <div class="ja-only">
+      <p>直接の尤度推定 $\log\mathbb{E}_{\pi}[p(\mathbf{x}|\pi,c)]$ と比べて、この下界の推定の方が K の増加に伴い一貫して高精度になる（K=20 での比較：下界 81.3%、直接推定 76.0%）。RandAR がこの目標関数で学習されているためと考えられる。</p>
+      <p>全クラスに対して同一の K 個の順序サンプルを共有することで、クラス間比較の一貫性を保証している。</p>
+    </div>
+    <div class="en-only">
+      <p>Compared to direct likelihood estimation $\log\mathbb{E}_{\pi}[p(\mathbf{x}|\pi,c)]$, this lower bound consistently improves with larger K (at K=20: lower bound 81.3% vs. direct estimation 76.0%). The same K sampled orders are shared across all classes to ensure consistency in class comparisons.</p>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 計算効率の仕組み</span><span class="en-only">🔧 Computational Efficiency</span></div>
+      <span class="ja-only">AR モデルは 1 つの順序に対して 1 回の前向きパスで尤度を計算できる。K=20 の順序を評価しても、100〜250 回の評価が必要な拡散モデルより大幅に少ない計算量で済む。</span>
+      <span class="en-only">AR models compute likelihoods for one token order in a single forward pass. Even with K=20 orders, the total forward passes remain far fewer than the 100–250 required by diffusion models.</span>
+    </div>
+
+    <h3><span class="ja-only">VQ-VAE トークナイザーと潜在ノイズ拡張</span><span class="en-only">VQ-VAE Tokenizer and Latent Noise Augmentation</span></h3>
+
+    <div class="ja-only">
+      <p>LlamaGen トークナイザー（コードブックサイズ 16384）と MaskGIT トークナイザー（1024）の比較を行い、LlamaGen の大きいコードブックは約 27% のトークンが変化しても再構成品質が保たれることを確認した。</p>
+      <p>潜在空間でのノイズ拡張（フロマッチングノイズ過程による微小な摂動）を学習時に導入することで、画像の見た目に影響しない微小なトークン変化に対するモデルの頑健性が向上し、ImageNet での精度が 76.9% から 78.0% に改善した。</p>
+    </div>
+    <div class="en-only">
+      <p>Comparison of LlamaGen (codebook size 16384) and MaskGIT (1024) tokenizers revealed that the larger LlamaGen codebook tolerates ~27% flipped tokens while maintaining reconstruction quality. Applying latent noise augmentation (flow matching noise process) during training improves model robustness to minor token perturbations, boosting accuracy from 76.9% to 78.0% on ImageNet.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="異なるトークン順序による分類結果の違い">
+      <div class="figure-caption">
+        <span class="ja-only">図1: トークン順序が生成的分類に与える影響。各行の画像に対して 5 つの異なるトークン順序で分類を行った結果。順序によって分類結果が大きく変わる。</span>
+        <span class="en-only">Figure 1: Effect of different token orders on AR-based image classification. Each row shows an image with five different token orders, demonstrating how order significantly affects classification outcome.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="analysis">
+    <h2><span class="ja-only">順序周辺化の分析</span><span class="en-only">Analysis of Order Marginalization</span></h2>
+
+    <h3><span class="ja-only">トークンごとの識別対数尤度</span><span class="en-only">Per-Token Discriminative Log-Likelihoods</span></h3>
+
+    <div class="ja-only">
+      <p>識別的対数尤度 $\text{clip}[\log p(\mathbf{x}|c_{true})-\log p(\mathbf{x}|c_{false}),0]$ を各トークン位置について計算すると、順序周辺化の効果が視覚的に確認できる。</p>
+      <p>ラスター順序モデルや K=1 の場合、識別的手がかりは物体の特定部位（局所的）に集中する。K=20 では物体の輪郭全体がより明確に浮かび上がり、モデルがクラスレベルの情報を広く活用していることが示される。</p>
+    </div>
+    <div class="en-only">
+      <p>Computing the discriminative log-likelihood $\text{clip}[\log p(\mathbf{x}|c_{true})-\log p(\mathbf{x}|c_{false}),0]$ at each token position reveals the effect of order marginalization. Raster-order and K=1 models concentrate discriminative cues on specific local parts, while K=20 produces clearer object-level discriminative patterns.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="トークンごとの識別対数尤度の比較">
+      <div class="figure-caption">
+        <span class="ja-only">図3: 異なる順序・K 値での識別的対数尤度の分布。K が増えると正しいクラスの特徴が画像全体でより鮮明に捉えられる。</span>
+        <span class="en-only">Figure 3: Per-token discriminative log-likelihoods across different orders and K values. Higher K captures class-specific attributes more accurately across the image.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">トークンごとの精度とプレフィックス長の関係</span><span class="en-only">Per-Token Accuracy and Prefix Length</span></h3>
+
+    <div class="ja-only">
+      <p>K=20 での 30,000 枚の画像における各トークン位置の Top-1 精度を測定すると、中央付近のトークンほど精度が高い。これは ImageNet の中心物体バイアスを反映している。</p>
+      <p>プレフィックス長との関係では、精度はプレフィックス長 70 トークン付近でピークを迎え、その後低下する。50〜80 トークンの範囲がクラスを定義する詳細の予測に最も有効で、それ以降は周辺トークンへの依存が強まり識別力が落ちると考えられる。</p>
+    </div>
+    <div class="en-only">
+      <p>Per-token Top-1 accuracy measured over 30,000 images with K=20 shows higher accuracy for central tokens, reflecting ImageNet's center-object bias. Accuracy peaks at prefix length ~70, after which tokens become less discriminative as they can rely on nearby observable context rather than generating class-defining features.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="RandAR 分類器のトークンごとの精度">
+      <div class="figure-caption">
+        <span class="ja-only">図4: 異なる K 値でのトークン位置別精度。K が増えるほど全トークンで精度が向上し、中央部のトークンが特に識別力を持つ。</span>
+        <span class="en-only">Figure 4: Per-token accuracy across different K values. Accuracy improves for all tokens as K increases, with central tokens showing highest discriminative power.</span>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 下界 vs 直接推定</span><span class="en-only">💡 Lower Bound vs. Direct Estimation</span></div>
+      <span class="ja-only">Jensen の不等式による下界は K=20 で 81.3% に達するが、直接の対数尤度推定は同じ K=20 でも 76.0% にとどまる。モデルが下界の目標関数で学習されているため、下界の推定の方が分類に適していると解釈できる。</span>
+      <span class="en-only">The Jensen lower bound reaches 81.3% at K=20 while direct log-likelihood estimation achieves only 76.0% at the same K. Since RandAR is trained directly on the lower bound objective, it is better aligned for this estimation strategy.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <h3><span class="ja-only">ImageNet ベンチマークでの比較</span><span class="en-only">ImageNet Benchmark Comparison</span></h3>
+
+    <div class="ja-only">
+      <p>L/16 サイズと XL/16 サイズで、識別モデル・拡散モデル・AR モデル等と比較した。全モデルが ImageNet1K で事前学習、解像度 256×256、トークン数 256 という同条件で評価している。</p>
+    </div>
+    <div class="en-only">
+      <p>Comparison across L/16 and XL/16 model sizes against discriminative, diffusion, and AR baselines. All models pretrained on ImageNet1K at 256×256 resolution with 256 tokens per image.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>サイズ / Size</th>
+            <th>手法 / Method</th>
+            <th>IN-Val</th>
+            <th>IN-R</th>
+            <th>IN-S</th>
+            <th>IN-A</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td rowspan="5">L/16</td>
+            <td>ViT（識別）</td>
+            <td>80.3%</td>
+            <td>40.9%</td>
+            <td>29.1%</td>
+            <td>16.6%</td>
+          </tr>
+          <tr>
+            <td>DINOv2（識別）</td>
+            <td>81.9%</td>
+            <td>47.6%</td>
+            <td>35.8%</td>
+            <td>36.3%</td>
+          </tr>
+          <tr>
+            <td>DiT（拡散）</td>
+            <td>77.1%</td>
+            <td>39.3%</td>
+            <td>36.1%</td>
+            <td>13.3%</td>
+          </tr>
+          <tr>
+            <td>LlamaGen（AR）</td>
+            <td>64.0%</td>
+            <td>29.8%</td>
+            <td>23.2%</td>
+            <td>14.3%</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>RandAR（本手法）</td>
+            <td><strong>78.0%</strong></td>
+            <td><strong>46.3%</strong></td>
+            <td><strong>40.6%</strong></td>
+            <td>14.5%</td>
+          </tr>
+          <tr>
+            <td rowspan="4">XL/16</td>
+            <td>DINOv2（識別）</td>
+            <td><strong>82.7%</strong></td>
+            <td>48.6%</td>
+            <td>35.4%</td>
+            <td>34.5%</td>
+          </tr>
+          <tr>
+            <td>DiT（拡散）</td>
+            <td>77.2%</td>
+            <td>40.2%</td>
+            <td>36.7%</td>
+            <td>15.3%</td>
+          </tr>
+          <tr>
+            <td>SiT + REPA（拡散）</td>
+            <td>73.3%</td>
+            <td>29.6%</td>
+            <td>26.2%</td>
+            <td>16.9%</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>RandAR（本手法）</td>
+            <td>81.3%</td>
+            <td><strong>53.0%</strong></td>
+            <td><strong>45.9%</strong></td>
+            <td>23.3%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>RandAR-XL は IN-Val で 81.3% を記録し、拡散分類器の DiT-XL（77.2%）を 4.1 ポイント上回る。DINOv2-XL との差は 1.4 ポイントにとどまり、IN-R（53.0%）、IN-S（45.9%）、IN-C Gauss では DINOv2-XL を上回る。</p>
+    </div>
+    <div class="en-only">
+      <p>RandAR-XL achieves 81.3% on IN-Val, surpassing diffusion classifier DiT-XL (77.2%) by 4.1 points. The gap to DINOv2-XL is only 1.4 points, and RandAR-XL outperforms DINOv2-XL on IN-R (53.0%), IN-S (45.9%), and IN-C Gauss.</p>
+    </div>
+
+    <h3><span class="ja-only">効率性の比較</span><span class="en-only">Efficiency Comparison</span></h3>
+
+    <div class="ja-only">
+      <p>A100 GPU 1 枚で 1 枚の画像を分類するのにかかる時間を、異なる NFE（モデル評価回数）で比較した。RandAR はすべての動作点で DiT より高い分類精度を示しながら、最大 25 倍速い推論速度を達成している。</p>
+    </div>
+    <div class="en-only">
+      <p>Single-image classification time was measured on a single A100 GPU across different NFEs. RandAR consistently achieves better classification accuracy than DiT at all operating points while being up to 25× faster.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="生成的分類器の精度と効率の比較">
+      <div class="figure-caption">
+        <span class="ja-only">図6: 異なるモデルサイズでの分類精度と推論時間の比較。RandAR は常に DiT より少ない時間で高い精度を達成している。</span>
+        <span class="en-only">Figure 6: Accuracy vs. efficiency comparison of generative classifiers. RandAR consistently outperforms DiT at the same or lower runtime budget.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">実世界の分布シフトへの頑健性</span><span class="en-only">Robustness to Real-World Distribution Shifts</span></h3>
+
+    <div class="ja-only">
+      <p>WILDS ベンチマーク（Camelyon17、CelebA、FMoW）での評価では、RandAR は Camelyon17 の OOD セットで DiT（58.6%）を大幅に上回り 78.3% を達成した。CelebA の最悪グループ（WG）精度でも大半の設定で全モデル中最高を記録している。</p>
+    </div>
+    <div class="en-only">
+      <p>On the WILDS benchmark (Camelyon17, CelebA, FMoW), RandAR substantially surpasses DiT on Camelyon17 OOD (78.3% vs. 58.6%) and achieves top worst-group accuracy on CelebA in most settings, demonstrating strong robustness to subpopulation and domain shifts.</p>
+    </div>
+
+    <h3><span class="ja-only">エラー分析</span><span class="en-only">Error Analysis</span></h3>
+
+    <div class="ja-only">
+      <p>RandAR-XL と DINOv2-XL のエラーを比較すると、両モデルで共通する典型的な失敗パターンが 2 つある。類似した外見を持つ物体クラスの混同（例：異なる犬種）と、複数の物体が映る画像での主要物体の選択ミスだ。</p>
+      <p>RandAR は誤った全体クラスを予測した場合でも、正しいクラスに条件付けると正しい物体に高い尤度スコアを割り当てることが多い。これは RandAR が局所的な識別情報を保持していることを示唆する。</p>
+    </div>
+    <div class="en-only">
+      <p>Error analysis of RandAR-XL and DINOv2-XL reveals two common failure patterns: confusion between visually similar classes (e.g., dog breeds) and multi-object images where the primary object selection differs. Even when predicting the wrong overall class, RandAR often assigns high likelihood to the correct object when explicitly conditioned on the true class label.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-08.png" alt="エラー分析の例">
+      <div class="figure-caption">
+        <span class="ja-only">図7: エラー分析。上段：RandAR-XL が誤り DINOv2-XL が正解した例。下段：その逆。両モデルは多物体画像や視覚的に類似したカテゴリで同様に失敗する傾向がある。</span>
+        <span class="en-only">Figure 7: Error analysis showing cases where RandAR-XL is incorrect but DINOv2-XL is correct (top), and vice versa (bottom). Both models similarly fail on multi-object images and visually similar categories.</span>
+      </div>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 主要な結果</span><span class="en-only">✅ Key Results</span></div>
+      <span class="ja-only">RandAR-XL は生成的分類器として初めて DINOv2 と競合する精度を達成し（IN-Val で 1.4% の差）、拡散分類器を精度・速度の両面で上回った。</span>
+      <span class="en-only">RandAR-XL is the first generative classifier to approach DINOv2 accuracy (1.4% gap on IN-Val) while outperforming diffusion classifiers in both accuracy and inference speed.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>本研究は、AR モデルを生成的分類器として使う際の根本的な問題がトークン順序の固定にあることを特定し、任意順序 AR モデル RandAR を用いた順序周辺化分類フレームワークで解決した。Jensen 不等式に基づく対数尤度の下界を K 個のランダム順序で平均することで、従来の AR 分類器・拡散分類器の双方を超える精度と、拡散モデルの最大 25 倍の効率を実現した。</p>
+      <p>今後の方向性として、自己教師あり学習との統合（RandAR への DINO-like 学習の組み合わせ）、画像適応的なトークン順序予測器の導入、そして計算コスト削減のための識別モデルへの知識蒸留が挙げられている。1000 クラス分類でも GC の計算コストは依然として大きく、この点が実用上の課題として残る。</p>
+    </div>
+    <div class="en-only">
+      <p>This work identified fixed token order as the fundamental bottleneck of AR-based generative classifiers and resolved it through order-marginalized classification with RandAR. Averaging Jensen lower bound log-likelihoods over K random token orders achieves accuracy surpassing both prior AR and diffusion classifiers, with up to 25× efficiency gains over diffusion models.</p>
+      <p>Future directions include integrating self-supervised learning into RandAR training, developing image-adaptive token order predictors, and distilling GC knowledge into discriminative models to reduce inference cost — the remaining practical limitation of generative classifiers at 1000-class scale.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 コードと学習済みモデル</span><span class="en-only">💡 Code and Models</span></div>
+      <span class="ja-only">コードと学習済みモデルは <a href="https://github.com/yandex-research/ar-classifier" target="_blank">https://github.com/yandex-research/ar-classifier</a> で公開されている。</span>
+      <span class="en-only">Code and pretrained models are available at <a href="https://github.com/yandex-research/ar-classifier" target="_blank">https://github.com/yandex-research/ar-classifier</a>.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

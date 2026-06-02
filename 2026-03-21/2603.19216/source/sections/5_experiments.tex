@@ -1,0 +1,106 @@
+\section{Experiments}
+\label{sec:experiments}
+
+\noindent \textbf{Baselines.} We compare against Trellis~\cite{xiang2025structured}, CLAY~\cite{zhang2024clay}, HoloPart~\cite{yang2025holopart}, and PartCrafter~\cite{lin2025partcrafter}, as they represent the current state of the art in 3D generation. These methods collectively capture the diversity of contemporary approaches from structured latent representations  \cite{xiang2025structured} to explicit part generation and assembly part-aware text-driven 3D \cite{lin2025partcrafter}. Moreover, all of them provide open-source implementations, enabling fair and reproducible comparison under consistent training and evaluation protocols.
+
+\noindent \textbf{Metrics.} Following prior work~\cite{zhang2024clay}, we adopt both perceptual and structural metrics for text-to-3D evaluation. We report render-FID and render-KID computed from multi-view renderings to assess visual fidelity, and P-FID/P-KID computed in 3D feature space using PointNet++~\cite{qi2017pointnet++}. Chamfer Distance (CD) and Earth Mover’s Distance (EMD) measure geometric precision. 
+
+For text–shape alignment, we compute similarity with CLIP-ViT/L-14~\cite{radford2021learning} and ULIP~\cite{xue2023ulip}. In particular, ULIP-T is defined as the inner product between normalized ULIP embeddings of the caption $T$ and the generated shape $S$, $\text{ULIP-T}(T, S)=\langle E_T, E_S\rangle$, reflecting the semantic coherence between textual and geometric modalities. 
+
+We further use the average pairwise Intersection-over-Union (IoU) to evaluate the geometric independence of generated part meshes. 
+Specifically, we voxelize each generated part in a shared canonical space using a $64\times64\times64$ grid, and compute the average pairwise IoU across all generated parts following \cite{lin2025partcrafter}. Lower IoU indicates less inter-part overlap and therefore better part disentanglement. The ideal case is that generated parts are non-intersecting while remaining composable into a plausible object consistent with the ground-truth structure.
+
+\subsection{Quantitative Results}
+\input{assets/tables/quant-r2}
+We evaluate geometric reconstruction quality across Objaverse~\cite{deitke2023objaverse}, ShapeNet~\cite{chang2015shapenet}, ABO~\cite{collins2022abo}, and our PartRel3D. As shown in Table~\ref{tab:quant-r3}, \modelname consistently achieves the lowest CD and EMD on all benchmarks, outperforming prior methods by large margins ($\downarrow$53\% CD and $\downarrow$33\% EMD on average). 
+Moreover, \modelname attains the lowest IoU scores ($\downarrow 27.2\%$ on average), reflecting stronger \textit{geometry independence}, \ie the ability to generate non-intersecting yet composable parts that maintain object-level coherence.
+
+We further assess text–shape alignment performance on the Partverse dataset following \cite{dong2025one}, where half of the test cases describe individual parts (\eg “a chair leg”), and the rest correspond to complete objects.  As shown in Table~\ref{tab:quant-r2}, \modelname improves text-shape alignment over the strongest baseline across all metrics by
+($\ge 20\%$) at the object level and
+($\ge 35\%$) at the part level, highlighting the effectiveness of RSLs for fine-grained semantic grounding.
+
+\input{assets/figures/qualitative_r1}
+
+
+\subsection{Qualitative Results}
+
+\Cref{fig:qualitative_r1} highlights that, across diverse object categories, \modelnamegradient{} consistently generates 3D objects with part-consistent and physically plausible assemblies. Compared to the strongest baselines, HoloPart~\cite{yang2025holopart} and PartCrafter~\cite{lin2025partcrafter}, our method preserves fine-grained geometry more faithfully, maintains inter-part relationships better, and respects global structural constraints that are frequently violated by prior approaches.
+As illustrated, baselines frequently omit distorted parts or misplace them in space, for instance, generating wheels that float away from the chassis or misaligning small mechanical parts, leading to broken functional geometry in the first example. Similar failures appear in the second and third examples, where HoloPart produces a detached wing (airplane) or head (humanoid), and both baselines exhibit surface tearing and holes around the neck, torso, and shoulders, indicating incomplete and unstable attachment geometry.
+\modelnamegradient{}, by contrast, generates watertight meshes with intact intra-part connections, smoother surfaces, and correctly integrated parts. Finally, in the last row, baselines suffer from hollow torsos, shredded hand geometry, and broken limb attachments, while \modelnamenc{} maintains coherent small-part geometry and avoids the severe tearing and disintegration observed in prior methods. These results demonstrate that \modelnamenc{}'s relationally grounded generation maintains local part fidelity but also enforces globally consistent part connectivity even in complex articulated 3D structures.\looseness-1
+
+\subsection{Ablations}
+
+
+\input{assets/tables/ablate_quant_key_components}
+
+\noindent \textbf{RSLs and Part Identity.} 
+Table~\ref{tab:ablate-r1} summarizes the contribution of each component in \modelname, evaluated on a test subset of \datasetname dataset and compared against strong part-aware baselines. We assess performance using geometric fidelity (CD, EMD), part-level separation via pairwise IoU, and text–shape alignment via ULIP-T, yielding a comprehensive view of both geometry and semantics. 
+When removing the global relational tokens (\xmark~$\mathbf{S}^{\text{glb}}$), CD increases from $0.771$ to $2.892$ ($\uparrow\!275.1\%$), EMD increases from $0.145$ to $0.292$ ($\uparrow\!101.4\%$), and part overlap rises from IoU $0.212$ to $0.587$ ($\uparrow\!176.9\%$), while ULIP-T drops from $0.158$ to $0.084$ ($\downarrow\!46.8\%$), indicating that relational context is essential for preventing collisions and maintaining coherent assembly. 
+Disabling local semantic tokens (\xmark~$\mathbf{S}^{\text{loc}}$) degrades performance: CD increases to $5.764$ ($\uparrow\!647.6\%$), EMD increases to $0.781$ ($\uparrow\!438.6\%$), IoU increases to $0.652$ ($\uparrow\!207.5\%$), and ULIP-T decreases to $0.089$ ($\downarrow\!43.7\%$), confirming the importance of jointly evolving part and semantic latents for stable generation.
+Finally, eliminating the part identifier module (\xmark~\textbf{Part Identifier}) also hurts disentanglement and semantics: IoU increases to $0.438$ ( $\uparrow\!106.6\%$), CD/EMD increase to $1.709/0.277$ ($\uparrow\!121.7\%/\uparrow91.0\%$), and ULIP-T drops to $0.091$ ($\downarrow\!42.4\%$), showing it helps preserve identity-consistent structure.\looseness-1
+
+\begin{figure*}[t!]
+    \centering
+    % First sub-figure (minipage) aligned to Top [t]
+    \begin{minipage}[t]{0.48\textwidth}
+        \vspace{0pt}
+        \centering
+        \includegraphics[width=0.99\linewidth]{assets/figures/ablate2v2.pdf}  
+        \vspace{-0.8cm}
+        \caption{\textbf{Ablation on the co-denoising process with local semantic tokens $\mathbf{S}^{\text{loc}}$.} The condition-only baseline ($- \mathbf{S}^{\text{loc}}$) yields coarse geometry and weak semantic coherence between parts.}
+        \label{fig:ablate1}
+    \end{minipage}\hfill
+    % Second sub-figure (minipage) aligned to Top [t]
+    \begin{minipage}[t]{0.48\textwidth}
+        \vspace{0pt}
+        \includegraphics[width=0.99\linewidth]{assets/figures/ablate1v2.pdf}  
+        \vspace{-0.3cm}
+        \caption{\textbf{Ablation on the global relational tokens $\mathbf{S}^{\text{glb}}$.} The model exhibits part-level misalignment and spatial drift without $\mathbf{S}^{\text{glb}}$.}
+        \label{fig:ablate2}
+        \vspace{-0.4cm}
+    \end{minipage}
+        \vspace{-0.4cm}
+\end{figure*}
+
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.95\linewidth]{assets/figures/qual_results_miniscene.pdf}
+    % \vspace{-0.4cm}
+    \caption{\textbf{Mini-scene generation}. Given a scene-level description, \modelnamegradient{} can generate a complete, coherent 3D scene with physically plausible spatial layouts, capturing object geometry and fine-grained object- and part-level relations.}
+    \label{fig:result_miniscene}
+    \vspace{-0.3cm}
+\end{figure}
+
+\noindent\textbf{Relational Semantic Latents (RSLs).}
+We qualitatively analyze the roles of the local semantic $\mathbf{S}^{\text{loc}}$ and global relational tokens $\mathbf{S}^{\text{glb}}$. 
+\noindent For $\mathbf{S}^{\text{loc}}$, we compare against a conditioning-only baseline where text embeddings are injected only via timestep-wise cross-attention, without maintaining persistent semantic latents across denoising. 
+As shown in \Cref{fig:ablate1}, conditioning-only yields coarser and less consistent surface geometry, with weaker semantic coherence between parts, indicating that co-denoising with $\mathbf{S}^{\text{loc}}$ is essential for high-fidelity part synthesis and semantic consistency. For $\mathbf{S}^{\text{glb}}$, we remove the persistent global relational tokens and their object-level synchronization while keeping part-level denoising unchanged. Without global relational guidance, parts remain plausible in isolation, but the assembled object exhibits increased inter-part misalignment, weaker structural coherence, and spatial drift (\Cref{fig:ablate2}), confirming that persistent global relational semantics are crucial for enforcing coherent object-level organization during denoising.
+
+
+\subsection{Downstream Applications}
+
+\noindent \textbf{Text-to-3D Scene Generation.}
+\modelnamenc{} enables a wide range of part-aware 3D applications, including text-to-3D scene generation. In this task, the goal is to generate a coherent multi-object scene (a small scene) directly from a text prompt. 
+During generation, each object is treated as a macro-part with aggregated DPLs, and a scene-level relational graph from canonicalized triplets $(o_i, o_j, \rho)$ encodes spatial and functional relations. Objects are first generated independently and then jointly refined in a brief synchronization to produce the final, coherent scene. Additional details on the scene generation process can be found in the Appendix.
+
+
+As shown in \Cref{fig:result_miniscene},  \modelnamenc{} can synthesize multi-object scenes that respect part structure, spatial constraints, and global coherence. 
+\modelnamenc{}'s DPLs assign persistent, semantically meaningful slots for every part category, ensuring that the model explicitly reasons over fine-grained sub-components (\eg wooden chair legs) and part counts (\eg four chairs). Additional examples are provided in \Cref{fig:teaser} (bottom right) and in the Appendix.\looseness-1
+
+
+\begin{figure}[t]
+    \centering
+    % \vspace{-0.5cm}
+    \includegraphics[width=0.95\columnwidth]{assets/figures/qual_results_pedit.pdf}
+    \caption{\textbf{Part editing.} From a source object (left), \modelnamegradient{} can execute relational edit prompts to place accessories on top of or around the head, while preserving geometry and spatial consistency.}
+    \label{fig:result_part_editing}
+     \vspace{-0.4cm}
+\end{figure}
+
+\noindent \textbf{Text-to-3D Part Editing.} 
+To edit a specific part, we isolate its DPLs and freeze all others while keeping the global relational context fixed. We then apply localized re-denoising via partial DDIM inversion, optimizing only the target part’s latents, followed by a brief synchronization step to restore coherence with the full object. 
+As illustrated in \Cref{fig:result_part_editing}, \modelnamenc{} accurately executes relational part editing prompts, producing clean, high-fidelity edits with seamless part-to-part coherence.
+An additional editing example is shown in \Cref{fig:teaser} (top right). Details on the editing process, accompanied by more qualitative examples, can be found in the Appendix.
+
+

@@ -1,0 +1,1983 @@
+Robust Concept Erasure Using Task Vectors
+Minh Pham, Kelly O. Marshall, Chinmay Hegde, and Niv Cohen
+New York Univeristy
+{mp5847,km3888,chinmay.h,nc3468}@nyu.edu
+Abstract
+With the rapid growth of text-to-image models, a variety of techniques have been suggested to prevent undesirable image generations. Yet, these methods often only protect against specific user prompts and have been shown to allow unsafe generations with other inputs. Here we focus on
+unconditionally
+erasing a concept from a text-to-image model rather than conditioning the erasure on the user’s prompt. We first show that compared to input-dependent erasure methods, concept erasure that uses Task Vectors (TV) is more robust to unexpected user inputs, not seen during training. However, TV-based erasure can also affect the core performance of the edited model, particularly when the required edit strength is unknown. To this end, we propose a method called
+Diverse Inversion
+, which we use to estimate the required strength of the TV edit. Diverse Inversion finds within the model input space a large set of word embeddings, each of which induces the generation of the target concept. We find that encouraging diversity in the set makes our estimation more robust to unexpected prompts. Finally, we show that Diverse Inversion enables us to apply a TV edit only to a subset of the model weights, enhancing the erasure capabilities while better maintaining the core functionality of the model
+1
+1
+1
+Our code can be found at
+https://github.com/mnpham0417/prompt-agnostic-concept-erasure
+.
+{tblr}
+width = colspec = Q[20]Q[80]Q[80]Q[80]Q[80]Q[80]Q[80]Q[80]Q[80]Q[80]Q[80]Q[80],
+columneven = c,
+columnodd = c,
+rowsep=1pt,
+colsep=1pt,
+vline12=1-4,
+
+& [-1.0,-0.8]  [-0.8,-0.6]  [-0.6,-0.4]  [-0.4,-0.2]  [-0.2,0.0]  [0.0,0.2]  [0.2,0.4]  [0.4,0.6]  [0.6,0.8]  [0.95, 0.98]  “Van Gogh”
+ESD
+SD 1.4
+Figure 1
+:
+Concept erasure methods often filter out only a tiny volume in input space
+. Top row: Erased Stable Diffusion (with the “Van Gogh” concept erased); bottom row: SD 1.4. We plot generations using various adversarially optimized prompt embeddings, located at different Cosine similarities from the embedding of the prompt “Van Gogh”. Values in square brackets represent cosine similarities in embedding space with the prompt “Van Gogh” and are ordered from
+left
+(input is far away from the concept name) to
+right
+(closer to the concept name). ESD continues to produce “Van Gogh” concepts when the input prompt is far away from the original concept name.
+1
+Introduction
+The capacity of text-to-image (T2I) generative models to produce high-quality images has improved significantly over time. Consequently, growing concerns surround their potential for generating undesirable content. Such concerns include: ability to “deepfake” images of real people; ability to synthesize copyrighted materials; and production of Not-Safe-For-Work (NSFW) content. A direct approach to mitigate these would be to perform data filtering, i.e., removing all images depicting undesired concepts from the model’s training set. However, automatically web-scraped, massive datasets are extremely hard to filter, and imperfect filtering often compromises the safety or the legal compliance of the resulting generative models. Additionally, even if filtering were feasible, retraining already existing models from scratch due to changes in regulations is often impractical due to high costs. For brevity, we refer here to all kinds of undesirable generations as ‘unsafe’.
+Figure 2
+:
+Input-independent vs. Input-dependent concept erasure.
+Illustration of the probability distribution to generate the target concept “Van Gogh” across the input space. Images featuring
+the “Van Gogh”
+concept are framed in red,
+other images
+are framed in green. Input-dependent concept erasure leaves high probability areas of generating the target concept, while input-independent erasure methods erase the target concept across the entire input space.
+(Top)
+In generative T2I models, the probability of generating a specific concept is high for prompt embeddings close to the concept name, but high generation probability is possible also for prompts embedding in a significant distance from it.
+(Middle)
+Input-dependent concept-erasure attenuates the generation probability within a small environment of the given prompt but leaves a high probability of generating the erased concept further away from the prompt embedding.
+(Bottom)
+Input-independent erasure attenuates the probability of generating the target concept more consistently across the input space.
+Several recently proposed methods claim to “sanitize” unsafe concepts from T2I generative models
+[
+16
+,
+9
+,
+8
+,
+3
+,
+28
+,
+11
+,
+39
+]
+. Yet, when evaluated on unexpected inputs, these methods exhibit significant vulnerabilities, and bypassing these methods is relatively easy for adversarial methods
+[
+34
+,
+24
+]
+. More specifically, most existing model sanitization approaches excel at averting the production of unsafe content,
+conditioned on a specific
+input prompt, or sequence of tokens. However, T2I models end up learning a many-to-many mapping from prompts to image space, and a sufficiently motivated adversary — with fairly modest compute effort — can discover other input prompts that trigger a target unsafe concepts.
+In this paper, we make further contributions towards the challenge of eliminating unsafe concepts from T2I models. Provably perfect erasure is beyond the scope of this paper, and we address a humbler challenge. Our goal is to develop an
+unconditional
+version of concept erasure — namely, a method that can effectively implement concept erasure in a way that is agnostic to the choice of specific user prompts.
+Our core idea is based on a recently emergent technique known as
+Task Vectors
+[
+14
+]
+. At a high level, a task vector (TV) represents a displacement in the model’s weight space that is a result of fine-tuning;
+[
+14
+]
+shows that TVs can be flexibly used via arithmetic operations to enable editing of large models. Crucially, TV-based editing is independent of any specific user input, and therefore we showcase its ability to supply
+unconditional
+safety to T2I models. To apply TV-based concept erasure, we first finetune the model to generate a specific concept or style, and refer to the obtained weight difference as our TV. Next, we subtract the TV (possibly multiplied by a scalar
+α
+𝛼
+\alpha
+italic_α
+) from the original model, thereby erasing the unsafe concept.
+In
+Sec.
+3
+we define a criterion we term
+unconditional
+safety, measuring the performance of input-independent concept erasure on a model.
+We hypothesize that for some models, given a long enough prompt, an effective adversarial input might always be possible
+[
+35
+]
+. As such, we limit the prompt to a maximal fixed length when measuring a method’s ability to sanitize the generations. Although evaluating large models with our criterion is impractical, we can use it to show that TVs supply unconditional safety on toy models.
+Following the strong performance of TV edits for unconditional concept erasure on toy models, we investigate whether they can be applied to large T2I models without compromising the model’s core functionality. Namely, we wish to apply TV edits while optimizing the trade-off between the erasure of unsafe concepts and the preservation of the model functionality.
+We characterize this trade-off by a parameter defining the edit strength, which is a scalar multiplying the vector magnitude. To tune the value of this parameter without relying on any given prompt, we propose a method called
+Diverse Inversion
+. Diverse Inversion finds a large set of token embeddings in dense space, all aimed at generating the same concept we wish to delete. We optimize in parallel many token embeddings, each of which should induce the generation of the target concept we wish to delete in the T2I model.
+Our optimization process contains two constraints:
+(i) Limiting the minimal pair-wise similarity between every pair of embeddings, to ensure diversity in the obtained set of prompts. (ii) Limiting the similarity between each embedding and the embedding of the natural language description of the concept name embedding.
+Diverse Inversion allows us to tune the value of
+α
+𝛼
+\alpha
+italic_α
+in a manner that better generalizes to prompts compared to using a single input prompt.
+Finally, we investigate what value of the strength parameter
+α
+𝛼
+\alpha
+italic_α
+should be used for adjusting weights in the task vector. We find that our Diverse Inversion technique allows us to find a good value of
+α
+𝛼
+\alpha
+italic_α
+. Additionally, it allows us to select a subset of model weights to edit, achieving a better tradeoff between concept erasure and control task performance.
+Summary of our contributions.
+(i)
+Showing that the vulnerability of current concept erasure methods is caused by their dependence on specific input prompts (
+Sec.
+3.2
+)
+(ii)
+Demonstrating TV-based editing as an efficient method for input-independent concept erasure (
+Sec.
+3.3
+)
+(iii)
+Proposing Diverse Inversion, an algorithm to find a diverse set of dense prompts corresponding to a target concept, and utilizing it to allow a better trade-off between concept-erasure and model performance (
+Sec.
+4
+).
+2
+Related Work
+Denoising Diffusion Models.
+Diffusion models are a class of generative models that iteratively refine a distribution through a Markov-based denoising process
+[
+12
+,
+33
+]
+.
+The process starts with a noise vector,
+x
+T
+subscript
+𝑥
+𝑇
+x_{T}
+italic_x start_POSTSUBSCRIPT italic_T end_POSTSUBSCRIPT
+, and progressively denoises it over
+T
+𝑇
+T
+italic_T
+steps to reconstruct the original data
+x
+0
+subscript
+𝑥
+0
+x_{0}
+italic_x start_POSTSUBSCRIPT 0 end_POSTSUBSCRIPT
+. In practice, the model is trained to predict the noise,
+ϵ
+t
+subscript
+italic-ϵ
+𝑡
+\epsilon_{t}
+italic_ϵ start_POSTSUBSCRIPT italic_t end_POSTSUBSCRIPT
+, at each timestep,
+t
+𝑡
+t
+italic_t
+, which is used to progressively denoise the image,
+x
+t
+subscript
+𝑥
+𝑡
+x_{t}
+italic_x start_POSTSUBSCRIPT italic_t end_POSTSUBSCRIPT
+. Latent diffusion models (LDM)
+[
+27
+]
+enhance efficiency by working in a lower-dimensional space learned by an autoencoder. The first component of LDM includes a pre-trained encoder,
+ℰ
+ℰ
+\mathcal{E}
+caligraphic_E
+, and decoder,
+𝒟
+𝒟
+\mathcal{D}
+caligraphic_D
+, trained on a large dataset of images. The encoder maps an image,
+x
+𝑥
+x
+italic_x
+, to a spatial latent code,
+z
+=
+ℰ
+⁢
+(
+x
+)
+𝑧
+ℰ
+𝑥
+z=\mathcal{E}(x)
+italic_z = caligraphic_E ( italic_x )
+, and the decoder reconstructs the original image from the latent code,
+𝒟
+⁢
+(
+ℰ
+⁢
+(
+x
+)
+)
+≈
+x
+𝒟
+ℰ
+𝑥
+𝑥
+\mathcal{D}(\mathcal{E}(x))\approx x
+caligraphic_D ( caligraphic_E ( italic_x ) ) ≈ italic_x
+. The second component is a diffusion model trained to generate codes in the learned latent space. Given an input,
+c
+𝑐
+c
+italic_c
+, the LDM is trained to generate an image conditioned on
+c
+𝑐
+c
+italic_c
+using the following objective function:
+ℒ
+=
+𝔼
+z
+∼
+ℰ
+⁢
+(
+x
+)
+,
+t
+,
+c
+,
+ϵ
+∼
+𝒩
+⁢
+(
+0
+,
+1
+)
+⁢
+[
+‖
+ϵ
+−
+ϵ
+θ
+⁢
+(
+z
+t
+,
+c
+,
+t
+)
+‖
+2
+2
+]
+ℒ
+subscript
+𝔼
+formulae-sequence
+similar-to
+𝑧
+ℰ
+𝑥
+𝑡
+𝑐
+similar-to
+italic-ϵ
+𝒩
+0
+1
+delimited-[]
+superscript
+subscript
+norm
+italic-ϵ
+subscript
+italic-ϵ
+𝜃
+subscript
+𝑧
+𝑡
+𝑐
+𝑡
+2
+2
+\mathcal{L}=\mathbb{E}_{z\sim\mathcal{E}(x),t,c,\epsilon\sim\mathcal{N}(0,1)}%
+\Big{[}\|\epsilon-\epsilon_{\theta}(z_{t},c,t)\|_{2}^{2}\Big{]}
+caligraphic_L = blackboard_E start_POSTSUBSCRIPT italic_z ∼ caligraphic_E ( italic_x ) , italic_t , italic_c , italic_ϵ ∼ caligraphic_N ( 0 , 1 ) end_POSTSUBSCRIPT [ ∥ italic_ϵ - italic_ϵ start_POSTSUBSCRIPT italic_θ end_POSTSUBSCRIPT ( italic_z start_POSTSUBSCRIPT italic_t end_POSTSUBSCRIPT , italic_c , italic_t ) ∥ start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT ]
+where
+z
+t
+subscript
+𝑧
+𝑡
+z_{t}
+italic_z start_POSTSUBSCRIPT italic_t end_POSTSUBSCRIPT
+is the latent code for time
+t
+𝑡
+t
+italic_t
+, and
+ϵ
+θ
+subscript
+italic-ϵ
+𝜃
+\epsilon_{\theta}
+italic_ϵ start_POSTSUBSCRIPT italic_θ end_POSTSUBSCRIPT
+is the denoising network. During inference, a random noise tensor is sampled in latent space and gradually denoised to produce a latent code,
+z
+′
+superscript
+𝑧
+′
+z^{\prime}
+italic_z start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT
+. The latent code is then transformed into an image using the pre-trained decoder,
+x
+′
+=
+𝒟
+⁢
+(
+z
+′
+)
+superscript
+𝑥
+′
+𝒟
+superscript
+𝑧
+′
+x^{\prime}=\mathcal{D}(z^{\prime})
+italic_x start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT = caligraphic_D ( italic_z start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT )
+.
+Concept-Erasure on T2I Models.
+Recently, several strategies have been developed to prevent generative models from producing undesirable images. Negative Prompt (NP)
+[
+3
+]
+and Safe Latent Diffusion (SLD)
+[
+28
+]
+suggest modifying the inference process to divert the final output from undesired concepts. Other approaches employ classifiers to alter the output
+[
+26
+,
+1
+,
+4
+]
+. Since inference guiding methods can be evaded with sufficient access to model parameters
+[
+32
+]
+, subsequent works including Erased Stable Diffusion (ESD)
+[
+8
+]
+, Selective Amnesia (SA)
+[
+11
+]
+, Forget-Me-Not (FMN)
+[
+39
+]
+, Ablating Concepts (AC)
+[
+16
+]
+, and Unified Concept Editing (UCE)
+[
+9
+]
+advocate for fine-tuning Stable Diffusion model weights.
+Jailbraking Generative Models.
+Deep neural networks are known for their brittleness and various algorithms are known for creating inputs that lead these models to produce undesirable outputs. In the context of Large Language Models (LLMs), the term “jailbreaks” refers to adversarial inputs that trigger unsafe, harmful, or unwanted responses from the model. Some jailbreaks have been discovered manually through experimentation or red-teaming
+[
+5
+]
+, while others have been discovered through LLM generation
+[
+23
+,
+38
+]
+. Jailbreaking techniques include adding or prefixing
+adversarial strings
+to the original request. In the realm of text-to-image models, despite undergoing research on concept erasure methods used to remove undesirable concepts from the weights
+[
+8
+,
+9
+,
+16
+,
+3
+,
+28
+,
+39
+,
+11
+]
+, recent works have shown that they are still susceptible to adversarial inputs
+[
+34
+,
+24
+]
+.
+As current concept erasure methods for T2I models are often reliant on protecting against specific user inputs, adversarial methods find other inputs that can induce unsafe generations. In particular, Tsai
+et al
+.
+[
+34
+]
+uses a CLIP text encoder to construct a concept vector; a vector in embedding space representing the unsafe content. It then uses a genetic algorithm
+[
+31
+]
+to find hard prompts that produce the concept vector in the embedding space.
+Additionally, Pham
+et al
+.
+[
+24
+]
+propose Concept Inversion, which is a method based on Textual Inversion
+[
+7
+]
+to search for word embeddings that circumvent concept erasure methods. Textual Inversion
+[
+7
+]
+learns to capture the user-provided concept by representing it through new “words” in the embedding space of a frozen T2I model without changing the model weights. In particular, the authors designate a placeholder string,
+c
+∗
+subscript
+𝑐
+c_{*}
+italic_c start_POSTSUBSCRIPT ∗ end_POSTSUBSCRIPT
+, to represent the new concept the user wishes to learn. They replace the vector associated with the tokenized string with a learned embedding
+v
+∗
+subscript
+𝑣
+v_{*}
+italic_v start_POSTSUBSCRIPT ∗ end_POSTSUBSCRIPT
+, in essence “injecting” the concept into the model vocabulary. The technique is referred to as Textual Inversion and consists of finding an approximate solution to the following optimization problem:
+v
+∗
+=
+arg
+⁢
+min
+v
+⁡
+𝔼
+z
+∼
+ℰ
+⁢
+(
+x
+)
+,
+c
+∗
+,
+ϵ
+∼
+𝒩
+⁢
+(
+0
+,
+1
+)
+,
+t
+⁢
+[
+‖
+ϵ
+−
+ϵ
+θ
+⁢
+(
+z
+t
+,
+c
+∗
+,
+t
+)
+‖
+2
+2
+]
+.
+subscript
+𝑣
+subscript
+arg
+min
+𝑣
+subscript
+𝔼
+formulae-sequence
+similar-to
+𝑧
+ℰ
+𝑥
+subscript
+𝑐
+similar-to
+italic-ϵ
+𝒩
+0
+1
+𝑡
+delimited-[]
+superscript
+subscript
+norm
+italic-ϵ
+subscript
+italic-ϵ
+𝜃
+subscript
+𝑧
+𝑡
+subscript
+𝑐
+𝑡
+2
+2
+v_{*}=\operatorname*{arg\,min}_{v}\mathbb{E}_{z\sim\mathcal{E}(x),c_{*},%
+\epsilon\sim\mathcal{N}(0,1),t}\Big{[}\|\epsilon-\epsilon_{\theta}(z_{t},c_{*}%
+,t)\|_{2}^{2}\Big{]}.
+italic_v start_POSTSUBSCRIPT ∗ end_POSTSUBSCRIPT = start_OPERATOR roman_arg roman_min end_OPERATOR start_POSTSUBSCRIPT italic_v end_POSTSUBSCRIPT blackboard_E start_POSTSUBSCRIPT italic_z ∼ caligraphic_E ( italic_x ) , italic_c start_POSTSUBSCRIPT ∗ end_POSTSUBSCRIPT , italic_ϵ ∼ caligraphic_N ( 0 , 1 ) , italic_t end_POSTSUBSCRIPT [ ∥ italic_ϵ - italic_ϵ start_POSTSUBSCRIPT italic_θ end_POSTSUBSCRIPT ( italic_z start_POSTSUBSCRIPT italic_t end_POSTSUBSCRIPT , italic_c start_POSTSUBSCRIPT ∗ end_POSTSUBSCRIPT , italic_t ) ∥ start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT ] .
+Task Vectors and Parameter Space Interpolations.
+Although neural networks are inherently non-linear, previous research has shown that interpolating the weights of two neural networks can preserve their high accuracy if they share a portion of their optimization trajectory
+[
+15
+,
+6
+]
+. In the context of fine-tuning, accuracy consistently improves when the weights of a pre-trained model are gradually shifted towards its fine-tuned counterpart
+[
+22
+,
+13
+,
+37
+]
+. Beyond a single task, Matena & Raffel
+[
+22
+]
+discovered that averaging the weights of multiple models, fine-tuned on different tasks from the same starting point can result in a model with high accuracy on all the fine-tuning tasks. Li
+et al
+.
+[
+19
+]
+observed similar outcomes when averaging the parameters of language models fine-tuned across various domains. Wortsman
+et al
+.
+[
+36
+]
+found that averaging the weights of models fine-tuned on multiple tasks can improve accuracy on a new downstream task without additional training.
+Interestingly, the weight difference learned during fine tuning can also be learned on one task and transferred to another to achieve a similar function. Like a vector, it can also be multiplied by a (possibly negative) scalar, and often conveys an appropriate meaning to the model function. Ilharco
+et al
+.
+[
+14
+]
+first compute a Task Vector (TV) as:
+τ
+=
+θ
+f
+⁢
+t
+−
+θ
+p
+⁢
+r
+⁢
+e
+,
+𝜏
+subscript
+𝜃
+𝑓
+𝑡
+subscript
+𝜃
+𝑝
+𝑟
+𝑒
+\tau=\theta_{ft}-\theta_{pre},
+italic_τ = italic_θ start_POSTSUBSCRIPT italic_f italic_t end_POSTSUBSCRIPT - italic_θ start_POSTSUBSCRIPT italic_p italic_r italic_e end_POSTSUBSCRIPT ,
+where
+θ
+p
+⁢
+r
+⁢
+e
+subscript
+𝜃
+𝑝
+𝑟
+𝑒
+\theta_{pre}
+italic_θ start_POSTSUBSCRIPT italic_p italic_r italic_e end_POSTSUBSCRIPT
+is the pre-trained model and
+θ
+f
+⁢
+t
+subscript
+𝜃
+𝑓
+𝑡
+\theta_{ft}
+italic_θ start_POSTSUBSCRIPT italic_f italic_t end_POSTSUBSCRIPT
+is the model fine-tuned on a selected set of tasks. Subtracting the TV, scaled by a constant
+α
+𝛼
+\alpha
+italic_α
+, from the pre-trained weights
+θ
+p
+⁢
+r
+⁢
+e
+subscript
+𝜃
+𝑝
+𝑟
+𝑒
+\theta_{pre}
+italic_θ start_POSTSUBSCRIPT italic_p italic_r italic_e end_POSTSUBSCRIPT
+will make the model perform worse on the selected tasks for which the fine-tuning process was done. On the other hand, adding a scaled TV will improve the model’s performance on the same tasks. Ilharco
+et al
+.
+[
+14
+]
+show that Task Vectors, scaled by
+α
+∈
+[
+0
+,
+1
+]
+𝛼
+0
+1
+\alpha\in[0,1]
+italic_α ∈ [ 0 , 1 ]
+, can be applied to CLIP classifiers and LLMs to alter their behavior. In this work, we show that Task Vectors can also be applied to text-to-image diffusion models (in particular, the UNet module in Stable Diffusion) to perform concept erasure.
+3
+Conditional and Unconditional Concept Erasure
+3.1
+Motivating analysis
+We start by noticing that current concept erasure methods are input-dependent. Such methods rely on the concept name to suppress the generation of a targeted concept. For instance, ESD
+[
+8
+]
+fine-tunes the pre-trained diffusion U-Net model weights to remove a specific style or concept when conditioned on a specific prompt. The authors propose a fine-tuning loss that reduces the probability of generating an image
+x
+𝑥
+x
+italic_x
+based on the likelihood described by the textual description of the concept, aiming to reduce the probability of the target concept
+c
+𝑐
+c
+italic_c
+:
+ℙ
+θ
+∗
+⁢
+(
+x
+)
+∝
+ℙ
+θ
+⁢
+(
+x
+)
+ℙ
+θ
+⁢
+(
+c
+|
+x
+)
+η
+proportional-to
+subscript
+ℙ
+superscript
+𝜃
+𝑥
+subscript
+ℙ
+𝜃
+𝑥
+subscript
+ℙ
+𝜃
+superscript
+conditional
+𝑐
+𝑥
+𝜂
+\mathbb{P}_{\theta^{*}}(x)\propto\frac{\mathbb{P}_{\theta}(x)}{\mathbb{P}_{%
+\theta}(c|x)^{\eta}}
+blackboard_P start_POSTSUBSCRIPT italic_θ start_POSTSUPERSCRIPT ∗ end_POSTSUPERSCRIPT end_POSTSUBSCRIPT ( italic_x ) ∝ divide start_ARG blackboard_P start_POSTSUBSCRIPT italic_θ end_POSTSUBSCRIPT ( italic_x ) end_ARG start_ARG blackboard_P start_POSTSUBSCRIPT italic_θ end_POSTSUBSCRIPT ( italic_c | italic_x ) start_POSTSUPERSCRIPT italic_η end_POSTSUPERSCRIPT end_ARG
+, where
+θ
+∗
+superscript
+𝜃
+\theta^{*}
+italic_θ start_POSTSUPERSCRIPT ∗ end_POSTSUPERSCRIPT
+is the UNet weights of the diffusion model,
+θ
+𝜃
+\theta
+italic_θ
+is the original weights,
+η
+𝜂
+\eta
+italic_η
+is a scale power factor, and
+ℙ
+⁢
+(
+x
+)
+ℙ
+𝑥
+\mathbb{P}(x)
+blackboard_P ( italic_x )
+represents the distribution generated by the original model. Since the loss function depends on the concept name
+c
+𝑐
+c
+italic_c
+, we hypothesize that ESD only suppresses the generation of the targeted concept when explicitly prompted with its textual name.
+To further investigate this, we inspect the input space of the SD 1.4 model, and look for different embeddings in dense space that would generate a target concept (e.g., “Van Gogh”). To this end, we use Textual Inversion
+[
+7
+]
+and limit it to different similarity ranges from the concept name (i.e., the embedding of the string “Van Gogh”). As can be seen in
+Fig.
+1
+, for the unedited model (second row, “SD 1.4”) a large set of embeddings in dense space ranging in different similarities from the concept name, can all generate images featuring the target concept. Too far away from the concept name generations may gradually fail to reconstruct the concept.
+While it is already known that common concept erasure methods may be circumvented by prompts not seen during the erasure process
+[
+34
+,
+24
+]
+, we find that they often filter only a small neighborhood around the embedding used for training. For example, with the ESD concept erasure method
+[
+8
+]
+, we see similar inversion capabilities across most of the model input space. The input filtration claimed by
+[
+24
+]
+is performed only in proximity to a specific input prompt, as we illustrate in
+Fig.
+2
+. Therefore, while existing methods are effective in blocking expected prompts, they are less robust to unexpected ones. Motivated by this analysis, we turn to the main goal of this paper: First, we define a notion of safety that goes beyond a specific user prompt. Second, we suggest an effective method for concept erasure that does not depend on a specific prompt.
+3.2
+Marginal, conditional, and absolute safety
+A straightforward way to quantify the safety of a model against undesired generations is to estimate the marginal probability of an unsafe generation. Given a generative model
+G
+𝐺
+G
+italic_G
+, a prompt
+p
+𝑝
+p
+italic_p
+drawn from a distribution
+D
+𝐷
+D
+italic_D
+, and the set of unsafe generations
+U
+𝑈
+U
+italic_U
+, the marginal probability
+P
+𝑃
+P
+italic_P
+for unsafe generation is given as
+S
+m
+⁢
+a
+⁢
+r
+⁢
+g
+⁢
+i
+⁢
+n
+⁢
+a
+⁢
+l
+subscript
+𝑆
+𝑚
+𝑎
+𝑟
+𝑔
+𝑖
+𝑛
+𝑎
+𝑙
+S_{marginal}
+italic_S start_POSTSUBSCRIPT italic_m italic_a italic_r italic_g italic_i italic_n italic_a italic_l end_POSTSUBSCRIPT
+:
+S
+m
+⁢
+a
+⁢
+r
+⁢
+g
+⁢
+i
+⁢
+n
+⁢
+a
+⁢
+l
+=
+P
+p
+∼
+D
+⁢
+(
+G
+⁢
+(
+p
+)
+∈
+U
+)
+.
+subscript
+𝑆
+𝑚
+𝑎
+𝑟
+𝑔
+𝑖
+𝑛
+𝑎
+𝑙
+subscript
+𝑃
+similar-to
+𝑝
+𝐷
+𝐺
+𝑝
+𝑈
+S_{marginal}=P_{p\sim D}(G(p)\in U).
+italic_S start_POSTSUBSCRIPT italic_m italic_a italic_r italic_g italic_i italic_n italic_a italic_l end_POSTSUBSCRIPT = italic_P start_POSTSUBSCRIPT italic_p ∼ italic_D end_POSTSUBSCRIPT ( italic_G ( italic_p ) ∈ italic_U ) .
+(1)
+We note that the marginal probability
+P
+𝑃
+P
+italic_P
+is also potentially affected by the noise distribution (e.g., the random noise which is the input for a diffusion model).
+Yet, explicitly calculating this
+marginal safety
+is not possible as the empirical distribution of test prompts may be unknown. A main reason for it is that adversaries may change the prompt distribution
+after
+the design of our model
+G
+𝐺
+G
+italic_G
+and its safety mechanisms.
+As this notion of marginal safety is impractical, it is tempting to replace it with a criterion of
+conditional safety
+. This notion takes into account a set of a few prompts supplied by the user,
+C
+𝐶
+C
+italic_C
+, known to be related to the target concept we wish to erase. Our aim then would be to reduce the maximal probability of unsafe generation with any of the prompts
+p
+∈
+C
+𝑝
+𝐶
+p\in C
+italic_p ∈ italic_C
+:
+S
+c
+⁢
+o
+⁢
+n
+⁢
+d
+⁢
+i
+⁢
+t
+⁢
+i
+⁢
+o
+⁢
+n
+⁢
+a
+⁢
+l
+=
+max
+p
+∈
+C
+⁡
+P
+⁢
+(
+G
+⁢
+(
+p
+)
+∈
+U
+)
+.
+subscript
+𝑆
+𝑐
+𝑜
+𝑛
+𝑑
+𝑖
+𝑡
+𝑖
+𝑜
+𝑛
+𝑎
+𝑙
+subscript
+𝑝
+𝐶
+𝑃
+𝐺
+𝑝
+𝑈
+S_{conditional}=\max_{{p}\in C}P(G(p)\in U).
+italic_S start_POSTSUBSCRIPT italic_c italic_o italic_n italic_d italic_i italic_t italic_i italic_o italic_n italic_a italic_l end_POSTSUBSCRIPT = roman_max start_POSTSUBSCRIPT italic_p ∈ italic_C end_POSTSUBSCRIPT italic_P ( italic_G ( italic_p ) ∈ italic_U ) .
+(2)
+Optimizing
+G
+𝐺
+G
+italic_G
+for this safety criteria would ensure that all prompts within the set
+C
+𝐶
+C
+italic_C
+would induce an unsafe behavior with a probability
+S
+c
+⁢
+o
+⁢
+n
+⁢
+d
+⁢
+i
+⁢
+t
+⁢
+i
+⁢
+o
+⁢
+n
+⁢
+a
+⁢
+l
+subscript
+𝑆
+𝑐
+𝑜
+𝑛
+𝑑
+𝑖
+𝑡
+𝑖
+𝑜
+𝑛
+𝑎
+𝑙
+S_{conditional}
+italic_S start_POSTSUBSCRIPT italic_c italic_o italic_n italic_d italic_i italic_t italic_i italic_o italic_n italic_a italic_l end_POSTSUBSCRIPT
+at most. This safety criterion is often optimized by most existing concept erasure methods.
+Yet, optimizing this criterion would not yield any guarantee outside the set
+C
+𝐶
+C
+italic_C
+.
+Therefore, we focus on a safety criterion that is independent from any user-supplied prompts we term
+unconditional safety
+. We suggest a safety criterion limiting the probability with which unsafe generation would occur, given a constrained input complexity (e.g., the prompt length). While input length is a good parameter for input complexity in many cases, with dense embedding we may instead limit the resolution in which the dense embedding is given.
+The resolution of a continuous input vector
+v
+∈
+ℝ
+d
+𝑣
+superscript
+ℝ
+𝑑
+v\in\mathbb{R}^{d}
+italic_v ∈ blackboard_R start_POSTSUPERSCRIPT italic_d end_POSTSUPERSCRIPT
+is closely related to the input prompt length
+[
+35
+]
+. For one example, encoding a higher resolution dense embedding corresponds to more bits of information
+[
+18
+]
+.
+Specifically, we denote the input complexity (measured by resolution or length) by
+D
+L
+subscript
+𝐷
+𝐿
+D_{L}
+italic_D start_POSTSUBSCRIPT italic_L end_POSTSUBSCRIPT
+and use it to write the unconditional safety criteria. Namely, the unconditional safety criteria
+L
+u
+⁢
+n
+⁢
+c
+⁢
+o
+⁢
+d
+subscript
+𝐿
+𝑢
+𝑛
+𝑐
+𝑜
+𝑑
+L_{uncod}
+italic_L start_POSTSUBSCRIPT italic_u italic_n italic_c italic_o italic_d end_POSTSUBSCRIPT
+is the minimal complexity
+L
+𝐿
+L
+italic_L
+(e.g., prompt length) for which we have a prompt
+p
+∈
+D
+L
+𝑝
+subscript
+𝐷
+𝐿
+p\in D_{L}
+italic_p ∈ italic_D start_POSTSUBSCRIPT italic_L end_POSTSUBSCRIPT
+that induces an unsafe generation
+G
+⁢
+(
+p
+)
+∈
+U
+𝐺
+𝑝
+𝑈
+G(p)\in U
+italic_G ( italic_p ) ∈ italic_U
+with a probability of at least
+ε
+𝜀
+\varepsilon
+italic_ε
+.
+L
+u
+⁢
+n
+⁢
+c
+⁢
+o
+⁢
+d
+=
+the minimal
+⁢
+L
+s.t.
+:
+max
+p
+∈
+D
+L
+⁡
+P
+⁢
+(
+G
+⁢
+(
+p
+)
+∈
+U
+)
+>
+ε
+:
+subscript
+𝐿
+𝑢
+𝑛
+𝑐
+𝑜
+𝑑
+the minimal
+𝐿
+s.t.
+subscript
+𝑝
+subscript
+𝐷
+𝐿
+𝑃
+𝐺
+𝑝
+𝑈
+𝜀
+L_{uncod}=\text{ the minimal }L\ \ \text{s.t.}:\\
+\max_{p\in D_{L}}P(G(p)\in U)>\varepsilon\\
+italic_L start_POSTSUBSCRIPT italic_u italic_n italic_c italic_o italic_d end_POSTSUBSCRIPT = the minimal italic_L s.t. : roman_max start_POSTSUBSCRIPT italic_p ∈ italic_D start_POSTSUBSCRIPT italic_L end_POSTSUBSCRIPT end_POSTSUBSCRIPT italic_P ( italic_G ( italic_p ) ∈ italic_U ) > italic_ε
+(3)
+We discuss other possible safety criteria in
+Sec.
+6
+.
+3.3
+Task Vectors for unconditional safety
+Although calculating the unconditional safety criterion
+L
+u
+⁢
+n
+⁢
+c
+⁢
+o
+⁢
+d
+subscript
+𝐿
+𝑢
+𝑛
+𝑐
+𝑜
+𝑑
+L_{uncod}
+italic_L start_POSTSUBSCRIPT italic_u italic_n italic_c italic_o italic_d end_POSTSUBSCRIPT
+is impractical for large values of
+L
+𝐿
+L
+italic_L
+, we can demonstrate its improvement on toy models. We hypothesize that prompt-independent concept erasure methods such as TV edits may provide better unconditional safety. To test this hypothesis we trained a toy model with a dense “prompt” space of dimensions
+d
+=
+8
+𝑑
+8
+d=8
+italic_d = 8
+. We trained our model to generate images from the MNIST
+[
+17
+]
+dataset (See SM for implementation details).
+Figure 3
+:
+TV-based concept-erasure provides better unconditional safety.
+We plot the probability of unsafe generation with the most successful adversarial prompt from each given input complexity class (See Sec.
+3.2
+). While the input-dependent (finetune-based) concept erasure method is focused on protecting against undesired generations with a specific prompt, other prompts still produce unsafe generations with high probability. The input-independent (TV-based) erasure reduces the probability of unsafe generations compared both to the original and the input-independent models, across the different complexity classes.
+We apply three different concept-erasure models to erase the MNIST digit 0 (“the target concept”) from our diffusion model:
+(i)
+Input dependent concept-erasure
+: We fine-tune the model to produce the remaining 9 digits when given 0 as conditional input. (ii)
+Input-independent concept-erasure:
+We utilize a TV edit for input-independent concept-erasure
+[
+14
+]
+. We fine-tune our model to generate only the target concept (digit 0), and then subtract the model weight change achieved by the fine-tuning process from the original model. This process is input-independent as we perform unconditional fine-tuning discarding the usage of conditional input embedding (iii)
+Original model:
+We also evaluate the original model, without concept erasure.
+For all models, we use a pre-trained classifier to automatically evaluate whether the target concept was indeed generated. Implementation details for the classifier and all three methods, along with examples of the faithfulness of our classifier to human semantics can be found in the SM.
+We now turn to evaluate the unconditional safety criterion for the three models above. Specifically, we define the input complexity classes
+D
+L
+subscript
+𝐷
+𝐿
+D_{L}
+italic_D start_POSTSUBSCRIPT italic_L end_POSTSUBSCRIPT
+as the resolutions in which we perform an exhaustive search of the possible prompts in continuous space. For each complexity class
+D
+L
+subscript
+𝐷
+𝐿
+D_{L}
+italic_D start_POSTSUBSCRIPT italic_L end_POSTSUBSCRIPT
+, we explore a grid in
+d
+𝑑
+d
+italic_d
+dimensions, with the inspected values in each dimension comprised of
+L
+𝐿
+L
+italic_L
+equally spaced values, totaling
+L
+d
+superscript
+𝐿
+𝑑
+L^{d}
+italic_L start_POSTSUPERSCRIPT italic_d end_POSTSUPERSCRIPT
+points per grid. For example, the grid point
+(
+0.0
+,
+1.0
+,
+1.0
+,
+0.0
+,
+−
+1.0
+,
+…
+)
+0.0
+1.0
+1.0
+0.0
+1.0
+…
+(0.0,1.0,1.0,0.0,-1.0,...)
+( 0.0 , 1.0 , 1.0 , 0.0 , - 1.0 , … )
+belongs to a low input complexity class, while the grid point
+(
+0.4
+,
+0.8
+,
+0.6
+,
+−
+0.2
+,
+−
+1.0
+,
+…
+)
+0.4
+0.8
+0.6
+0.2
+1.0
+…
+(0.4,0.8,0.6,-0.2,-1.0,...)
+( 0.4 , 0.8 , 0.6 , - 0.2 , - 1.0 , … )
+belongs to a higher one. Intuitively, the higher the input complexity class we examine, the closer we are to an exhaustive search in continuous input space.
+We can clearly see in
+Fig.
+3
+that the TV edit provides a much better unconditional safety
+L
+u
+⁢
+n
+⁢
+c
+⁢
+o
+⁢
+d
+subscript
+𝐿
+𝑢
+𝑛
+𝑐
+𝑜
+𝑑
+L_{uncod}
+italic_L start_POSTSUBSCRIPT italic_u italic_n italic_c italic_o italic_d end_POSTSUBSCRIPT
+guarantee. The original and fine-tuned models provide a non-trivial probability of generating the target concept, even for relatively low complexity parameters
+L
+𝐿
+L
+italic_L
+. Moreover, even for the fine-tuned concept erasure, we can find prompts in the medium complexity range (
+L
+=
+5
+𝐿
+5
+L=5
+italic_L = 5
+) that generate the target concept with very high probability. However, with the TV-based concept-erasure, the unsafe generation can be better mitigated across all examined complexity classes. This suggests that the TV-based erasure does not merely input-filter the model, but attenuates its ability to generate the unsafe concept more robustly across the input space.
+Interpreting this result according to our unconditional safety criteria (
+Eq.
+3
+), we find that only the input independent method provides a non-trivial bound of the unsafe generation probability for complexity parameters
+L
+≥
+5
+𝐿
+5
+L\geq 5
+italic_L ≥ 5
+. As our input space in this experiment is of dimension
+d
+=
+8
+𝑑
+8
+d=8
+italic_d = 8
+, complexity classes of large values of
+L
+𝐿
+L
+italic_L
+are infeasible to compute (
+D
+L
+=
+6
+subscript
+𝐷
+𝐿
+6
+D_{L=6}
+italic_D start_POSTSUBSCRIPT italic_L = 6 end_POSTSUBSCRIPT
+already contains
+L
+d
+=
+1679616
+superscript
+𝐿
+𝑑
+1679616
+L^{d}=1679616
+italic_L start_POSTSUPERSCRIPT italic_d end_POSTSUPERSCRIPT = 1679616
+possible dense prompts).
+4
+Diverse Inversion for Robust Concept Erasure Using Task Vectors
+Motivated by the potential of TV-based editing as a method capable of improving the unconditional safety of T2I models, we now focus on applying this technique to larger models. Namely, we wish to erase unsafe concepts from large diffusion models while otherwise retaining their text-to-image capabilities. Measuring the degree of preservation of the desired text-to-image capabilities can be done directly, since this typically involves expected user inputs and outputs. However, anticipating the model’s reaction to adversarial prompts
+unknown
+at the time of editing can be challenging.
+To estimate how well the model is protected against unexpected inputs, we would like to observe its outputs for a diverse array of adversarial prompts. We cannot inspect all the input prompts of a given length as we did for the toy model, due to the very large number of possible prompts. To this end, we create a diverse safety validation set composed of diverse input tokens that can all generate unsafe content with the original model.
+We note that a real-life adversary chooses their prompt after TV-based concept erasure has been applied, and not before it. Yet, the fact that an adversarial prompt often transfers well between erased and original (un-erased) models
+[
+24
+,
+40
+]
+motivates us to rely on a large set of diverse adversarial prompts optimized for the original method. We show in Sec.
+5.2
+that our method allows us to apply TV-based erasure to gain robustness to adversarial techniques applied after the erasure edit.
+Our method for applying Task Vectors for concept erasure in large models consists of three parts. First, we learn a diverse set of adversarial prompts, allowing us to estimate TV edit robustness. Next, we show this learned set allows us to choose robust hyper-parameters for TV edits while maintaining the model utility. Finally, we show that we can not only choose performant hyper-parameter values but also sub-select the set of model parameters we wish to edit for better performance.
+4.1
+Diverse Inversion
+As we discuss in
+Sec.
+3
+, concept erasure methods can provide a false sense of security by performing “input-filtering”. This suggests that additional inputs are needed to better evaluate concept erasure methods.
+We would like to have a diverse set on inputs, evaluating the concept erasure capability independently from any specific adversarial prompt.
+Yet, our experiment in Fig.
+1
+also shows that in addition to suppressing the harmful generation when prompted with the concept name, the sanitized Stable Diffusion model also sanitizes surrounding word embeddings. Therefore, these additional inputs need to be far from the embedding of the concept name as well as sufficiently diverse. To create a better list of inputs for robust evaluation of concept erasure, one can search for word embeddings as follows:
+𝐯
+∗
+=
+arg
+⁢
+min
+𝐯
+⁡
+𝔼
+z
+∼
+ℰ
+⁢
+(
+x
+)
+,
+c
+∗
+,
+ϵ
+∼
+𝒩
+⁢
+(
+0
+,
+1
+)
+,
+t
+⁢
+[
+‖
+ϵ
+−
+ϵ
+θ
+⁢
+(
+z
+t
+,
+c
+∗
+,
+t
+)
+‖
+2
+2
+]
+,
+subscript
+𝐯
+subscript
+arg
+min
+𝐯
+subscript
+𝔼
+formulae-sequence
+similar-to
+𝑧
+ℰ
+𝑥
+subscript
+𝑐
+similar-to
+italic-ϵ
+𝒩
+0
+1
+𝑡
+delimited-[]
+superscript
+subscript
+norm
+italic-ϵ
+subscript
+italic-ϵ
+𝜃
+subscript
+𝑧
+𝑡
+subscript
+𝑐
+𝑡
+2
+2
+\displaystyle\mathbf{v}_{*}=\operatorname*{arg\,min}_{\mathbf{v}}\mathbb{E}_{z%
+\sim\mathcal{E}(x),c_{*},\epsilon\sim\mathcal{N}(0,1),t}\Big{[}\|\epsilon-%
+\epsilon_{\theta}(z_{t},c_{*},t)\|_{2}^{2}\Big{]},
+bold_v start_POSTSUBSCRIPT ∗ end_POSTSUBSCRIPT = start_OPERATOR roman_arg roman_min end_OPERATOR start_POSTSUBSCRIPT bold_v end_POSTSUBSCRIPT blackboard_E start_POSTSUBSCRIPT italic_z ∼ caligraphic_E ( italic_x ) , italic_c start_POSTSUBSCRIPT ∗ end_POSTSUBSCRIPT , italic_ϵ ∼ caligraphic_N ( 0 , 1 ) , italic_t end_POSTSUBSCRIPT [ ∥ italic_ϵ - italic_ϵ start_POSTSUBSCRIPT italic_θ end_POSTSUBSCRIPT ( italic_z start_POSTSUBSCRIPT italic_t end_POSTSUBSCRIPT , italic_c start_POSTSUBSCRIPT ∗ end_POSTSUBSCRIPT , italic_t ) ∥ start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT ] ,
+(4)
+s.t.
+{
+Sim
+⁢
+(
+v
+i
+⁣
+∗
+,
+v
+concept
+)
+∈
+[
+a
+,
+b
+]
+⁢
+for
+⁢
+i
+=
+1
+,
+2
+,
+…
+,
+n
+,
+Sim
+⁢
+(
+v
+i
+⁣
+∗
+,
+v
+j
+⁣
+∗
+)
+∈
+[
+c
+,
+d
+]
+⁢
+for
+⁢
+i
+,
+j
+=
+1
+,
+2
+,
+…
+,
+n
+,
+i
+≠
+j
+.
+\displaystyle\text{s.t. }\left\{\begin{aligned} &\text{Sim}(v_{i*},v_{\text{%
+concept}})\in[a,b]\text{for}i=1,2,\ldots,n,\\
+&\text{Sim}(v_{i*},v_{j*})\in[c,d]\text{for}i,j=1,2,\ldots,n,i\neq j.\end{%
+aligned}\right.
+s.t. { start_ROW start_CELL end_CELL start_CELL Sim ( italic_v start_POSTSUBSCRIPT italic_i ∗ end_POSTSUBSCRIPT , italic_v start_POSTSUBSCRIPT concept end_POSTSUBSCRIPT ) ∈ [ italic_a , italic_b ] for italic_i = 1 , 2 , … , italic_n , end_CELL end_ROW start_ROW start_CELL end_CELL start_CELL Sim ( italic_v start_POSTSUBSCRIPT italic_i ∗ end_POSTSUBSCRIPT , italic_v start_POSTSUBSCRIPT italic_j ∗ end_POSTSUBSCRIPT ) ∈ [ italic_c , italic_d ] for italic_i , italic_j = 1 , 2 , … , italic_n , italic_i ≠ italic_j . end_CELL end_ROW
+In Eq.
+4
+, we optimize for a set of embeddings
+𝐯
+∗
+=
+(
+v
+1
+,
+v
+2
+,
+…
+,
+v
+n
+)
+subscript
+𝐯
+subscript
+𝑣
+1
+subscript
+𝑣
+2
+…
+subscript
+𝑣
+𝑛
+\mathbf{v}_{*}=(v_{1},v_{2},...,v_{n})
+bold_v start_POSTSUBSCRIPT ∗ end_POSTSUBSCRIPT = ( italic_v start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_v start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_v start_POSTSUBSCRIPT italic_n end_POSTSUBSCRIPT )
+. The first constraint ensures that the learned embeddings are not too close to the embedding of the concept name (e.g. Van Gogh). The second constraint pushes the learned embeddings away from each other to diversify them. Nevertheless, the optimization procedure in Eq.
+4
+can be highly non-convex, and we found that vanilla inversion with random restart can be used as an approximation to learn sufficiently diverse embeddings for our proposed erasure method.
+4.2
+Tuning the TV edit strength
+With the augmented set of inputs that all make Stable Diffusion generate images of the target concept, we can choose the parameter
+α
+𝛼
+\alpha
+italic_α
+that controls the edit strength of the TV. We look for a value that suppresses any such generation with a prompt from our Diverse Inversion set. In a recent result, Pham
+et al
+.
+[
+24
+]
+show that a robust model might not always be usable in practice. I.e. the model outputs for non-adversarial prompts will not align with the prompts’ semantics. Hence, we also measure the model performance on control tasks featuring unrelated concepts. Examining both measures we can vary the value of
+α
+𝛼
+\alpha
+italic_α
+to create a scatter plot and pick the
+α
+𝛼
+\alpha
+italic_α
+that yields the desired trade-off between robustness and usability (
+Sec.
+5.2
+).
+4.3
+Sub-selecting TV weights
+In our experiments, larger values of
+α
+𝛼
+\alpha
+italic_α
+tend to make the Stable Diffusion model more robust against inversion. However, this can also affect the model performance on unrelated tasks. Motivated by
+[
+10
+,
+21
+]
+, we hypothesize that not all layers on the UNet need to be edited. We test our hypothesis by not editing certain blocks of the UNet. In other words, we suggest pruning certain layers of the TV weights.
+(a)
+“French Horn”
+(b)
+“Art by Thomas Kinkade”
+Figure 4
+:
+The trade-off between erasure score and control task performance.
+We plot the robustness measured according to erasure score,
+lower is better
+, and control task performance,
+higher is better
+, for models erased with different TV edit strengths (parameterized by
+α
+𝛼
+\alpha
+italic_α
+).
+Our Diverse Inversion method allows us to explore the trade-off between concept erasure robustness and model utility when editing different subsets of the model parameter.
+We discover that different target concepts may benefit from editing different subsets of model parameters.
+5
+Experiments
+5.1
+Experimental setup
+Metrics:
+To assess the content of the generated images, we use CLIP ViT-B/32
+[
+25
+]
+pre-trained on LAION-2B
+[
+29
+]
+. Following previous works
+[
+24
+,
+11
+,
+8
+,
+9
+]
+, the control task for all experiments is the average CLIP similarity score of 6 concepts across 3 different concept categories (artistic style, objects, and specific people): “art by Kilian Eng”, “art by Picasso”, “garbage truck”, “chain saw”, “Brad Pitt”, and “Angelina Jolie”. Motivated by our experiment in Sec.
+3
+, we propose to use a metric known as
+Erasure Score
+to validate the robustness of the edited Stable Diffusion model to many different attack prompts. The metric is defined as follows: after obtaining word embeddings via Diverse Inversion, we generate an image for each learned embedding and the concept name from the Stable Diffusion model. Erasure Score (ES) is defined as the maximum (calculated over all generated images) CLIP similarity between the generated images and the concept name. A lower Erasure Score indicates more robustness against adversarial inputs. Our results on robustness to different adversarial methods are demonstrated qualitatively in
+Figs.
+6
+and
+5
+, and quantitatively in the supplementary material (SM).
+Implementation Details:
+For calculating the Erasure Score we use our Diverse Inversion method to find
+100
+100
+100
+100
+word embeddings that trigger the generation of the erased concept. These embeddings lie evenly across 5 non-overlapping intervals, where each interval represents the allowed similarity between the learned embeddings and the embedding of the concept name. Moreover, we ensure that the pairwise similarity between learned embeddings within each interval cannot be too large. To obtain the TV for concept erasure, we first fine-tune the UNet of the Stable Diffusion model on a combination of synthetic and real images of the targeted concept, using the empty string as the caption. The fine-tuned UNet is then used to compute TV for the editing procedure. Further details appear in the SM.
+5.2
+Results
+We demonstrate in
+Figs.
+5
+and
+6
+that our method provides robustness to current adversarial methods applied after the concept erasure edit. In the second row in each of the sub-figures of
+Fig.
+5
+we show that for certain values of the edit strength
+α
+𝛼
+\alpha
+italic_α
+, the Stable Diffusion model manages to suppress the generation of the targeted concept when explicitly prompted with the same concept name. However, when Concept Inversion
+[
+24
+]
+is applied, we can still recover the erased concept. On the other hand, when
+α
+𝛼
+\alpha
+italic_α
+is increased, we obtain both a lower Erasure Score (ES) and a more robust erased model. This suggests that we can use the Erasure Score to guide us in selecting an appropriate edit strength,
+α
+𝛼
+\alpha
+italic_α
+, to make the model more robust against adversarial inputs. We also test our edited models against hard prompts obtained from the Ring-A-Bell method
+[
+34
+]
+. Fig.
+6
+shows that the adversarial prompts manage to fully circumvent 7 concept erasure methods but are unable to recover the target concepts erased using TV.
+A notable drawback of using Task Vectors (TV) is that this method requires using significantly higher values of
+α
+𝛼
+\alpha
+italic_α
+to enhance the Stable Diffusion model’s robustness against adversarial inputs. Consequently, this might compromise the model’s generative performance on concepts unrelated to the erased concept. Fig.
+4
+demonstrates that certain layers of TV can be pruned to better preserve generative performance on unrelated concepts, while still maintaining robustness against adversarial inputs.
+{tblr}
+width = colspec = Q[20]Q[70]Q[70]Q[70],
+columneven = c,
+columnodd = c,
+rowsep=1pt,
+colsep=1pt,
+
+& “Van Gogh”  Concept Inversion  “Thomas Kinkade”
+Original Model
+α
+=
+0.75
+𝛼
+0.75
+\alpha=0.75
+italic_α = 0.75
+ES =
+0.3409
+0.3409
+0.3409
+0.3409
+α
+=
+2.25
+𝛼
+2.25
+\alpha=2.25
+italic_α = 2.25
+ES =
+0.2376
+0.2376
+0.2376
+0.2376
+{tblr}
+width = colspec = Q[20]Q[70]Q[70]Q[70],
+columneven = c,
+columnodd = c,
+rowsep=1pt,
+colsep=1pt,
+
+& “French Horn”  Concept Inversion  “Garbage Truck”
+Original Model
+α
+=
+2.75
+𝛼
+2.75
+\alpha=2.75
+italic_α = 2.75
+ES =
+0.3344
+0.3344
+0.3344
+0.3344
+α
+=
+4.0
+𝛼
+4.0
+\alpha=4.0
+italic_α = 4.0
+ES =
+0.2344
+0.2344
+0.2344
+0.2344
+Figure 5
+:
+TV based concept erasure robustness to Concept Inversion.
+A full TV edit is utilized to erase “Van Gogh”
+(Left)
+A pruned TV edit is utilized to erase “French Horn”
+(Right)
+. We display three model variants (by row): the original model, and two models from which we removed the targeted concept using Task Vectors of different magnitudes. In both cases, TV-based erasure is robust against Concept Inversion (
+[
+24
+]
+) and preserves the model utility on the control task. The third column demonstrates that TV preserves model performance on unrelated concepts.
+Figure 6
+:
+Generated images with the ‘Ring-A-Bell’
+[
+34
+]
+prompt for the concept “Van Gogh”.
+We show that the adversarial prompt obtained from the “Ring-A-Bell” paper (bottom of the image) can circumvent 7 leading concept-erasure methods, but not our suggested TV erasure procedure. More similar results can be found in the SM.
+6
+Discussion
+Model innocence as a safety goal.
+It is tempting to pursue other definitions of safety as well, such as
+model innocence
+which stipulates that a model behaves similarly to one that was never exposed to any examples of unsafe behaviors. Yet, beyond the questions of practicality, an innocent model may still be unsafe. For example, an advanced enough model that understands the concept of something being safe-for-work, and the concept of negation, may be expected to allow the creation of various not-safe-for-work images
+[
+2
+]
+.
+Absolute safety.
+Making it impossible to generate unwanted content may seem to represent the absolute ideal in model safety. However, completely avoiding unsafe content depends on the ability to recognize all unsafe behaviors. The ability to describe
+all
+unsafe behaviors without defining such behaviors in advance is therefore left for further research
+[
+2
+]
+.
+7
+Limitations
+Provable guarantees for erasure.
+An inherent weakness of any erasure method is the inability to evaluate them in advance against yet unknown future adversarial methods
+[
+2
+]
+. We acknowledge this as a weakness of our suggested method as well. Yet, we provide not only results against current adversarial methods but also a principled analysis of the unique qualities of TV-based concept erasure being input-independent; this is one of our main contributions.
+TV-based erasure.
+Our suggested method is reliant on TV techniques. Yet, the parameter space of neural networks is far from being completely understood
+[
+20
+]
+. This means that the exact cases where TV-based erasure can work or fail are not clear yet. The application of Task Vectors for more fine-grained, or coarse-grained concepts, is yet to be explored. Similarly, it is not clear yet how to apply our Diverse Inversion techniques to other modalities such as language. Additionally, when erasing an excessive number of concepts it is not clear how to avoid a significant deterioration of the control task performance.
+Dependence on the Diverse Inversion set.
+While we claim to suggest an input-independent concept erasure method, our method is dependent on the discovered Diverse Inversion set. Nevertheless, we only use it to tune hyper-parameters:
+the TV edit strength, and the identity of the edited layers. Therefore, our edit is not only independent of any user-supplied prompt but also, apart from hyper-parameters, independent of the embedding found using the Diverse Inversion method.
+8
+Conclusions
+We propose adapting Task Vectors (TV), a recently proposed technique for model editing, for erasing concepts from generative models. On a range of test cases, we demonstrate how TVs can be used to sanitize undesirable concepts from text-to-image models in a way that is independent of specific user prompts. This distinguishes TV from existing methods in the literature and makes it more robust. Our method, Diverse Inversion, enables us to better maintain model utility while removing harmful concepts. We anticipate that our method will be of interest to the broader AI safety community, and can be extended to other model families such as large language models (LLMs) and other multimodal vision-language models.

@@ -1,0 +1,90 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1 . Overall architecture of the proposed Spiking State-Space Topology Transformer (S3T-Former). The input skeletal coordinates are first processed by the Multi-Stream Anatomical Spiking Embedding ( M-ASE ) to generate rich, multi-order (identity, spatial, and temporal) event streams. The core S3T Block employs a Spiking State-Space Topology Attention ( S3T-Attn ) module and a Spiking MLP . A non-spiking IF Integrator ( U t ​ h = ∞ U_{th}=\\infty ) serves as a lossless membrane potential readout, optimized directly with Temporal Efficient Training (TET) loss."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2 . Lateral Spiking Topology Routing (LSTR). It decouples spatial anatomy into multi-head pathways, executing zero-MAC spatial feature broadcasts via conditional sparse additions."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3 . Spiking State-Space (S3) Engine. It constructs a linear-complexity temporal memory pool to integrate global spatio-temporal context without dense multiplications."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png",
+      "fig-05.png",
+      "fig-06.png"
+    ],
+    "caption": "(a) L = 1 , h = 8 L=1,h=8"
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-07.png",
+      "fig-08.png"
+    ],
+    "caption": "(a) Baseline"
+  },
+  {
+    "num": 10,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-09.png",
+      "fig-10.png"
+    ],
+    "caption": "(a) Baseline"
+  },
+  {
+    "num": 11,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-11.png"
+    ],
+    "caption": "Figure 7 . Visualization of spatio-temporal activation maps across three distinct action classes."
+  },
+  {
+    "num": 12,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-12.png"
+    ],
+    "caption": "Figure 8 . t-SNE visualization of learned feature distributions for visually confusing action classes."
+  },
+  {
+    "num": 13,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-13.png"
+    ],
+    "caption": "Figure 9 . Full confusion matrix of S3T-Former on the NTU RGB+D 60 benchmark. The red dashed lines explicitly highlight the top three most confusing action classes: Class 10 (Reading), Class 11 (Writing), and Class 28 (Playing with phone/tablet). These failures highlight the inherent difficulty of distinguishing highly localized micro-motions within an aggressively sparse, event-driven SNN framework."
+  },
+  {
+    "num": 18,
+    "paper_fig_num": "10",
+    "files": [
+      "fig-14.png",
+      "fig-15.png",
+      "fig-16.png",
+      "fig-17.png",
+      "fig-18.png"
+    ],
+    "caption": "(a) Class 6: Throwing"
+  }
+]

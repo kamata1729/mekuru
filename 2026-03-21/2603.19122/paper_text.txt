@@ -1,0 +1,3217 @@
+1
+1
+institutetext:
+Yandex Research
+Revisiting Autoregressive Models for
+Generative Image Classification
+Ilia Sudakov  Artem Babenko  Dmitry Baranchuk
+Abstract
+Class-conditional generative models have emerged as accurate and robust classifiers, with diffusion models demonstrating clear advantages over other visual generative paradigms, including autoregressive (AR) models.
+In this work, we revisit visual AR-based generative classifiers and identify an important limitation of prior approaches: their reliance on a fixed token order, which imposes a restrictive inductive bias for image understanding.
+We observe that single-order predictions rely more on partial discriminative cues, while averaging over multiple token orders provides a more comprehensive signal.
+Based on this insight, we leverage recent any-order AR models to estimate order-marginalized predictions, unlocking the high classification potential of AR models.
+Our approach consistently outperforms diffusion-based classifiers across diverse image classification benchmarks, while being up to
+25
+×
+25{\times}
+more efficient.
+Compared to state-of-the-art self-supervised discriminative models, our method delivers competitive classification performance – a notable achievement for generative classifiers.
+The code and models are available at:
+https://github.com/yandex-research/ar-classifier
+.
+1
+Introduction
+Generative models (GMs) have recently shown a remarkable ability to approximate highly complex visual data distributions
+[
+peebles2023scalable
+,
+pang2025randar
+,
+tian2024visual
+,
+chang2022maskgit
+]
+.
+This progress raises the question of whether they can also succeed in well-studied discriminative setups. GMs have already demonstrated strong representation learning capabilities
+[
+kim2025revelio
+,
+yang2023diffusion
+,
+chen2024deconstructing
+,
+baranchuk2021label
+]
+, achieving comparable performance to state-of-the-art self-supervised discriminative approaches
+[
+chen2021empirical
+,
+oquab2023dinov2
+]
+on multiple downstream benchmarks.
+Another line of research investigates whether GMs can be used directly as
+generative classifiers
+(GCs).
+Likelihood-based GMs, such as diffusion models (DMs) and autoregressive (AR) models, can approximate class-conditional likelihoods
+p
+​
+(
+𝐱
+|
+𝐲
+)
+p(\mathbf{x}|\mathbf{y})
+and then derive posterior predictions
+p
+​
+(
+𝐲
+|
+𝐱
+)
+p(\mathbf{y}|\mathbf{x})
+via Bayes’ rule.
+Interestingly, recent works
+[
+li2024generative
+,
+jaini2023intriguing
+]
+reveal several intriguing properties of GCs.
+Unlike discriminative classifiers, which often rely on spurious correlations, GCs have been shown to avoid shortcut solutions
+[
+li2024generative
+]
+.
+Moreover,
+[
+jaini2023intriguing
+]
+found that GCs exhibit shape-biased predictions that align more closely with human perception, whereas standard discriminative models are typically texture-biased.
+Motivated by the strong image generation quality of DMs, prior work
+[
+li2023your
+,
+li2024generative
+,
+jaini2023intriguing
+,
+li2025autoregressive
+]
+primarily focused on diffusion classifiers (DCs), leaving AR models relatively underexplored.
+However, recent advances in visual AR model design
+[
+sun2024autoregressive
+,
+tian2024visual
+,
+pang2025randar
+,
+yu2025randomized
+,
+li2025fractal
+,
+wang2025parallelized
+,
+li2024autoregressive
+,
+luo2024open
+]
+have dramatically improved their generative performance, now achieving results competitive with DMs.
+These developments motivate a timely re-examination of visual AR-based GCs.
+An important design choice affecting the performance of various iterative visual GMs is
+how they generate images
+.
+For example, classical next-token prediction AR models
+[
+sun2024autoregressive
+,
+yu2021vector
+]
+typically generate images using a
+raster-scan order
+.
+In contrast, DMs generate images in a coarse-to-fine manner, which can be interpreted as a form of
+spectral autoregression
+[
+rissanen2023generative
+,
+dieleman2024spectral
+]
+.
+From this perspective, DMs behave as implicit AR models that follow a low-to-high frequency order, better reflecting the hierarchical structure of natural images.
+We therefore hypothesize that this design choice is also critical for generative classification.
+Figure 1
+:
+Effect of different token orders on AR-based image
+classification.
+Each row presents an image and
+five different token orders used by the any-order AR model to predict its class.
+Token orders can largely affect the final classification outcome.
+Contributions.
+In our work, we highlight the role of token ordering in AR-based generative classification.
+In
+Figure
+˜
+1
+, we provide an illustrative example by classifying several images using an AR model evaluated under different token orders.
+We observe that some images are correctly classified under certain orders but misclassified under others, indicating that token orders may affect how the model interprets the image.
+This observation is further analyzed in
+Section
+˜
+5
+.
+To address this limitation, we investigate recent
+any-order
+AR models that support generation under arbitrary token orders.
+Although a single AR prediction for a fixed token order can be less accurate than that of DMs due to the weaker visual inductive bias, any-order AR models can improve classification accuracy by marginalizing over multiple token orders. Intuitively, averaging predictions across different orders may capture contextual information from multiple image regions, leading to more discriminative predictions.
+A practical advantage of AR models is that they can evaluate
+order-conditional
+log-likelihoods in a single forward pass, while DCs typically require
+100
+−
+250
+100{-}250
+model evaluations for a single likelihood estimate
+[
+li2023your
+]
+.
+Therefore, even after marginalizing over multiple token orders, AR models remain an order of magnitude more efficient than DMs.
+Building on this insight, we propose an
+order-marginalized
+AR-based generative classifier that achieves both higher accuracy and improved efficiency compared to diffusion-based classifiers.
+The experiments show that our AR-based approach outperforms diffusion classifiers in both in-domain accuracy and robustness to distribution shifts, while offering up to
+25
+×
+25{\times}
+faster inference.
+Furthermore, we compare GCs with state-of-the-art self-supervised discriminative models such as DINOv2
+[
+oquab2023dinov2
+]
+.
+We find that our AR-based approach offers competitive classification performance on both in-domain and out-of-distribution benchmarks.
+To our knowledge, this is the first work that compares GCs with state-of-the-art SSL approaches which are typically stronger baselines than standard supervised classifiers.
+2
+Related work
+Autoregressive models for image generation.
+Autoregressive (AR) models
+[
+sun2024autoregressive
+,
+yu2024language
+,
+esser2021taming
+,
+Yu2022Pathways
+,
+li2024autoregressive
+,
+pang2025randar
+]
+were a promising paradigm for image generation prior to the wide adoption of diffusion models (DMs).
+They typically employ image tokenizers based on variants of VQ-VAE
+[
+van2017neural
+,
+chang2022maskgit
+,
+yu2024image
+,
+esser2021taming
+,
+yu2021vector
+]
+to map images into discrete token sequences.
+Then, early AR models
+[
+esser2021taming
+,
+larochelle2011neural
+,
+van2016pixel
+,
+van2016conditional
+]
+performed
+next-token prediction
+, generating images token by token, typically in a fixed raster order (left-to-right, top-to-bottom), similarly to language models
+[
+yenduri2023generative
+,
+radford2018improving
+,
+touvron2023llama
+]
+.
+However, these models were later largely surpassed by DMs in generation quality, until more recent work introduced competitive next-token prediction
+[
+sun2024autoregressive
+,
+yue2025understand
+,
+yu2025randomized
+,
+pang2025randar
+]
+and parallel decoding
+[
+li2025autoregressive
+,
+tian2024visual
+,
+pang2025randar
+,
+wang2025parallelized
+,
+ren2025beyond
+]
+variants of AR models.
+Importantly, most of these AR approaches fixate a specific token order. As we show later, this detail imposes an important limitation for generative classification with AR models.
+Therefore, in our work, we focus on one of the recent next-token prediction models, RandAR
+[
+pang2025randar
+]
+, which, unlike most AR counterparts, explicitly conditions on token positions and supports generation in arbitrary token orders.
+We will discuss this model in more detail in Section
+3
+.
+Generative classifiers.
+Among diverse generative paradigms
+[
+ho2020denoising
+,
+song2020score
+,
+lai2025principles
+,
+lai2025principles
+,
+esser2021taming
+,
+kingma2013auto
+,
+goodfellow2020generative
+]
+, diffusion classifiers (DCs)
+[
+li2023your
+,
+li2024generative
+,
+chen2024diffusion
+,
+chen2023robust
+]
+have recently received increased attention.
+DCs achieve competitive in-domain performance with discriminative models while offering improved robustness under distribution shifts
+[
+li2024generative
+]
+.
+However, an important limitation of DCs is their notoriously slow inference process that typically requires hundreds of model forward passes per image to achieve high accuracy.
+Joint Energy-based Models (JEMs)
+[
+guo2023egc
+,
+grathwohl2019your
+,
+yin2025joint
+]
+address this problem by combining discriminative and generative objectives within a unified framework.
+Meanwhile, classical AR models have proven effective as GCs in text classification tasks
+[
+li2024generative
+,
+kasa2025generative
+]
+, though they were outperformed by DCs in visual domains
+[
+jaini2023intriguing
+]
+.
+Recent work
+[
+chen2025your
+]
+explores the potential of modern visual AR models by introducing VAR-based GCs with contrastive alignment fine-tuning.
+In our work, we investigate GCs built upon state-of-the-art next-token prediction models and focus on purely generative approaches, without any additional tuning.
+3
+Preliminaries
+Generative Classifiers.
+In general, GCs rely on estimating class-conditional likelihoods
+p
+​
+(
+𝐱
+|
+c
+)
+p(\mathbf{x}|c)
+and apply Bayes’ rule to obtain posterior probabilities
+p
+​
+(
+c
+|
+𝐱
+)
+∝
+p
+​
+(
+𝐱
+|
+c
+)
+​
+p
+​
+(
+c
+)
+p(c|\mathbf{x})\propto p(\mathbf{x}|c)p(c)
+.
+Then, classification can be performed as:
+c
+i
+=
+arg
+​
+max
+c
+i
+∈
+C
+⁡
+[
+log
+⁡
+p
+​
+(
+𝐱
+|
+c
+i
+)
++
+log
+⁡
+p
+​
+(
+c
+i
+)
+]
+,
+c_{i}=\operatorname*{arg\,max}_{c_{i}\in C}\left[\log p(\mathbf{x}|c_{i})+\log p(c_{i})\right],
+(1)
+where the
+log
+⁡
+p
+​
+(
+c
+i
+)
+\log p(c_{i})
+term is often ignored in practice, assuming a uniform prior
+p
+​
+(
+c
+)
+p(c)
+over classes.
+Pretrained DMs
+ϵ
+θ
+\epsilon_{\theta}
+approximate
+log
+⁡
+p
+​
+(
+𝐱
+|
+c
+)
+\log p(\mathbf{x}|c)
+by estimating ELBO:
+log
+⁡
+p
+​
+(
+𝐱
+|
+c
+)
+≥
+E
+​
+L
+​
+B
+​
+O
+​
+(
+𝐱
+,
+c
+)
+≈
+∑
+t
+,
+ϵ
+λ
+t
+​
+‖
+ϵ
+θ
+​
+(
+𝐱
+t
+,
+t
+,
+c
+)
+−
+ϵ
+‖
+2
+,
+\log p(\mathbf{x}|c)\geq ELBO(\mathbf{x},c)\approx\sum_{t,\epsilon}\lambda_{t}\|\epsilon_{\theta}(\mathbf{x}_{t},t,c)-\epsilon\|^{2},\vskip-5.69054pt
+(2)
+where
+𝐱
+t
+\mathbf{x}_{t}
+is obtained using the forward diffusion process
+q
+​
+(
+𝐱
+t
+|
+𝐱
+)
+=
+𝒩
+​
+(
+𝐱
+t
+|
+α
+t
+​
+𝐱
+,
+σ
+t
+2
+​
+𝐈
+)
+q(\mathbf{x}_{t}|\mathbf{x})=\mathcal{N}(\mathbf{x}_{t}|\alpha_{t}\mathbf{x},\sigma^{2}_{t}\mathbf{I})
+.
+Previous works
+[
+li2023your
+,
+li2024generative
+]
+observed that using an objective with uniform weighting
+λ
+t
+=
+1
+\lambda_{t}=1
+yields better classification performance in practice.
+Note that,
+Equation
+˜
+2
+requires
+100
+−
+250
+100{-}250
+model evaluations across different timesteps
+[
+li2023your
+]
+.
+Since most state-of-the-art DMs are latent diffusion models
+[
+Rombach_2022_CVPR
+]
+, classification accuracy is computed in the continuous VAE latent space.
+In contrast, AR models first encode images into discrete token sequences
+𝐱
+=
+{
+𝐱
+1
+,
+…
+,
+𝐱
+N
+}
+\mathbf{x}=\{\mathbf{x}_{1},...,\mathbf{x}_{N}\}
+of length
+N
+N
+, typically using a VQ-VAE.
+Then, they provide explicit log-likelihood estimates in the latent space using a single forward pass:
+log
+⁡
+p
+​
+(
+𝐱
+|
+c
+)
+≈
+∑
+n
+=
+1
+N
+log
+⁡
+p
+θ
+​
+(
+𝐱
+n
+|
+𝐱
+<
+n
+,
+c
+)
+\log p(\mathbf{x}|c)\approx\sum^{N}_{n=1}\log p_{\theta}(\mathbf{x}_{n}|\mathbf{x}_{<n},c)
+(3)
+In our work, we highlight that both DMs and AR models implicitly impose an inductive bias through the way images are modeled, and that this choice can directly affect classification performance.
+Any-order Autoregressive Modeling.
+In our work, we aim to explore the role of different AR token orders on image classification and therefore consider RandAR
+[
+pang2025randar
+]
+, a state-of-the-art AR model capable of generating images in arbitrary token orders.
+RandAR augments the image token sequence
+𝐱
+=
+{
+𝐱
+1
+,
+…
+,
+𝐱
+N
+}
+\mathbf{x}=\{\mathbf{x}_{1},...,\mathbf{x}_{N}\}
+with a corresponding set of
+position instruction tokens
+P
+=
+{
+𝐩
+1
+,
+…
+​
+𝐩
+N
+}
+P=\{\mathbf{p}_{1},...\mathbf{p}_{N}\}
+.
+Each position token
+𝐩
+i
+\mathbf{p}_{i}
+is paired with its respective image token, forming an interleaved sequence
+[
+𝐩
+1
+,
+𝐱
+1
+,
+…
+,
+𝐩
+N
+,
+𝐱
+N
+]
+[\mathbf{p}_{1},\mathbf{x}_{1},...,\mathbf{p}_{N},\mathbf{x}_{N}]
+.
+To enable any-order generation, RandAR applies a random permutation
+π
+\pi
+over token indices, producing the reordered sequence
+[
+𝐩
+1
+π
+​
+(
+1
+)
+,
+𝐱
+1
+π
+​
+(
+1
+)
+,
+…
+,
+𝐩
+N
+π
+​
+(
+N
+)
+,
+𝐱
+N
+π
+​
+(
+N
+)
+[\mathbf{p}^{\pi(1)}_{1},\mathbf{x}^{\pi(1)}_{1},...,\mathbf{p}^{\pi(N)}_{N},\mathbf{x}^{\pi(N)}_{N}
+], where
+π
+​
+(
+i
+)
+\pi(i)
+denotes the original position of the
+i
+i
+-th token.
+Thus, RandAR
+explicitly
+defines the order-conditional likelihood
+p
+​
+(
+𝐱
+|
+π
+,
+c
+)
+p(\mathbf{x}|\pi,c)
+as
+p
+​
+(
+𝐱
+|
+π
+,
+c
+)
+=
+∏
+n
+=
+1
+N
+p
+​
+(
+𝐱
+n
+π
+​
+(
+n
+)
+|
+𝐩
+1
+π
+​
+(
+1
+)
+,
+𝐱
+1
+π
+​
+(
+1
+)
+,
+…
+,
+𝐱
+n
+−
+1
+π
+​
+(
+n
+−
+1
+)
+,
+𝐩
+n
+π
+​
+(
+n
+)
+,
+c
+)
+p(\mathbf{x}|\pi,c)=\prod^{N}_{n=1}p(\mathbf{x}^{\pi(n)}_{n}|\mathbf{p}^{\pi(1)}_{1},\mathbf{x}^{\pi(1)}_{1},...,\mathbf{x}^{\pi(n-1)}_{n-1},\mathbf{p}^{\pi(n)}_{n},c)
+(4)
+Note that RandAR can be readily reduced to a raster-order AR model by fixing the permutation to the identity mapping
+π
+​
+(
+i
+)
+=
+i
+\pi(i)=i
+.
+Figure 2
+:
+Order-marginalized generative classification framework.
+i) Input image is tokenized with the VQ-VAE into a sequence of discrete tokens.
+ii) Position-instruction tokens are concatenated with the image tokens, and
+K
+K
+randomly permuted sequences are constructed.
+iii) Class condition tokens
+c
+i
+c_{i}
+for each class are appended to every sequence.
+iv) The RandAR model predicts
+log
+⁡
+p
+​
+(
+𝐱
+|
+c
+i
+)
+\log p(\mathbf{x}|c_{i})
+using Equation
+5
+.
+v) The predicted class
+c
+∗
+c^{*}
+is obtained as
+arg
+​
+max
+c
+i
+⁡
+log
+⁡
+p
+​
+(
+𝐱
+|
+c
+i
+)
+\operatorname*{arg\,max}_{c_{i}}\log p(\mathbf{x}|c_{i})
+.
+4
+Order-marginalized generative classification
+Since RandAR explicitly conditions on token positions and models multiple
+p
+​
+(
+𝐱
+|
+π
+,
+c
+)
+p(\mathbf{x}|\pi,c)
+, it allows estimating the order-unconditional likelihood
+p
+​
+(
+𝐱
+|
+c
+)
+p(\mathbf{x}|c)
+, by marginalizing over all possible permutations as
+𝔼
+π
+[
+p
+​
+(
+𝐱
+|
+π
+,
+c
+)
+]
+\mathop{\mathbb{E}}_{\pi}\left[p(\mathbf{x}|\pi,c)\right]
+.
+Then, this expectation can be estimated with Monte Carlo sampling using
+K
+K
+random order samples.
+However, in practice, we find this estimate of
+p
+​
+(
+𝐱
+|
+c
+)
+p(\mathbf{x}|c)
+significantly less effective than estimating the lower bound on the order-unconditional log-likelihood, derived using Jensen’s inequality:
+log
+⁡
+p
+​
+(
+𝐱
+|
+c
+)
+=
+log
+​
+𝔼
+π
+[
+p
+​
+(
+𝐱
+|
+π
+,
+c
+)
+]
+≥
+𝔼
+π
+[
+log
+⁡
+p
+​
+(
+𝐱
+|
+π
+,
+c
+)
+]
+≈
+1
+K
+​
+∑
+k
+=
+1
+K
+log
+⁡
+p
+​
+(
+𝐱
+|
+π
+k
+,
+c
+)
+\log p(\mathbf{x}|c)=\log\mathop{\mathbb{E}}_{\pi}\left[p(\mathbf{x}|\pi,c)\right]\geq\mathop{\mathbb{E}}_{\pi}\left[\log p(\mathbf{x}|\pi,c)\right]\approx\frac{1}{K}\sum^{K}_{k=1}\log p(\mathbf{x}|\pi_{k},c)
+(5)
+For classification, we then append class tokens
+C
+=
+{
+𝐜
+1
+,
+…
+,
+𝐜
+M
+}
+C=\{\mathbf{c}_{1},...,\mathbf{c}_{M}\}
+to each permuted sequence, producing
+[
+M
+,
+K
+]
+[M,K]
+input sequences of length
+2
+​
+N
++
+1
+2N+1
+.
+Importantly, the same sampled orders are shared across all classes to ensure consistency.
+For each class token
+𝐜
+i
+\mathbf{c}_{i}
+, the model produces
+[
+log
+⁡
+p
+​
+(
+𝐱
+|
+π
+1
+,
+𝐜
+i
+)
+,
+…
+,
+log
+⁡
+p
+​
+(
+𝐱
+|
+π
+K
+,
+𝐜
+i
+)
+]
+[\log p(\mathbf{x}|\pi_{1},\mathbf{c}_{i}),...,\log p(\mathbf{x}|\pi_{K},\mathbf{c}_{i})]
+, which are then aggregated into
+log
+⁡
+p
+​
+(
+𝐱
+|
+𝐜
+i
+)
+\log p(\mathbf{x}|\mathbf{c}_{i})
+using Equation
+5
+.
+Finally, the class
+c
+∗
+c^{*}
+is predicted according to Equation
+1
+.
+The overall scheme of our classification procedure is presented in Figure
+2
+.
+Discussion.
+We hypothesize that the lower bound largely outperforms the direct likelihood estimate because RandAR was trained directly on Equation
+5
+, making it better aligned with image understanding.
+Notably, classification with DMs also gets worse when evaluated using the true ELBO estimate, and instead show significantly better classification results when evaluated with their training objective Equation
+2
+with
+λ
+t
+=
+1
+\lambda_{t}=1
+[
+li2023your
+]
+.
+Another question is whether we can similarly marginalize DM predictions.
+According to
+Equation
+˜
+2
+, DMs allow marginalization over multiple noise samples at each timestep.
+However, in Appendix
+0.C
+, we show that additional averaging over noise samples provides no noticeable improvements and only increases computational cost.
+We hypothesize that this is because noise averaging is already included during timestep averaging.
+Figure 3
+:
+Per-token “discriminative” log-likelihoods, computed as
+c
+​
+l
+​
+i
+​
+p
+​
+[
+log
+⁡
+p
+​
+(
+𝐱
+|
+c
+t
+​
+r
+​
+u
+​
+e
+)
+−
+log
+⁡
+p
+​
+(
+𝐱
+|
+c
+f
+​
+a
+​
+l
+​
+s
+​
+e
+)
+,
+0
+]
+clip[\log p(\mathbf{x}|c_{true})-\log p(\mathbf{x}|c_{false}),0]
+, across different orders and
+K
+K
+values.
+c
+t
+​
+r
+​
+u
+​
+e
+c_{true}
+denotes the correct class;
+c
+f
+​
+a
+​
+l
+​
+s
+​
+e
+c_{false}
+refers to a randomly selected incorrect one.
+Order-marginalized log-likelihood estimates (
+K
+>
+1
+K>1
+) capture class-specific attributes more accurately.
+5
+Analysing order-marginalized AR classifiers
+Setup.
+We pretrain two RandAR-L/16 variants under same training setups following
+[
+pang2025randar
+]
+: a model using a fixed raster-order and another operating with random orders.
+The models are trained on ImageNet1K
+[
+russakovsky2015imagenet
+]
+using
+256
+×
+256
+256{\times}256
+images.
+We use the LlamaGen tokenizer
+[
+sun2024autoregressive
+]
+, producing sequences of
+N
+=
+256
+N{=}256
+tokens.
+Per-token likelihoods.
+First, we estimate per-token “discriminative” log-likelihoods
+c
+​
+l
+​
+i
+​
+p
+​
+[
+log
+⁡
+p
+​
+(
+𝐱
+|
+c
+t
+​
+r
+​
+u
+​
+e
+)
+−
+log
+⁡
+p
+​
+(
+𝐱
+|
+c
+f
+​
+a
+​
+l
+​
+s
+​
+e
+)
+,
+0
+]
+clip[\log p(\mathbf{x}|c_{true})-\log p(\mathbf{x}|c_{false}),0]
+, where
+c
+t
+​
+r
+​
+u
+​
+e
+c_{true}
+denotes the correct class and
+c
+f
+​
+a
+​
+l
+​
+s
+​
+e
+c_{false}
+a random incorrect one.
+These log-likelihoods indicate which tokens are more discriminative for a particular class prediction.
+Figure
+3
+shows the results for several images, with more examples in Appendix
+0.F
+.
+We observe that the raster-order model focuses more on specific class-object parts.
+Similarly, the random-order variant with
+K
+=
+1
+K{=}1
+, a single-sample Monte Carlo estimate of Equation
+5
+, also focuses on localized object parts.
+In contrast, for
+K
+=
+20
+K{=}20
+, the object shapes appear more clearly, indicating that the model leverages broader class-level information for classification.
+Per-token accuracy.
+Figure
+4
+presents per-token top-1 accuracy averaged over
+1000
+1000
+images, shown at their original token positions.
+The token accuracy consistently increases with
+K
+K
+, resulting in more discriminative tokens.
+Central image tokens achieve higher accuracy, reflecting ImageNet’s center-object bias.
+Figure 4
+:
+Per-token accuracy of the RandAR classifier across different orders and
+K
+K
+values.
+Center image tokens appear more discriminative, likely due to the center-object bias present in ImageNet.
+Increasing
+K
+K
+consistently improves accuracy for all tokens.
+Figure 5
+:
+Per-token accuracy of the RandAR classifier for
+K
+=
+20
+K{=20}
+w.r.t. the prefix length.
+Token order
+IN-Val
+IN-R
+IN-S
+IN-A
+Raster
+0.701
+0.701
+0.351
+0.351
+0.301
+0.301
+0.174
+0.174
+Random
+K
+=
+1
+K{=}1
+0.670
+0.670
+0.351
+0.351
+0.289
+0.289
+0.110
+0.110
+Random
+K
+=
+2
+K{=}2
+0.726
+0.726
+0.402
+0.402
+0.343
+0.343
+0.127
+0.127
+Random
+K
+=
+5
+K{=}5
+0.759
+0.759
+0.444
+0.444
+0.383
+0.383
+0.140
+0.140
+Random
+K
+=
+10
+K{=}10
+0.768
+0.768
+0.459
+0.459
+0.392
+0.392
+0.144
+0.144
+Random
+K
+=
+20
+K{=}20
+0.769
+\mathbf{0.769}
+0.469
+\mathbf{0.469}
+0.409
+\mathbf{0.409}
+0.146
+\mathbf{0.146}
+Table 1
+:
+Comparison of RandAR trained with random and raster orders in terms of top-1 classification accuracy on ImageNet1K.
+Also, we explore how token accuracy varies with prefix length.
+Figure
+5
+reports per-token accuracy for
+K
+=
+20
+K{=}20
+, averaged over
+30
+,
+000
+30,000
+images.
+Token accuracy initially increases with prefix length, peaking
+∼
+70
+{\sim}70
+tokens, after which it declines.
+We hypothesize that the tokens with
+[
+50
+−
+80
+]
+[50-80]
+prefix lengths are more discriminative because such prefixes capture only high-level image information, forcing the model to generate class-defining details. In contrast, later tokens may contribute less, as they can rely more heavily on nearby observable tokens.
+Overall performance.
+In Table
+1
+, we compare the models in terms of their overall classification performance on the ImageNet validation set and several out-of-distribution (OOD) benchmarks.
+We notice that the raster-order variant provides better results compared to the random-order one with
+K
+=
+1
+K{=}1
+.
+We attribute this to the limited model capability to fit arbitrary orders similarly well as a single one.
+This intuition is supported by slightly worse generative performance of random-order models compared to the raster-order counterpart
+[
+pang2025randar
+]
+.
+However, for
+K
+>
+1
+K{>}1
+, the random-order model significantly outperforms the raster one across all validation sets.
+Note that the higher accuracy of the random-order model for
+K
+>
+1
+K{>}1
+comes with additional computational cost, as each order requires an extra model forward pass.
+Nevertheless, as shown in Section
+6.2
+, this overhead is fully justified compared to diffusion-based classifiers, which typically require hundreds of model forward passes
+[
+li2024generative
+,
+li2023your
+]
+.
+6
+Experiments
+In this section, we compare order-marginalized AR classifiers with state-of-the-art discriminative and generative approaches.
+6.1
+Main results
+Baselines.
+We evaluate several baseline families known for their strong classification performance:
+•
+Discriminative approaches.
+We compare with supervised pretrained ViT
+[
+dosovitskiy2020image
+]
+models and the state-of-the-art self-supervised learning (SSL) method DINOv2
+[
+oquab2023dinov2
+]
+with linear probing.
+To our knowledge, prior works have not compared against leading discriminative SSL methods, despite their largely superior performance over standard supervised classifiers.
+•
+Diffusion classifiers.
+For DM-based baselines, we consider DiT
+[
+peebles2023scalable
+]
+and SiT
+[
+ma2024sit
+]
+.
+Since SiT is based on flow matching
+[
+lipman2022flow
+]
+, we observed that classification using the
+v
+v
+-prediction led to suboptimal results.
+Therefore, we estimate ELBO for SiT using the
+ϵ
+\epsilon
+-prediction objective, which consistently yields better performance.
+In Appendix
+0.D
+, we ablate various ELBO loss weighting schemes for both DiT and SiT to ensure a fair comparison.
+Also, we evaluate SiT equipped with representation alignment (REPA)
+[
+yu2024representation
+]
+, which leverages SSL representations to improve generative performance.
+•
+Joint generative-discriminative models.
+We also compare to the most recent state-of-the-art joint energy-based model, DAT
+[
+yin2025joint
+]
+.
+•
+Autoregressive models.
+We compare our method with LlamaGen
+[
+sun2024autoregressive
+]
+, VAR
+[
+tian2024visual
+]
+and A-VARC
+[
+chen2025your
+]
+.
+For VAR, likelihoods are estimated across all spatial scales.
+A-VARC additionally employs likelihood smoothing for more accurate classification.
+Also, we pretrain RandAR with a fixed raster-order to take into account the model design differences with LlamaGen.
+All baselines are pretrained on ImageNet1K
+[
+russakovsky2015imagenet
+]
+.
+For methods lacking corresponding publicly available checkpoints, we reproduced the pretraining ourselves, strictly following their official implementations.
+We provide more details in Appendix
+0.A
+.
+To ensure a fair comparison, all models share similar transformer-based architectures, comparable model sizes, same image resolution
+256
+×
+256
+256{\times}256
+and the number of tokens per image (
+256
+256
+), thereby minimizing the factors unrelated to model types.
+The only exception is DAT, which uses a ConvNext-L backbone.
+Datasets.
+For evaluation, we use the ImageNet-Val set and several OOD benchmarks such as ImageNet-R/S/A
+[
+hendrycks2021natural
+,
+wang2019learning
+,
+hendrycks2021many
+]
+and ImageNet-C
+[
+hendrycks2019benchmarking
+]
+for Gaussian noise and JPEG corruptions applied with a strength 3 out of 5.
+For all validation sets, we report top-1 accuracy.
+Since GCs require substantial compute for
+1000
+1000
+-class predictions, we follow the protocol of
+[
+li2023your
+]
+and report results on 2K subsets of IN-Val, IN-S and IN-C.
+We verified that increasing the subset size yields only minor variations in accuracy.
+200
+200
+-class benchmarks, IN-R and IN-A, are evaluated on the entire sets.
+Model size
+Model type
+Method
+IN-Val
+IN-R
+IN-S
+IN-C Gauss
+IN-C JPEG
+IN-A
+L/16
+Discriminative
+ViT
+[
+dosovitskiy2020image
+]
+0.803
+0.803
+0.409
+0.409
+0.291
+0.291
+0.620
+0.694
+0.694
+0.166
+0.166
+DINOv2
+[
+oquab2023dinov2
+]
+0.819
+0.476
+0.358
+0.358
+0.497
+0.497
+0.736
+0.363
+Joint model
+DAT
+[
+yin2025joint
+]
+0.764
+0.764
+0.379
+0.379
+0.364
+0.364
+0.569
+0.569
+0.709
+0.709
+0.034
+0.034
+Diffusion
+DiT
+[
+peebles2023scalable
+]
+0.771
+0.771
+0.393
+0.393
+0.361
+0.361
+0.467
+0.467
+0.642
+0.642
+0.133
+0.133
+Autoregressive
+LlamaGen
+[
+sun2024autoregressive
+]
+0.640
+0.640
+0.298
+0.298
+0.232
+0.232
+0.358
+0.358
+0.452
+0.452
+0.143
+0.143
+VAR
+[
+tian2024visual
+]
+0.656
+0.656
+0.255
+0.255
+0.177
+0.177
+0.137
+0.137
+0.390
+0.390
+0.083
+0.083
+A-VARC
+[
+chen2025your
+]
+0.683
+0.683
+0.233
+0.233
+0.157
+0.157
+0.155
+0.155
+0.377
+0.377
+0.082
+0.082
+RandAR raster
+[
+pang2025randar
+]
+0.701
+0.701
+0.351
+0.351
+0.301
+0.301
+0.476
+0.476
+0.588
+0.588
+0.174
+0.174
+RandAR
+[
+pang2025randar
+]
+(Ours)
+0.780
+0.780
+0.463
+0.463
+0.406
+0.589
+0.589
+0.687
+0.687
+0.145
+0.145
+XL/16
+Discriminative
+DINOv2
+[
+oquab2023dinov2
+]
+0.827
+0.486
+0.486
+0.354
+0.354
+0.500
+0.500
+0.754
+0.345
+Diffusion
+SiT
+[
+ma2024sit
+]
+0.697
+0.697
+0.257
+0.257
+0.223
+0.223
+0.311
+0.311
+0.537
+0.537
+0.104
+0.104
+SiT + REPA
+[
+yu2024representation
+]
+0.733
+0.733
+0.296
+0.296
+0.262
+0.262
+0.416
+0.416
+0.554
+0.554
+0.169
+0.169
+DiT
+[
+peebles2023scalable
+]
+0.772
+0.772
+0.402
+0.402
+0.367
+0.367
+0.505
+0.505
+0.661
+0.661
+0.153
+0.153
+Autoregressive
+LlamaGen
+[
+sun2024autoregressive
+]
+0.559
+0.559
+0.248
+0.248
+0.200
+0.200
+0.359
+0.359
+0.391
+0.391
+0.210
+0.210
+VAR
+[
+tian2024visual
+]
+0.630
+0.630
+0.222
+0.222
+0.153
+0.153
+0.146
+0.146
+0.336
+0.336
+0.090
+0.090
+A-VARC
+[
+chen2025your
+]
+0.661
+0.661
+0.199
+0.199
+0.138
+0.138
+0.077
+0.077
+0.315
+0.315
+0.090
+0.090
+RandAR
+[
+pang2025randar
+]
+(Ours)
+0.813
+0.813
+0.530
+0.459
+0.652
+0.751
+0.233
+0.233
+Table 2
+:
+Top-1 accuracy on various ImageNet benchmarks for different model types.
+Evaluation setup.
+For diffusion-based classifiers and our RandAR-based ones, we provide the results using sufficiently large
+K
+K
+for RandAR and the number of timesteps for DiT/SiT to ensure near-optimal performance.
+Specifically, we use
+K
+=
+20
+K{=}20
+and
+250
+250
+timesteps, following the setup in
+[
+li2023your
+]
+.
+The RandAR models are trained with the LlamaGen tokenizer
+[
+sun2024autoregressive
+]
+with latent noise augmentation, which is discussed and ablated in Section
+6.4
+.
+Results.
+The results are presented in Table
+2
+.
+First, RandAR demonstrates strong scaling potential, showing significant performance gains as model size increases from L to XL across all validation sets.
+Also, RandAR significantly surpasses fixed-order counterparts such as LlamaGen, VAR and the raster-order RandAR variant.
+Moreover, RandAR outperforms recent A-VARC, which averages predictions over multiple noise samples, resulting in comparable compute.
+Compared to diffusion-based classifiers, RandAR achieves significantly superior performance on each validation set, with more pronounced gains on the OOD benchmarks.
+Although it is beyond the scope of this work, we would like to note that SiT, while underperforming DiT, may benefit from future exploration of alternative weighting functions and timestep schedules.
+Comparing to DINOv2, RandAR shows lower in-domain accuracy by
+1.4
+%
+1.4\%
+for the XL model.
+Nevertheless, RandAR-XL surpasses DINOv2 on 3 of 5 OOD sets (IN-R, IN-S, IN-C Gauss), matches performance on IN-C JPEG, and only trails on IN-A.
+Overall, RandAR establishes a new state-of-the-art among GCs and competes with DINOv2 — the result that has not been previously achieved with GCs.
+Figure 6
+:
+Comparison of the generative classifiers in terms of top-1 classification accuracy and efficiency across different model sizes.
+Efficiency is reported in seconds per single-image classification.
+6.2
+Efficiency evaluation
+Here, we evaluate various generative classifiers of different model sizes in terms of their classification accuracy with respect to the total runtime measured in seconds per a single image classification task. Both RandAR and DiT classifiers are each evaluated with different numbers of NFEs in order to approximate the respective objectives, namely
+p
+​
+(
+𝐱
+|
+c
+)
+p(\mathbf{x}|c)
+for RandAR and the ELBO for DiT. We provide the corresponding experimental results for both IN-Val and IN-S datasets in Figure
+6
+. All of the runtimes are measured on a single A100 GPU. We observe that RandAR consistently shows better classification accuracy than DiT across all the different operating points, while at the same time offering up to
+25
+×
+25{\times}
+faster inference.
+6.3
+Error analysis
+We analyze image examples where RandAR-XL fails while DINOv2-XL succeeds, and vice versa.
+In Figure
+7
+, we present representative examples illustrating typical failure cases of both models, along with the corresponding RandAR discriminative log-likelihoods computed for the true and predicted class labels.
+We observe that both models exhibit similar error types, which are common among image classifiers and can be broadly grouped into two categories:
+•
+Similar object classes
+– the models misclassify the objects that appear visually similar to another class, e.g., similar dog breeds.
+In such cases, the discriminative log-likelihoods are often less interpretable, as the model may assign high likelihoods to the same object.
+•
+Multi-object images
+– the input images contain multiple distinct objects belonging to different classes, and the model simply selects one of them as the primary prediction.
+Notably, we observe that even when predicting an incorrect overall class, RandAR often still assigns high likelihood scores to the correct object when it is explicitly conditioned on the true class label.
+Figure 7
+:
+Error analysis.
+The examples where RandAR-XL is incorrect while DINOv2-XL is correct (Top), and vice versa (Bottom).
+Each example is accompanied by discriminative log-likelihoods produced by RandAR for the correct and incorrect classes.
+Both models tend to fail on multi-object images or visually similar object categories.
+VQ-VAE
+Vocab size
+Flipped tokens
+rFID
+MaskGIT
+1024
+1024
+0
+%
+0\%
+1.67
+\mathbf{1.67}
+10
+%
+10\%
+1.71
+1.71
+20
+%
+20\%
+1.85
+1.85
+40
+%
+40\%
+2.49
+2.49
+LlamaGen
+16384
+16384
+0
+%
+0\%
+1.68
+\mathbf{1.68}
+18
+%
+18\%
+1.67
+\mathbf{1.67}
+27
+%
+27\%
+1.69
+\mathbf{1.69}
+42
+%
+42\%
+1.73
+1.73
+Table 3
+:
+Reconstruction quality of the MaskGIT and LlamaGen VQ-VAE tokenizers for varying levels of latent noise corruption, which alters a portion of tokens in the original token sequences.
+Tokenizer
+IN-Val
+IN-R
+IN-S
+IN-A
+MaskGIT
+0.780
+\mathbf{0.780}
+0.448
+0.448
+0.379
+0.379
+0.101
+0.101
+LlamaGen
+0.769
+0.769
+0.469
+\mathbf{0.469}
+0.409
+\mathbf{0.409}
+0.146
+\mathbf{0.146}
+LlamaGen + Noise aug.
+0.780
+\mathbf{0.780}
+0.463
+0.463
+0.406
+\mathbf{0.406}
+0.145
+\mathbf{0.145}
+Table 4
+:
+Comparison of the RandAR models pretrained with different tokenizers and the proposed noise augmentation in terms of
+top-1
+classification accuracy.
+6.4
+The effect of VQ-VAE tokenizers
+In this experiment, we evaluate the RandAR-L models for two VQ-VAE tokenizers, MaskGIT
+[
+chang2022maskgit
+]
+and LlamaGen
+[
+sun2024autoregressive
+]
+, widely used by the recent discrete generative models.
+These tokenizers have different codebook sizes of
+1024
+1024
+in MaskGIT and
+16384
+16384
+in LlamaGen.
+Prior work
+[
+yue2025understand
+,
+voronov2024switti
+]
+has noticed that tokenizers producing significantly different token sequences for almost identical images may bring additional challenges for AR model training.
+Therefore, we first investigate the robustness of the MaskGIT and LlamaGen tokenizers to minor noise perturbations.
+We evaluate the tokenizers in terms of their reconstruction quality while corrupting the continuous image latents (prior to quantization) with flow matching
+[
+lipman2022flow
+]
+noising process:
+(
+1
+−
+t
+)
+​
+z
++
+t
+​
+ϵ
+(1-t)z+t\epsilon
+, where
+ϵ
+∼
+𝒩
+​
+(
+0
+,
+I
+)
+\epsilon\sim\mathcal{N}(0,I)
+.
+We apply noising across different
+t
+t
+and track the ratio of “flipped” tokens in a discrete sequence and rFID
+[
+heusel2017gans
+]
+on IN-Val.
+Table
+4
+shows that the original tokenizers provide similar reconstruction quality and thus can be fairly compared to each other.
+Then, we observe that the larger codebook is resistant to
+∼
+27
+%
+{\sim}27\%
+flipped tokens while the small one starts degrading with
+∼
+10
+%
+{\sim}10\%
+.
+The results suggest applying the noise corruption technique as an augmentation during RandAR training with the LlamaGen tokenizer to make the model invariant to slight perturbations, not leading to noticeable image differences.
+Meanwhile, this augmentation is not used for the MaskGIT tokenizer since only few tokens can be changed without compromising reconstruction quality.
+Finally, we compare RandAR models pretrained with different VQ-VAE tokenizers, including the one using the noise augmentation.
+Table
+4
+shows that RandAR with MaskGIT provides higher in-domain accuracy while LlamaGen shows slightly better robustness across all OOD benchmarks.
+Noise augmentation improves LlamaGen’s in-domain accuracy while maintaining comparable OOD performance.
+Therefore, in all our experiments, we use the LlamaGen tokenizer with the suggested noise augmentation.
+6.5
+Likelihood estimation strategy ablation
+Strategy
+K
+=
+1
+K{=}1
+K
+=
+2
+K{=}2
+K
+=
+5
+K{=}5
+K
+=
+10
+K{=}10
+K
+=
+20
+K{=}20
+Lower bound
+0.712
+0.712
+0.762
+0.762
+0.795
+0.795
+0.804
+0.804
+0.813
+0.813
+Log-likelihood
+0.712
+0.712
+0.724
+0.724
+0.742
+0.742
+0.747
+0.747
+0.760
+0.760
+Table 5
+:
+Ablation of likelihood estimation strategies for order-marginalized AR GCs on IN-val.
+Here, we ablate the order-marginalized likelihood estimation approach, discussed in
+Section
+˜
+4
+.
+In Table
+5
+, we compare direct log-likelihood estimation,
+log
+​
+𝔼
+π
+[
+p
+​
+(
+𝐱
+|
+π
+,
+c
+)
+]
+\log\mathop{\mathbb{E}}_{\pi}\left[p(\mathbf{x}|\pi,c)\right]
+, with its lower bound,
+𝔼
+π
+[
+log
+⁡
+p
+​
+(
+𝐱
+|
+π
+,
+c
+)
+]
+\mathop{\mathbb{E}}_{\pi}\left[\log p(\mathbf{x}|\pi,c)\right]
+.
+We observe that the lower-bound estimate achieves significantly higher classification accuracy as
+K
+K
+increases.
+Model size
+Method
+Camelyon17
+CelebA
+FMoW
+ID
+OOD
+ID
+ID WG
+ID
+OOD WG
+B/16
+ERM
+[
+vapnik2013nature
+]
+0.946
+0.946
+0.581
+0.581
+0.939
+\mathbf{0.939}
+0.342
+0.342
+0.310
+0.310
+0.137
+0.137
+RWY
+[
+sagawa2019distributionally
+]
+0.945
+0.945
+0.578
+0.578
+0.923
+0.923
+0.426
+0.426
+0.291
+0.291
+0.139
+0.139
+σ
+−
+stitching
+\sigma{-}\text{stitching}
+[
+puli2023don
+]
+0.938
+0.938
+0.667
+0.667
+0.926
+0.926
+0.461
+0.461
+−
+-
+−
+-
+DiT
+[
+peebles2023scalable
+]
+0.992
+\mathbf{0.992}
+0.586
+0.586
+0.899
+0.899
+0.601
+\mathbf{0.601}
+0.571
+\mathbf{0.571}
+0.281
+\mathbf{0.281}
+RandAR
+[
+pang2025randar
+]
+(Ours)
+0.992
+\mathbf{0.992}
+0.783
+\mathbf{0.783}
+0.908
+0.908
+0.600
+\mathbf{0.600}
+0.563
+0.563
+0.276
+\mathbf{0.276}
+L/16
+ERM
+[
+vapnik2013nature
+]
+0.954
+0.954
+0.538
+0.538
+0.939
+\mathbf{0.939}
+0.359
+0.359
+0.304
+0.304
+0.140
+0.140
+RWY
+[
+sagawa2019distributionally
+]
+0.952
+0.952
+0.543
+0.543
+0.914
+0.914
+0.453
+0.453
+0.279
+0.279
+0.130
+0.130
+σ
+−
+stitching
+\sigma{-}\text{stitching}
+[
+puli2023don
+]
+0.942
+0.942
+0.677
+0.677
+0.922
+0.922
+0.419
+0.419
+−
+-
+−
+-
+DiT
+[
+peebles2023scalable
+]
+0.995
+\mathbf{0.995}
+0.525
+0.525
+0.904
+0.904
+0.596
+0.596
+0.584
+\mathbf{0.584}
+0.274
+\mathbf{0.274}
+RandAR
+[
+pang2025randar
+]
+(Ours)
+0.996
+\mathbf{0.996}
+0.763
+\mathbf{0.763}
+0.920
+0.920
+0.639
+\mathbf{0.639}
+0.567
+0.567
+0.273
+\mathbf{0.273}
+Table 6
+:
+Classification performance comparison on the datasets with subpopulation or distribution shifts.
+6.6
+Real-world distribution shifts
+Finally, we evaluate RandAR in terms of robustness to real-world distribution shifts.
+RandAR is pretrained on each dataset for B/16 and L/16 model settings using MaskGIT tokenizer.
+Datasets.
+These experiments are conducted on the WILDS benchmark
+[
+koh2021wilds
+]
+, which contains a collection of datasets for evaluating robustness to distribution shifts.
+Specifically, we consider the CelebA
+[
+liu2015deep
+]
+, FMoW
+[
+christie2018functional
+]
+, and Camelyon
+[
+bandi2018detection
+]
+datasets that represent a diverse range of shift types and visual domains.
+CelebA consists of natural face images and exhibits a subpopulation shift, and we therefore report worst-group (WG) accuracy.
+FMoW includes satellite images and involves both subpopulation shifts and a domain shift, for which we report OOD worst-group accuracy.
+Camelyon contains tissue patches from different hospitals.
+Baselines.
+Among discriminative baselines, we consider ERM
+[
+vapnik2013nature
+]
+, RWY
+[
+sagawa2019distributionally
+,
+idrissi2022simple
+]
+and ERM with the
+σ
+−
+\sigma{-}
+stitching loss
+[
+puli2023don
+]
+.
+As a backbone, we use ViT
+[
+dosovitskiy2020image
+]
+and train the models from scratch following
+[
+li2024generative
+]
+.
+We train
+3
+3
+models with different random seeds and average the results.
+As a generative classifier baseline, we consider DiT
+[
+peebles2023scalable
+]
+, training the B/16 and L/16 variants at an image resolution of
+256
+×
+256
+256{\times}256
+.
+Model selection.
+We follow the setup from
+[
+li2024generative
+]
+.
+Specifically, checkpoints are selected based on the class-balanced accuracy on in-domain validation set.
+Results.
+Table
+6
+provides the results for both ID and OOD test sets.
+On Camelyon17, RandAR outperforms the supervised baselines and matches DiT on the ID set, while substantially surpassing all baselines on the OOD set.
+On CelebA, ERM achieves higher in-domain accuracy but performs poorly on the OOD set.
+RandAR exceeds DiT on the ID set and outperforms all models in WG accuracy in most cases.
+On FMoW, generative classifiers largely outperform discriminative methods on the ID set, although DiT shows slightly higher accuracy than RandAR.
+We attribute this to the relatively small training set of
+∼
+77
+​
+K
+{\sim}77K
+, where DiT may be more sample-efficient than RandAR due to stronger noise regularization.
+In terms of OOD WG accuracy, RandAR and DiT perform similarly and both largely surpass ERM and RWY.
+In total, RandAR demonstrates high in-domain accuracy and strong robustness to subpopulation and distribution shifts, integrally outperforming DiT.
+7
+Conclusion
+In this work, we investigate recent visual AR models as GCs and introduce a framework that leverages AR models generating images in random token orders.
+We show that order-marginalized AR classifiers significantly outperform diffusion-based and prior AR counterparts, achieving state-of-the-art performance in generative image classification.
+These findings suggest that enabling AR models to represent images using different token orders opens new perspectives, and we look forward to further development and scaling of any-order AR models to better understand the limits of order-marginalized AR classifiers.
+A promising direction for future research is to leverage advances in self-supervised learning, which have already shown strong potential in raster-order AR models
+[
+yue2025understand
+]
+and diffusion models
+[
+yu2024representation
+]
+.
+Another interesting update would be to equip RandAR classifiers with image-adaptive token-order predictors, inspired by recent results in diffusion-based classifiers
+[
+wang2025noise
+]
+.
+Moreover, since one of the key limitations of GCs is their significant computational cost, particularly for the problems with a large number of classes, it would be valuable to explore whether these classifiers can be effectively distilled into discriminative models.
+Such an approach could potentially combine the best of both worlds: the high inference efficiency of discriminative models and the strong classification performance of generative classifiers.
+References
+Appendix 0.A
+Model settings
+ImageNet
+•
+RandAR
+:
+In our main experiments, we train RandAR from scratch using the LlamaGen tokenizer, following the setup of the official RandAR implementation.
+We use an AdamW optimizer with a learning-rate schedule with
+40
+,
+000
+40{,}000
+warm-up steps to a peak of
+6
+×
+10
+−
+4
+6{\times}10^{-4}
+, followed by cosine decay over the next
+460
+,
+000
+460{,}000
+iterations.
+Training is conducted with a batch size of
+512
+512
+for RandAR-L and
+256
+256
+for RandAR-XL, with all other hyperparameters retained from the default setup.
+We also apply random crop and latent noise augmentations during training.
+•
+DiT
+: The models are trained from scratch following the setup in the DiT repository
+1
+1
+1
+https://github.com/facebookresearch/DiT
+.
+Training is performed for
+400
+400
+epochs using a AdamW optimizer, with a constant learning rate of
+1
+×
+10
+−
+4
+1{\times}10^{-4}
+and a batch size of
+256
+256
+.
+Similar to RandAR, we apply random crop augmentation during training that noticeably improves its classification performance.
+Note that our DiT-XL model shows slightly better classification performance than the released one.
+•
+DINOv2
+: Since the released models are pretrained on ImageNet-21K, we use the official code and configuration to train both L/16 and XL/16 models on ImageNet1K for images of
+256
+×
+256
+256{\times}256
+resolution.
+We train the models for
+200
+200
+epochs using a batch size of
+512
+512
+.
+•
+SiT:
+We evaluate the publicly available SiT-XL/2 model
+2
+2
+2
+https://github.com/willisma/SiT
+.
+We also evaluate the representation-aligned (REPA) SiT-XL/2 checkpoint
+3
+3
+3
+https://github.com/sihyun-yu/REPA
+using the same evaluation protocol.
+•
+ViT:
+We evaluate the public ImageNet pretrained ViT-L/16 model
+4
+4
+4
+https://github.com/lucidrains/vit-pytorch
+.
+•
+VAR:
+We use the publicly available VAR-L and VAR-XL checkpoints
+5
+5
+5
+https://github.com/FoundationVision/VAR
+. For A-VARC
+[
+chen2025your
+]
+, we follow the official code
+6
+6
+6
+https://github.com/Yi-Chung-Chen/A-VARC
+for evaluation.
+•
+DAT:
+We use the pretrained weights from the official DAT repository
+7
+7
+7
+https://github.com/xuwangyin/DAT
+.
+WILDS
+•
+RandAR
+:
+The model is trained using the LlamaGen tokenizer with noise augmentation, as discussed in Section 6.5.
+We also apply random crop augmentation to reduce overfitting.
+For training, we use a learning rate of
+1
+×
+10
+−
+4
+1{\times}10^{-4}
+for the CelebA and FMOW datasets, and
+2
+×
+10
+−
+4
+2{\times}10^{-4}
+for Camelyon17.
+The batch size is set to
+256
+256
+for CelebA and Camelyon17, and
+128
+128
+for FMOW.
+All models are trained for
+150
+,
+000
+150{,}000
+iterations per dataset.
+•
+DiT
+: The models are trained with a learning rate of
+1
+×
+10
+−
+4
+1{\times}10^{-4}
+for all datasets.
+Similarly, to reduce overfitting, we apply random crop augmentation to the input images.
+The batch size is
+256
+256
+for CelebA and Camelyon17, and
+128
+128
+for FMOW.
+Each model is trained for
+300
+,
+000
+300{,}000
+iterations.
+•
+ERM/RWY
+:
+We train ERM and RWY using the official WILDS codebase
+8
+8
+8
+https://github.com/p-lambda/wilds
+.
+Each model is trained until convergence, and the best checkpoint is selected based on validation balanced accuracy.
+Model
+NFE
+T
+N
+IN-Val
+DiT-XL
+100
+100
+50
+50
+2
+2
+0.748
+0.748
+200
+200
+50
+50
+4
+4
+0.749
+0.749
+100
+100
+100
+100
+1
+1
+0.765
+0.765
+200
+200
+100
+100
+2
+2
+0.761
+0.761
+200
+200
+200
+200
+1
+1
+0.768
+0.768
+RandAR-XL
+4
+-
+-
+0.781
+0.781
+20
+-
+-
+0.815
+\mathbf{0.815}
+Table 7
+:
+Comparison to diffusion classifiers with averaging over
+N
+N
+noise samples per timestep and
+T
+T
+timesteps.
+Noise averaging per timestep does not provide extra gains.
+Also, it is consistently better to use more timesteps for ELBO estimation under the same budget.
+Figure 8
+:
+Classification performance when the first and last predicted token likelihoods are discarded in the overall log-likelihood estimation.
+Appendix 0.B
+Analysis of per-token likelihood importance
+In this section, we extend the analysis in
+Figure
+˜
+5
+and investigate if all token log-likelihoods contribute to the overall performance.
+Figure
+8
+presents the classification performance on
+10
+​
+K
+10K
+images from IN-Val for
+K
+=
+20
+K{=}20
+when the first and last
+k
+k
+predicted log-likelihoods are discarded for the overall log-likelihood estimation.
+We evaluate the RandAR-L models pretrained with the LlamaGen (Top) and MaskGIT (Bottom) tokenizers.
+The results indicate that removing log probabilities of tokens from the end of a sequence causes less accuracy degradation than removing them from the beginning.
+Interestingly, with the MaskGIT tokenizer, optimal performance can be achieved by using the first
+∼
+200
+{\sim}200
+out of
+256
+256
+token predictions.
+In contrast, achieving the best results with the LlamaGen tokenizer requires utilizing the log probabilities of all tokens in a sequence.
+Appendix 0.C
+Averaging predictions for Diffusion Classifiers
+Diffusion classifiers allow averaging across timesteps and noise samples to estimate ELBO (Equation
+2
+).
+By default, we average across timesteps and use different noise samples at each timestep, as proposed in prior work
+[
+li2023your
+]
+.
+Additionally, we may further average the DM predictions across multiple noise samples at each timestep.
+Table
+7
+shows the DM results for different numbers of timesteps (
+T
+T
+) and noise samples per timestep (
+N
+N
+).
+We observe that averaging over multiple noise samples at each timestep does not provide noticeable gains, while averaging across timesteps remains more effective under the same computational budget.
+Appendix 0.D
+Loss weighting for Diffusion Classifiers
+We ablate different loss weighting approaches for DiT and SiT to compare our AR approach with stronger baselines.
+We formulate the weighting schemes in the
+ϵ
+\epsilon
+-pred form,
+w
+​
+(
+t
+)
+⋅
+∥
+ϵ
+θ
+−
+ϵ
+∥
+w(t)\cdot\lVert\epsilon_{\theta}-\epsilon\rVert
+.
+Note that the
+𝐯
+\mathbf{v}
+- and
+𝐱
+\mathbf{x}
+-pred forms are equivalent to
+ϵ
+\epsilon
+-pred up to the choice of
+w
+​
+(
+t
+)
+w(t)
+.
+We consider several popular weighting schemes: constant, ELBO
+[
+kingma2021variational
+]
+, SNR
+-1
+, Min-SNR-5
+[
+Hang_2023_ICCV
+]
+and FM-OT
+[
+lipman2022flow
+]
+, summarized here
+[
+kingma2023understanding
+]
+.
+We evaluate the officially released DiT-XL and SiT-XL checkpoints.
+Table
+8
+shows that the constant weighting, used in our main experiments, consistently outperforms alternatives for both DiT and SiT.
+Model
+Constant
+ELBO
+SNR
+-1
+Min-SNR-5
+FM-OT
+DiT-XL
+0.751
+\mathbf{0.751}
+0.663
+0.663
+0.126
+0.126
+0.742
+0.179
+SiT-XL
+0.685
+\mathbf{0.685}
+0.632
+0.632
+0.373
+0.373
+0.682
+0.576
+0.576
+Table 8
+:
+Weighting strategy ablation for diffusion classifiers on IN-val.
+Method
+IN-Val
+IN-R
+IN-S
+IN-C Gauss
+IN-C JPEG
+IN-A
+ResNet-18
+0.706
+0.706
+0.331
+0.331
+0.212
+0.212
+0.195
+0.195
+0.504
+0.504
+0.012
+0.012
+ResNet-34
+0.731
+0.731
+0.361
+0.361
+0.243
+0.243
+0.301
+0.301
+0.554
+0.554
+0.019
+0.019
+ResNet-50
+0.777
+0.777
+0.362
+0.362
+0.260
+0.260
+0.300
+0.300
+0.588
+0.588
+0.000
+0.000
+ResNet-101
+0.777
+0.777
+0.393
+0.393
+0.278
+0.278
+0.391
+0.391
+0.618
+0.618
+0.047
+0.047
+ResNet-151
+0.783
+0.783
+0.413
+0.413
+0.308
+0.308
+0.443
+0.443
+0.646
+0.646
+0.061
+0.061
+RandAR L/16
+[
+pang2025randar
+]
+(Ours)
+0.780
+0.463
+0.406
+0.589
+0.687
+0.145
+RandAR XL/16
+[
+pang2025randar
+]
+(Ours)
+0.813
+0.530
+0.459
+0.652
+0.751
+0.233
+Table 9
+:
+Comparison to the ResNet models in top-1 accuracy on the ImageNet benchmarks for different model sizes.
+Appendix 0.E
+Comparison to additional baselines
+Comparison to ResNet classifiers.
+Following
+[
+li2023your
+,
+chen2025your
+]
+, we also include comparisons with convolutional-based classifiers
+[
+he2016residual
+]
+in Table
+9
+.
+We observe that our RandAR models (both L and XL) consistently outperform ResNets.
+Method
+IN-Val
+IN-R
+IN-S
+IN-A
+SiT-XL
+0.685
+0.685
+0.249
+0.249
+0.219
+0.219
+0.102
+0.102
+SiT-XL + REG
+[
+wu2025representation
+]
+0.451
+0.451
+0.103
+0.103
+0.060
+0.060
+0.045
+0.045
+SiT-XL + REPA
+[
+yu2024representation
+]
+0.727
+0.727
+0.290
+0.290
+0.261
+0.261
+0.168
+0.168
+SiT-XL + iREPA
+[
+singh2025matters
+]
+0.708
+0.708
+0.325
+0.325
+0.293
+0.293
+0.131
+0.131
+RandAR-XL
+0.813
+\mathbf{0.813}
+0.530
+\mathbf{0.530}
+0.459
+\mathbf{0.459}
+0.233
+\mathbf{0.233}
+Table 10
+:
+Comparison of RandAR with SSL aligned DMs.
+Extended comparison to representation-aligned DMs.
+We also compare our approach to different REPA variants
+[
+yu2024representation
+,
+singh2025matters
+,
+wu2025representation
+]
+applied to DMs.
+The results in Table
+10
+show that the original REPA
+[
+yu2024representation
+]
+achieves higher accuracy than the other REPA variants, but still underperforms our AR-based approach.
+Appendix 0.F
+More examples of per-token log-likelihoods
+In Figure
+9
+, we provide more visual examples of discriminative per-token log-likelihoods obtained with RandAR for different
+K
+K
+settings.
+Figure 9
+:
+Per-token “discriminative” log-likelihoods, computed as
+c
+​
+l
+​
+i
+​
+p
+​
+[
+log
+⁡
+p
+​
+(
+𝐱
+|
+c
+t
+​
+r
+​
+u
+​
+e
+)
+−
+log
+⁡
+p
+​
+(
+𝐱
+|
+c
+f
+​
+a
+​
+l
+​
+s
+​
+e
+)
+,
+0
+]
+clip[\log p(\mathbf{x}|c_{true})-\log p(\mathbf{x}|c_{false}),0]
+, across different orders and
+K
+K
+values.
+c
+t
+​
+r
+​
+u
+​
+e
+c_{true}
+denotes the correct class;
+c
+f
+​
+a
+​
+l
+​
+s
+​
+e
+c_{false}
+refers to a randomly selected incorrect one.
+Order-marginalized log-likelihood estimates (
+K
+>
+1
+K>1
+) capture class-specific attributes more accurately.

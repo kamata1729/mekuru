@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Robust Concept Erasure Using Task Vectors</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2404.03631 | cs.CV | 2024-04-04</div>
+    <h1>Robust Concept Erasure Using Task Vectors</h1>
+    <div class="subtitle">
+      <span class="ja-only">テキストから画像への生成モデルから有害な概念を入力に依存せず完全に消去するTask Vectors ベースの手法</span>
+      <span class="en-only">Input-independent concept erasure for text-to-image models using Task Vectors and Diverse Inversion</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Minh Pham, Kelly O. Marshall, Chinmay Hegde, Niv Cohen (New York University)</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Concept Erasure</span>
+      <span class="tag">Text-to-Image</span>
+      <span class="tag">Task Vectors</span>
+      <span class="tag">Safety</span>
+      <span class="tag">Stable Diffusion</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2404.03631</span>
+      <div class="paper-info-text">
+        <h3>Robust Concept Erasure Using Task Vectors</h3>
+        <p>New York University | cs.CV | 2024</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">無条件</div>
+        <div class="stat-label"><span class="ja-only">消去の適用範囲</span><span class="en-only">Erasure Scope</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">Task Vector</div>
+        <div class="stat-label"><span class="ja-only">重み編集手法</span><span class="en-only">Weight Edit Method</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">Diverse Inversion</div>
+        <div class="stat-label"><span class="ja-only">強度推定アルゴリズム</span><span class="en-only">Strength Estimation</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">Stable Diffusion</div>
+        <div class="stat-label"><span class="ja-only">対象モデル</span><span class="en-only">Target Model</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>テキストから画像への生成モデル（T2I）には有害なコンテンツを生成するリスクがあり、多くの「消去」手法が提案されてきた。しかし既存手法は特定のプロンプトに対してのみ機能し、埋め込み空間で少し離れた入力を使うと同じコンセプトの画像が生成されてしまう脆弱性を持つ。</p>
+      <p>本論文は、プロンプトに依存しない「無条件の概念消去」を目指す。核心となるアイデアは Task Vectors（TV）の利用だ。TVはモデルのファインチューニング前後の重み差で定義されるベクトルであり、元のモデルからこれを引き算することで概念を消去できる。TV を使った編集はユーザー入力に依存しないため、より強固な消去を実現できる。</p>
+      <p>さらに TV 編集の強度パラメータ $\alpha$ を適切に設定するため、<strong>Diverse Inversion</strong> を提案する。これは対象概念を生成する多様な埋め込みベクトルの集合を発見するアルゴリズムで、この集合に対して $\alpha$ を調整することで予期しないプロンプトにもロバストな消去を実現する。</p>
+    </div>
+    <div class="en-only">
+      <p>Existing concept erasure methods for text-to-image models only protect against specific prompts — an adversary can easily find nearby inputs in embedding space that regenerate the erased concept. This paper targets unconditional concept erasure: removing a concept regardless of user input.</p>
+      <p>The core idea uses Task Vectors (TVs) — the weight-space difference between an original and fine-tuned model. Subtracting a TV from the model erases the target concept independent of any prompt. TV-based editing operates on model weights directly, not on input conditioning.</p>
+      <p>To set the TV edit strength $\alpha$ without relying on any specific prompt, the paper proposes <strong>Diverse Inversion</strong>: an algorithm that finds a large diverse set of token embeddings all aimed at generating the target concept. Tuning $\alpha$ against this diverse set yields more robust erasure and better preservation of model functionality.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">既存の消去手法はプロンプトを変えると突破できる。Task Vectors によるモデル重みの直接編集は入力に依存せず、Diverse Inversion で強度を適切に設定することで消去効果と生成品質のバランスを保てる。</span>
+      <span class="en-only">Existing erasure methods fail against adversarial prompts. Task Vector-based weight editing bypasses this by operating independently of input. Diverse Inversion calibrates edit strength to balance erasure effectiveness and generation quality.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>T2I モデルはプロンプトから画像空間への多対多マッピングを学習する。「Van Gogh」という概念を消去したとしても、攻撃者は埋め込み空間で「Van Gogh」から離れた位置にある別の入力を見つけることで、同じスタイルの画像を生成できる。</p>
+    </div>
+    <div class="en-only">
+      <p>T2I models learn many-to-many mappings from prompts to image space. Even after erasing "Van Gogh," an adversary can find inputs far from "Van Gogh" in embedding space that still generate that style, with modest compute effort.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">プロンプト依存消去の脆弱性</span><span class="en-only">Prompt-dependent Erasure Vulnerability</span></h4>
+        <p><span class="ja-only">ESD などの既存手法は特定プロンプト周辺の狭い埋め込み空間のみを保護する。「Van Gogh」から余弦類似度で離れた位置の入力からでも元のスタイルを生成できる（Fig. 1）。</span><span class="en-only">ESD and similar methods protect only a small neighborhood around the given prompt. Inputs far from "Van Gogh" in cosine similarity can still generate the erased style (Fig. 1).</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">Task Vector の強度設定問題</span><span class="en-only">TV Strength Calibration</span></h4>
+        <p><span class="ja-only">TV を強く引きすぎると核となるモデル性能が劣化し、弱すぎると消去が不完全になる。適切な強度パラメータ $\alpha$ をプロンプトなしで推定する手段が必要。</span><span class="en-only">Too large a TV subtraction degrades core model performance; too small leaves the concept intact. $\alpha$ must be calibrated without relying on any specific prompt.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">敵対的入力への汎化</span><span class="en-only">Generalization to Adversarial Inputs</span></h4>
+        <p><span class="ja-only">学習時に見ていない入力（予期しないプロンプト）に対して消去を維持するには、埋め込み空間全体にわたって概念生成確率を一様に下げる必要がある。</span><span class="en-only">Maintaining erasure under unexpected inputs requires uniformly reducing concept generation probability across the entire input space, not just around known prompts.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">編集する重みの選択</span><span class="en-only">Weight Subset Selection</span></h4>
+        <p><span class="ja-only">全重みを同等に編集するよりも、消去に寄与するサブセットに絞って編集する方が消去能力と生成品質のトレードオフを改善できる。</span><span class="en-only">Editing a subset of weights relevant to the target concept achieves better balance between erasure and generation quality than editing all weights uniformly.</span></p>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-23.png" alt="入力独立 vs 入力依存の概念消去">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 2</strong> — 入力依存消去（中段）はプロンプト周辺の狭い領域のみを保護するが、入力独立消去（下段）は入力空間全体にわたって対象概念の生成確率を低下させる。</span>
+        <span class="en-only"><strong>Fig. 2</strong> — Input-dependent erasure (middle) protects only a narrow region around the given prompt. Input-independent erasure (bottom) uniformly reduces generation probability across the entire input space.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contribution">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">プロンプト依存消去の脆弱性の分析</span><span class="en-only">Analysis of Prompt-dependent Erasure Vulnerability</span></strong>
+          <p><span class="ja-only">既存手法が特定の入力プロンプトへの依存によって脆弱になることを定量的に示す。埋め込み空間での余弦類似度を変えながら生成結果を評価する評価基準を定義。</span><span class="en-only">Quantitatively demonstrates that vulnerability in existing methods stems from reliance on specific prompts. Defines an evaluation criterion varying cosine similarity of inputs in embedding space.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">Task Vectors による入力独立概念消去</span><span class="en-only">Task Vector-based Input-independent Erasure</span></strong>
+          <p><span class="ja-only">対象概念でファインチューニングした際の重み差（Task Vector）を元のモデルから引くことで、ユーザーのプロンプトに依存しない概念消去を実現。TV 編集が既存手法より予期しない入力に対してロバストであることを実証。</span><span class="en-only">Subtracts the fine-tuning weight difference (Task Vector) from the original model to achieve prompt-agnostic erasure. Demonstrates TV editing is more robust to unexpected inputs than existing methods.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">Diverse Inversion による編集強度の推定</span><span class="en-only">Diverse Inversion for Edit Strength Estimation</span></strong>
+          <p><span class="ja-only">対象概念を生成する多様なトークン埋め込みの集合を並列最適化で発見するアルゴリズム。各埋め込みは互いに最小ペアワイズ類似度制約と、概念名埋め込みとの類似度制約のもとで最適化。この集合を使って $\alpha$ と編集対象の重みサブセットを選択する。</span><span class="en-only">Algorithm that finds a large diverse set of token embeddings all generating the target concept via parallel optimization, subject to minimum pairwise similarity and concept-name similarity constraints. Used to select $\alpha$ and the weight subset to edit.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="ja-only">
+      <p><strong>Task Vectors による概念消去</strong> — まず対象概念（例：「Van Gogh」スタイル）でモデルをファインチューニングし、その重み差を Task Vector $\tau$ として定義する。編集モデルは：</p>
+      <div class="math-block">$$\theta_{\text{edit}} = \theta_{\text{original}} - \alpha \cdot \tau$$</div>
+      <p>この操作はユーザーの入力に依存しないため、どのプロンプトからも対象概念を生成しなくなる（入力独立消去）。</p>
+      <p><strong>Diverse Inversion</strong> — 適切な $\alpha$ を決めるため、対象概念を生成するトークン埋め込みの集合 $E = \{e_1, \ldots, e_k\}$ を以下の制約のもとで最適化：</p>
+      <p>（i）多様性制約：任意のペア $e_i, e_j$ の類似度が最小閾値を下回る<br>
+      （ii）関連性制約：各 $e_i$ と概念名の埋め込みとの類似度が最大閾値を下回る</p>
+      <p>この多様な埋め込み集合に対して、消去と生成品質のトレードオフを測りながら $\alpha$ を選択する。さらに各 TV ウェイトの重要度スコアを使って編集するサブセットを絞り込む。</p>
+    </div>
+    <div class="en-only">
+      <p><strong>Task Vector erasure</strong> — Fine-tune the model on the target concept to obtain a Task Vector $\tau$ (weight difference). The edited model is:</p>
+      <div class="math-block">$$\theta_{\text{edit}} = \theta_{\text{original}} - \alpha \cdot \tau$$</div>
+      <p>This operates independently of user input — no specific prompt is required for the erasure to take effect.</p>
+      <p><strong>Diverse Inversion</strong> — To select $\alpha$, find a diverse set of token embeddings $E = \{e_1, \ldots, e_k\}$ generating the target concept, subject to:</p>
+      <p>(i) Diversity constraint: any pair $e_i, e_j$ must have similarity below a threshold<br>
+      (ii) Relevance constraint: each $e_i$ must have similarity to the concept name below a threshold</p>
+      <p>$\alpha$ is tuned against this diverse set. Weight-importance scores further identify a subset of TV weights to edit, improving the erasure-functionality tradeoff.</p>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 なぜ多様性が重要か</span><span class="en-only">🔧 Why Diversity Matters</span></div>
+      <span class="ja-only">単一の入力プロンプトで $\alpha$ を選ぶと、そのプロンプト周辺のみ最適化され、遠い入力では消去が不完全になる。多様なプロンプト集合は埋め込み空間をより広くカバーし、予期しない入力にも汎化する。</span>
+      <span class="en-only">Calibrating $\alpha$ against a single prompt over-optimizes for that neighborhood and fails for distant inputs. A diverse set covers more of the embedding space, generalizing to unexpected prompts.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <div class="ja-only">
+      <p>「Van Gogh」スタイルや NSFW コンテンツなどの概念を消去対象とした実験を実施した。</p>
+      <p><strong>ESD との比較</strong> — ESD（Erased Stable Diffusion）は特定プロンプト「Van Gogh」に対しては消去が成功するが、余弦類似度で離れた入力（[-1.0, -0.8] 区間）からでも Van Gogh スタイルの画像を生成する。TV ベースの手法はより広い入力範囲で消去を維持する。</p>
+      <p><strong>Diverse Inversion の効果</strong> — 単一プロンプトで $\alpha$ を選んだ TV 編集と比較して、Diverse Inversion を使ったバージョンは予期しない入力へのロバスト性が向上し、同時にモデルの通常の生成品質も良好に保たれる。</p>
+      <p><strong>重みサブセット選択</strong> — 全重みではなく消去に寄与するサブセットのみを編集することで、消去効果を維持しながら生成品質の劣化を抑えられることを確認。</p>
+    </div>
+    <div class="en-only">
+      <p>Experiments target concepts like "Van Gogh" style and NSFW content.</p>
+      <p><strong>Comparison with ESD</strong> — ESD successfully erases for the specific prompt "Van Gogh" but still generates Van Gogh-style images from inputs with low cosine similarity (range [-1.0, -0.8]). TV-based erasure maintains erasure across a wider range of inputs.</p>
+      <p><strong>Effect of Diverse Inversion</strong> — Compared to TV editing with a single-prompt $\alpha$, Diverse Inversion improves robustness to unexpected inputs while better preserving normal generation quality.</p>
+      <p><strong>Weight subset selection</strong> — Editing only a relevant subset of weights (vs. all weights) maintains erasure capability while reducing collateral damage to model functionality.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">📊 評価の注意点</span><span class="en-only">📊 Evaluation Note</span></div>
+      <span class="ja-only">著者らは、プロンプト長を固定した上での「無条件安全性」という評価基準を新たに定義している。プロンプトが十分長ければ原理的に有効な敵対入力が常に存在しうるとの仮説のもと、現実的なプロンプト長の範囲で評価を実施。</span>
+      <span class="en-only">The authors define a new criterion, "unconditional safety," with a fixed maximum prompt length. They hypothesize that sufficiently long prompts may always allow effective adversarial inputs, so evaluation is conducted under a practical prompt-length constraint.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-24.jpg" alt="実験結果の比較">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>実験例</strong> — 様々な埋め込みから生成した画像の比較。TV + Diverse Inversion により、入力プロンプトが概念名から遠く離れた場合でも消去が維持される。</span>
+        <span class="en-only"><strong>Experimental examples</strong> — Comparison of generations from various embeddings. TV + Diverse Inversion maintains erasure even when input prompts are far from the concept name.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="summary">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Summary</span></h2>
+
+    <div class="ja-only">
+      <p>本論文は、T2I モデルの安全性において「特定プロンプトへの依存」という根本的な問題を指摘し、Task Vectors によるモデル重みの直接編集という解決策を提示した。Diverse Inversion は、プロンプトなしで適切な編集強度を推定するための実用的な手法として機能する。</p>
+      <p>完全な消去は保証されないものの（著者も明示）、既存の入力依存手法より広い入力空間をカバーすることは実証されている。コードは <a href="https://github.com/mnpham0417/prompt-agnostic-concept-erasure" target="_blank">GitHub</a> で公開。</p>
+    </div>
+    <div class="en-only">
+      <p>This paper identifies prompt-dependence as a fundamental limitation of current T2I safety methods and proposes Task Vector-based weight editing as an input-independent alternative. Diverse Inversion provides a practical method to calibrate edit strength without any specific prompt.</p>
+      <p>While provable perfect erasure is not claimed, coverage over a much wider input space compared to prompt-dependent methods is demonstrated empirically. Code at <a href="https://github.com/mnpham0417/prompt-agnostic-concept-erasure" target="_blank">GitHub</a>.</p>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

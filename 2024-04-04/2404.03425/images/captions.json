@@ -1,0 +1,125 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1: The network framework of the proposed (a) MambaBCD for binary change detection, (b) MambaSCD for semantic change detection, and (c) MamabaBDA for building damage assessment. The specific structure of the encoder and decoder is shown in Figs. 2 , 4 and 6 ."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2: The specific structure of the encoder network is based on the visual state space model used in our three architectures."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png",
+      "fig-04.png"
+    ],
+    "caption": "(a)"
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 4: The specific structure of the change decoder used in MambaBCD, MambaSCD, and MambaBDA architectures based on the proposed spatio-temporal relationship modeling mechanisms in Fig. 5 ."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-06.png"
+    ],
+    "caption": "Figure 5: Illustration of three mechanisms for learning spatio-temporal relationships."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-07.png"
+    ],
+    "caption": "Figure 6: The specific structure of the semantic decoder in MambaSCD and MambaBDA architectures."
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-08.png"
+    ],
+    "caption": "Figure 7: Some binary change maps obtained by our methods on the test set of the three BCD dataset."
+  },
+  {
+    "num": 12,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-09.png",
+      "fig-10.png",
+      "fig-11.png",
+      "fig-12.png"
+    ],
+    "caption": "(a)"
+  },
+  {
+    "num": 13,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-13.png"
+    ],
+    "caption": "Figure 9: Some semantic change maps obtained by the proposed MamabaSCD architectures on the test set of the SECOND dataset."
+  },
+  {
+    "num": 19,
+    "paper_fig_num": "10",
+    "files": [
+      "fig-14.png",
+      "fig-15.png",
+      "fig-16.png",
+      "fig-17.png",
+      "fig-18.png",
+      "fig-19.png"
+    ],
+    "caption": "(a)"
+  },
+  {
+    "num": 20,
+    "paper_fig_num": "11",
+    "files": [
+      "fig-20.png"
+    ],
+    "caption": "Figure 11: Some building damage assessment results obtained by our methods on the test set of the xBD dataset. From top to bottom, the disaster events are typhoons, tsunamis, and wildfires."
+  },
+  {
+    "num": 21,
+    "paper_fig_num": "12",
+    "files": [
+      "fig-21.png"
+    ],
+    "caption": "Figure 12: The visualization of features from different layers of MambaBCD."
+  },
+  {
+    "num": 22,
+    "paper_fig_num": "13",
+    "files": [
+      "fig-22.png"
+    ],
+    "caption": "Figure 13: GPU memory footprint of different models with varying input sizes."
+  },
+  {
+    "num": 25,
+    "paper_fig_num": "14",
+    "files": [
+      "fig-23.png",
+      "fig-24.png",
+      "fig-25.png"
+    ],
+    "caption": "(a)"
+  }
+]

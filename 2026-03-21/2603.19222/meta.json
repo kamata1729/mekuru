@@ -1,0 +1,18 @@
+{
+  "id": "2603.19222",
+  "title": "Spectrally-Guided Diffusion Noise Schedules",
+  "subtitle_ja": "画像ごとのパワースペクトルに基づくインスタンス単位ノイズスケジュール設計",
+  "subtitle_en": "Per-instance noise schedules derived from each image's power spectrum",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Diffusion Models", "Noise Schedule", "Spectral Analysis", "Pixel Diffusion", "Image Generation", "ImageNet", "RAPSD", "拡散モデル", "ノイズスケジュール", "スペクトル解析", "生成モデル"],
+  "card_tags": [
+    {"label": "Diffusion"},
+    {"label": "Noise Schedule", "type": "alt"},
+    {"label": "Spectral", "type": "neutral"},
+    {"label": "Pixel Diffusion", "type": "neutral"}
+  ],
+  "search_extra": "SiD2 Simpler Diffusion pixel diffusion noise schedule power spectrum RAPSD radially-averaged FID ImageNet class-conditional generation cosine schedule per-instance adaptive schedule spectrally guided Carlos Esteves Ameesh Makadia Google"
+}

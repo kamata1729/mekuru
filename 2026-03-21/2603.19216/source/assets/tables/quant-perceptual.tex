@@ -1,0 +1,56 @@
+\begin{table*}[t!]
+    \centering
+    \caption{\textbf{Perceptual evaluation on part-level 3D object generation.}
+    r-FID/r-KID refers to render-FID/render-KID computed from multi-view renderings. P-FID/P-KID computed in PointNet++ \cite{qi2017pointnet++} feature space. Highlighted \colorbox{CustomLightPurple}{best} and \colorbox{CustomLightLightPurple}{second best}.}
+    \label{tab:quant-r4}
+    % \vspace{-0.4cm}
+    \setlength{\tabcolsep}{6pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{c c c c c | c c c c | c c c c | c c c c}
+    \toprule
+    \multirow{2}{4em}{\textbf{Method}} 
+    & \multicolumn{4}{c}{\textbf{Objaverse}} 
+    & \multicolumn{4}{c}{\textbf{ShapeNet}}
+    & \multicolumn{4}{c}{\textbf{ABO}}
+    & \multicolumn{4}{c}{\textbf{PartRel3D}} \\ 
+    \cmidrule{2-17}
+    & r-FID & r-KID & P-FID & P-KID
+    & r-FID & r-KID & P-FID & P-KID
+    & r-FID & r-KID & P-FID & P-KID
+    & r-FID & r-KID & P-FID & P-KID \\
+    \hline
+
+    Trellis 
+    & 5.4873 & 0.0021 & 0.2314 & 0.0013
+    & 6.5142 & 0.0027 & 0.5159 & 0.0036
+    & 5.9238 & 0.0031 & 0.4476 & 0.0023
+    & 11.9827 & 0.0054 & 0.8453 & 0.0056 \\
+
+    CLAY 
+    & 5.2916 & 0.0019 & 0.2182 & 0.0012
+    & 6.3275 & 0.0024 & 0.4997 & 0.0034
+    & 5.8071 & 0.0029 & 0.4323 & 0.0021
+    & 11.7611 & 0.0052 & 0.8218 & 0.0054 \\
+
+    HoloPart
+    & \cellcolor{CustomLightLightPurple}4.9235 & 0.0018 & \cellcolor{CustomLightLightPurple}0.2053 & 0.0011
+    & 5.8713 & 0.0022 & 0.4725 & 0.0032
+    & 5.3625 & \cellcolor{CustomLightLightPurple}{0.0024} & 0.4017 & 0.0019
+    & \cellcolor{CustomLightLightPurple}10.9472 & 0.0048 & 0.7934 & 0.0050 \\
+
+    PartCrafter
+    & 5.0147 & \cellcolor{CustomLightLightPurple}{0.0017} & 0.2129 & \cellcolor{CustomLightLightPurple}0.0010
+    & \cellcolor{CustomLightLightPurple}5.5387 & \cellcolor{CustomLightLightPurple}0.0020 & \cellcolor{CustomLightLightPurple}0.4513 & \cellcolor{CustomLightLightPurple}0.0029
+    & \cellcolor{CustomLightLightPurple}5.1184 & \cellcolor{CustomLightLightPurple}0.0024 & \cellcolor{CustomLightLightPurple}0.3829 & \cellcolor{CustomLightLightPurple}0.0018
+    & 11.1359 & \cellcolor{CustomLightLightPurple}0.0045 & \cellcolor{CustomLightLightPurple}0.7517 & \cellcolor{CustomLightLightPurple}0.0047 \\
+
+    \modelnamegradient
+    & \cellcolor{CustomLightPurple}4.0579 & \cellcolor{CustomLightPurple}0.0012 & \cellcolor{CustomLightPurple}0.1684 & \cellcolor{CustomLightPurple}0.0009
+    & \cellcolor{CustomLightPurple}4.9736 & \cellcolor{CustomLightPurple}0.0017 & \cellcolor{CustomLightPurple}0.4128 & \cellcolor{CustomLightPurple}0.0025
+    & \cellcolor{CustomLightPurple}4.5632 & \cellcolor{CustomLightPurple}0.0020 & \cellcolor{CustomLightPurple}0.3495 & \cellcolor{CustomLightPurple}0.0015
+    & \cellcolor{CustomLightPurple}9.7836 & \cellcolor{CustomLightPurple}0.0039 & \cellcolor{CustomLightPurple}0.6921 & \cellcolor{CustomLightPurple}0.0043 \\
+
+    \bottomrule
+\end{tabular}
+}
+\end{table*}

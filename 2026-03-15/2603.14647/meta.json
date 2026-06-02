@@ -1,0 +1,18 @@
+{
+  "id": "2603.14647",
+  "title": "TopoCL: Topological Contrastive Learning for Medical Imaging",
+  "subtitle_ja": "持続ホモロジーと混合エキスパートで医用画像の位相的構造を自己教師あり学習に統合",
+  "subtitle_en": "Integrating persistent homology and Mixture-of-Experts into self-supervised contrastive learning for medical imaging",
+  "date": "2026-03-15",
+  "date_ja": "2026年3月15日",
+  "date_en": "Mar 15, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Medical Imaging", "Contrastive Learning", "Topological Data Analysis", "Self-Supervised Learning", "Mixture-of-Experts"],
+  "card_tags": [
+    {"label": "Medical Imaging"},
+    {"label": "Topological ML", "type": "alt"},
+    {"label": "Self-Supervised"},
+    {"label": "MoE Fusion", "type": "alt"}
+  ],
+  "search_extra": "persistent homology TopoCL SimCLR MoCo BYOL DINO Barlow Twins pathology dermatology endoscopy OCT CT skin lesion contrastive representation learning topological data analysis TDA persistence diagram bottleneck distance SAM"
+}

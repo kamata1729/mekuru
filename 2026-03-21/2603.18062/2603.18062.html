@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: S3T-Former: A Purely Spike-Driven State-Space Topology Transformer for Skeleton Action Recognition</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.18062 | cs.CV | 2026-03-21</div>
+    <h1>S3T-Former: A Purely Spike-Driven State-Space Topology Transformer for Skeleton Action Recognition</h1>
+    <div class="subtitle">
+      <span class="ja-only">スパイク信号だけで動く完全ニューロモーフィックな骨格行動認識Transformer</span>
+      <span class="en-only">A purely neuromorphic Transformer for skeleton action recognition running entirely on spike signals</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Naichuan Zheng, Hailun Xia, Zepeng Sun, Weiyi Li, Yujia Wang（北京郵電大学）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Spiking Neural Networks</span>
+      <span class="tag">Skeleton Action Recognition</span>
+      <span class="tag">Neuromorphic Computing</span>
+      <span class="tag">State Space Models</span>
+      <span class="tag">Energy Efficiency</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.18062</span>
+      <div class="paper-info-text">
+        <h3>S3T-Former: A Purely Spike-Driven State-Space Topology Transformer for Skeleton Action Recognition</h3>
+        <p>Beijing University of Posts and Telecommunications | cs.CV | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">87.35%</div>
+        <div class="stat-label"><span class="ja-only">NTU-60 精度（アンサンブル）</span><span class="en-only">NTU-60 Acc. (Ensemble)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">81.68%</div>
+        <div class="stat-label"><span class="ja-only">NTU-120 精度（アンサンブル）</span><span class="en-only">NTU-120 Acc. (Ensemble)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">1.91G</div>
+        <div class="stat-label"><span class="ja-only">理論FLOPs（単一ストリーム）</span><span class="en-only">FLOPs (single stream)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">&lt;10%</div>
+        <div class="stat-label"><span class="ja-only">ANN比エネルギー消費</span><span class="en-only">Energy vs. ANN</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>骨格データを使った行動認識は、スマートデバイスやARなど幅広い応用がある。従来の深層学習（ANN）は精度は高いが、密な浮動小数点演算で電力を大量に消費する。スパイキングニューラルネットワーク（SNN）は2値スパイク信号で動くため省エネだが、既存のスパイキングモデルは複雑な骨格データを処理しようとすると密な行列積や非疎な変換を使ってしまい、SNNの利点を損なっていた。また、Leaky Integrate-and-Fire（LIF）ニューロン固有の「短期記憶喪失」問題もあり、長い時系列での因果関係の捕捉が難しかった。</p>
+      <p>本論文はこれらすべてを一度に解決する S3T-Former を提案する。骨格行動認識向けの、完全スパイク駆動のTransformerとして初めての設計だ。</p>
+    </div>
+    <div class="en-only">
+      <p>Skeleton-based action recognition underpins applications from embodied AI to AR/VR, but conventional deep networks (ANNs) demand dense floating-point MACs that drain battery-powered edge devices. Spiking Neural Networks (SNNs) communicate via binary spikes, replacing MACs with cheap accumulate (AC) operations. Yet existing spiking models for skeleton data compromise their own sparsity by resorting to dense matrix aggregations or non-sparse spectral transforms. LIF neurons' intrinsic "short-term amnesia" further impedes long-range temporal reasoning.</p>
+      <p>S3T-Former is the first purely spike-driven Transformer architecture specifically designed for energy-efficient skeleton action recognition, resolving all three bottlenecks at once.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">すべての演算を2値スパイクの加算だけで完結させ、ANNの10分の1未満の電力でNTU-60で87.35%・NTU-120で81.68%を達成した。既存SNN最良手法（Signal-SGN）をNTU-120で+6.38ポイント上回る。</span>
+      <span class="en-only">All operations reduce to binary sparse additions, consuming less than 10% of ANN energy while achieving 87.35% on NTU-60 and 81.68% on NTU-120—surpassing the previous SNN state-of-the-art by +6.38% on NTU-120.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">SNNの疎性が失われる問題</span><span class="en-only">Sparsity Collapse in SNNs</span></h4>
+        <p><span class="ja-only">複数モダリティを扱う既存SNNは、融合処理に密な行列積やスペクトル変換を使う。これはSNNの根本的な省エネ原理（AC演算）を破壊する。</span><span class="en-only">Existing spiking models fuse multi-modal skeleton features via dense matrix multiplications or spectral transforms, destroying the core AC-only advantage of SNNs.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">LIFニューロンの短期記憶喪失</span><span class="en-only">LIF Short-Term Amnesia</span></h4>
+        <p><span class="ja-only">LIFニューロンは膜電位が指数減衰するため、長いシーケンスで過去の情報を保持できない。行動認識では数百フレームにわたる因果関係が重要だ。</span><span class="en-only">LIF neurons' exponential membrane decay causes severe forgetting over long skeleton sequences, preventing reliable long-range temporal reasoning critical for action recognition.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">密なグラフ畳み込みの計算コスト</span><span class="en-only">Dense Graph Convolution Overhead</span></h4>
+        <p><span class="ja-only">既存のスパイキングGCNはO(V²)の密な注意行列を使うため、ノード数が増えると二乗コストがかかる。スパイク信号の希少性を活かした条件付き伝播ができていない。</span><span class="en-only">Spiking GCNs inherit O(V²) dense attention, failing to exploit spike sparsity for conditional "on-demand" topology routing along anatomical edges.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">S3T-Former：初の完全スパイク駆動骨格認識Transformer</span><span class="en-only">S3T-Former: First purely spike-driven skeleton Transformer</span></strong>
+          <p><span class="ja-only">骨格行動認識に特化した、すべての演算がスパイクの加算で完結するTransformerを初めて設計した。密な浮動小数点積算を一切使わない。</span><span class="en-only">The first Transformer for skeleton action recognition where every spatial and temporal operation reduces to binary sparse additions, with zero dense floating-point multiplications.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">M-ASE：運動微分演算子による疎なイベントストリーム生成</span><span class="en-only">M-ASE: Kinematic differential operator for sparse event streams</span></strong>
+          <p><span class="ja-only">骨格座標から位置・速度・加速度に相当する3次微分ストリームを計算し、単一モダリティから多様な特徴を抽出する。重いマルチモーダル融合なしで高密度な表現を得る。</span><span class="en-only">Computes zero-, first-order spatial, and temporal gradients of skeleton coordinates, extracting rich multi-order kinematics from a single base modality without heavy fusion.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">LSTR：解剖学的グラフに沿ったゼロMACルーティング</span><span class="en-only">LSTR: Zero-MAC anatomical topology routing</span></strong>
+          <p><span class="ja-only">O(V²)の密なグラフ注意をO(N)の条件付きスパイク加算に変換する。動いているノードのスパイクだけを解剖学的エッジに沿って伝播させる。</span><span class="en-only">Transforms O(V²) dense graph attention into O(N) conditional sparse additions, propagating only active spikes along anatomical edges for zero-MAC spatial modeling.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">S3-Engine + U-Readout：長期記憶と損失なし読み出し</span><span class="en-only">S3-Engine + U-Readout: Long-range memory with lossless decoding</span></strong>
+          <p><span class="ja-only">線形複雑度の時系列メモリプールでLIFの短期記憶喪失を克服し、最終膜電位を直接分類に使うU-Readoutで離散化誤差なしに予測する。</span><span class="en-only">A linear-complexity state-space memory pool cures LIF amnesia, while U-Readout decodes directly from the terminal membrane potential to eliminate spike-rate quantization errors.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="S3T-Former全体アーキテクチャ">
+      <div class="figure-caption">
+        <span class="ja-only">図1. S3T-Formerの全体アーキテクチャ。骨格座標をM-ASEで疎なイベントストリームに変換し、S3T Blockで時空間推論を行う。最後にU-Readout（非スパイク型IFノード）が膜電位から直接分類する。</span>
+        <span class="en-only">Figure 1. Overall architecture of S3T-Former. M-ASE converts skeletal coordinates into sparse event streams; the S3T Block performs spatio-temporal reasoning; U-Readout decodes directly from membrane potential.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">M-ASE：運動の微分をイベント信号に変える</span><span class="en-only">M-ASE: Turning kinematic derivatives into event streams</span></h3>
+    <div class="ja-only">
+      <p>生物の網膜神経節細胞は静的な輝度ではなく時空間的な変化に反応してスパイクを発する。M-ASEはこれを模倣する。骨格座標 $X \in \mathbb{R}^{T \times C_{in} \times N}$ から3種の微分を計算する：同一性（位置そのもの）$X^{(0)}$、時間微分（速度）$X^{(T)}$、空間微分（骨ベクトル）$X^{(S)}$。これら3ストリームをLIFノードに通すと、変化があった箇所だけスパイクが発生する。関節座標を入力すれば位置・速度・骨ベクトルが、骨ベクトルを入力すれば構造の曲率と角速度が自動的に得られる。</p>
+    </div>
+    <div class="en-only">
+      <p>Inspired by retinal ganglion cells that fire only on spatio-temporal gradients rather than absolute intensities, M-ASE computes three differential streams from skeleton coordinates $X$: identity $X^{(0)}$, temporal gradient $X^{(T)}$ (velocity), and spatial gradient $X^{(S)}$ (bone vectors). Passing these through LIF neurons generates spikes only where motion is present. The formulation is modality-agnostic: joint inputs yield velocities and bone vectors; bone inputs yield angular curvatures and angular velocities.</p>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 ATG-QKV：動きと静止の非対称な役割分担</span><span class="en-only">🔧 ATG-QKV: Asymmetric motion/structure separation</span></div>
+      <span class="ja-only">霊長類の視覚系にはM細胞（動き検出）とP細胞（構造検出）の二系統がある。ATG-QKVはこれを模倣し、QueryとKeyを時間微分スパイク（動き）から生成し、Valueを元のストリーム（構造）から生成する。静止しているノードはQ・Kスパイクを発しないため、空間注意の計算がほぼゼロになる。</span>
+      <span class="en-only">Mimicking the primate visual system's Magnocellular (motion) and Parvocellular (structure) pathways, ATG-QKV generates Q and K from temporal-gradient spikes and V from the original static stream. Stationary nodes never fire Q/K spikes, reducing attention firing rates by one to two orders of magnitude.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="Lateral Spiking Topology Routing (LSTR)">
+      <div class="figure-caption">
+        <span class="ja-only">図2. LSTR。解剖学的グラフに沿って、動いているノードのスパイクだけを条件付きで伝播させる。密な行列積なしで空間的なトポロジー情報を共有する。</span>
+        <span class="en-only">Figure 2. LSTR propagates only active node spikes along anatomical edges via conditional sparse additions—sharing spatial topology with zero MAC operations.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>LSTRは3ステップで動く。まず、局所バインディングとして動いているノードのK・Vスパイクをアダマール積でマスクする。次に、解剖学的隣接行列 $A_{dyn}^{(h)} = \text{Softmax}(A_{base} + \gamma A_{learned}^{(h)})$ に沿ってスパイクを伝播させる。$A_{base}$ は骨格の物理的接続、$A_{learned}^{(h)}$ はデータ駆動で学習した暗黙的な依存関係を表す。$A_{dyn}$ は入力に依存しないため、推論時には1回だけ計算すればよい。最後に全ヘッドの出力を結合しバッファLIFノードで再スパイク化する。</p>
+    </div>
+    <div class="en-only">
+      <p>LSTR works in three steps. First, a Hadamard product masks active node KV spikes. Second, spikes route along $A_{dyn}^{(h)} = \text{Softmax}(A_{base} + \gamma A_{learned}^{(h)})$, blending the physical skeleton prior $A_{base}$ with learnable long-range dependencies. Because $A_{dyn}$ is input-independent, the Softmax is computed once per inference. Third, outputs are concatenated and re-spiked by a buffer LIF node.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="Spiking State-Space (S3) Engine">
+      <div class="figure-caption">
+        <span class="ja-only">図3. S3-Engine。学習可能な減衰率 $\lambda$ を持つ線形複雑度のメモリプールが、過去のトポロジースパイクを蓄積する。</span>
+        <span class="en-only">Figure 3. S3 Engine. A linear-complexity memory pool with learnable decay $\lambda$ accumulates historical topology spikes, curing LIF short-term amnesia.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>S3-Engineは時系列メモリプール $\mathcal{M}[t] = \lambda \odot \mathcal{M}[t-1] + (1-\lambda) \odot KV_{\text{spatial}}[t]$ で過去のスパイク状態を蓄積する。$\lambda$ は0.01〜0.99にクランプされた学習可能パラメータで、全体の時系列複雑度を $O(T)$ に抑える。最終的にQueryスパイクがこのメモリプールと内積し、現在と過去のグローバルなトポロジーを統合した出力を得る。</p>
+    </div>
+    <div class="en-only">
+      <p>S3-Engine maintains a temporal memory pool $\mathcal{M}[t] = \lambda \odot \mathcal{M}[t-1] + (1-\lambda) \odot KV_{\text{spatial}}[t]$ where $\lambda$ is a learnable decay factor clamped to [0.01, 0.99]. The current query spike retrieves this accumulated history via Hadamard product, achieving full spatio-temporal context in $O(T)$ complexity.</p>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <div class="ja-only">
+      <p>NTU RGB+D 60・NTU RGB+D 120・NW-UCLAの3つのベンチマークで評価した。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluated on three standard benchmarks: NTU RGB+D 60, NTU RGB+D 120, and NW-UCLA.</p>
+    </div>
+
+    <h3><span class="ja-only">既存手法との比較</span><span class="en-only">Comparison with State-of-the-Art</span></h3>
+    <div class="ja-only">
+      <p>SNN最良手法のSignal-SGN（Zheng et al., 2025）との比較では、同じシミュレーション窓 $T=16$・単一Jointモダリティで、NTU-60 X-Subにおいて83.61%対80.5%（+3.11%）。スケールアップした $D=384$ モデルでは84.94%（+4.44%）。NTU-120アンサンブルでは81.68%対75.3%（+6.38%）。</p>
+      <p>ANNとの比較では、SkateFormerアンサンブルが14.48G FLOPs、Hyperformerが59.20G FLOPsを使うのに対し、S3T-FormerはシングルストリームでわずかD=256モデルで1.91G。かつS3T-Former (D=384)の84.94%はST-GCNの81.5%を上回る。消費エネルギーはANNの10分の1未満と試算される。</p>
+    </div>
+    <div class="en-only">
+      <p>Against SNN state-of-the-art Signal-SGN at T=16 with single Joint modality: 83.61% vs. 80.5% (+3.11%) on NTU-60 X-Sub; 84.94% (+4.44%) at D=384. Ensemble NTU-120 X-Sub: 81.68% vs. 75.3% (+6.38%).</p>
+      <p>Against ANNs: SkateFormer (ensemble) uses 14.48G FLOPs and Hyperformer 59.20G, while S3T-Former (D=256, single stream) needs only 1.91G. S3T-Former (D=384) at 84.94% beats ST-GCN's 81.5%, with less than 10% the energy.</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ アブレーション結果</span><span class="en-only">✅ Ablation Results</span></div>
+      <span class="ja-only">ベースライン（Spikformerの骨格版）76.32%から、U-Readout追加で77.15%、S3-Engineで78.68%、LSTRで80.24%、M-ASEで82.77%、ATG-QKVを加えたフルモデルで83.80%。パラメータの追加はわずか+0.01M。</span>
+      <span class="en-only">From a 76.32% Spikformer baseline: +U-Readout 77.15%, +S3-Engine 78.68%, +LSTR 80.24%, +M-ASE 82.77%, full S3T-Former 83.80%—a +7.48% gain with only +0.01M parameters.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-11.png" alt="時空間活性化マップの可視化">
+      <div class="figure-caption">
+        <span class="ja-only">図7. 3種の行動クラスにわたる時空間活性化マップ。行動の種類に応じて異なる関節部位に注意が集中していることがわかる。</span>
+        <span class="en-only">Figure 7. Spatio-temporal activation maps across three action classes, showing that attention concentrates on action-specific joints.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-12.png" alt="t-SNE可視化">
+      <div class="figure-caption">
+        <span class="ja-only">図8. 視覚的に類似した行動クラス（読書・書字・スマートフォン操作）の特徴分布のt-SNE可視化。クラス間が明確に分離されている。</span>
+        <span class="en-only">Figure 8. t-SNE of learned features for visually confusing classes (reading, writing, phone use), showing clear inter-class separation.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>S3T-Formerは骨格行動認識を対象に、完全スパイク駆動のTransformerを初めて実現した。M-ASEが単一モダリティから多次元の運動特徴を生成し、LSTRが解剖学的グラフに沿ったゼロMAC空間ルーティングを行い、S3-Engineが長期記憶を保持する。U-Readoutが量子化誤差なしに最終予測を出す。NTU-120アンサンブルで81.68%（SNN最良値+6.38%）を達成しながら、ANN比10分の1未満のエネルギーで動く。</p>
+      <p>限界は、読書・書字・スマートフォン操作など微細な手の動きの区別が難しい点で、混同行列でも上位3つの誤分類として挙がっている。超低電力エッジデバイスでの常時認識への実装が次の課題だ。</p>
+    </div>
+    <div class="en-only">
+      <p>S3T-Former is the first purely spike-driven Transformer for skeleton action recognition. M-ASE generates rich multi-order kinematics from a single modality; LSTR provides zero-MAC anatomical routing; S3-Engine preserves long-range memory; U-Readout decodes without quantization loss. The result: 81.68% on NTU-120 ensemble (+6.38% over SNN state-of-the-art) at less than 10% the energy of ANNs.</p>
+      <p>Remaining limitations lie in micro-motion discrimination (reading vs. writing vs. phone use). Deployment on always-on ultra-low-power edge hardware is the natural next step.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 実装の再現性について</span><span class="en-only">💡 Reproducibility</span></div>
+      <span class="ja-only">論文のAppendix CにS3T BlockのPyTorchライクな擬似コードが掲載されており、完全離散・ゼロMAC演算の性質を確認できる。</span>
+      <span class="en-only">PyTorch-like pseudocode for the S3T Block is provided in Appendix C, demonstrating the strictly discrete, zero-MAC nature of all operations.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

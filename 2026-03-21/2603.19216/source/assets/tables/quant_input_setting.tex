@@ -1,0 +1,84 @@
+\begin{table*}[t!]
+\centering
+\setlength{\tabcolsep}{10pt}
+\setlength\extrarowheight{1pt}
+\caption{\textbf{Quantitative evaluation with different input settings.} We evaluate \modelname with different combinations of input information. Among single-source inputs, spatial triplets (ST) offer the greatest improvements, while functional triplets (FT) alone contribute weaker geometric constraints. Combining Text+Image+FT+ST yields the best overall performance across all metrics, highlighting the complementary benefits of language-grounded functional and spatial relations.}
+\label{tab:quant-r1}
+% \vspace{-0.3cm}
+\resizebox{\textwidth}{!}{
+    \begin{tabular}{l c c c c c c c c}
+    \toprule
+    \textbf{Condition} 
+    & CD$\downarrow$ 
+    & EMD$\downarrow$ 
+    & r-FID$\downarrow$ 
+    & r-KID$\downarrow$ 
+    & P-FID$\downarrow$ 
+    & P-KID$\downarrow$ 
+    & CLIP(I-T)$\uparrow$ 
+    & ULIP-T$\uparrow$ \\
+    \midrule
+    
+    Image 
+    & 1.272 & 0.174 & 8.573 & 0.0030 & 1.065 & 0.0020 & 0.235 & 0.155 \\
+    
+    Text 
+    & 1.264 & 0.167 & 8.091 & \cellcolor{CustomLightLightPurple}0.0026 & 1.210 & 0.0021 & 0.239 & 0.158 \\
+    
+    Functional Triplets (FT) 
+    & 1.348 & 0.180 & 9.214 & 0.0031 & 1.324 & 0.0023 & 0.201 & 0.141 \\
+    
+    Spatial Triplets (ST) 
+    & 1.321 & 0.179 & 8.932 & 0.0029 & 1.278 & 0.0022 & 0.214 & 0.147 \\
+
+    \midrule
+    Text+Image 
+    & 0.771 & 0.145 
+    & 6.753 
+    & \cellcolor{CustomLightLightPurple}0.0026 
+    & 0.889 
+    & \cellcolor{CustomLightLightPurple}0.0015 
+    & 0.238 & 0.158 \\
+    
+    Text+FT 
+    & 0.821 & 0.150 
+    & 7.032 
+    & 0.0027 
+    & 0.948 
+    & 0.0016 
+    & 0.241 & 0.164 \\
+    
+    Text+ST 
+    & \cellcolor{CustomLightLightPurple}0.298 
+    & 0.112 
+    & 6.842 
+    & \cellcolor{CustomLightLightPurple}0.0026 
+    & 0.782 
+    & 0.0016 
+    & \cellcolor{CustomLightLightPurple}0.245 
+    & 0.169 \\
+    
+    Text+FT+ST 
+    & 0.161 
+    & \cellcolor{CustomLightLightPurple}0.085 
+    & \cellcolor{CustomLightLightPurple}5.708 
+    & \cellcolor{CustomLightPurple}0.0018 
+    & \cellcolor{CustomLightPurple}0.701 
+    & \cellcolor{CustomLightPurple}0.0011 
+    & \cellcolor{CustomLightLightPurple}0.245
+    & \cellcolor{CustomLightLightPurple}0.174 \\
+
+    \textbf{Text+Image+FT+ST} 
+    & \cellcolor{CustomLightPurple}0.147 
+    & \cellcolor{CustomLightPurple}0.080 
+    & \cellcolor{CustomLightPurple}5.432 
+    & \cellcolor{CustomLightPurple}0.0018 
+    & \cellcolor{CustomLightLightPurple}0.725 
+    & \cellcolor{CustomLightPurple}0.0011 
+    & \cellcolor{CustomLightPurple}0.251 
+    & \cellcolor{CustomLightPurple}0.176 \\
+    
+    \bottomrule
+    \end{tabular}
+}
+\end{table*}

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: No "Zero-Shot" Without Exponential Data: Pretraining Concept Frequency Determines Multimodal Model Performance</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2404.04125 | Multimodal Learning | 2024-04-04</div>
+    <h1>No "Zero-Shot" Without Exponential Data: Pretraining Concept Frequency Determines Multimodal Model Performance</h1>
+    <div class="subtitle">
+      <span class="ja-only">CLIPやStable Diffusionの「ゼロショット」性能は、事前学習データにおけるコンセプト出現頻度の対数に線形比例する</span>
+      <span class="en-only">CLIP and Stable Diffusion "zero-shot" performance scales log-linearly with concept frequency in pretraining data</span>
+    </div>
+    <div class="hero-meta">
+      <span>Vishaal Udandarao, Ameya Prabhu, Adhiraj Ghosh, Yash Sharma, Philip H.S. Torr, Adel Bibi, Samuel Albanie, Matthias Bethge（Tübingen AI Center / University of Cambridge / University of Oxford）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">CLIP</span>
+      <span class="tag">Stable Diffusion</span>
+      <span class="tag">Zero-Shot</span>
+      <span class="tag">Long-Tail</span>
+      <span class="tag">Pretraining Data</span>
+      <span class="tag">Multimodal</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2404.04125</span>
+      <div class="paper-info-text">
+        <h3>No "Zero-Shot" Without Exponential Data: Pretraining Concept Frequency Determines Multimodal Model Performance</h3>
+        <p>Tübingen AI Center, University of Cambridge, University of Oxford | Multimodal Learning | 2024</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">34</div>
+        <div class="stat-label"><span class="ja-only">検証モデル数</span><span class="en-only">Models Analyzed</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">4,029</div>
+        <div class="stat-label"><span class="ja-only">抽出コンセプト数</span><span class="en-only">Concepts Extracted</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">27</div>
+        <div class="stat-label"><span class="ja-only">評価データセット数</span><span class="en-only">Eval Datasets</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">300GB+</div>
+        <div class="stat-label"><span class="ja-only">生成データ量</span><span class="en-only">Data Artifacts</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>CLIPやStable Diffusionといったマルチモーダルモデルは、ゼロショット分類や画像生成において高い性能を示すとされてきた。しかし本研究は、そのような「ゼロショット」の実態に根本的な疑問を投げかける。</p>
+      <p>著者らは5種類の大規模事前学習データセット（CC-3M, CC-12M, YFCC-15M, LAION-Aesthetics, LAION-400M）と34のモデルを対象に、27の評価データセットから4,029のコンセプトを抽出し、各コンセプトの事前学習データ中の出現頻度とモデルのゼロショット性能の関係を体系的に調査した。</p>
+      <p>結果は一貫していた。あらゆるアーキテクチャ・データセット・タスク（分類・検索・画像生成）にまたがって、<strong>コンセプトの出現頻度の対数とモデルの性能が線形の関係</strong>を示す。つまり性能を線形に1単位改善するためには、訓練データを指数的に増やす必要がある。この対数線形スケーリングは、事前学習と評価データセット間の類似サンプルを除去した場合や、完全に合成された人工データで事前学習した場合にも持続する。</p>
+      <p>さらに著者らは、最も出現頻度の低い290概念から成る評価ベンチマーク「Let It Wag!」を構築した。40のCLIPモデルすべてがImageNetと比べて最大20%の精度低下を示し、現行モデルのロングテールへの脆弱性を定量的に示している。</p>
+    </div>
+    <div class="en-only">
+      <p>CLIP and Stable Diffusion are widely regarded as capable of "zero-shot" generalization, but this study challenges that assumption at its core.</p>
+      <p>The authors extracted 4,029 concepts from 27 evaluation datasets and systematically examined the relationship between each concept's frequency in five large-scale pretraining datasets (CC-3M, CC-12M, YFCC-15M, LAION-Aesthetics, LAION-400M) and the zero-shot performance of 34 models across classification, retrieval, and image generation tasks.</p>
+      <p>The finding is consistent: across all architectures, datasets, and task types, <strong>model performance scales linearly with the log of pretraining concept frequency</strong>. Achieving a linear improvement in performance requires exponentially more training data—a markedly sample-inefficient regime. This log-linear trend holds even when controlling for sample-level similarity between pretraining and evaluation data, and when pretraining on entirely synthetic distributions.</p>
+      <p>The authors also introduce "Let It Wag!"—a benchmark built from the 290 least-frequent concepts across all pretraining datasets. All 40 tested CLIP models drop up to 20% in accuracy compared to ImageNet, exposing the long-tail vulnerability of current multimodal models.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">CLIPなどの「ゼロショット」性能は、実際にはゼロショット汎化ではなく事前学習データへのコンセプト露出頻度に依存しており、線形な性能向上に指数的なデータ量が必要という根本的な非効率性が明らかになった。</span>
+      <span class="en-only">The "zero-shot" performance of models like CLIP is not true zero-shot generalization but depends on concept exposure during pretraining, revealing a fundamental sample inefficiency: linear performance gains require exponentially more data.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>現在のマルチモーダルモデルは「ゼロショット」と銘打たれているが、その事前学習データが評価タスクのコンセプトをどの程度カバーしているかはほとんど調べられていなかった。この問いを正面から扱うには2つの技術的課題がある。</p>
+    </div>
+    <div class="en-only">
+      <p>Multimodal models are widely labeled "zero-shot," yet how thoroughly their pretraining data covers downstream evaluation concepts has rarely been examined. Addressing this question head-on requires solving two technical challenges.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">コンセプト頻度の大規模推定</span><span class="en-only">Large-scale Concept Frequency Estimation</span></h4>
+        <p><span class="ja-only">数億規模の事前学習データセットに対し、4,029のコンセプトそれぞれの出現頻度を画像・テキスト双方のモダリティから効率的に計算する必要がある。</span><span class="en-only">Computing the frequency of 4,029 concepts across pretraining datasets containing hundreds of millions of samples, independently from both image and text modalities.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">交絡因子の排除</span><span class="en-only">Controlling for Confounding Factors</span></h4>
+        <p><span class="ja-only">観察された頻度と性能の相関が「事前学習・評価データ間の類似サンプルの存在」や「特定のデータ分布に固有の性質」によるものでない可能性を除去する必要がある。</span><span class="en-only">Ruling out the possibility that the observed frequency-performance correlation is merely an artifact of sample-level similarity between pretraining and evaluation sets, or properties specific to real-world data distributions.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">ロングテールの定量的評価</span><span class="en-only">Quantitative Long-Tail Benchmarking</span></h4>
+        <p><span class="ja-only">頻度分布の尾部に位置するレアなコンセプトに対してモデルが実際にどれほど性能低下するかを、一般的なベンチマークと比較可能な形で測定する手段が存在しなかった。</span><span class="en-only">No benchmark existed to directly measure how much models underperform on rare, long-tail concepts in a manner comparable to standard benchmarks like ImageNet.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">画像・テキスト間のミスアライメント</span><span class="en-only">Image-Text Misalignment in Pretraining Data</span></h4>
+        <p><span class="ja-only">コンセプトが画像に映っていてもキャプションに登場しない（または逆）という状況が広範に存在するが、その実態は定量化されていなかった。</span><span class="en-only">A concept may appear in an image but not in its caption, or vice versa. The extent of this misalignment in pretraining datasets had not been quantified at scale.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Main Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">対数線形スケーリング則の発見</span><span class="en-only">Log-Linear Scaling Law Discovery</span></strong>
+          <p><span class="ja-only">10種のCLIPモデルと24種のT2Iモデルを5つの事前学習データセットで評価し、コンセプト頻度の対数とゼロショット性能の間に一貫した線形関係を確認した。この傾向はアーキテクチャ・タスク・データセットのすべての組み合わせで成立する。</span><span class="en-only">Across 10 CLIP models and 24 T2I models evaluated on five pretraining datasets, a consistent linear relationship between log concept frequency and zero-shot performance was confirmed. This trend holds across all combinations of architecture, task, and dataset.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">スケーリング則のロバスト性検証</span><span class="en-only">Robustness Stress-Tests</span></strong>
+          <p><span class="ja-only">類似サンプルを除去したLAION-200Mと完全合成データセットSynthCI-30Mの2種の制御実験を行い、対数線形トレンドが交絡因子に依存しないことを示した。</span><span class="en-only">Two control experiments using near-pruned LAION-200M and purely synthetic SynthCI-30M demonstrated that the log-linear trend is not an artifact of pretraining-evaluation similarity or real-world data properties.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">「Let It Wag!」ベンチマークの公開</span><span class="en-only">Release of the "Let It Wag!" Benchmark</span></strong>
+          <p><span class="ja-only">すべての事前学習データセットにまたがって最も出現頻度の低い290コンセプトを選定し、130K枚のテスト画像からなるロングテール評価データセットを構築・公開した。</span><span class="en-only">A 130K-image long-tail classification benchmark was constructed from 290 concepts identified as least frequent across all pretraining datasets and released publicly for future research.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">大規模画像・テキストミスアライメントの定量化</span><span class="en-only">Quantification of Image-Text Misalignment</span></strong>
+          <p><span class="ja-only">CC-3MからLAION-400Mまで5データセットを対象に、画像とキャプション間でコンセプトが一致しないペアの割合（5〜36%）を初めて大規模定量化し、ミスアライメントサンプルのリストを公開した。</span><span class="en-only">For the first time at scale, the fraction of misaligned image-text pairs (5–36%) was quantified across five datasets from CC-3M to LAION-400M, and the misaligned sample lists were publicly released.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Methodology</span></h2>
+
+    <h3><span class="ja-only">コンセプト頻度推定パイプライン</span><span class="en-only">Concept Frequency Estimation Pipeline</span></h3>
+
+    <div class="ja-only">
+      <p>頻度推定は3段階で構成される（Figure 1参照）。まずテキストキャプションから頻度を求め、次に画像から頻度を求め、最後に両者を照合する。</p>
+    </div>
+    <div class="en-only">
+      <p>The frequency estimation pipeline has three stages (see Figure 1): computing frequency from text captions, computing frequency from images, then intersecting both to obtain matched image-text frequencies.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="Figure 1: Concept Extraction and Frequency Estimation pipeline">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 1.</strong> コンセプト抽出と頻度推定の概要。（左）27の評価データセットから4,029コンセプトをコンパイル。（右）テキスト検索用のユニグラムインデックスと画像検索用のRAM++を構築し、その積集合で画像・テキストの一致頻度を算出する。</span>
+        <span class="en-only"><strong>Figure 1.</strong> Overview of concept extraction and frequency estimation. (Left) 4,029 concepts compiled from 27 evaluation datasets. (Right) Unigram indices for text search and RAM++ for image search; their intersection yields image-text matched frequencies.</span>
+      </div>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">テキストからの頻度推定</span><span class="en-only">Frequency from Text Captions</span></div>
+      <span class="ja-only">SpaCyによる品詞タグ付けとレンマ化を経て、全キャプションを転置ユニグラム辞書にインデックス化する。複数単語コンセプトは構成ユニグラムのヒットリストの積集合で頻度を計算する。この方法でキャプション数に依らず $\mathcal{O}(1)$ での検索が可能。</span>
+      <span class="en-only">After part-of-speech tagging and lemmatization with SpaCy, all captions are indexed into inverted unigram dictionaries. Multi-word concept frequencies are computed by intersecting hit lists of constituent unigrams, enabling $\mathcal{O}(1)$ lookup regardless of dataset size.</span>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">画像からの頻度推定</span><span class="en-only">Frequency from Images</span></div>
+      <span class="ja-only">画像には有限の語彙がないため、オープンセットタギングモデル RAM++（Recognize Anything Model++）を使用する。4,029コンセプトそれぞれについて言語モデルが生成した説明文を用いてマルチラベル推定を行い、各画像にコンセプトが存在するか否かを判定する。</span>
+      <span class="en-only">Since images lack a finite vocabulary, RAM++ (an open-set tagging model) is used. It uses language model-generated descriptions for each of the 4,029 concepts to perform multi-label tagging, determining whether each concept is present in a given image.</span>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">画像・テキスト一致頻度</span><span class="en-only">Image-Text Matched Frequency</span></div>
+      <span class="ja-only">テキスト検索と画像検索のヒットリストを積集合することで、画像とキャプションの両方でコンセプトが確認されたサンプルのみを頻度としてカウントする。これにより大規模なミスアライメントの影響を排除する。</span>
+      <span class="en-only">The intersection of text-search and image-search hit lists yields samples where both the image and caption confirm the concept, filtering out misaligned pairs that would distort frequency counts.</span>
+    </div>
+
+    <h3><span class="ja-only">評価設定</span><span class="en-only">Experimental Setup</span></h3>
+
+    <div class="ja-only">
+      <p><strong>CLIP実験</strong>：RN50・RN101・ViT-B-32・ViT-B-16・ViT-L-14の各アーキテクチャを、CC-3M / CC-12M / YFCC-15M / LAION-400Mの4データセットで事前学習したモデルを評価。17分類データセット（ImageNet, Food101, Stanford Cars, FGVCAircraft, Oxford Pets, CUB, Flowers102など）と2検索データセット（Flickr-1K, COCO-5K）を使用。</p>
+      <p><strong>T2I実験</strong>：LAION-Aestheticsで事前学習した24モデル（DeepFloyd-IF, GigaGAN, DALL-E Mini/Mega, Stable Diffusion各種など）を8データセットで評価。自動指標としてCLIPスコアと美的スコア、加えて人間評価（5段階）を使用。</p>
+    </div>
+    <div class="en-only">
+      <p><strong>CLIP experiments</strong>: Models with RN50, RN101, ViT-B-32, ViT-B-16, ViT-L-14 architectures pretrained on CC-3M, CC-12M, YFCC-15M, and LAION-400M. Evaluated on 17 classification datasets (ImageNet, Food101, Stanford Cars, FGVCAircraft, Oxford Pets, CUB, Flowers102, etc.) and 2 retrieval datasets (Flickr-1K, COCO-5K).</p>
+      <p><strong>T2I experiments</strong>: 24 models pretrained on LAION-Aesthetics (DeepFloyd-IF, GigaGAN, DALL-E Mini/Mega, various Stable Diffusion variants, etc.) evaluated on 8 datasets. Automated metrics include CLIP score and aesthetics score; human evaluation on a 5-point scale is also performed.</p>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="results">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experimental Results</span></h2>
+
+    <h3><span class="ja-only">主結果：対数線形スケーリング</span><span class="en-only">Main Result: Log-Linear Scaling</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="Figure 2: Log-linear relationships between concept frequency and CLIP zero-shot performance">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 2.</strong> コンセプト頻度とCLIPゼロショット性能の対数線形関係。RN50・RN101・ViT-B-32・ViT-B-16・ViT-L-14の全アーキテクチャと、CC-3M・CC-12M・YFCC-15M・LAION-400Mの全データセットにわたって、ゼロショット分類（17データセット平均）と画像テキスト検索（2データセット平均）の両方で一貫した線形関係が観察される（** は p &lt; 0.05）。</span>
+        <span class="en-only"><strong>Figure 2.</strong> Log-linear relationships between concept frequency and CLIP zero-shot performance across all architectures (RN50, RN101, ViT-B-32, ViT-B-16, ViT-L-14) and pretraining datasets (CC-3M, CC-12M, YFCC-15M, LAION-400M). Consistent linear trends hold for both zero-shot classification (averaged across 17 datasets) and image-text retrieval (averaged across 2 datasets). ** indicates p &lt; 0.05.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="Figure 3: Log-linear relationships between concept frequency and T2I aesthetic scores">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 3.</strong> コンセプト頻度とT2I美的スコアの対数線形関係。LAION-Aestheticsで事前学習した全T2Iモデルで、8データセット平均の美的スコアとコンセプト頻度の対数の間に一貫した線形関係が確認される。</span>
+        <span class="en-only"><strong>Figure 3.</strong> Log-linear relationships between concept frequency and T2I aesthetic scores across all models pretrained on LAION-Aesthetics. Consistent linear trends are observed between aesthetic score (averaged across 8 datasets) and log concept frequency.</span>
+      </div>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 主要な発見</span><span class="en-only">📌 Key Finding</span></div>
+      <span class="ja-only">全16のプロットにわたって、事前学習コンセプト頻度とゼロショット性能の対数線形関係が確認された。モデルの種類（識別モデル vs 生成モデル）、タスク（分類・検索・生成）、アーキテクチャ、事前学習データセット、評価指標、プロンプト戦略のいずれの軸でも傾向は変わらない。</span>
+      <span class="en-only">Across all 16 plots, a clear log-linear relationship between pretraining concept frequency and zero-shot performance was confirmed. The trend holds regardless of model type (discriminative vs. generative), task (classification, retrieval, generation), architecture, pretraining dataset, evaluation metric, or prompting strategy.</span>
+    </div>
+
+    <h3><span class="ja-only">ロバスト性の検証</span><span class="en-only">Robustness Stress-Tests</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="Figure 4: Stress-testing the log-linear scaling trends">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 4.</strong> 対数線形スケーリングのストレステスト。（左）事前学習データから評価データと最も類似するサンプルを除去した場合、（右）完全に合成された事前学習データ（SynthCI-30M）を使用した場合でも、対数線形の関係は維持される。</span>
+        <span class="en-only"><strong>Figure 4.</strong> Stress-testing log-linear scaling trends. (Left) After removing samples most similar to downstream test sets from pretraining data. (Right) When using a purely synthetic pretraining dataset (SynthCI-30M). The log-linear relationship persists in both cases.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p><strong>制御実験1：類似サンプルの除去。</strong>LAION-200Mから評価データセットと最も類似する5000万サンプルを除去し、残り1.5億サンプルで訓練したモデルを評価した。絶対性能は大幅に低下したものの、コンセプト頻度と性能の対数線形関係はそのまま維持された。</p>
+      <p><strong>制御実験2：合成データでの事前学習。</strong>現実の画像もキャプションも一切含まないSynthCI-30M（3000万件の合成画像・テキストペア）を使用した場合でも、同様の対数線形トレンドが観察された。これはコンセプト頻度がデータの性質に依存せず汎用的な性能指標であることを示す。</p>
+    </div>
+    <div class="en-only">
+      <p><strong>Control 1: Near-duplicate removal.</strong> Removing the 50 million samples most similar to evaluation sets from LAION-200M, then training on the remaining 150M samples. Absolute performance dropped substantially, but the log-linear frequency-performance relationship persisted.</p>
+      <p><strong>Control 2: Synthetic pretraining.</strong> Using SynthCI-30M—30 million synthetic image-text pairs with no real-world content—the same log-linear trend appeared. This confirms concept frequency is a universal performance predictor independent of data origin.</p>
+    </div>
+
+    <h3><span class="ja-only">コンセプト分布の追加分析</span><span class="en-only">Additional Insights on Concept Distributions</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="Figure 5a: Text search concept frequency distribution">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 5.</strong> 事前学習データセットのコンセプト分布は極めてロングテール。17の分類データセット全体のコンセプトについて頻度分布を示す。すべての事前学習データセットで非常に重いテールが確認され、大多数のコンセプトがほとんど出現しない。</span>
+        <span class="en-only"><strong>Figure 5.</strong> Concept distributions in pretraining datasets are highly long-tailed. Frequency distributions across concepts from all 17 classification datasets show extremely heavy tails in every pretraining dataset, with the vast majority of concepts appearing at negligible frequencies.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>3M〜400Mと大幅にスケールの異なる事前学習データセット間でコンセプト頻度の相関を計算すると、CC-3MとYFCC-15Mで0.96、CC-12MとYFCC-15Mで0.97と非常に高い相関が見られた（Table 4）。ウェブクロールという共通の情報源がデータ収集戦略の違いを超えて同様のロングテール分布を生み出している。</p>
+      <p>画像・テキストのミスアライメント（Table 3）については、YFCC-15Mで36.5%、CC-3Mで16.8%、LAION-400Mで5.3%という結果が得られた。すなわち、ペアの相当数でテキストキャプションが画像の内容を正確に反映していない。</p>
+    </div>
+    <div class="en-only">
+      <p>Cross-dataset concept frequency correlations are surprisingly high despite vast differences in scale (3M–400M): CC-3M and YFCC-15M at 0.96, CC-12M and YFCC-15M at 0.97 (Table 4). The common source—the web—imposes similar long-tail distributions regardless of curation strategy.</p>
+      <p>Image-text misalignment (Table 3) ranges from 36.5% in YFCC-15M to 16.8% in CC-3M and 5.3% in LAION-400M, meaning a substantial fraction of pairs have captions that do not accurately reflect their paired images.</p>
+    </div>
+
+    <h3><span class="ja-only">「Let It Wag!」ベンチマーク結果</span><span class="en-only">"Let It Wag!" Benchmark Results</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-08.png" alt="Figure 6: Large accuracy drops on Let It Wag!">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 6.</strong> 「Let It Wag!」における大幅な精度低下。テストした40のCLIPモデルすべてでImageNetと比べて大幅な性能低下が確認される。高容量モデル（傾き1.58）は差を縮めつつあるが、完全な解消には至っていない。</span>
+        <span class="en-only"><strong>Figure 6.</strong> Large accuracy drops on "Let It Wag!" All 40 tested CLIP models show large performance drops compared to ImageNet. Higher-capacity models (slope 1.58) are closing the gap but have not eliminated it.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-09.png" alt="Figure 7: Qualitative T2I results on Let It Wag! concepts">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 7.</strong> 「Let It Wag!」コンセプトに対するT2Iモデルの失敗例。GeminiとGPT-4で作成したプロンプトをStable Diffusion 3モデルに入力した結果。赤枠が失敗、緑枠が正解、黄枠が曖昧な生成例を示す。</span>
+        <span class="en-only"><strong>Figure 7.</strong> Qualitative T2I failures on "Let It Wag!" concepts. Prompts created with Gemini and GPT-4 are fed to three Stable Diffusion models. Red borders indicate incorrect generations, green borders correct ones, and yellow borders ambiguous cases.</span>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">「Let It Wag!」データセットの詳細</span><span class="en-only">"Let It Wag!" Dataset Details</span></div>
+      <span class="ja-only">全事前学習データセットで最も出現頻度の低い290コンセプト（eggnog, wormsnake, tropical kingbirdなど）を選定。ウェブからダウンロードした画像を重複除去・外れ値除去・手動クリーニング・ラベル検証を経て、均等分布の130Kテストサンプルを構築。分類（CLIP 40モデル）と画像生成（SD-XL, SD-v2, Dreamlike-Photoreal）の両タスクで評価している。</span>
+      <span class="en-only">290 concepts identified as least frequent across all pretraining datasets (e.g., eggnog, wormsnake, tropical kingbird) were selected. Images downloaded from the web were deduplicated, cleaned, and hand-verified to yield 130K test samples evenly distributed across categories. Both classification (40 CLIP models) and image generation (SD-XL, SD-v2, Dreamlike-Photoreal) were evaluated.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>本研究は、CLIPやStable Diffusionのような大規模マルチモーダルモデルの「ゼロショット」性能が、事前学習データにおけるコンセプトの露出頻度によって説明されることを体系的に示した。性能は頻度の対数に対して線形に増加するため、線形な性能向上には指数的なデータ増加が必要となる。</p>
+      <p>この対数線形トレンドは、評価データと類似したサンプルを事前学習から除去した場合も、完全合成データで事前学習した場合も崩れない。事前学習データセットのコンセプト分布はウェブに由来する性質上、データ収集戦略を問わず互いに強く相関しており、いずれも極端なロングテールを呈している。</p>
+      <p>「Let It Wag!」ベンチマークでは40の全CLIPモデルがImageNetより最大20%低い精度を示した。T2Iモデルもロングテールのコンセプトで生成品質が著しく落ちる。現行の大規模訓練パラダイムのもとでは、真のゼロショット汎化を達成する手段はまだ見つかっていない。サンプル効率の高い学習手法の開発が次の課題となる。</p>
+    </div>
+    <div class="en-only">
+      <p>This study systematically demonstrated that the "zero-shot" performance of large multimodal models like CLIP and Stable Diffusion is largely explained by concept exposure frequency in pretraining data. Because performance scales linearly with log frequency, linear performance improvements require exponentially more data.</p>
+      <p>The log-linear trend is robust: it persists after removing pretraining samples most similar to evaluation sets, and when pretraining on fully synthetic data. Pretraining dataset concept distributions are strongly correlated with each other regardless of curation strategy, all exhibiting extreme long tails due to their shared web origin.</p>
+      <p>On the "Let It Wag!" benchmark, all 40 tested CLIP models underperform ImageNet by up to 20%. T2I models likewise fail substantially on long-tail concepts. Under current large-scale training paradigms, the path to true zero-shot generalization remains to be found; developing sample-efficient learning methods stands as the next key challenge.</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">本研究の意義</span><span class="en-only">Significance</span></div>
+      <span class="ja-only">5データセット・34モデル・27評価タスクの横断的な検証により、マルチモーダルモデルの「ゼロショット」性能の実態を解明した。300GB超のデータアーティファクトと「Let It Wag!」ベンチマークを公開することで、より実質的なゼロショット汎化の研究に向けた土台を提供している。</span>
+      <span class="en-only">By spanning 5 datasets, 34 models, and 27 evaluation tasks, this work clarifies the true nature of "zero-shot" performance in multimodal models. The public release of over 300 GB of data artifacts and the "Let It Wag!" benchmark provides a foundation for research toward genuine zero-shot generalization.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

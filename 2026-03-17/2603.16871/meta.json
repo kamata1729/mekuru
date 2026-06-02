@@ -1,0 +1,18 @@
+{
+  "id": "2603.16871",
+  "title": "WorldCam: Interactive Autoregressive 3D Gaming Worlds with Camera Pose as a Unifying Geometric Representation",
+  "subtitle_ja": "カメラ姿勢を統一幾何表現に据えた精密アクション制御・3D一貫性ゲームワールドモデル",
+  "subtitle_en": "Unifying precise action control and 3D consistency in interactive gaming worlds via camera pose geometry",
+  "date": "2026-03-17",
+  "date_ja": "2026年3月17日",
+  "date_en": "Mar 17, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Video Generation", "World Model", "Camera Control", "Lie Algebra", "3D Consistency", "Gaming", "Autoregressive", "Diffusion Transformer"],
+  "card_tags": [
+    {"label": "World Model"},
+    {"label": "Camera Control", "type": "alt"},
+    {"label": "Lie Algebra", "type": "neutral"},
+    {"label": "3D Consistency", "type": "neutral"}
+  ],
+  "search_extra": "インタラクティブゲームワールド モデル カメラ姿勢 Lie代数 3D一貫性 長時間生成 ゲームプレイ WorldCam-50h interactive gaming world model camera pose lie algebra 3D consistency long-horizon video generation"
+}

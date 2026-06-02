@@ -1,0 +1,31 @@
+\begin{table*}[t]
+\centering
+
+\caption{\textbf{Robustness to rare parts and held-out relations.} 
+We evaluate in-distribution (ID) test data and two out-of-distribution (OOD) splits: OOD-parts (tail part labels) and OOD-rel (held-out relation predicates). 
+We report absolute scores and the change relative to ID in parentheses ($\Delta$).}
+\label{tab:novel_parts}
+% \vspace{-1em}
+\setlength{\tabcolsep}{10pt}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{l l c c c c}
+\toprule
+\textbf{Method} & \textbf{Split} & \textbf{r-FID}$\downarrow$ & \textbf{CD}$\downarrow$ & \textbf{ULIP-T}$\uparrow$ & \textbf{IoU}$\downarrow$ \\
+\midrule
+\multirow{3}{*}{HoloPart} 
+& ID  & 10.942 & 0.334 & 0.113 & 0.723 \\
+& OOD-parts & 12.318 \deltaval{1.376} & 0.392 \deltaval{0.058} & 0.101 \deltaval{0.012} & 0.781 \deltaval{0.058} \\
+& OOD-rel   & 12.701 \deltaval{1.759} & 0.408 \deltaval{0.074} & 0.098 \deltaval{0.015} & 0.797 \deltaval{0.074} \\
+\midrule
+\multirow{3}{*}{PartCrafter} 
+& ID  & 11.134 & 0.312 & 0.109 & 0.717 \\
+& OOD-parts & 12.206 \deltaval{1.072} & 0.358 \deltaval{0.046} & 0.097 \deltaval{0.012} & 0.759 \deltaval{0.042} \\
+& OOD-rel   & 12.583 \deltaval{1.449} & 0.371 \deltaval{0.059} & 0.094 \deltaval{0.015} & 0.771 \deltaval{0.054} \\
+\midrule
+\multirow{3}{*}{\modelnamegradient}
+& ID  & 9.783 & 0.099 & 0.153 & 0.474 \\
+& OOD-parts & 10.412 \deltaval{0.629} & 0.113 \deltaval{0.014} & 0.141 \deltaval{0.012} & 0.506 \deltaval{0.032} \\
+& OOD-rel   & 10.631 \deltaval{0.848} & 0.118 \deltaval{0.019} & 0.139 \deltaval{0.014} & 0.519 \deltaval{0.045} \\
+\bottomrule
+\end{tabular}}
+\end{table*}

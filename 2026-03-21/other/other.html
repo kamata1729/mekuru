@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Other Papers — Mar 21, 2026 | arXiv cs.CV</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
+  <script src="../../assets/layout.js" defer></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv cs.CV | 2026-03-21</div>
+    <h1>Other Papers — Mar 21, 2026</h1>
+    <div class="subtitle">
+      <span class="ja-only">2026年3月21日のその他の論文</span>
+      <span class="en-only">Papers from Mar 21, 2026 with restricted licenses</span>
+    </div>
+    <div class="hero-meta">
+      <span>📄 2 本の論文</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="papers">
+    <h2>
+      <span class="ja-only">論文一覧</span>
+      <span class="en-only">Papers</span>
+    </h2>
+
+    <!-- 論文1: DarkDriving -->
+    <div class="paper-info" style="margin-bottom: 2rem;">
+      <span class="arxiv-badge">arXiv<br>2603.18067</span>
+      <div class="paper-info-text">
+        <h3><a href="https://arxiv.org/abs/2603.18067" target="_blank">DarkDriving: A Real-World Day and Night Aligned Dataset for Autonomous Driving in the Dark Environment</a></h3>
+        <p>Wuqi Wang, Haochen Yang, Baolu Li et al. | Chang'an University, Cleveland State University, A*STAR |
+          <span class="ja-only">arXiv Non-Exclusive ライセンス</span>
+          <span class="en-only">arXiv Non-Exclusive License</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>夜間走行データセットの多くは昼夜の対応ペアが数メートル単位のズレを持つか、露出制御による静的シーンに限定されていた。本論文では、長安大学の69エーカーの閉鎖テストコースを使い、軌跡追跡ベースのポーズマッチング（TTPM）で自車を昼夜ほぼ同一軌跡に誘導し、センチメートル精度で整合した9,538組の昼夜ペア画像を収集した。各ペアには2Dバウンディングボックスのアノテーションを付与しており、低照度強調・2D検出・3D検出の4タスクでベンチマーク評価を行っている。</p>
+    </div>
+    <div class="en-only">
+      <p>Most nighttime driving datasets lack precisely aligned day-night pairs, relying on GPS (meter-level error) or exposure-controlled static scenes. DarkDriving collects 9,538 precisely aligned day-night image pairs on a 69-acre closed test track using a novel Trajectory Tracking based Pose Matching (TTPM) method, achieving centimeter-level alignment under real-world driving conditions. Each pair includes manual 2D bounding box annotations, and the dataset supports four benchmarks: low-light enhancement, generalized enhancement, and 2D/3D object detection in dark environments.</p>
+    </div>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <span class="ja-only">9,538組の昼夜整合ペア画像を含む、自動運転向け初の実世界低照度ベンチマークデータセット（DarkDriving）を構築。アライメント誤差は数センチ以内。</span>
+          <span class="en-only">Constructed DarkDriving, the first real-world benchmark with 9,538 precisely aligned day-night pairs for autonomous driving, with alignment error within a few centimeters.</span>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <span class="ja-only">軌跡追跡型ポーズマッチング（TTPM）を設計。走行中の動的シーンでも昼夜の位置・空間内容を高精度に対応付ける。</span>
+          <span class="en-only">Designed TTPM to automatically align location and spatial content of day-night image pairs during real-world dynamic driving scenarios.</span>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <span class="ja-only">低照度強調・汎化低照度強調・2D検出・3D検出の4タスクで既存手法を評価し、夜間自動運転研究の包括的なベンチマークを提供。</span>
+          <span class="en-only">Benchmarked existing methods on four tasks (low-light enhancement, generalized enhancement, 2D detection, 3D detection), providing a comprehensive evaluation for nighttime autonomous driving research.</span>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <span class="ja-only">nuScenesなど既存の夜間走行データセットとの比較分析により、DarkDrivingが他データセットの低照度強調にも汎化することを示した。</span>
+          <span class="en-only">Showed that models trained on DarkDriving generalize to other nighttime datasets such as nuScenes, demonstrating cross-dataset transferability.</span>
+        </div>
+      </li>
+    </ul>
+
+    <div class="callout info">
+      <div class="callout-title">
+        <span class="ja-only">🔒 ライセンスについて</span>
+        <span class="en-only">🔒 License</span>
+      </div>
+      <span class="ja-only">本論文は arXiv Non-Exclusive ライセンスのため図の転載を省略しています。詳細は <a href="https://arxiv.org/abs/2603.18067" target="_blank">arXiv</a> をご覧ください。</span>
+      <span class="en-only">Figures omitted due to arXiv Non-Exclusive license. See <a href="https://arxiv.org/abs/2603.18067" target="_blank">arXiv</a> for details.</span>
+    </div>
+
+    <hr style="margin: 3rem 0; border: none; border-top: 1px solid var(--border);">
+
+    <!-- 論文2: CytoSyn -->
+    <div class="paper-info" style="margin-bottom: 2rem;">
+      <span class="arxiv-badge">arXiv<br>2603.18089</span>
+      <div class="paper-info-text">
+        <h3><a href="https://arxiv.org/abs/2603.18089" target="_blank">CytoSyn: a Foundation Diffusion Model for Histopathology — Tech Report</a></h3>
+        <p>Thomas Duboudin, Xavier Fontaine, Etienne Andrier et al. | Owkin, Inc |
+          <span class="ja-only">CC BY-NC-ND 4.0 ライセンス</span>
+          <span class="en-only">CC BY-NC-ND 4.0 License</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>病理画像を扱う計算病理学では特徴抽出の基盤モデルは発展してきたが、生成系の基盤モデルはほぼ存在しなかった。本報告では、TCGA診断スライド10,000件超（32がん種）で学習した潜在拡散モデル CytoSyn を紹介する。REPA-E をベースに病理画像向けの改良を施し、H&amp;E染色画像を高品質かつ多様に生成できる。腫瘍データのみで学習したにもかかわらず、炎症性腸疾患など腫瘍外組織でも現行最高水準の性能を維持する。</p>
+    </div>
+    <div class="en-only">
+      <p>While self-supervised feature extractors dominate computational pathology, generative foundation models for histopathology remain rare. This tech report introduces CytoSyn, a latent diffusion model trained on over 10,000 TCGA diagnostic whole-slide images spanning 32 cancer types. Built on REPA-E with histopathology-specific modifications, it generates highly realistic and diverse H&amp;E-stained images, achieving state-of-the-art performance even on out-of-distribution inflammatory bowel disease tissue despite training exclusively on oncology data.</p>
+    </div>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <span class="ja-only">REPA-Eベースの病理特化型潜在拡散モデル CytoSyn を構築。SiT-XL/2アーキテクチャにH0-miniを条件付けモデルとして採用し、推論時のVRAM要件を抑えた。</span>
+          <span class="en-only">Built CytoSyn, a histopathology-specific latent diffusion model based on REPA-E with SiT-XL/2 architecture, using H0-mini (86M params) for conditioning to reduce VRAM requirements at inference.</span>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <span class="ja-only">TCGAの腫瘍スライドのみで学習しながら、炎症性腸疾患（OODシナリオ）でも現行最高水準の画像生成品質を達成。基盤モデルとしての汎化性能を示した。</span>
+          <span class="en-only">Achieved state-of-the-art generation quality on out-of-distribution inflammatory bowel disease images despite training only on oncology slides, demonstrating strong generalization.</span>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <span class="ja-only">PixCellとの詳細な比較実験を通じ、JPEG圧縮などの前処理の違いが拡散モデルの性能指標に大きく影響することを明らかにした。</span>
+          <span class="en-only">Revealed through in-depth comparison with PixCell that preprocessing details (e.g., JPEG compression) have a high impact on diffusion model performance metrics.</span>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <span class="ja-only">モデルの重み・訓練データ・評価データ・生成サンプルをすべて公開。再現性の確保と研究コミュニティへの貢献を目指した。</span>
+          <span class="en-only">Publicly released model weights, training dataset, validation dataset, and synthetic image samples to ensure reproducibility and support the research community.</span>
+        </div>
+      </li>
+    </ul>
+
+    <div class="callout info">
+      <div class="callout-title">
+        <span class="ja-only">🔒 ライセンスについて</span>
+        <span class="en-only">🔒 License</span>
+      </div>
+      <span class="ja-only">本論文は CC BY-NC-ND 4.0 ライセンスのため図の転載を省略しています。詳細は <a href="https://arxiv.org/abs/2603.18089" target="_blank">arXiv</a> をご覧ください。</span>
+      <span class="en-only">Figures omitted due to CC BY-NC-ND 4.0 license. See <a href="https://arxiv.org/abs/2603.18089" target="_blank">arXiv</a> for details.</span>
+    </div>
+
+  </section>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: LiTo: Surface Light Field Tokenization</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.11047 | 3D生成・コンピュータビジョン | 2026年3月11日</div>
+    <h1>LiTo: Surface Light Field Tokenization</h1>
+    <div class="subtitle">
+      <span class="ja-only">表面ライトフィールドを潜在表現にトークン化し、鏡面反射を含む視点依存な外観と3D形状を統合モデリング</span>
+      <span class="en-only">Tokenizing surface light fields into a compact latent space for unified modeling of 3D geometry and view-dependent appearance including specular reflections</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Jen-Hao Rick Chang*, Xiaoming Zhao, Dorian Chan, Oncel Tuzel（Apple）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">3D Generation</span>
+      <span class="tag">Surface Light Field</span>
+      <span class="tag">3D Gaussian Splatting</span>
+      <span class="tag">Flow Matching</span>
+      <span class="tag">Image-to-3D</span>
+      <span class="tag">Latent Representation</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.11047</span>
+      <div class="paper-info-text">
+        <h3>LiTo: Surface Light Field Tokenization</h3>
+        <p>Apple | 3D生成・コンピュータビジョン | 2026年</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">34.16</div>
+        <div class="stat-label"><span class="ja-only">再構成 PSNR (dB)</span><span class="en-only">Recon. PSNR (dB)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">6.22</div>
+        <div class="stat-label"><span class="ja-only">生成 FID（入力視点）</span><span class="en-only">Gen. FID (cond. view)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">8192</div>
+        <div class="stat-label"><span class="ja-only">潜在トークン数</span><span class="en-only">Latent tokens</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">10×</div>
+        <div class="stat-label"><span class="ja-only">TRELLISより小さい潜在空間</span><span class="en-only">Smaller latent vs TRELLIS</span></div>
+      </div>
+    </div>
+
+    <div class="tldr-visual">
+      <div class="tldr-figure">
+        <img src="images/fig-01.png" alt="LiToによる3D再構成と単一画像からの3D生成結果。鏡面反射やフレネル反射などの視点依存な外観を再現している。">
+      </div>
+      <div class="tldr-text">
+        <div class="tldr-badge">TL;DR</div>
+        <p class="ja-only">LiTo はRGB-D多視点画像から表面ライトフィールドのサンプルをエンコードし、形状と視点依存な外観を統合した3D潜在表現を学習する。フロー・マッチングによる幾何デコーダと高次球面調和関数を持つガウシアン・デコーダを組み合わせ、TRELLISより小さな潜在空間で再構成PSNR +3 dBを達成。単一画像から生成された3Dオブジェクトは入力視点の座標系を正確に反映する。</p>
+        <p class="en-only">LiTo encodes surface light field samples from RGB-D multi-view images into a compact 3D latent representation that jointly captures geometry and view-dependent appearance. Combining a flow-matching geometry decoder with a spherical harmonics Gaussian decoder, it outperforms TRELLIS by +3 dB PSNR in reconstruction while using a 10× smaller latent space, and the image-to-3D generative model faithfully preserves the input view's coordinate system.</p>
+      </div>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">従来手法が形状のみ、あるいは視点非依存な外観しか扱えなかった課題を解決。表面ライトフィールドを潜在空間に直接エンコードすることで、鏡面反射・フレネル反射といったリアルな視点依存効果を再現しつつ、単一画像からの3D生成もサポートする。</span>
+      <span class="en-only">While prior 3D latent representations handle either geometry alone or view-independent diffuse appearance, LiTo directly encodes the surface light field—capturing specular highlights and Fresnel reflections—and enables single-stage, view-consistent 3D generation from a single image.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>現実世界の物体は形状と素材の両面で多様性を持つ。金属面の鏡面ハイライト、ガラスのフレネル反射、視線角度に依存する微妙な色変化——これらをすべて扱える3D潜在表現が求められている。しかし既存手法のほとんどは次のいずれかに特化している。</p>
+    </div>
+    <div class="en-only">
+      <p>Real-world objects exhibit complex shapes and materials: specular highlights on metal, Fresnel reflections on glass, and subtle view-dependent color shifts. Existing 3D latent representations generally fall into one of two categories:</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">形状のみのモデリング</span><span class="en-only">Geometry-only Modeling</span></h4>
+        <p><span class="ja-only">3DShape2VecSet、TripoSG、ShapeToken など多くの手法は SDFや点群分布として形状をエンコードする。外観・テクスチャ・視点依存効果は一切捉えられない。</span><span class="en-only">Many methods (3DShape2VecSet, TripoSG, ShapeToken) encode geometry as SDF or point distributions, with no representation of appearance, texture, or view-dependent effects.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">視点非依存な外観</span><span class="en-only">View-independent Appearance</span></h4>
+        <p><span class="ja-only">TRELLISのような手法は多視点特徴量を平均プーリングして外観を付与するが、角度情報は失われ、反射・ハイライトなどの視点依存効果は表現できない。</span><span class="en-only">Methods like TRELLIS add appearance by mean-pooling multi-view features, discarding angular variation and preventing modeling of reflections or specular highlights.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">2段階パイプラインの複雑さ</span><span class="en-only">Two-stage Pipeline Complexity</span></h4>
+        <p><span class="ja-only">TRELLISは粗い占有グリッドを事前に必要とするため、生成が2段階になる。また出力が正準座標系に固定されるため、入力視点との位置合わせに後処理が必要になる。</span><span class="en-only">TRELLIS requires a coarse occupancy grid upfront (two-stage generation) and outputs objects in a canonical coordinate frame, requiring post-processing to align with the input image viewpoint.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">大規模前処理の負担</span><span class="en-only">Costly Preprocessing</span></h4>
+        <p><span class="ja-only">3DTopia-XLは訓練前に最適化ベースのプリミティブ表現構築が必要で、データ準備コストが高い。ウォータータイト・メッシュへの変換も多くの手法で要求される。</span><span class="en-only">3DTopia-XL requires an optimization step to build its primitive representation from meshes before training. Many approaches also require watertight meshes or expensive mesh-to-field conversions.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">表面ライトフィールドの3D潜在表現</span><span class="en-only">3D Latent Representation of Surface Light Fields</span></strong>
+          <p><span class="ja-only">RGB-D多視点画像からサンプリングした表面ライトフィールドを、コンパクトな潜在ベクトルの集合（8192トークン×32次元）にエンコードする手法を提案。形状と視点依存な外観を単一の潜在空間で表現する。</span><span class="en-only">A compact set of latent vectors (8192 tokens × 32 dims) encoding surface light field samples from RGB-D multi-view images, representing both geometry and view-dependent appearance in a single unified latent space.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">100万トークン対応の局所アテンション機構</span><span class="en-only">Localized Attention for 1M Input Tokens</span></strong>
+          <p><span class="ja-only">3次元KNN最近傍によるパッチ化と、ボクセルグリッドに基づく自己注意を組み合わせた効率的なアーキテクチャを設計。約100万サンプルの表面ライトフィールド入力を扱えるよう、計算コストを大幅に削減した。</span><span class="en-only">A novel architecture combining 3D KNN-based patchification for cross-attention and voxel-based self-attention, enabling efficient processing of ~1 million surface light field samples as encoder input.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">デュアルデコーダによる幾何・外観の同時学習</span><span class="en-only">Dual Decoders for Joint Geometry and Appearance Supervision</span></strong>
+          <p><span class="ja-only">フロー・マッチング速度デコーダ（幾何）と、3次球面調和関数を持つ3DガウシアンデコーダをPerceiver IOで実装。両者を同時に学習することで、幾何精度を損なわずに視点依存な外観を再現する。</span><span class="en-only">A flow-matching velocity decoder (geometry) paired with a Gaussian decoder using spherical harmonics degree 3 (view-dependent color), jointly supervised so that geometric accuracy is maintained while view-dependent effects are faithfully reproduced.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">入力視点整合な単一画像→3D生成モデル</span><span class="en-only">View-Consistent Single-Image-to-3D Generation</span></strong>
+          <p><span class="ja-only">学習した潜在表現上でDiTベースのフロー・マッチング生成モデルを訓練。訓練時に入力カメラを単位姿勢に正規化することで、生成物が入力画像の座標系と自然に整合する。</span><span class="en-only">A DiT-based latent flow matching model trained on the learned representation. By normalizing input camera poses to identity during training, generated 3D objects are automatically aligned to the input view's coordinate system.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <h3><span class="ja-only">表面ライトフィールドとは</span><span class="en-only">Surface Light Field Formulation</span></h3>
+    <div class="ja-only">
+      <p>表面ライトフィールドは5次元関数 $\ell(\mathbf{x}, \hat{\mathbf{d}}) : \mathbb{R}^3 \times \mathbb{S}^2 \rightarrow \mathbb{R}^3$ として定義される。$\mathbf{x}$ は物体表面上の3D座標、$\hat{\mathbf{d}}$ は視線方向、出力は各点・各方向における放射輝度（RGB色）だ。この関数を完全に表現できれば、任意の視点から撮影した画像を直接再構成できる。</p>
+      <p>実際には連続関数の密なサンプリングは不可能なため、RGB-D多視点画像（150視点、1036×1036解像度）から約1億6000万サンプルを生成し、そのうちランダムに $N = 2^{20}$（約100万）点をエンコーダへの入力として使う。</p>
+    </div>
+    <div class="en-only">
+      <p>The surface light field is defined as the 5D function $\ell(\mathbf{x}, \hat{\mathbf{d}}) : \mathbb{R}^3 \times \mathbb{S}^2 \rightarrow \mathbb{R}^3$, mapping surface point $\mathbf{x}$ and viewing direction $\hat{\mathbf{d}}$ to outgoing radiance. A perfect representation of this function allows reconstruction of any camera image from any viewpoint.</p>
+      <p>In practice, ~160M samples are generated from RGB-D multi-view images (150 views, 1036×1036), and $N = 2^{20}$ (~1M) are randomly subsampled as encoder input.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="LiToの3D潜在表現の概要。エンコーダが表面ライトフィールドのサンプルを入力とし、潜在表現を出力する。幾何デコーダと外観デコーダで共同監督する。">
+      <div class="figure-caption">
+        <strong>Figure 2:</strong>
+        <span class="ja-only">3D潜在表現の概要。エンコーダ（ピンクブロック）が入力を潜在表現に圧縮し、幾何と視点依存な外観の両方を再構成するよう共同監督される。局所アテンションにより約100万トークンの入力を効率的に処理する。</span>
+        <span class="en-only">Overview of the 3D latent representation. The encoder (pink) compresses inputs into latent tokens, jointly supervised to contain full geometry and view-dependent radiance. Localized attention patterns support ~1M input tokens efficiently.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">エンコーダ：3DパッチとPerceiver IO</span><span class="en-only">Encoder: 3D Patchification and Perceiver IO</span></h3>
+
+    <div class="ja-only">
+      <p>エンコーダにはPerceiver IOを採用する。100万点の入力に対して通常のクロスアテンションを適用すると計算コストが膨大になるため、<strong>3Dパッチ化</strong>を導入した。</p>
+      <ol>
+        <li>入力サンプル $\mathcal{X}$ からランダムに $k$ 点をクエリ $\mathcal{Q}$ として選択する（$k = 8192$）。</li>
+        <li>各サンプル点について、$\mathcal{Q}$ 内の最近傍点のインデックスを $\ell_2$ 距離で割り当てる。</li>
+        <li>クロスアテンション時、各クエリは同じインデックスを持つ入力点のみに注目する。</li>
+      </ol>
+      <p>これはViTの2Dパッチ化を3D曲面に拡張したもの。ユークリッド距離による近似のため測地線距離とは異なるが、計算速度の観点から妥当なトレードオフだ。</p>
+      <p>自己注意については<strong>ボクセルグリッドベースの局所アテンション</strong>を使う。同一ボクセル内のトークンだけが互いに注目し合い、各レイヤーでグリッドを半セル幅シフトする。エンコーダ全体のパラメータ数は5920万。</p>
+    </div>
+    <div class="en-only">
+      <p>Perceiver IO is used as the encoder backbone. To handle 1M input tokens efficiently, <strong>3D patchification</strong> is introduced:</p>
+      <ol>
+        <li>Randomly select $k$ samples from $\mathcal{X}$ as queries $\mathcal{Q}$ ($k = 8192$).</li>
+        <li>Each input sample is assigned to its nearest query in $\ell_2$ distance.</li>
+        <li>During cross-attention, each query only attends to its assigned input samples.</li>
+      </ol>
+      <p>This extends 2D ViT patchification to 3D surfaces. The $\ell_2$ approximation (rather than geodesic distance) is a practical trade-off for speed.</p>
+      <p>Self-attention uses <strong>voxel-based local attention</strong>: tokens within the same voxel cell attend to each other, with the grid shifted by half a cell width per layer. The encoder has 59.2M parameters total.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="3DパッチのイラストレーションとKNN割り当て。各クエリ点が近傍の入力サンプルのみに注目する。">
+      <div class="figure-caption">
+        <strong>Figure 3:</strong>
+        <span class="ja-only">3Dパッチ化の図解。各クエリが最近傍の入力サンプルのみに注目するKNNベースの局所クロスアテンション。</span>
+        <span class="en-only">3D patchification: KNN-based localized cross-attention where each query attends only to its nearest input samples.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">デュアルデコーダによる学習</span><span class="en-only">Dual Decoder Training</span></h3>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 損失関数の設計</span><span class="en-only">🔧 Loss Function Design</span></div>
+      <div class="ja-only">
+        <p><strong>幾何監督：</strong>フロー・マッチングで物体表面の3D確率密度関数を学習する。</p>
+        <div class="math-block">$$\mathcal{L}_{\text{geo}}(\bm{\theta}) = \mathbb{E}_{t \sim U(0,1)} \mathbb{E}_{\mathbf{x}} \|V(\mathbf{x}_t; t) - (\mathbf{x} - \bm{\epsilon})\|^2 \, dt$$</div>
+        <p><strong>外観監督：</strong>潜在表現を3Dガウシアンにデコードしてランダム視点から描画し、MSE + LPIPS損失で監督する。</p>
+        <div class="math-block">$$\mathcal{L}_{\text{radiance}}(\bm{\theta}) = \mathbb{E}_{H,E} \|I_{\text{est}} - I_{\text{gt}}\|^2 + \lambda \cdot \text{lpips}(I_{\text{est}}, I_{\text{gt}})$$</div>
+        <p>$\lambda = 0.2$。幾何と外観の両方を同時に学習することで、片方に偏ることなく均衡した表現を獲得する。</p>
+      </div>
+      <div class="en-only">
+        <p><strong>Geometry supervision:</strong> Flow matching learns a 3D probability density aligned with object surfaces.</p>
+        <div class="math-block">$$\mathcal{L}_{\text{geo}}(\bm{\theta}) = \mathbb{E}_{t \sim U(0,1)} \mathbb{E}_{\mathbf{x}} \|V(\mathbf{x}_t; t) - (\mathbf{x} - \bm{\epsilon})\|^2 \, dt$$</div>
+        <p><strong>Appearance supervision:</strong> Latents are decoded to 3D Gaussians, rendered from random views, and supervised with MSE + LPIPS loss.</p>
+        <div class="math-block">$$\mathcal{L}_{\text{radiance}}(\bm{\theta}) = \mathbb{E}_{H,E} \|I_{\text{est}} - I_{\text{gt}}\|^2 + \lambda \cdot \text{lpips}(I_{\text{est}}, I_{\text{gt}})$$</div>
+        <p>With $\lambda = 0.2$. Joint supervision prevents collapse to either geometry or appearance.</p>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>ガウシアンデコーダも Perceiver IO で実装する。低解像度のスパース占有グリッドを初期クエリとしてクロスアテンションで潜在表現を参照し、占有ボクセルごとに64個の3Dガウシアンを出力する。<strong>3次球面調和関数</strong>による視点依存色付けにより、TRELLISの視点非依存カラー（0次球面調和関数相当）より細かな外観を表現できる。デコーダのパラメータ数は7730万。</p>
+    </div>
+    <div class="en-only">
+      <p>The Gaussian decoder uses Perceiver IO: a low-resolution sparse occupancy grid serves as initial queries that cross-attend to the latent $\mathcal{S}$, outputting 64 Gaussians per occupied voxel. Using <strong>spherical harmonics degree 3</strong> for view-dependent color provides richer appearance than TRELLIS's view-independent coloring. The decoder has 77.3M parameters.</p>
+    </div>
+
+    <h3><span class="ja-only">生成モデル：入力視点整合な画像→3D</span><span class="en-only">Generative Model: View-Consistent Image-to-3D</span></h3>
+
+    <div class="ja-only">
+      <p>学習した潜在表現上でDiT（Diffusion Transformer）ベースのフロー・マッチングモデルを訓練する。入力画像はDINOv2-large で特徴抽出し、学習可能なパッチ化レイヤーを通じてモデルに入力する。生成モデル全体のパラメータ数は6億2300万。</p>
+      <p>訓練時のキー設計：各サンプルのワールド座標を回転させ、入力カメラ姿勢が単位姿勢（identity orientation）になるよう正規化する。これによりモデルが「入力視点から見てどこに何があるか」を直接学習でき、生成物が入力視点の座標系と自然に整合する。TRELLISは正準座標系で出力するため視点合わせに後処理が必要だったのに対し、LiToは追加処理なしで整合する。</p>
+    </div>
+    <div class="en-only">
+      <p>A DiT-based flow matching model is trained on the learned latent representations. Input images are encoded with DINOv2-large features and a learnable patchification layer. Total model parameters: 623M.</p>
+      <p>Key design: world coordinates are rotated during training so the input camera pose is set to identity orientation. This lets the model directly learn "what is where relative to the input view," making generated objects naturally aligned to the input coordinate system—no post-processing required, unlike TRELLIS which outputs in a canonical frame.</p>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <h3><span class="ja-only">再構成品質（外観評価）</span><span class="en-only">Reconstruction Quality (Appearance)</span></h3>
+
+    <div class="ja-only">
+      <p>Toys4kデータセット上で、TRELLISの訓練照明条件下における再構成品質を比較した。カメラ距離を変えた2条件（Simple: 距離 [3,4]、Hard: 距離 [1,3]）で評価している。</p>
+    </div>
+    <div class="en-only">
+      <p>Reconstruction quality on Toys4k under TRELLIS's training lighting. Evaluated at two difficulty levels: Simple (camera radius [3,4]) and Hard (radius [1,3]).</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th colspan="3"><span class="ja-only">Simple（距離 [3,4]）</span><span class="en-only">Simple (Radius [3,4])</span></th>
+            <th colspan="3"><span class="ja-only">Hard（距離 [1,3]）</span><span class="en-only">Hard (Radius [1,3])</span></th>
+          </tr>
+          <tr>
+            <th></th>
+            <th>PSNR ↑</th>
+            <th>SSIM ↑</th>
+            <th>LPIPS ↓</th>
+            <th>PSNR ↑</th>
+            <th>SSIM ↑</th>
+            <th>LPIPS ↓</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>TRELLIS</td>
+            <td>31.12</td>
+            <td>0.974</td>
+            <td>0.034</td>
+            <td>27.57</td>
+            <td>0.941</td>
+            <td>0.090</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>LiTo（ours）</strong></td>
+            <td><strong>34.16</strong></td>
+            <td><strong>0.985</strong></td>
+            <td><strong>0.023</strong></td>
+            <td><strong>32.36</strong></td>
+            <td><strong>0.967</strong></td>
+            <td><strong>0.055</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 外観評価</span><span class="en-only">✅ Appearance Results</span></div>
+      <span class="ja-only">全テスト条件でTRELLISを上回った。特にHard条件（近距離・グレーズ角）では PSNR が +4.79 dB、LPIPS が 0.090 → 0.055 と大幅に改善。視点依存効果を陽に扱っていることの恩恵が、斜め視点ほど大きく現れる。</span>
+      <span class="en-only">LiTo outperforms TRELLIS on all metrics. The improvement is especially large under Hard conditions (close-up, grazing angles): PSNR +4.79 dB, LPIPS 0.090 → 0.055. Benefits of view-dependent modeling are largest at oblique viewpoints.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="様々な照明条件での再構成結果。鏡面反射やフレネル反射の領域をハイライトした比較。">
+      <div class="figure-caption">
+        <strong>Figure 4:</strong>
+        <span class="ja-only">様々な照明条件での再構成結果。グランドトゥルースのボックスは鏡面反射とフレネル反射を示す。LiTo はこれらの視点依存効果を忠実に再現している。</span>
+        <span class="en-only">Reconstruction results under various lighting conditions. Ground-truth boxes highlight specular and Fresnel reflections. LiTo faithfully reproduces these view-dependent effects.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">再構成品質（幾何評価）</span><span class="en-only">Reconstruction Quality (Geometry)</span></h3>
+
+    <div class="ja-only">
+      <p>Chamfer距離（$\times 10^4$）による幾何評価の結果、LiTo（行7-2、メッシュデコーダ使用）は coarse 幾何情報を必要とせず、かつ外観も同時にモデリングしながら、coarse 幾何情報を要求する手法（TripoSF、TRELLISなど）と競合する精度を達成した。潜在空間サイズは TRELLIS（約 20k × 11）より <strong>10倍小さい</strong>（8192 × 32）。</p>
+    </div>
+    <div class="en-only">
+      <p>In Chamfer distance evaluation (×10⁴), LiTo (row 7-2 with mesh decoder) achieves competitive geometry accuracy against methods requiring ground-truth coarse geometry (TripoSF, TRELLIS), while using a <strong>10× smaller</strong> latent space (8192×32 vs ~20k×11) and additionally modeling appearance.</p>
+    </div>
+
+    <h3><span class="ja-only">単一画像からの3D生成</span><span class="en-only">Single-Image-to-3D Generation</span></h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th>CLIP ↑</th>
+            <th colspan="2"><span class="ja-only">入力視点 FID / KID ↓</span><span class="en-only">Cond. View FID / KID ↓</span></th>
+            <th colspan="2"><span class="ja-only">新規視点 FID / KID ↓</span><span class="en-only">Novel View FID / KID ↓</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>TRELLIS</td>
+            <td>0.899</td>
+            <td>12.84 / 0.088</td>
+            <td>84.69 / 2.311</td>
+            <td>7.600 / 0.100</td>
+            <td>67.46 / 3.166</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>LiTo（ours）</strong></td>
+            <td><strong>0.905</strong></td>
+            <td><strong>6.219 / 0.009</strong></td>
+            <td><strong>41.62 / 1.333</strong></td>
+            <td>6.216 / 0.058</td>
+            <td>66.53 / 3.522</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>入力視点での FID が 12.84 → 6.22（約半減）、KID が 0.088 → 0.009 と劇的に改善した。生成物が入力画像の内容に忠実であることを定量的に示している。新規視点でもほぼ同等の品質を維持しており、忠実性の向上が全体品質を著しく損なわないことも確認できた。</p>
+    </div>
+    <div class="en-only">
+      <p>Conditioning view FID drops from 12.84 to 6.22 (nearly halved), KID from 0.088 to 0.009—demonstrating that generated objects faithfully match the input. Novel view quality is maintained at roughly equivalent levels, confirming that the improved input fidelity does not degrade overall generation quality.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="単一画像からの3D生成結果。入力画像（黒枠）から生成された多視点レンダリング。">
+      <div class="figure-caption">
+        <strong>Figure 5:</strong>
+        <span class="ja-only">単一画像からの3D生成結果。各セット中央の黒枠が入力画像。入力視点でのレンダリングを入力画像と重ねて表示している。複雑な形状と視点依存な外観を再現できている。</span>
+        <span class="en-only">Single-image-to-3D results. Input images (black borders) at center. LiTo generates complex geometry and view-dependent appearance from diverse objects.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="入力視点への忠実性の比較。LiToは入力の座標系を尊重するが、TRELLISは正準座標系で出力する。">
+      <div class="figure-caption">
+        <strong>Figure 6:</strong>
+        <span class="ja-only">入力視点への忠実性の比較。LiTo（上段）は入力画像の座標系を正確に反映するが、TRELLIS（下段）は正準座標系で出力するため入力視点と一致しない。</span>
+        <span class="en-only">Input view fidelity comparison. LiTo (top) respects the input coordinate system; TRELLIS (bottom) outputs in a canonical frame, misaligning with the input view.</span>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">ℹ️ 訓練規模</span><span class="en-only">ℹ️ Training Scale</span></div>
+      <span class="ja-only">トークナイザーは64 GPU上でバッチサイズ256、9万イテレーション（9日間）で訓練。生成モデルは128 H100 GPU上で実効バッチサイズ256、60万イテレーション（20日間）で訓練。訓練データはObjaverse-XLの高品質50万オブジェクトサブセット、3種類の照明条件でレンダリング。</span>
+      <span class="en-only">Tokenizer trained with batch size 256 on 64 GPUs for 90k iterations (9 days). Generative model trained with effective batch size 256 on 128 H100 GPUs for 600k iterations (20 days). Training data: 500K high-quality Objaverse-XL objects under 3 lighting conditions.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>LiTo は表面ライトフィールドを直接3D潜在空間にエンコードする初めてのトークナイザーだ。RGB-D多視点画像から表面ライトフィールドをサンプリングし、Perceiver IO の KNN 局所アテンションで約100万点の入力を効率的に処理することで、形状と視点依存な外観を8192×32 という小さな潜在表現に収める。フロー・マッチング幾何デコーダと高次球面調和関数ガウシアン・デコーダを組み合わせた共同学習により、TRELLISより PSNR で +3 dB 以上改善した再構成品質を達成した。</p>
+      <p>訓練時の座標系正規化という単純な工夫が、生成物の入力視点整合性を大幅に向上させる（入力視点 FID 約半減）ことも示した。この表現は DiT をそのまま適用できるシンプルな形式であり、より大規模なデータや多様な後段タスクへの応用が期待できる。</p>
+    </div>
+    <div class="en-only">
+      <p>LiTo is the first tokenizer to directly encode the surface light field into a 3D latent space. By sampling surface light field data from RGB-D multi-view images and processing ~1M input points via Perceiver IO with KNN local attention, it compresses both geometry and view-dependent appearance into a compact 8192×32 latent representation. Joint training with a flow-matching geometry decoder and a high-order spherical harmonics Gaussian decoder achieves +3 dB PSNR improvement over TRELLIS in reconstruction quality.</p>
+      <p>A simple coordinate normalization during generative model training dramatically improves input view fidelity (FID halved at conditioning view). The representation is compatible with off-the-shelf DiT architectures, making it straightforwardly scalable to larger datasets and applicable to diverse downstream tasks.</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 成果まとめ</span><span class="en-only">✅ Summary</span></div>
+      <span class="ja-only">① 表面ライトフィールドを直接エンコードする3D潜在表現を提案 ② 局所アテンションで100万トークン入力に対応 ③ 再構成PSNR +3 dB（TRELLIS比）④ 単一画像→3D生成でFIDを約半減しつつ入力視点の座標系を保持</span>
+      <span class="en-only">① First 3D latent representation directly encoding surface light fields ② Localized attention supports ~1M input tokens ③ Reconstruction PSNR +3 dB over TRELLIS ④ Single-image-to-3D generation with ~halved FID while preserving input view coordinate alignment</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

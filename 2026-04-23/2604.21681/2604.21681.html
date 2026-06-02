@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Sapiens2</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2604.21681 | Human-Centric Vision | 2026-04-23</div>
+    <h1>Sapiens2</h1>
+    <div class="subtitle">
+      <span class="ja-only">1B枚の人体画像で事前学習した4Kまで対応の高解像度ビジョントランスフォーマー</span>
+      <span class="en-only">High-resolution transformer family for human-centric vision, pretrained on 1B curated images with 4K support</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Rawal Khirodkar, He Wen, Julieta Martinez, Yuan Dong, Su Zhaoen, Shunsuke Saito（Meta Reality Labs）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Human-Centric Vision</span>
+      <span class="tag">Vision Transformer</span>
+      <span class="tag">Self-Supervised Learning</span>
+      <span class="tag">Pose Estimation</span>
+      <span class="tag">Dense Prediction</span>
+      <span class="tag">4K Resolution</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2604.21681</span>
+      <div class="paper-info-text">
+        <h3>Sapiens2</h3>
+        <p>Meta Reality Labs | Human-Centric Vision | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">+24.3</div>
+        <div class="stat-label"><span class="ja-only">セグメンテーション mIoU 向上</span><span class="en-only">Segmentation mIoU gain</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">+4.0</div>
+        <div class="stat-label"><span class="ja-only">姿勢推定 mAP 向上</span><span class="en-only">Pose mAP gain</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">45.6%</div>
+        <div class="stat-label"><span class="ja-only">法線推定の角度誤差削減</span><span class="en-only">Normal angular error reduction</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">5B</div>
+        <div class="stat-label"><span class="ja-only">最大パラメータ数（15.7 TFLOPs）</span><span class="en-only">Max params (15.7 TFLOPs)</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>Sapiens2 は人体中心のビジョンタスク向けに設計された高解像度トランスフォーマーのモデルファミリーです。パラメータ数は 0.4B〜5B で、ネイティブ 1K 解像度のほか、ウィンドウドアテンションを使った 4K 対応の階層型バリアントも含みます。</p>
+      <p>事前学習では、MAE（マスク画像再構成）とコントラスト学習を組み合わせた新しい目的関数を採用しました。MAE は低レベルの質感・色情報を保持し、コントラスト学習は人体画像間の意味的な表現を構築します。この統合目的関数により、ゼロショットから全教師あり学習まで幅広い設定で性能が向上します。</p>
+      <p>データ面では、ウェブ規模の約 40 億枚から多段階フィルタリングで 10 億枚の高品質な人体画像を収集した <strong>Humans-1B</strong> データセットを構築しました。タスク固有のアノテーションは前世代の 10 倍規模に拡充しています。</p>
+    </div>
+    <div class="en-only">
+      <p>Sapiens2 is a family of high-resolution transformers for human-centric vision tasks, ranging from 0.4B to 5B parameters. It supports 1K native resolution and 4K hierarchical resolution via windowed attention.</p>
+      <p>Pretraining combines masked image reconstruction (MAE) with a contrastive self-distillation objective. MAE anchors representations in pixel space to preserve low-level texture and color, while contrastive learning builds view-invariant human semantics. This joint objective generalizes across zero-shot, few-shot, and fully supervised settings.</p>
+      <p>On the data side, <strong>Humans-1B</strong>—a corpus of ~1B curated human images filtered from ~4B web images—enables generalization across diverse ages, ethnicities, and conditions. Task-specific annotation is scaled 10× over the first generation.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">MAE とコントラスト学習の統合目的関数により、低レベルの外観保持と高レベルの意味理解を両立。Sapiens2-5B はポーズ・セグメンテーション・法線・ポイントマップ・アルベドの全タスクで SOTA を更新。</span>
+      <span class="en-only">By combining MAE with contrastive objectives, Sapiens2 achieves both low-level appearance preservation and semantic understanding. Sapiens2-5B sets new state-of-the-art across all five tasks: pose, segmentation, normals, pointmap, and albedo.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>人体中心のビジョンモデルには「あらゆるタスク・あらゆる画像・最高の出力精度」という三つの目標があります。これを達成するうえで、従来の事前学習手法にはそれぞれ明確な限界がありました。</p>
+    </div>
+    <div class="en-only">
+      <p>Human-centric vision requires three goals simultaneously: any human task, any human image, and highest output fidelity. Existing pretraining paradigms each address only part of this challenge.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">MAE 単独の限界</span><span class="en-only">MAE-only Limitation</span></h4>
+        <p><span class="ja-only">マスク画像モデリング（MIM）は低レベルの細部を保持するが、意味的なクラスタリングが弱い。ゼロショット設定や少量ラベルでの性能が出にくい。</span><span class="en-only">Masked image modeling retains fine details but lacks semantic structure, limiting performance in zero-shot and few-label regimes.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">コントラスト学習単独の限界</span><span class="en-only">Contrastive-only Limitation</span></h4>
+        <p><span class="ja-only">コントラスト学習は意味表現に強いが、積極的なデータ拡張（色変化など）が密な予測タスクに必要な低レベル外観情報を破壊する（表現ドリフト）。</span><span class="en-only">Contrastive objectives build strong semantics but aggressive augmentations discard appearance cues—like color—essential for dense human tasks such as albedo estimation.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">解像度のボトルネック</span><span class="en-only">Resolution Bottleneck</span></h4>
+        <p><span class="ja-only">出力品質はモデルが処理するビジュアルトークン数に比例する。1K 以上の解像度では計算コストが爆発的に増大し、標準的な Self-Attention では対処できない。</span><span class="en-only">Prediction fidelity scales with visual tokens. Beyond 1K resolution, standard self-attention becomes computationally intractable without architectural changes.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">タスク多様性への対応</span><span class="en-only">Task Diversity</span></h4>
+        <p><span class="ja-only">ポーズ推定・セグメンテーション・法線・ポイントマップ・アルベドはそれぞれ異なるレベルの特徴を要求する。単一の事前学習目的関数では全タスクを均等にカバーできない。</span><span class="en-only">Pose, segmentation, normals, pointmap, and albedo each require different levels of abstraction—no single prior objective covers all tasks equally well.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Main Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">統合事前学習目的関数</span><span class="en-only">Unified Pretraining Objective</span></strong>
+          <p><span class="ja-only">MAE の再構成損失 $\mathcal{L}_\text{MAE}$ とコントラスト損失 $\mathcal{L}_\text{CL}$ を組み合わせた $\mathcal{L} = \mathcal{L}_\text{MAE} + \lambda\mathcal{L}_\text{CL}$ を採用。低レベルの外観忠実性と高レベルの意味理解を同時に最適化する。</span><span class="en-only">A joint objective $\mathcal{L} = \mathcal{L}_\text{MAE} + \lambda\mathcal{L}_\text{CL}$ combines masked reconstruction with student–teacher contrastive distillation, achieving both appearance fidelity and semantic understanding.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">Humans-1B データセット</span><span class="en-only">Humans-1B Dataset</span></strong>
+          <p><span class="ja-only">約 40 億枚のウェブ画像から多段階フィルタリング（バウンディングボックス検出・頭部姿勢推定・審美スコアリング・CLIP 特徴・テキスト除去など）を経て、約 10 億枚の高品質な人体画像を収集。年齢・民族・背景・照明など多様な条件をカバーする。</span><span class="en-only">~1B high-quality human images curated from ~4B web images via multi-stage filtering: bounding-box detection, head-pose estimation, aesthetic/realism scoring, CLIP features, and text-overlay removal.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">4K 対応の階層型アーキテクチャ</span><span class="en-only">4K-capable Hierarchical Architecture</span></strong>
+          <p><span class="ja-only">最初の $K$ 層でウィンドウドアテンションを適用し局所構造を捉えた後、[CLS] ガイドプーリングでトークン数を $1/\omega$ に削減してグローバルアテンションを適用。MAE スタイルの疎マスク学習とも自然に相性が良い。</span><span class="en-only">First $K$ layers apply windowed self-attention for local structure; tokens are then pooled by spatial stride via [CLS]-guided pooling, and the remaining $L$ layers apply global attention—compatible with sparse MAE pretraining.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">0.4B〜5B のモデルファミリー</span><span class="en-only">0.4B–5B Model Family</span></strong>
+          <p><span class="ja-only">Sapiens2-5B は 15.7 TFLOPs でビジョントランスフォーマー最大クラスの FLOPs を持ち、ポーズ・セグメンテーション・法線・ポイントマップ・アルベドの全 5 タスクで前世代を大幅に上回る。</span><span class="en-only">Sapiens2-5B operates at 15.7 TFLOPs—the highest FLOPs among reported vision transformers—and surpasses all baselines across all five human-centric tasks.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">5</div>
+        <div>
+          <strong><span class="ja-only">5 タスクへの拡張とアノテーション拡充</span><span class="en-only">5-Task Post-Training with 10× Annotation Scale</span></strong>
+          <p><span class="ja-only">ポーズ・セグメンテーションは野外 10万枚の新規アノテーションを追加。ポイントマップ・法線・アルベドは高品質合成データを改良し、髪や顔のしわなど細かい幾何学的詳細を捉えられるようにした。</span><span class="en-only">Pose and segmentation add 100K newly annotated in-the-wild images. Pointmap, normals, and albedo use improved synthetic assets capturing fine hair, wrinkles, and color detail.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Proposed Method</span></h2>
+
+    <h3><span class="ja-only">事前学習：MAE + コントラスト学習</span><span class="en-only">Pretraining: MAE + Contrastive Learning</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="Sapiens2 Pretraining overview">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 4</strong>: 事前学習の概要。MAE 損失（マスク再構成）とコントラスト損失（[CLS] トークンの Student-Teacher マッチング）を統合する。</span>
+        <span class="en-only"><strong>Fig. 4</strong>: Pretraining setup combining masked reconstruction loss $\mathcal{L}_\text{mae}$ and global contrastive loss $\mathcal{L}_\text{cl}$ via a student–teacher framework.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>各画像 $\mathbf{x}$ から $V$ 個のビューを生成し、それぞれをパッチに分割してトークン列を作ります。マスクされていないトークンだけをエンコーダ $\Phi_\text{enc}$ に通し、マスクトークンを挿入した完全な列をデコーダ $\Phi_\text{dec}$ で再構成するのが MAE 損失です。</p>
+    </div>
+    <div class="en-only">
+      <p>From each image $\mathbf{x}$, $V$ random augmented views are generated and patchified into token sequences. Only visible tokens are fed to encoder $\Phi_\text{enc}$; the decoder $\Phi_\text{dec}$ reconstructs all patches from the full sequence with inserted mask tokens.</p>
+    </div>
+
+    <div class="math-block">
+      $$\mathcal{L}_{\text{MAE}}=\frac{1}{V}\sum_{i=1}^{V}\frac{1}{|\mathcal{M}_{i}|}\sum_{p\in\mathcal{M}_{i}}\bigl\|\tilde{\mathbf{x}}_{i}^{p}-\hat{\mathbf{x}}_{i}^{p}\bigr\|_{2}$$
+    </div>
+
+    <div class="ja-only">
+      <p>コントラスト損失は DINOv3 の Student-Teacher 枠組みを採用します。Teacher はStudent のパラメータの EMA（指数移動平均）で、[CLS] トークンの logit 分布を cross-entropy でマッチングします。</p>
+    </div>
+    <div class="en-only">
+      <p>The contrastive loss uses a DINOv3-style student–teacher framework. The teacher's parameters are an EMA of the student, and cross-entropy aligns [CLS] logit distributions across views.</p>
+    </div>
+
+    <div class="math-block">
+      $$\mathcal{L}_{\text{CL}}=\frac{1}{|\mathcal{S}|}\sum_{(i,j)\in\mathcal{S}}H(\mathbf{q}_{j},\mathbf{p}_{i}), \quad H(\mathbf{q},\mathbf{p})=-\sum_{k=1}^{K}q_{k}\log p_{k}$$
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔬 設計の意図</span><span class="en-only">🔬 Design Rationale</span></div>
+      <span class="ja-only">MAE は色・テクスチャなど低レベル情報をピクセル空間に固定する。コントラスト学習はビュー不変の意味表現を構築する。二つを組み合わせることで、アルベド推定のような外観依存タスクと、ポーズ推定のような意味依存タスクの両方をカバーできる。</span>
+      <span class="en-only">MAE anchors features in pixel space, preserving color and texture. Contrastive learning builds view-invariant semantics. The combination covers both appearance-dependent tasks (e.g., albedo) and semantics-dependent tasks (e.g., pose).</span>
+    </div>
+
+    <h3><span class="ja-only">4K 解像度のための階層型アーキテクチャ</span><span class="en-only">Hierarchical Architecture for 4K Resolution</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="Windowed self-attention for 4K resolution">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 5</strong>: 4K 解像度向けのウィンドウドアテンション。最初の層群で局所ウィンドウ内アテンション、その後プーリングでトークン数を削減してグローバルアテンションを適用する。</span>
+        <span class="en-only"><strong>Fig. 5</strong>: Windowed self-attention for 4K. Early layers apply local windowed attention; tokens are pooled by stride $\sqrt{\omega}$ before global attention in later layers.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>4096×3072 ピクセルの画像を 16px パッチで分割すると約 49,000 トークンになります。これに全体アテンションを適用すると計算コストが $O(N^2)$ で爆発します。Sapiens2 はまず $K$ 層のウィンドウドアテンションで局所構造を捉え、[CLS] ガイドプーリングでトークン数を $1/\omega$ に削減してから、$L$ 層のグローバルアテンションを適用します。</p>
+      <p>アーキテクチャの安定性のために中間層に GQA（グループドクエリアテンション）、FFN に SwiGLU、正規化層に RMSNorm、高解像度学習の安定化に QK-Norm を採用しています。</p>
+    </div>
+    <div class="en-only">
+      <p>A 4096×3072 image with 16px patches yields ~49K tokens—standard $O(N^2)$ attention is intractable. Sapiens2 applies windowed attention in first $K$ layers to capture local structure, then pools the 2D grid by stride $\sqrt{\omega}$ to obtain $N/\omega$ tokens for global attention in the remaining $L$ layers.</p>
+      <p>For training stability, mid-depth blocks use GQA (grouped-query attention), FFNs use SwiGLU, normalization uses RMSNorm, and QK-Norm stabilizes high-resolution training.</p>
+    </div>
+
+    <h3><span class="ja-only">ポスト学習：5 タスクのファインチューニング</span><span class="en-only">Post-Training: Fine-Tuning on 5 Tasks</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="Post-Training Annotations">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 6</strong>: ポスト学習用アノテーション。(a) 野外画像 10万枚へのポーズアノテーション、(b) 眼鏡クラスを追加したセグメンテーション、(c) 高品質合成データによる法線・アルベド・ポイントマップ。</span>
+        <span class="en-only"><strong>Fig. 6</strong>: Post-training annotations: (a) 100K in-the-wild pose labels, (b) segmentation with eyeglasses class added, (c) improved synthetic assets for normals/albedo/pointmap.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <ul>
+        <li><strong>ポーズ推定</strong>：308 キーポイント（顔 243 点・手 40 点・胴体下半身残り）のヒートマップ回帰。野外画像 10万枚の新規アノテーションで汎化性を向上。</li>
+        <li><strong>セグメンテーション</strong>：前世代の 28 クラスに眼鏡を追加した 29 クラス。野外画像 2万枚を追加し、Dice 損失で境界精度を上げる。</li>
+        <li><strong>ポイントマップ</strong>：ピクセルごとの 3D XYZ 座標（カメラ座標系）を回帰。焦点距離正規化で内部パラメータの曖昧さを排除する。</li>
+        <li><strong>法線推定</strong>：高品質合成データで学習した単位法線ベクトルの予測。PixelShuffle デコーダでアーティファクトなしのアップサンプリングを実現。</li>
+        <li><strong>アルベド推定</strong>：皮膚・衣服の拡散アルベド（ベースカラー）を推定。照明変動に対してロバストな学習を行い、合成データのみで野外画像に汎化する。</li>
+      </ul>
+    </div>
+    <div class="en-only">
+      <ul>
+        <li><strong>Pose Estimation</strong>: Heatmap regression for 308 keypoints (face: 243, hands: 40, torso/lower-body: rest). 100K newly annotated in-the-wild images added.</li>
+        <li><strong>Segmentation</strong>: 29-class body-part segmentation (28 + eyeglasses). 20K in-the-wild images added; Dice loss sharpens boundaries.</li>
+        <li><strong>Pointmap</strong>: Per-pixel 3D XYZ regression in camera frame. Focal-length normalization resolves intrinsic ambiguity.</li>
+        <li><strong>Normal Estimation</strong>: Per-pixel unit normals via PixelShuffle decoder for artifact-free upsampling.</li>
+        <li><strong>Albedo Estimation</strong>: Diffuse albedo (base color) prediction. Trained on synthetic pairs; generalizes to in-the-wild images despite no real supervision.</li>
+      </ul>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-11.png" alt="Masking strategies for MAE pretraining">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 11</strong>: MAE 事前学習のマスキング戦略。ブロック単位とパッチ単位のマスキングをランダムに混合し、75% マスク率で 1024×768 解像度で学習する。</span>
+        <span class="en-only"><strong>Fig. 11</strong>: Mixed blockwise and patchwise masking at 75% ratio during 1024×768 MAE pretraining. Each sample: (ground-truth, masked input, reconstruction).</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experimental Results</span></h2>
+
+    <h3><span class="ja-only">モデル構成</span><span class="en-only">Model Configurations</span></h3>
+
+    <div class="ja-only">
+      <p>Sapiens2 は Sapiens の各世代モデルを改良して 0.4B・0.8B・1B を構築し、新たに 5B モデルを追加しました。1K 解像度での主な構成は下表のとおりです。Sapiens2-5B は 15.7 TFLOPs でビジョントランスフォーマー最大クラスです。</p>
+    </div>
+    <div class="en-only">
+      <p>Sapiens2 builds 0.4B, 0.8B, and 1B models from first-generation Sapiens counterparts with architectural revisions, and introduces a new 5B model. At 1K resolution, Sapiens2-5B reaches 15.7 TFLOPs—the highest reported for vision transformers.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">モデル</span><span class="en-only">Model</span></th>
+            <th><span class="ja-only">パラメータ</span><span class="en-only">Params</span></th>
+            <th>FLOPs</th>
+            <th><span class="ja-only">隠れ次元</span><span class="en-only">Hidden Size</span></th>
+            <th><span class="ja-only">層数</span><span class="en-only">Layers</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Sapiens2-0.4B</td><td>0.398 B</td><td>1.260 T</td><td>1024</td><td>24</td>
+          </tr>
+          <tr>
+            <td>Sapiens2-0.8B</td><td>0.818 B</td><td>2.592 T</td><td>1280</td><td>32</td>
+          </tr>
+          <tr>
+            <td>Sapiens2-1B</td><td>1.462 B</td><td>4.715 T</td><td>1536</td><td>40</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>Sapiens2-5B</td><td>5.071 B</td><td>15.722 T</td><td>2432</td><td>56</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="ja-only">密な探索的評価（Dense Probing）</span><span class="en-only">Dense Probing Results</span></h3>
+
+    <div class="ja-only">
+      <p>事前学習バックボーンを凍結し、軽量な Task-Specific デコーダのみを学習する Dense Probing で汎化能力を測定しました。Sapiens2 は同程度のパラメータ数の全ベースライン（PE, DINOv2, DINOv3, Sapiens）を上回り、Sapiens2-5B はすべてのタスクで最高性能を記録しました。</p>
+    </div>
+    <div class="en-only">
+      <p>Dense probing freezes the backbone and trains only a lightweight task decoder. Sapiens2 outperforms all baselines at comparable model sizes, and Sapiens2-5B surpasses every baseline across all tasks.</p>
+    </div>
+
+    <h3><span class="ja-only">ポーズ推定</span><span class="en-only">Pose Estimation</span></h3>
+
+    <div class="ja-only">
+      <p>11K 枚の野外テスト画像（308 キーポイント）で評価しました。Sapiens2-1B は Sapiens-1B 比で <strong>mAP +3.6</strong>（80.4 vs 76.8）、Sapiens2-5B は <strong>mAP 82.3</strong> を達成しました。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluated on 11K in-the-wild images with 308 keypoints. Sapiens2-1B achieves <strong>mAP 80.4</strong> (+3.6 over Sapiens-1B). Sapiens2-5B reaches <strong>mAP 82.3</strong>—a new state of the art.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">モデル</span><span class="en-only">Model</span></th>
+            <th>mAP (%)</th>
+            <th>mAR (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>RTMW-X</td><td>70.2</td><td>76.1</td></tr>
+          <tr><td>Sapiens-1B*</td><td>76.8</td><td>79.3</td></tr>
+          <tr><td>Sapiens-2B*</td><td>78.3</td><td>82.1</td></tr>
+          <tr><td>Sapiens2-0.4B</td><td>76.9</td><td>81.3</td></tr>
+          <tr><td>Sapiens2-0.8B</td><td>79.4</td><td>83.1</td></tr>
+          <tr><td>Sapiens2-1B</td><td>80.4</td><td>84.0</td></tr>
+          <tr class="highlight-row"><td>Sapiens2-5B</td><td><strong>82.3</strong></td><td><strong>85.3</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="ja-only">セグメンテーション</span><span class="en-only">Segmentation</span></h3>
+
+    <div class="ja-only">
+      <p>5K 枚・29 クラスの野外テストセットで評価。Sapiens2-1B は Sapiens-1B 比で mIoU が 27.9% 高く（81.7 vs 53.8）、野外画像への汎化が大幅に改善されています。4K モデルではさらに境界精度が向上します。</p>
+    </div>
+    <div class="en-only">
+      <p>On the 5K, 29-class in-the-wild test set, Sapiens2-1B achieves mIoU 81.7—27.9% higher than Sapiens-1B (53.8). The 4K model further sharpens boundary accuracy.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-07.png" alt="Body-part segmentation with 1B-4K model">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 7</strong>: 1B-4K モデルによる身体部位セグメンテーション。耳輪・唇・舌などの細かいパーツも精度よく分離できている。</span>
+        <span class="en-only"><strong>Fig. 7</strong>: Body-part segmentation with 1B-4K model. Fine details like earrings, lips, and tongue are correctly segmented.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">法線推定</span><span class="en-only">Normal Estimation</span></h3>
+
+    <div class="ja-only">
+      <p>10K 枚・4K 解像度グランドトゥルースで評価。Sapiens2-0.4B でさえ平均角度誤差 <strong>8.63°</strong> を達成し、前世代 SOTA の DAViD-L（10.73°）を上回ります。Sapiens2-5B は <strong>6.73°</strong> まで低下します。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluated on 10K images at 4K ground-truth resolution. Even Sapiens2-0.4B achieves mean angular error <strong>8.63°</strong>, outperforming DAViD-L (10.73°). Sapiens2-5B reaches <strong>6.73°</strong>.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-09.png" alt="Normal prediction comparison with DAViD">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 9</strong>: Sapiens2-1B と DAViD の法線推定比較。顔のしわや髪の細部をより精度よく捉えている。</span>
+        <span class="en-only"><strong>Fig. 9</strong>: Normal prediction comparison between Sapiens2-1B and DAViD. Sapiens2 captures finer facial wrinkles and hair detail.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">ポイントマップ推定</span><span class="en-only">Pointmap Estimation</span></h3>
+
+    <div class="ja-only">
+      <p>UniDepth・DUSt3R・VGGT・MoGe との比較で、Sapiens2 は全モデルサイズで MoGe（CVPR25）を上回りました。Sapiens2-1B の L2 距離は <strong>0.178</strong>（MoGe 0.202）です。</p>
+    </div>
+    <div class="en-only">
+      <p>Against UniDepth, DUSt3R, VGGT, and MoGe (CVPR25), Sapiens2 outperforms all across every model size. Sapiens2-1B achieves L2 distance <strong>0.178</strong> vs MoGe's 0.202.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-08.png" alt="Pointmap comparison with MoGe">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 8</strong>: Sapiens2-1B と MoGe のポイントマップ比較。Sapiens2 は人体固有の幾何学的細部をより正確に保持する。（下段）予測ポイントマップから得られる深度・法線・新規視点。</span>
+        <span class="en-only"><strong>Fig. 8</strong>: Pointmap comparison with MoGe. Sapiens2-1B better preserves human-specific geometric details. (Bottom) Depth, normals, and novel viewpoints derived from the predicted pointmap.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">アルベド推定</span><span class="en-only">Albedo Estimation</span></h3>
+
+    <div class="ja-only">
+      <p>合成データのみで学習したにもかかわらず、Sapiens2 は照明変動下でも皮膚トーンや衣服色を正確に復元し、野外画像にも汎化します。Sapiens2-5B の MAE は <strong>0.012</strong>、PSNR は <strong>32.6 dB</strong> です。</p>
+    </div>
+    <div class="en-only">
+      <p>Despite training solely on synthetic data, Sapiens2 recovers skin tone and clothing color under varying lighting and generalizes to in-the-wild images. Sapiens2-5B achieves MAE <strong>0.012</strong> and PSNR <strong>32.6 dB</strong>.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-10.png" alt="Albedo estimation with Sapiens2-1B">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 10</strong>: Sapiens2-1B によるアルベド推定。合成データのみで学習しながら、野外画像の照明下でも皮膚トーンと衣服色を正確に推定する。</span>
+        <span class="en-only"><strong>Fig. 10</strong>: Albedo estimation with Sapiens2-1B. Trained only on synthetic data, the model accurately recovers skin tone and clothing color in in-the-wild images.</span>
+      </div>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ スケーリング則の確認</span><span class="en-only">✅ Scaling Behavior</span></div>
+      <span class="ja-only">全タスクでモデルサイズに応じた予測可能な性能向上が見られ、スケーリング則（Kaplan et al., 2020）と整合します。Sapiens2-0.8B は前世代の 2B モデルより小さいにもかかわらずポーズ mAP で上回っており、アーキテクチャ改良と野外監督の効果が大きいことを示しています。</span>
+      <span class="en-only">Performance scales predictably with model size across all tasks, consistent with Kaplan et al. (2020). Notably, Sapiens2-0.8B outperforms the prior-gen 2B model on pose mAP, demonstrating that architectural improvements and in-the-wild supervision matter more than raw parameter count.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="summary">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Summary</span></h2>
+
+    <div class="ja-only">
+      <p>Sapiens2 は人体中心のビジョン基盤モデルを三つの軸で進化させました。</p>
+      <p><strong>事前学習</strong>：MAE とコントラスト学習を統合することで、低レベルの外観忠実性と高レベルの意味理解を同時に実現。DINOv3-7B を超えるタスクがありながら、6.7 倍少ないパラメータで動作します。</p>
+      <p><strong>データ</strong>：Humans-1B データセットは前世代比 3.3 倍のデータ量で、多様な人体画像を収集。タスク固有アノテーションは 10 倍に拡充し、野外画像への汎化を大幅に改善しました。</p>
+      <p><strong>アーキテクチャ</strong>：4K 解像度の階層型設計により、アバター生成・AR/VR など高精細な出力が必要なアプリケーションへの道を開きます。Sapiens2-5B（15.7 TFLOPs）は 5 タスク全ての現行 SOTA を更新しています。</p>
+    </div>
+    <div class="en-only">
+      <p>Sapiens2 advances human-centric vision foundation models along three axes.</p>
+      <p><strong>Pretraining</strong>: Combining MAE with contrastive learning yields representations that preserve low-level appearance while understanding high-level semantics—outperforming DINOv3-7B on several tasks with 6.7× fewer parameters.</p>
+      <p><strong>Data</strong>: Humans-1B provides 3.3× more data than the first generation, curated for diversity. Task supervision is scaled 10× with newly annotated in-the-wild images, dramatically improving out-of-studio generalization.</p>
+      <p><strong>Architecture</strong>: The 4K hierarchical design opens up applications requiring pixel-accurate outputs—avatar creation, AR/VR—while Sapiens2-5B at 15.7 TFLOPs sets new records across all five human-centric benchmarks.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">🔗 リソース</span><span class="en-only">🔗 Resources</span></div>
+      <span class="ja-only">コードとモデルは <a href="https://github.com/facebookresearch/sapiens2" target="_blank">github.com/facebookresearch/sapiens2</a> で公開されています（CC BY 4.0 ライセンス）。</span>
+      <span class="en-only">Code and models are available at <a href="https://github.com/facebookresearch/sapiens2" target="_blank">github.com/facebookresearch/sapiens2</a> under CC BY 4.0.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

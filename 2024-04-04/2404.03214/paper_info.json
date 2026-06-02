@@ -1,0 +1,6 @@
+{
+  "arxiv_id": "2404.03214",
+  "title": "LeGrad: An Explainability Method for Vision Transformers via Feature Formation Sensitivity",
+  "authors": "Walid Bousselham, Angie Boggust, Sofian Chaybouti et al.",
+  "abstract": "Vision Transformers (ViTs), with their ability to model long-range dependencies through self-attention mechanisms, have become a standard architecture in computer vision. However, the interpretability of these models remains a challenge. To address this, we propose LeGrad, an explainability method specifically designed for ViTs. LeGrad computes the gradient with respect to the attention maps of ViT layers, considering the gradient itself as the explainability signal. We aggregate the signal over all layers, combining the activations of the last as well as intermediate tokens to produce the merged explainability map. This makes LeGrad a conceptually simple and an easy-to-implement tool for enhancing the transparency of ViTs. We evaluate LeGrad in challenging segmentation, perturbation, and open-vocabulary settings, showcasing its versatility compared to other SotA explainability methods demonstrating its superior spatial fidelity and robustness to perturbations. A demo and the code is available at this https URL."
+}

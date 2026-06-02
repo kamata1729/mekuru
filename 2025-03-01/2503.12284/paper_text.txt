@@ -1,0 +1,3701 @@
+1
+1
+institutetext:
+Faculty of Mathematics and Computer Science, Jagiellonian University, Poland
+1
+1
+email:
+przemyslaw.spurek@uj.edu.pl
+2
+2
+institutetext:
+Department of Engineering, University of Cambridge, Cambridge, United Kingdom
+REdiSplats: Ray Tracing for Editable Gaussian Splatting
+Krzysztof Byrski
+11
+Grzegorz Wilczyński
+11
+Weronika Smolak-Dyżewska
+11
+Piotr Borycki
+11
+Dawid Baran
+11
+Sławomir Tadeja
+22
+Przemysław Spurek
+11
+Abstract
+Gaussian Splatting (GS) has become one of the most important neural rendering algorithms. GS represents 3D scenes using Gaussian components with trainable color and opacity. This representation achieves high-quality renderings with fast inference.
+Regrettably, it is challenging to integrate such a solution with varying light conditions, including shadows and light reflections, manual adjustments, and a physical engine. Recently, a few approaches have appeared that incorporate ray-tracing or mesh primitives into GS to address some of these caveats. However, no such solution can simultaneously solve all the existing limitations of the classical GS. Consequently, we introduce REdiSplats, which employs ray tracing and a mesh-based representation of flat 3D Gaussians. In practice, we model the scene using flat Gaussian distributions parameterized by the mesh. We can leverage fast ray tracing and control Gaussian modification by adjusting the mesh vertices. Moreover, REdiSplats allows modeling of light conditions, manual adjustments, and physical simulation. Furthermore, we can render our models using 3D tools such as Blender or Nvdiffrast, which opens the possibility of integrating them with all existing 3D graphics techniques dedicated to mesh representations.
+The code is available at
+https://github.com/KByrski/REdiSplats
+.
+Keywords:
+Gaussian Splatting 3D graphics Ray Tracing.
+1
+Introduction
+Gaussian Splatting (GS)
+[
+15
+]
+allows the generation of novel views of 3D objects using 2D images. GS represents a 3D scene by Gaussian distributions with colors, and opacity. Such a representation provides high-quality renders and fast rendering time. These properties are obtained by using restoration instead of ray tracing. In practice, Gaussian components are projected onto 2D planes, which is highly efficient. Unfortunately, such a solution has certain limitations. GS-based objects require specialized rendering engines that do not respond to varying light conditions or mesh-based objects. These limitations stem from the employing restoration rather than ray tracing
+[
+8
+]
+.
+Recognizing the inherent limitations of standard GS, recent works have explored hybrid approaches that combine it with ray tracing. These efforts aim to leverage the strengths of both techniques. One such method, 3D Gaussian Ray Tracing (3DGRT)
+[
+20
+]
+, introduces bounding primitives surrounding each Gaussian to enable the application of ray tracing to these simplified geometries rather than the Gaussians themselves. Another approach, RaySplats
+[
+5
+]
+, proposes using elliptical approximations of Gaussians to facilitate ray-surface intersection calculations. Such models achieve a reconstruction comparable to that of GS, allowing integration with lighting conditions and meshes. Instead of adding ray tracing to GS, we can use a direct mesh representation for 3D object rendering. In MeshSplats
+[
+23
+]
+, the authors propose a transformation from GS to mesh that enables the rendering of GS objects in tools like Blender and Nvdiffrast. LinPrim
+[
+19
+]
+utilizes linear primitives such as octahedra and tetrahedral to perform differentiable volumetric rendering. This method favors mesh-based primitives rather than Gaussians.
+REdiSplats for light reflections and mesh interaction
+REdiSplats combined with physical engine
+Figure 1:
+REdiSplats model allows to model varying light conditions, including shadows, light reflections and mirror reflection. Moreover, we can edit the scene manually or using a physical ending.
+The above solutions address selected constraints of classical vanilla GS and belong to two main groups. First, ray-tracing-based approaches incorporate light conditions and meshes. In contrast, the mesh-based models in the second group enable manual modification and utilize physical engines. However, none of these solutions provides the benefits bestowed by all of these properties.
+Consequently, we propose a new model REdiSplats, which uses flat Gaussians and its mesh approximation. Flat Gaussian distributions can be effectively utilized in GS by adjusting the Gaussian scaling component to have a zero value on one axis
+[
+25
+]
+. Thus, a flat Gaussian can be understood as 2D ellipse, easily approximated with a mesh. Such representation has two main properties. First, we can use it for ray tracing capabilities. By combining the GS engine with NVIDIA OptiX
+[
+22
+]
+, we obtain a model capable of simulating shadows, light, and mirror reflections. Secondly, the mesh face representation can be used for Gaussian modification
+[
+25
+,
+24
+,
+4
+,
+26
+]
+. The mesh vertices can be modified manually or by a physical engine to achieve the position of the Gaussian component, as shown in Fig.
+1
+. Moreover, we can transform a flat Gaussian into a mesh-based representation, which can be rendered using existing rendering tools like Blender and Nvdiffrast as presented in Fig.
+2
+.
+In summary, we introduce REdiSplats, which is an innovative differential rendering method for 3D GS that incorporates ray tracing in both the training and inference stages. Our model is capable of the following:
+•
+REdiSplats enables handling lighting effects (such as reflections, shadows, transparency) and allows combining GS models with mesh-based models;
+•
+REdiSplats allows manual edition and physical simulation of GS;
+•
+REdiSplats can render in existing rendering tools like Blender and Nvdiffrast.
+REdiSplats in Blender simulations
+Figure 2:
+REdiSplats incorporates ray tracing into the 3D Gaussian Splatting framework. The figure presents a physical simulation model rendered in Blender.
+2
+Related Works
+We structure our review into two segments. Initially, we provide an overview of the novel-view synthesis, followed by a detailed examination of the ray-tracing techniques.
+GS allows modeling a 3D scene using a set of Gaussian distributions
+[
+15
+]
+. Thanks to an efficient projection algorithm, it can model novel, high-resolution views. Unfortunately, rasterization does not allow modeling light conditions such as reflections, shadows, or transparency. It is also not obvious how to integrate mesh objects with GS.
+Figure 3:
+REdiSplats (our) uses ray-tracing-based approach. We need two points with regard to rays passing through Gaussian distributions. We use flat GS to utilize mesh to approximate such primitives, with the mesh-ray intersection being very efficient.
+The challenge of incorporating efficient and accurate ray tracing with 3D Gaussian primitives has been tackled by introducing 3D Gaussian Ray Tracing (3DGRT)
+[
+20
+]
+. This technique utilizes a differentiable ray tracer, enabling direct ray-Gaussian intersection calculations and subsequent radiance evaluation. Notably, the implementation leverages the NVIDIA OptiX framework
+[
+22
+]
+, resulting in enhanced rendering quality compared to traditional rasterization methods. Alternatively, RaySplats
+[
+5
+]
+approximate Gaussians using ellipses instead of bounding primitives, enabling GS-based objects to integrate with lighting conditions and meshes while maintaining reconstruction quality comparable to that of GS. However, the above models are restricted to Gaussian primitives, limiting compatibility with more generalized distributions
+[
+6
+,
+11
+,
+14
+]
+.
+Although Gaussian-based rendering has seen significant progress, limitations remain in its ability to handle complex lighting effects and 3D scene reconstruction. Inter-Reflective Gaussian Splatting (IRGS)
+[
+10
+]
+represents an attempt to address inter-reflection modeling by extending the 2D Gaussian Splatting (2DGS) framework
+[
+13
+]
+with a differentiable ray-tracing approach. This method effectively combines the rendering equation with 2D flat Gaussians to enable relighting. Nevertheless, the fundamental reliance on 2D primitives within IRGS restricts its applicability for tasks that require complete 3D scene representation and integration with traditional mesh-based models.
+Accurately representing complex reflections in real-world scenes remains a significant challenge for GS. In response, EnvGS
+[
+28
+]
+proposes a novel approach that integrates ray tracing with environment Gaussian primitives. This integration enables the capture of near-field and high-frequency reflections, overcoming the inherent limitations of environment maps, which rely on distant lighting approximations. The method’s strength lies in combining these specialized Gaussian primitives with the base 3D GS representation, achieving detailed and real-time rendering. However, this is achieved through a two-stage optimization process, with ray tracing applied post-3DGS pre-training.
+Rather than incorporating ray tracing into GS, an alternative approach is to use a direct mesh representation for 3D object rendering. MeshSplats
+[
+23
+]
+transforms GS to meshes, allowing GS objects to be rendered within tools like Blender and Nvdiffrast. Similarly, LinPrim
+[
+19
+]
+uses linear primitives such as octahedra and tetrahedral for differentiable volumetric rendering, prioritizing mesh-based primitives over Gaussian representations.
+The ray-tracing models solve problems with light reflections and mesh integration. Unfortunately, it is not obvious how to integrate such models with physical engines or allow their manual modifications. REdiSplats solve such problems by using flat Gaussians in ray tracing GS. Such parametrization allows us to easily modify GS-based objects.
+REdiSplats with mirror and light reflections
+Figure 4:
+REdiSplats allows to model mirror reflection and light conditioning thanks to ray tracing model.
+3
+REdiSplats–Ray Tracing for Editable GS
+Here, we present REdiSplats, which allows editing ray tracing-based GS. We begin with the classical GS and its flat version. We then introduce the mesh approximation of a flat Gaussian. The idea is inspired by MeshSplats
+[
+23
+]
+, but we use fewer faces, which is essential for the efficient implementation of ray tracing. Next, we present the process of determining the intersection of a ray with a flat Gaussian represented by a mesh. It is crucial to note that identifying Gaussians that intersect with a given ray is essential for aggregating colors along that ray, as shown in Fig.
+3
+. In 3DGRT
+[
+20
+]
+and RaySplats
+[
+5
+]
+, we need two points: one for identifying the Gaussian and the second for opacity modulation. In REdiSplats, one point fulfills both roles.
+3.1
+3D Gaussian Splatting
+Gaussian Splatting (GS)
+[
+15
+]
+models 3D scenes with a collection of Gaussians:
+𝒢
+=
+{
+(
+𝒩
+⁢
+(
+𝐦
+i
+,
+Σ
+i
+)
+,
+α
+^
+i
+,
+c
+i
+)
+}
+i
+=
+1
+n
+,
+𝒢
+superscript
+subscript
+𝒩
+subscript
+𝐦
+𝑖
+subscript
+Σ
+𝑖
+subscript
+^
+𝛼
+𝑖
+subscript
+𝑐
+𝑖
+𝑖
+1
+𝑛
+\mathcal{G}=\{(\mathcal{N}(\mathbf{m}_{i},\Sigma_{i}),\hat{\alpha}_{i},c_{i})%
+\}_{i=1}^{n},
+caligraphic_G = { ( caligraphic_N ( bold_m start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , roman_Σ start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ) , over^ start_ARG italic_α end_ARG start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , italic_c start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ) } start_POSTSUBSCRIPT italic_i = 1 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_n end_POSTSUPERSCRIPT ,
+(1)
+where trainable parameters
+𝐦
+i
+subscript
+𝐦
+𝑖
+\mathbf{m}_{i}
+bold_m start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+,
+Σ
+i
+subscript
+Σ
+𝑖
+\Sigma_{i}
+roman_Σ start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+,
+α
+^
+i
+subscript
+^
+𝛼
+𝑖
+\hat{\alpha}_{i}
+over^ start_ARG italic_α end_ARG start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+, and
+c
+i
+subscript
+𝑐
+𝑖
+c_{i}
+italic_c start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+are the covariance, position (mean), opacity, and color of the
+i
+𝑖
+i
+italic_i
+-th component. The color representation utilizes the Spherical Harmonics (SH)
+[
+7
+,
+21
+]
+.
+GS employs the covariance matrix factorization:
+Σ
+=
+R
+⁢
+S
+⁢
+S
+T
+⁢
+R
+T
+,
+Σ
+𝑅
+𝑆
+superscript
+𝑆
+𝑇
+superscript
+𝑅
+𝑇
+\Sigma=RSS^{T}R^{T},
+roman_Σ = italic_R italic_S italic_S start_POSTSUPERSCRIPT italic_T end_POSTSUPERSCRIPT italic_R start_POSTSUPERSCRIPT italic_T end_POSTSUPERSCRIPT ,
+(2)
+where
+R
+𝑅
+R
+italic_R
+represents the rotation matrix, and
+S
+𝑆
+S
+italic_S
+is a diagonal matrix containing the scaling parameters.
+REdiSplats combine with mesh-based objects
+Figure 5:
+REdiSplats use ray tracing ending instead of restoration. Therefore, we can build scenes from GS and add a mesh-based element that interacts with the scene.
+The GS algorithm maps Gaussian distributions onto the image plane by blending colors for individual pixels. This is achieved by sampling from the respective Gaussian distributions
+𝒩
+⁢
+(
+𝐦
+i
+,
+Σ
+i
+)
+𝒩
+subscript
+𝐦
+𝑖
+subscript
+Σ
+𝑖
+\mathcal{N}(\mathbf{m}_{i},\Sigma_{i})
+caligraphic_N ( bold_m start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , roman_Σ start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT )
+, where overlapping points contribute to the final color of the pixels. This approach follows the method described in
+[
+18
+,
+17
+]
+. The pixel color is computed as follows
+[
+29
+]
+:
+C
+=
+∑
+i
+=
+1
+N
+c
+i
+⁢
+α
+i
+⁢
+∏
+j
+=
+1
+i
+−
+1
+(
+1
+−
+α
+j
+)
+,
+𝐶
+superscript
+subscript
+𝑖
+1
+𝑁
+subscript
+𝑐
+𝑖
+subscript
+𝛼
+𝑖
+superscript
+subscript
+product
+𝑗
+1
+𝑖
+1
+1
+subscript
+𝛼
+𝑗
+C=\sum_{i=1}^{N}c_{i}\alpha_{i}\prod_{j=1}^{i-1}(1-\alpha_{j}),
+italic_C = ∑ start_POSTSUBSCRIPT italic_i = 1 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_N end_POSTSUPERSCRIPT italic_c start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT italic_α start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ∏ start_POSTSUBSCRIPT italic_j = 1 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_i - 1 end_POSTSUPERSCRIPT ( 1 - italic_α start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT ) ,
+(3)
+where
+α
+i
+subscript
+𝛼
+𝑖
+\alpha_{i}
+italic_α start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+is determined by evaluating a 2D Gaussian with covariance matrix
+Σ
+Σ
+\Sigma
+roman_Σ
+, multiplied by a learned per-Gaussian opacity
+α
+^
+i
+subscript
+^
+𝛼
+𝑖
+\hat{\alpha}_{i}
+over^ start_ARG italic_α end_ARG start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+.
+This formula results from point-based alpha blending
+[
+15
+]
+, where the color of a ray is defined as:
+C
+=
+∑
+i
+=
+1
+N
+T
+i
+⁢
+(
+1
+−
+exp
+⁡
+(
+−
+σ
+i
+⁢
+δ
+i
+)
+)
+⁢
+c
+i
+,
+𝐶
+superscript
+subscript
+𝑖
+1
+𝑁
+subscript
+𝑇
+𝑖
+1
+subscript
+𝜎
+𝑖
+subscript
+𝛿
+𝑖
+subscript
+𝑐
+𝑖
+C=\sum_{i=1}^{N}T_{i}(1-\exp(-\sigma_{i}\delta_{i}))c_{i},
+italic_C = ∑ start_POSTSUBSCRIPT italic_i = 1 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_N end_POSTSUPERSCRIPT italic_T start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ( 1 - roman_exp ( - italic_σ start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT italic_δ start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ) ) italic_c start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ,
+(4)
+with
+T
+i
+=
+exp
+⁡
+(
+−
+∑
+j
+=
+1
+i
+−
+1
+σ
+j
+⁢
+δ
+j
+)
+,
+subscript
+𝑇
+𝑖
+superscript
+subscript
+𝑗
+1
+𝑖
+1
+subscript
+𝜎
+𝑗
+subscript
+𝛿
+𝑗
+T_{i}=\exp\left(-\sum_{j=1}^{i-1}\sigma_{j}\delta_{j}\right),
+italic_T start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT = roman_exp ( - ∑ start_POSTSUBSCRIPT italic_j = 1 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_i - 1 end_POSTSUPERSCRIPT italic_σ start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT italic_δ start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT ) ,
+(5)
+where
+σ
+i
+subscript
+𝜎
+𝑖
+\sigma_{i}
+italic_σ start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+represents the density,
+T
+i
+subscript
+𝑇
+𝑖
+T_{i}
+italic_T start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+the transmittance, and
+c
+i
+subscript
+𝑐
+𝑖
+c_{i}
+italic_c start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+the color of samples collected along the ray at intervals
+δ
+i
+subscript
+𝛿
+𝑖
+\delta_{i}
+italic_δ start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+.
+In GS, we can use flat Guassians:
+(
+𝒩
+⁢
+(
+m
+,
+R
+,
+S
+)
+,
+σ
+,
+c
+)
+,
+𝒩
+m
+𝑅
+𝑆
+𝜎
+𝑐
+(\mathcal{N}(\mathrm{m},R,S),\sigma,c),
+( caligraphic_N ( roman_m , italic_R , italic_S ) , italic_σ , italic_c ) ,
+where
+S
+=
+diag
+⁢
+(
+s
+1
+,
+s
+2
+,
+s
+3
+)
+𝑆
+diag
+subscript
+𝑠
+1
+subscript
+𝑠
+2
+subscript
+𝑠
+3
+S=\mathrm{diag}(s_{1},s_{2},s_{3})
+italic_S = roman_diag ( italic_s start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_s start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , italic_s start_POSTSUBSCRIPT 3 end_POSTSUBSCRIPT )
+, with
+s
+1
+=
+ε
+subscript
+𝑠
+1
+𝜀
+s_{1}=\varepsilon
+italic_s start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT = italic_ε
+, and
+R
+𝑅
+R
+italic_R
+is the rotation matrix defined as
+R
+=
+[
+𝐫
+1
+,
+𝐫
+2
+,
+𝐫
+3
+]
+𝑅
+subscript
+𝐫
+1
+subscript
+𝐫
+2
+subscript
+𝐫
+3
+R=[{\bf r}_{1},{\bf r}_{2},{\bf r}_{3}]
+italic_R = [ bold_r start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , bold_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , bold_r start_POSTSUBSCRIPT 3 end_POSTSUBSCRIPT ]
+, with
+𝐫
+i
+∈
+ℝ
+3
+subscript
+𝐫
+𝑖
+superscript
+ℝ
+3
+{\bf r}_{i}\in\mathbb{R}^{3}
+bold_r start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ∈ blackboard_R start_POSTSUPERSCRIPT 3 end_POSTSUPERSCRIPT
+. A mesh face can approximate a flat Gaussian as in MeshSplats
+[
+23
+]
+. Such an approximation can be used for ray tracing and Gaussian editing. In REdiSplats, we slightly modify the mesh approximation to obtain fewer faces, as shown in Fig.
+6
+.
+Figure 6:
+Comparison between REdiSplats and the MeshSplats approximation of flat Gaussian.
+3.2
+Mesh approximation of flat Gaussian
+We approximate each Gaussian by the planar polygon whose vertices lie on the surface spanned by the Gaussian local coordinate frame’s
+O
+⁢
+Y
+𝑂
+𝑌
+OY
+italic_O italic_Y
+and
+O
+⁢
+Z
+𝑂
+𝑍
+OZ
+italic_O italic_Z
+axis. Throughout the intensive testing, we find the number of sides
+n
+=
+8
+𝑛
+8
+n=8
+italic_n = 8
+as the optimal value that constitutes the trade-off between the efficiency of the rendering and the quality of the Gaussian representation. In the above-mentioned Gaussian local coordinate frame, each vertex is given by the following formula:
+x
+i
+=
+0
+,
+y
+i
+=
+Q
+⁢
+cos
+⁡
+(
+2
+⁢
+π
+8
+⁢
+i
+)
+,
+z
+i
+=
+Q
+⁢
+sin
+⁡
+(
+2
+⁢
+π
+8
+⁢
+i
+)
+,
+formulae-sequence
+subscript
+𝑥
+𝑖
+0
+formulae-sequence
+subscript
+𝑦
+𝑖
+𝑄
+2
+𝜋
+8
+𝑖
+subscript
+𝑧
+𝑖
+𝑄
+2
+𝜋
+8
+𝑖
+x_{i}=0,\qquad y_{i}=\sqrt{Q}\cos\left(\frac{2\pi}{8}i\right),\qquad z_{i}=%
+\sqrt{Q}\sin\left(\frac{2\pi}{8}i\right),
+italic_x start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT = 0 , italic_y start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT = square-root start_ARG italic_Q end_ARG roman_cos ( divide start_ARG 2 italic_π end_ARG start_ARG 8 end_ARG italic_i ) , italic_z start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT = square-root start_ARG italic_Q end_ARG roman_sin ( divide start_ARG 2 italic_π end_ARG start_ARG 8 end_ARG italic_i ) ,
+where
+i
+=
+{
+0
+,
+…
+,
+7
+}
+𝑖
+0
+…
+7
+i=\left\{0,\ldots,7\right\}
+italic_i = { 0 , … , 7 }
+and
+Q
+=
+F
+χ
+2
+⁢
+(
+3
+)
+−
+1
+⁢
+(
+α
+)
+𝑄
+superscript
+subscript
+𝐹
+superscript
+𝜒
+2
+3
+1
+𝛼
+Q=F_{\chi^{2}(3)}^{-1}\left(\alpha\right)
+italic_Q = italic_F start_POSTSUBSCRIPT italic_χ start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT ( 3 ) end_POSTSUBSCRIPT start_POSTSUPERSCRIPT - 1 end_POSTSUPERSCRIPT ( italic_α )
+is the quantile of order
+α
+𝛼
+\alpha
+italic_α
+of the
+χ
+2
+⁢
+(
+3
+)
+superscript
+𝜒
+2
+3
+\chi^{2}(3)
+italic_χ start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT ( 3 )
+distribution (i.e., the Chi-squared distribution with three degrees of freedom) for the configurable value of
+α
+∈
+[
+0
+,
+1
+)
+𝛼
+0
+1
+\alpha\in[0,1)
+italic_α ∈ [ 0 , 1 )
+. Since for some fixed Gaussian component:
+Σ
+=
+R
+⁢
+S
+⁢
+S
+⁢
+R
+T
+Σ
+𝑅
+𝑆
+𝑆
+superscript
+𝑅
+𝑇
+\Sigma=RSSR^{T}
+roman_Σ = italic_R italic_S italic_S italic_R start_POSTSUPERSCRIPT italic_T end_POSTSUPERSCRIPT
+, in order to obtain the coordinates of the vertices
+P
+i
+∈
+ℝ
+3
+subscript
+𝑃
+𝑖
+superscript
+ℝ
+3
+P_{i}\in\mathbb{R}^{3}
+italic_P start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ∈ blackboard_R start_POSTSUPERSCRIPT 3 end_POSTSUPERSCRIPT
+in the global coordinate system, we have to apply to the vertices above the following affine transformation:
+P
+i
+=
+R
+⁢
+S
+⁢
+[
+0
+Q
+⁢
+cos
+⁡
+(
+2
+⁢
+π
+8
+⁢
+i
+)
+Q
+⁢
+sin
+⁡
+(
+2
+⁢
+π
+8
+⁢
+i
+)
+]
++
+m
+subscript
+𝑃
+𝑖
+𝑅
+𝑆
+matrix
+0
+𝑄
+2
+𝜋
+8
+𝑖
+𝑄
+2
+𝜋
+8
+𝑖
+m
+P_{i}=R{S}\begin{bmatrix}0\\
+\sqrt{Q}\cos\left(\frac{2\pi}{8}i\right)\\
+\sqrt{Q}\sin\left(\frac{2\pi}{8}i\right)\end{bmatrix}+\mathrm{m}
+italic_P start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT = italic_R italic_S [ start_ARG start_ROW start_CELL 0 end_CELL end_ROW start_ROW start_CELL square-root start_ARG italic_Q end_ARG roman_cos ( divide start_ARG 2 italic_π end_ARG start_ARG 8 end_ARG italic_i ) end_CELL end_ROW start_ROW start_CELL square-root start_ARG italic_Q end_ARG roman_sin ( divide start_ARG 2 italic_π end_ARG start_ARG 8 end_ARG italic_i ) end_CELL end_ROW end_ARG ] + roman_m
+(6)
+For memory efficiency reasons, we store the vertices in the vertex buffer and utilize the triangulation of the polygon in the form of the triangle fan, which allows us to reuse each of the vertices in the vertex buffer. Below, we provide the triangle vertices triplets of the octagon constituting our approximation of the flat Gaussian:
+(
+0
+,
+1
+,
+2
+)
+,
+(
+0
+,
+2
+,
+3
+)
+,
+…
+,
+(
+0
+,
+6
+,
+7
+)
+.
+0
+1
+2
+0
+2
+3
+…
+0
+6
+7
+\left(0,1,2\right),\left(0,2,3\right),\ldots,\left(0,6,7\right).
+( 0 , 1 , 2 ) , ( 0 , 2 , 3 ) , … , ( 0 , 6 , 7 ) .
+Figure 7:
+Our model allows transformation by editing the mesh. Unfortunately, editing all vertices produces artifacts. Therefore, we select three points (the brown triangle in the figure) that are used for the modification of each mesh.
+3.3
+Mesh modification
+The proposed mesh approximation can be used to edit the underlying Gaussians by moving the vertices
+P
+i
+subscript
+𝑃
+𝑖
+P_{i}
+italic_P start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+to
+P
+i
+′
+superscript
+subscript
+𝑃
+𝑖
+′
+P_{i}^{\prime}
+italic_P start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT
+, see Fig.
+7
+. However, the problem that might appear is the loss of imposed structure for the polygon. To alleviate this problem, we choose a set
+I
+=
+{
+i
+1
+,
+i
+2
+}
+⊂
+{
+0
+,
+…
+,
+n
+−
+1
+}
+𝐼
+subscript
+𝑖
+1
+subscript
+𝑖
+2
+0
+…
+𝑛
+1
+I=\{i_{1},i_{2}\}\subset\{0,\ldots,n-1\}
+italic_I = { italic_i start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_i start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT } ⊂ { 0 , … , italic_n - 1 }
+, such that
+#
+⁢
+I
+=
+2
+#
+𝐼
+2
+\#I=2
+# italic_I = 2
+and
+m
+=
+P
+n
+/
+4
+−
+P
+3
+⁢
+n
+/
+4
+2
+𝑚
+subscript
+𝑃
+𝑛
+4
+subscript
+𝑃
+3
+𝑛
+4
+2
+m=\frac{P_{n/4}-P_{3n/4}}{2}
+italic_m = divide start_ARG italic_P start_POSTSUBSCRIPT italic_n / 4 end_POSTSUBSCRIPT - italic_P start_POSTSUBSCRIPT 3 italic_n / 4 end_POSTSUBSCRIPT end_ARG start_ARG 2 end_ARG
+before modification, from which the parameters of a Gaussian can be restored.
+In practice, we modify these three points and reconstruct a flat Gaussian.
+This operation takes modified points
+{
+P
+i
+′
+}
+i
+=
+0
+n
+−
+1
+superscript
+subscript
+superscript
+subscript
+𝑃
+𝑖
+′
+𝑖
+0
+𝑛
+1
+\{P_{i}^{\prime}\}_{i=0}^{n-1}
+{ italic_P start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT } start_POSTSUBSCRIPT italic_i = 0 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_n - 1 end_POSTSUPERSCRIPT
+and returns
+R
+=
+[
+r
+1
+,
+r
+2
+,
+r
+3
+]
+𝑅
+subscript
+𝑟
+1
+subscript
+𝑟
+2
+subscript
+𝑟
+3
+R=\left[r_{1},r_{2},r_{3}\right]
+italic_R = [ italic_r start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , italic_r start_POSTSUBSCRIPT 3 end_POSTSUBSCRIPT ]
+and
+S
+=
+diag
+⁢
+(
+s
+1
+,
+s
+2
+,
+s
+3
+)
+𝑆
+diag
+subscript
+𝑠
+1
+subscript
+𝑠
+2
+subscript
+𝑠
+3
+S=\text{diag}(s_{1},s_{2},s_{3})
+italic_S = diag ( italic_s start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_s start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , italic_s start_POSTSUBSCRIPT 3 end_POSTSUBSCRIPT )
+.
+Such operation is given by solving the equation (
+6
+) for
+R
+,
+S
+𝑅
+𝑆
+R,S
+italic_R , italic_S
+. Let
+P
+i
+~
+=
+P
+i
+′
+−
+m
+~
+subscript
+𝑃
+𝑖
+superscript
+subscript
+𝑃
+𝑖
+′
+𝑚
+\tilde{P_{i}}=P_{i}^{\prime}-m
+over~ start_ARG italic_P start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT end_ARG = italic_P start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT - italic_m
+and then:
+P
+i
+~
+Q
+=
+R
+⁢
+S
+⁢
+[
+0
+cos
+⁡
+(
+2
+⁢
+π
+8
+⁢
+i
+)
+sin
+⁡
+(
+2
+⁢
+π
+8
+⁢
+i
+)
+]
+.
+~
+subscript
+𝑃
+𝑖
+𝑄
+𝑅
+𝑆
+matrix
+0
+2
+𝜋
+8
+𝑖
+2
+𝜋
+8
+𝑖
+\frac{\tilde{P_{i}}}{\sqrt{Q}}=RS\begin{bmatrix}0\\
+\cos\left(\frac{2\pi}{8}i\right)\\
+\sin\left(\frac{2\pi}{8}i\right)\end{bmatrix}.
+divide start_ARG over~ start_ARG italic_P start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT end_ARG end_ARG start_ARG square-root start_ARG italic_Q end_ARG end_ARG = italic_R italic_S [ start_ARG start_ROW start_CELL 0 end_CELL end_ROW start_ROW start_CELL roman_cos ( divide start_ARG 2 italic_π end_ARG start_ARG 8 end_ARG italic_i ) end_CELL end_ROW start_ROW start_CELL roman_sin ( divide start_ARG 2 italic_π end_ARG start_ARG 8 end_ARG italic_i ) end_CELL end_ROW end_ARG ] .
+(7)
+expanding the equality:
+P
+i
+~
+Q
+=
+s
+2
+⁢
+cos
+⁡
+(
+2
+⁢
+π
+8
+⁢
+i
+)
+⁢
+r
+2
++
+s
+3
+⁢
+sin
+⁡
+(
+2
+⁢
+π
+8
+⁢
+i
+)
+⁢
+r
+3
+,
+~
+subscript
+𝑃
+𝑖
+𝑄
+subscript
+𝑠
+2
+2
+𝜋
+8
+𝑖
+subscript
+𝑟
+2
+subscript
+𝑠
+3
+2
+𝜋
+8
+𝑖
+subscript
+𝑟
+3
+\frac{\tilde{P_{i}}}{\sqrt{Q}}=s_{2}\cos\left(\frac{2\pi}{8}i\right)r_{2}+s_{3%
+}\sin\left(\frac{2\pi}{8}i\right)r_{3},
+divide start_ARG over~ start_ARG italic_P start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT end_ARG end_ARG start_ARG square-root start_ARG italic_Q end_ARG end_ARG = italic_s start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT roman_cos ( divide start_ARG 2 italic_π end_ARG start_ARG 8 end_ARG italic_i ) italic_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT + italic_s start_POSTSUBSCRIPT 3 end_POSTSUBSCRIPT roman_sin ( divide start_ARG 2 italic_π end_ARG start_ARG 8 end_ARG italic_i ) italic_r start_POSTSUBSCRIPT 3 end_POSTSUBSCRIPT ,
+(8)
+and taking a scalar product with regards to
+r
+2
+subscript
+𝑟
+2
+r_{2}
+italic_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT
+, we obtain:
+⟨
+P
+i
+~
+Q
+,
+r
+2
+⟩
+~
+subscript
+𝑃
+𝑖
+𝑄
+subscript
+𝑟
+2
+\displaystyle\left<\frac{\tilde{P_{i}}}{\sqrt{Q}},r_{2}\right>
+⟨ divide start_ARG over~ start_ARG italic_P start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT end_ARG end_ARG start_ARG square-root start_ARG italic_Q end_ARG end_ARG , italic_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT ⟩
+=
+⟨
+s
+2
+⁢
+cos
+⁡
+(
+2
+⁢
+π
+8
+⁢
+i
+)
+⁢
+r
+2
+,
+r
+2
+⟩
++
+⟨
+s
+3
+⁢
+sin
+⁡
+(
+2
+⁢
+π
+8
+⁢
+i
+)
+⁢
+r
+3
+,
+r
+2
+⟩
+absent
+subscript
+𝑠
+2
+2
+𝜋
+8
+𝑖
+subscript
+𝑟
+2
+subscript
+𝑟
+2
+subscript
+𝑠
+3
+2
+𝜋
+8
+𝑖
+subscript
+𝑟
+3
+subscript
+𝑟
+2
+\displaystyle=\left<s_{2}\cos\left(\frac{2\pi}{8}i\right)r_{2},r_{2}\right>+%
+\left<s_{3}\sin\left(\frac{2\pi}{8}i\right)r_{3},r_{2}\right>
+= ⟨ italic_s start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT roman_cos ( divide start_ARG 2 italic_π end_ARG start_ARG 8 end_ARG italic_i ) italic_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , italic_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT ⟩ + ⟨ italic_s start_POSTSUBSCRIPT 3 end_POSTSUBSCRIPT roman_sin ( divide start_ARG 2 italic_π end_ARG start_ARG 8 end_ARG italic_i ) italic_r start_POSTSUBSCRIPT 3 end_POSTSUBSCRIPT , italic_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT ⟩
+=
+s
+2
+⁢
+cos
+⁡
+(
+2
+⁢
+π
+8
+⁢
+i
+)
+⁢
+∥
+r
+2
+∥
+2
+=
+s
+2
+⁢
+cos
+⁡
+(
+2
+⁢
+π
+8
+⁢
+i
+)
+.
+absent
+subscript
+𝑠
+2
+2
+𝜋
+8
+𝑖
+superscript
+delimited-∥∥
+subscript
+𝑟
+2
+2
+subscript
+𝑠
+2
+2
+𝜋
+8
+𝑖
+\displaystyle=s_{2}\cos\left(\frac{2\pi}{8}i\right)\lVert r_{2}\rVert^{2}=s_{2%
+}\cos\left(\frac{2\pi}{8}i\right).
+= italic_s start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT roman_cos ( divide start_ARG 2 italic_π end_ARG start_ARG 8 end_ARG italic_i ) ∥ italic_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT ∥ start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT = italic_s start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT roman_cos ( divide start_ARG 2 italic_π end_ARG start_ARG 8 end_ARG italic_i ) .
+We define
+r
+2
+=
+P
+i
+1
+~
+∥
+P
+i
+1
+~
+∥
+subscript
+𝑟
+2
+~
+subscript
+𝑃
+subscript
+𝑖
+1
+delimited-∥∥
+~
+subscript
+𝑃
+subscript
+𝑖
+1
+r_{2}=\frac{\tilde{P_{i_{1}}}}{\lVert\tilde{P_{i_{1}}}\rVert}
+italic_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT = divide start_ARG over~ start_ARG italic_P start_POSTSUBSCRIPT italic_i start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT end_POSTSUBSCRIPT end_ARG end_ARG start_ARG ∥ over~ start_ARG italic_P start_POSTSUBSCRIPT italic_i start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT end_POSTSUBSCRIPT end_ARG ∥ end_ARG
+and substituting
+r
+2
+subscript
+𝑟
+2
+r_{2}
+italic_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT
+get:
+s
+2
+=
+⟨
+P
+i
+1
+~
+,
+P
+i
+1
+~
+⟩
+Q
+⁢
+∥
+P
+i
+1
+~
+∥
+⁢
+cos
+⁡
+(
+2
+⁢
+π
+8
+⁢
+i
+1
+)
+=
+∥
+P
+i
+1
+~
+∥
+Q
+⁢
+cos
+⁡
+(
+2
+⁢
+π
+8
+⁢
+i
+1
+)
+.
+subscript
+𝑠
+2
+~
+subscript
+𝑃
+subscript
+𝑖
+1
+~
+subscript
+𝑃
+subscript
+𝑖
+1
+𝑄
+delimited-∥∥
+~
+subscript
+𝑃
+subscript
+𝑖
+1
+2
+𝜋
+8
+subscript
+𝑖
+1
+delimited-∥∥
+~
+subscript
+𝑃
+subscript
+𝑖
+1
+𝑄
+2
+𝜋
+8
+subscript
+𝑖
+1
+s_{2}=\frac{\left<\tilde{P_{i_{1}}},\tilde{P_{i_{1}}}\right>}{\sqrt{Q}\lVert%
+\tilde{P_{i_{1}}}\rVert\cos\left(\frac{2\pi}{8}i_{1}\right)}=\frac{\lVert%
+\tilde{P_{i_{1}}}\rVert}{\sqrt{Q}\cos\left(\frac{2\pi}{8}i_{1}\right)}.
+italic_s start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT = divide start_ARG ⟨ over~ start_ARG italic_P start_POSTSUBSCRIPT italic_i start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT end_POSTSUBSCRIPT end_ARG , over~ start_ARG italic_P start_POSTSUBSCRIPT italic_i start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT end_POSTSUBSCRIPT end_ARG ⟩ end_ARG start_ARG square-root start_ARG italic_Q end_ARG ∥ over~ start_ARG italic_P start_POSTSUBSCRIPT italic_i start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT end_POSTSUBSCRIPT end_ARG ∥ roman_cos ( divide start_ARG 2 italic_π end_ARG start_ARG 8 end_ARG italic_i start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT ) end_ARG = divide start_ARG ∥ over~ start_ARG italic_P start_POSTSUBSCRIPT italic_i start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT end_POSTSUBSCRIPT end_ARG ∥ end_ARG start_ARG square-root start_ARG italic_Q end_ARG roman_cos ( divide start_ARG 2 italic_π end_ARG start_ARG 8 end_ARG italic_i start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT ) end_ARG .
+Than, we obtain
+r
+3
+subscript
+𝑟
+3
+r_{3}
+italic_r start_POSTSUBSCRIPT 3 end_POSTSUBSCRIPT
+by applying one step of the Gram-Schmidt process
+[
+3
+]
+we get:
+orth
+⁢
+(
+𝐱
+,
+r
+2
+)
+=
+x
+−
+proj
+⁢
+(
+𝐱
+,
+r
+2
+)
+,
+where
+⁢
+proj
+⁢
+(
+𝐯
+,
+𝐮
+)
+=
+⟨
+𝐯
+,
+𝐮
+⟩
+⟨
+𝐮
+,
+𝐮
+⟩
+⁢
+𝐮
+.
+formulae-sequence
+orth
+𝐱
+subscript
+𝑟
+2
+𝑥
+proj
+𝐱
+subscript
+𝑟
+2
+where
+proj
+𝐯
+𝐮
+𝐯
+𝐮
+𝐮
+𝐮
+𝐮
+\mathrm{orth}({\bf x},r_{2})=x-\mathrm{proj}({\bf x},r_{2}),\text{where}\;%
+\mathrm{proj}({\bf v},{\bf u})=\frac{\langle{\bf v},{\bf u}\rangle}{\langle{%
+\bf u},{\bf u}\rangle}{\bf u}.
+roman_orth ( bold_x , italic_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT ) = italic_x - roman_proj ( bold_x , italic_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT ) , where roman_proj ( bold_v , bold_u ) = divide start_ARG ⟨ bold_v , bold_u ⟩ end_ARG start_ARG ⟨ bold_u , bold_u ⟩ end_ARG bold_u .
+r
+3
+=
+orth
+⁢
+(
+P
+i
+2
+′
+−
+m
+,
+r
+2
+)
+∥
+orth
+⁢
+(
+P
+i
+2
+′
+−
+m
+,
+r
+2
+)
+∥
+⁢
+and
+⁢
+s
+3
+=
+⟨
+P
+i
+2
+′
+−
+m
+,
+r
+3
+⟩
+Q
+subscript
+𝑟
+3
+orth
+superscript
+subscript
+𝑃
+subscript
+𝑖
+2
+′
+m
+subscript
+𝑟
+2
+delimited-∥∥
+orth
+superscript
+subscript
+𝑃
+subscript
+𝑖
+2
+′
+m
+subscript
+𝑟
+2
+and
+subscript
+𝑠
+3
+superscript
+subscript
+𝑃
+subscript
+𝑖
+2
+′
+m
+subscript
+𝑟
+3
+𝑄
+r_{3}=\frac{\mathrm{orth}(P_{i_{2}}^{\prime}-\mathrm{m},r_{2})}{\lVert\mathrm{%
+orth}(P_{i_{2}}^{\prime}-\mathrm{m},r_{2})\rVert}\text{ and }s_{3}=\frac{\left%
+<P_{i_{2}}^{\prime}-\mathrm{m},r_{3}\right>}{\sqrt{Q}}
+italic_r start_POSTSUBSCRIPT 3 end_POSTSUBSCRIPT = divide start_ARG roman_orth ( italic_P start_POSTSUBSCRIPT italic_i start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT end_POSTSUBSCRIPT start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT - roman_m , italic_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT ) end_ARG start_ARG ∥ roman_orth ( italic_P start_POSTSUBSCRIPT italic_i start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT end_POSTSUBSCRIPT start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT - roman_m , italic_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT ) ∥ end_ARG and italic_s start_POSTSUBSCRIPT 3 end_POSTSUBSCRIPT = divide start_ARG ⟨ italic_P start_POSTSUBSCRIPT italic_i start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT end_POSTSUBSCRIPT start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT - roman_m , italic_r start_POSTSUBSCRIPT 3 end_POSTSUBSCRIPT ⟩ end_ARG start_ARG square-root start_ARG italic_Q end_ARG end_ARG
+Finally
+r
+1
+=
+r
+2
+×
+r
+3
+subscript
+𝑟
+1
+subscript
+𝑟
+2
+subscript
+𝑟
+3
+r_{1}=r_{2}\times r_{3}
+italic_r start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT = italic_r start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT × italic_r start_POSTSUBSCRIPT 3 end_POSTSUBSCRIPT
+and
+s
+1
+=
+ε
+subscript
+𝑠
+1
+𝜀
+s_{1}=\varepsilon
+italic_s start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT = italic_ε
+. This preserves the parameters of each Gaussian if no transformation is done. For
+n
+=
+8
+𝑛
+8
+n=8
+italic_n = 8
+we set
+I
+=
+{
+0
+,
+2
+}
+𝐼
+0
+2
+I=\{0,2\}
+italic_I = { 0 , 2 }
+.
+3.4
+Intersection Ray and Gaussian Distribution
+Our approach resembles the techniques outlined in DSS
+[
+29
+]
+, which introduces a high-fidelity differentiable renderer specifically for point clouds. The anticipated color
+C
+⁢
+(
+𝐫
+)
+𝐶
+𝐫
+C({\bf r})
+italic_C ( bold_r )
+of the camera ray, defined by the equation:
+𝐫
+⁢
+(
+t
+)
+=
+𝐨
++
+t
+⁢
+𝐝
+,
+𝐫
+𝑡
+𝐨
+𝑡
+𝐝
+{\bf r}(t)={\bf o}+t{\bf d},
+bold_r ( italic_t ) = bold_o + italic_t bold_d ,
+where
+𝐨
+𝐨
+{\bf o}
+bold_o
+is the origin and
+𝐝
+𝐝
+{\bf d}
+bold_d
+is the direction, is calculated by combining the colors and opacities of the Gaussians encountered by the ray. Therefore, we need the formulas for the intersection between the Gaussians and the ray.
+We can treat Gaussian as a geometric primitive. We approximate Gaussians by the confidence ellipsoid, defined by the covariance matrix
+Σ
+Σ
+\Sigma
+roman_Σ
+and the mean vector
+m
+m
+\mathrm{m}
+roman_m
+, at a confidence level
+α
+∈
+[
+0
+,
+1
+)
+𝛼
+0
+1
+\alpha\in[0,1)
+italic_α ∈ [ 0 , 1 )
+. Geometrically, it is the set of points
+ℰ
+μ
+,
+Σ
+,
+α
+subscript
+ℰ
+𝜇
+Σ
+𝛼
+\mathcal{E}_{{\bf\mu},\Sigma,\alpha}
+caligraphic_E start_POSTSUBSCRIPT italic_μ , roman_Σ , italic_α end_POSTSUBSCRIPT
+given by the following formula:
+ℰ
+μ
+,
+Σ
+,
+α
+=
+{
+𝐱
+∈
+ℝ
+3
+:
+(
+𝐱
+−
+μ
+)
+T
+⁢
+Σ
+−
+1
+⁢
+(
+𝐱
+−
+μ
+)
+=
+Q
+}
+,
+subscript
+ℰ
+𝜇
+Σ
+𝛼
+conditional-set
+𝐱
+superscript
+ℝ
+3
+superscript
+𝐱
+𝜇
+𝑇
+superscript
+Σ
+1
+𝐱
+𝜇
+𝑄
+\mathcal{E}_{{\bf\mu},\Sigma,\alpha}=\{{\bf x}\in\mathbb{R}^{3}\colon({\bf x}-%
+{\bf\mu})^{T}\Sigma^{-1}({\bf x}-{\bf\mu})=Q\},
+caligraphic_E start_POSTSUBSCRIPT italic_μ , roman_Σ , italic_α end_POSTSUBSCRIPT = { bold_x ∈ blackboard_R start_POSTSUPERSCRIPT 3 end_POSTSUPERSCRIPT : ( bold_x - italic_μ ) start_POSTSUPERSCRIPT italic_T end_POSTSUPERSCRIPT roman_Σ start_POSTSUPERSCRIPT - 1 end_POSTSUPERSCRIPT ( bold_x - italic_μ ) = italic_Q } ,
+(9)
+where
+Q
+=
+F
+χ
+2
+⁢
+(
+3
+)
+−
+1
+⁢
+(
+α
+)
+𝑄
+superscript
+subscript
+𝐹
+superscript
+𝜒
+2
+3
+1
+𝛼
+Q=F_{\chi^{2}(3)}^{-1}\left(\alpha\right)
+italic_Q = italic_F start_POSTSUBSCRIPT italic_χ start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT ( 3 ) end_POSTSUBSCRIPT start_POSTSUPERSCRIPT - 1 end_POSTSUPERSCRIPT ( italic_α )
+is the quintile of order
+α
+𝛼
+\alpha
+italic_α
+of the distribution
+χ
+2
+⁢
+(
+3
+)
+superscript
+𝜒
+2
+3
+\chi^{2}(3)
+italic_χ start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT ( 3 )
+(that is, the Chi-square distribution with three degrees of freedom).
+In our work, we use flat Gaussians. Therefore, the eigenvalue corresponding to the eigenvector forming the first axis of the local coordinate frame is equal to
+ε
+≈
+0
+𝜀
+0
+\varepsilon\leavevmode\nobreak\ \approx\leavevmode\nobreak\ 0
+italic_ε ≈ 0
+. In practice, our ellipses are flat, allowing us to approximate each Gaussian using a mesh of a triangulated octagon that resembles the form of these ellipses. To find the intersection between the ray and the Gaussians, we implicitly use the highly efficient built-in NVIDIA GPU RT cores primitives computing the ray-triangle intersection by leveraging the OptiX geometry triangle build type with default intersection shader to store the triangulated polygon mesh. After determining where the ray intersects the scene at its nearest point, we consider the ray to intersect with the triangle at this point. This triangle is part of an octagon that approximates a specific Gaussian. We proceed with successive steps as detailed in
+[
+5
+]
+, treating this interaction as the ray that intersects the Gaussian.
+Figure 8:
+REdiSplats allows to model glass objects in Gaussian Splatting scene.
+3.5
+Color Aggregation Along the Ray
+Identifying the point at which a ray intersects with a mesh that signifies a Gaussian component enables us to apply the color aggregation method as described by
+[
+5
+,
+20
+]
+.
+Consider a family of Gaussians collected along the ray
+𝐫
+⁢
+(
+t
+)
+=
+𝐨
++
+t
+⁢
+𝐝
+𝐫
+𝑡
+𝐨
+𝑡
+𝐝
+{\bf r}(t)={\bf o}+t{\bf d}
+bold_r ( italic_t ) = bold_o + italic_t bold_d
+, where
+𝐨
+𝐨
+\bf o
+bold_o
+is the origin and
+𝐝
+𝐝
+\bf d
+bold_d
+is the direction:
+𝒢
+𝐫
+⁢
+(
+t
+)
+=
+{
+(
+𝒩
+⁢
+(
+m
+i
+,
+Σ
+i
+)
+,
+α
+^
+i
+,
+c
+i
+)
+}
+i
+=
+1
+N
+.
+subscript
+𝒢
+𝐫
+𝑡
+superscript
+subscript
+𝒩
+subscript
+m
+𝑖
+subscript
+Σ
+𝑖
+subscript
+^
+𝛼
+𝑖
+subscript
+𝑐
+𝑖
+𝑖
+1
+𝑁
+\mathcal{G}_{{\bf r}(t)}=\{(\mathcal{N}(\mathrm{m}_{i},\Sigma_{i}),\hat{\alpha%
+}_{i},c_{i})\}_{i=1}^{N}.
+caligraphic_G start_POSTSUBSCRIPT bold_r ( italic_t ) end_POSTSUBSCRIPT = { ( caligraphic_N ( roman_m start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , roman_Σ start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ) , over^ start_ARG italic_α end_ARG start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , italic_c start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ) } start_POSTSUBSCRIPT italic_i = 1 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_N end_POSTSUPERSCRIPT .
+(10)
+Our methodology resembles 3DGRT
+[
+20
+]
+by calculating
+α
+i
+subscript
+𝛼
+𝑖
+\alpha_{i}
+italic_α start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+as the product of the learned Gaussian opacity,
+α
+^
+i
+subscript
+^
+𝛼
+𝑖
+\hat{\alpha}_{i}
+over^ start_ARG italic_α end_ARG start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+, and the normalized peak of the 3D Gaussian probability density function along the ray as shown in the formula:
+α
+i
+=
+α
+^
+i
+⁢
+max
+t
+≥
+0
+⁡
+{
+(
+2
+⁢
+π
+)
+3
+2
+⁢
+|
+Σ
+i
+|
+⁢
+f
+𝒩
+⁢
+(
+m
+i
+,
+Σ
+i
+)
+⁢
+(
+𝐫
+⁢
+(
+t
+)
+)
+}
+.
+subscript
+𝛼
+𝑖
+subscript
+^
+𝛼
+𝑖
+subscript
+𝑡
+0
+superscript
+2
+𝜋
+3
+2
+subscript
+Σ
+𝑖
+subscript
+𝑓
+𝒩
+subscript
+m
+𝑖
+subscript
+Σ
+𝑖
+𝐫
+𝑡
+\alpha_{i}=\hat{\alpha}_{i}\max\limits_{t\geq 0}\left\{(2\pi)^{\frac{3}{2}}%
+\sqrt{\left\lvert\Sigma_{i}\right\rvert}f_{\mathcal{N}\left(\mathrm{m}_{i},%
+\Sigma_{i}\right)}\left({\bf r}(t)\right)\right\}.
+italic_α start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT = over^ start_ARG italic_α end_ARG start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT roman_max start_POSTSUBSCRIPT italic_t ≥ 0 end_POSTSUBSCRIPT { ( 2 italic_π ) start_POSTSUPERSCRIPT divide start_ARG 3 end_ARG start_ARG 2 end_ARG end_POSTSUPERSCRIPT square-root start_ARG | roman_Σ start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT | end_ARG italic_f start_POSTSUBSCRIPT caligraphic_N ( roman_m start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , roman_Σ start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ) end_POSTSUBSCRIPT ( bold_r ( italic_t ) ) } .
+(11)
+Since in our model we use
+s
+1
+=
+ε
+subscript
+𝑠
+1
+𝜀
+s_{1}=\varepsilon
+italic_s start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT = italic_ε
+and approximate the very Gaussian by the triangulated mesh of the octagon, we can utilize the following practical numerically efficient approximation of the
+α
+i
+subscript
+𝛼
+𝑖
+\alpha_{i}
+italic_α start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+:
+α
+i
+≈
+α
+^
+i
+⋅
+(
+2
+⁢
+π
+)
+3
+2
+⁢
+|
+Σ
+i
+|
+⁢
+f
+𝒩
+⁢
+(
+m
+i
+,
+Σ
+i
+)
+⁢
+(
+𝐫
+⁢
+(
+t
+^
+)
+)
+,
+subscript
+𝛼
+𝑖
+⋅
+subscript
+^
+𝛼
+𝑖
+superscript
+2
+𝜋
+3
+2
+subscript
+Σ
+𝑖
+subscript
+𝑓
+𝒩
+subscript
+m
+𝑖
+subscript
+Σ
+𝑖
+𝐫
+^
+𝑡
+\alpha_{i}\approx\hat{\alpha}_{i}\cdot(2\pi)^{\frac{3}{2}}\sqrt{\left\lvert%
+\Sigma_{i}\right\rvert}f_{\mathcal{N}\left(\mathrm{m}_{i},\Sigma_{i}\right)}%
+\left({\bf r}\left(\hat{t}\right)\right),
+italic_α start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ≈ over^ start_ARG italic_α end_ARG start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ⋅ ( 2 italic_π ) start_POSTSUPERSCRIPT divide start_ARG 3 end_ARG start_ARG 2 end_ARG end_POSTSUPERSCRIPT square-root start_ARG | roman_Σ start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT | end_ARG italic_f start_POSTSUBSCRIPT caligraphic_N ( roman_m start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT , roman_Σ start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ) end_POSTSUBSCRIPT ( bold_r ( over^ start_ARG italic_t end_ARG ) ) ,
+(12)
+where
+t
+^
+^
+𝑡
+\hat{t}
+over^ start_ARG italic_t end_ARG
+is the parameter value such that
+𝐫
+⁢
+(
+t
+^
+)
+=
+𝐨
++
+t
+^
+⁢
+𝐝
+𝐫
+^
+𝑡
+𝐨
+^
+𝑡
+𝐝
+{\bf r}\left(\hat{t}\right)={\bf o}+\hat{t}{\bf d}
+bold_r ( over^ start_ARG italic_t end_ARG ) = bold_o + over^ start_ARG italic_t end_ARG bold_d
+is the point of intersection between the ray and the triangular mesh. Consequently:
+α
+i
+≈
+α
+^
+i
+⋅
+e
+−
+1
+2
+⁢
+(
+𝐫
+⁢
+(
+t
+^
+)
+−
+m
+𝐢
+)
+T
+⁢
+Σ
+i
+−
+1
+⁢
+(
+𝐫
+⁢
+(
+t
+^
+)
+−
+m
+𝐢
+)
+subscript
+𝛼
+𝑖
+⋅
+subscript
+^
+𝛼
+𝑖
+superscript
+𝑒
+1
+2
+superscript
+𝐫
+^
+𝑡
+subscript
+m
+𝐢
+𝑇
+superscript
+subscript
+Σ
+𝑖
+1
+𝐫
+^
+𝑡
+subscript
+m
+𝐢
+\alpha_{i}\approx\hat{\alpha}_{i}\cdot e^{-\frac{1}{2}{\left({\bf r}\left(\hat%
+{t}\right)-{\bf\mathrm{m}_{i}}\right)}^{T}\Sigma_{i}^{-1}\left({\bf r}\left(%
+\hat{t}\right)-{\bf\mathrm{m}_{i}}\right)}
+italic_α start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ≈ over^ start_ARG italic_α end_ARG start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ⋅ italic_e start_POSTSUPERSCRIPT - divide start_ARG 1 end_ARG start_ARG 2 end_ARG ( bold_r ( over^ start_ARG italic_t end_ARG ) - roman_m start_POSTSUBSCRIPT bold_i end_POSTSUBSCRIPT ) start_POSTSUPERSCRIPT italic_T end_POSTSUPERSCRIPT roman_Σ start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT start_POSTSUPERSCRIPT - 1 end_POSTSUPERSCRIPT ( bold_r ( over^ start_ARG italic_t end_ARG ) - roman_m start_POSTSUBSCRIPT bold_i end_POSTSUBSCRIPT ) end_POSTSUPERSCRIPT
+(13)
+Let us define:
+𝐨
+′
+:-
+Σ
+i
+−
+1
+⁢
+(
+𝐨
+−
+m
+i
+)
+:-
+superscript
+𝐨
+′
+superscript
+subscript
+Σ
+𝑖
+1
+𝐨
+subscript
+𝑚
+𝑖
+{\bf o}^{\prime}\coloneq\Sigma_{i}^{-1}\left({\bf o}-m_{i}\right)
+bold_o start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT :- roman_Σ start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT start_POSTSUPERSCRIPT - 1 end_POSTSUPERSCRIPT ( bold_o - italic_m start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT )
+and
+𝐝
+′
+≔
+Σ
+i
+−
+1
+⁢
+𝐝
+≔
+superscript
+𝐝
+′
+superscript
+subscript
+Σ
+𝑖
+1
+𝐝
+{\bf d}^{\prime}\coloneqq\Sigma_{i}^{-1}{\bf d}
+bold_d start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT ≔ roman_Σ start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT start_POSTSUPERSCRIPT - 1 end_POSTSUPERSCRIPT bold_d
+. Then, the equation above can be further simplified as:
+α
+i
+≈
+α
+^
+i
+⋅
+e
+−
+1
+2
+⁢
+(
+𝐨
+′
++
+t
+^
+⁢
+𝐝
+′
+)
+T
+⁢
+(
+𝐨
+′
++
+t
+^
+⁢
+𝐝
+′
+)
+subscript
+𝛼
+𝑖
+⋅
+subscript
+^
+𝛼
+𝑖
+superscript
+𝑒
+1
+2
+superscript
+superscript
+𝐨
+′
+^
+𝑡
+superscript
+𝐝
+′
+𝑇
+superscript
+𝐨
+′
+^
+𝑡
+superscript
+𝐝
+′
+\alpha_{i}\approx\hat{\alpha}_{i}\cdot e^{-\frac{1}{2}{\left({\bf o}^{\prime}+%
+\hat{t}{\bf d}^{\prime}\right)}^{T}\left({\bf o}^{\prime}+\hat{t}{\bf d}^{%
+\prime}\right)}
+italic_α start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ≈ over^ start_ARG italic_α end_ARG start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ⋅ italic_e start_POSTSUPERSCRIPT - divide start_ARG 1 end_ARG start_ARG 2 end_ARG ( bold_o start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT + over^ start_ARG italic_t end_ARG bold_d start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT ) start_POSTSUPERSCRIPT italic_T end_POSTSUPERSCRIPT ( bold_o start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT + over^ start_ARG italic_t end_ARG bold_d start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT ) end_POSTSUPERSCRIPT
+(14)
+to finally obtain:
+α
+i
+≈
+α
+^
+i
+⋅
+e
+−
+1
+2
+⁢
+∥
+𝐨
+′
++
+t
+^
+⁢
+𝐝
+′
+∥
+2
+.
+subscript
+𝛼
+𝑖
+⋅
+subscript
+^
+𝛼
+𝑖
+superscript
+𝑒
+1
+2
+superscript
+delimited-∥∥
+superscript
+𝐨
+′
+^
+𝑡
+superscript
+𝐝
+′
+2
+\alpha_{i}\approx\hat{\alpha}_{i}\cdot e^{-\frac{1}{2}{\left\lVert{\bf o}^{%
+\prime}+\hat{t}{\bf d}^{\prime}\right\rVert}^{2}}.
+italic_α start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ≈ over^ start_ARG italic_α end_ARG start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ⋅ italic_e start_POSTSUPERSCRIPT - divide start_ARG 1 end_ARG start_ARG 2 end_ARG ∥ bold_o start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT + over^ start_ARG italic_t end_ARG bold_d start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT ∥ start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT end_POSTSUPERSCRIPT .
+(15)
+For the color aggregation method, we employ a slightly modified version of the approach described in Byrski et al.
+[
+5
+]
+as detailed in Algorithm
+1
+.
+Algorithm 1
+Color Aggregation in the Forward Phase
+1:
+for each
+(
+i
+,
+j
+)
+∈
+{
+1
+,
+…
+,
+h
+}
+×
+{
+1
+,
+…
+,
+w
+}
+𝑖
+𝑗
+1
+…
+ℎ
+1
+…
+𝑤
+\left(i,j\right)\in\left\{1,\ldots,h\right\}\times\left\{1,\ldots,w\right\}
+( italic_i , italic_j ) ∈ { 1 , … , italic_h } × { 1 , … , italic_w }
+do
+2:
+Compute ray
+𝐨
+𝐨
+\bf o
+bold_o
+and
+𝐝
+𝐝
+\bf d
+bold_d
+for the pixel index
+(
+i
+,
+j
+)
+𝑖
+𝑗
+\left(i,j\right)
+( italic_i , italic_j )
+in the output image;
+3:
+(
+T
+1
+,
+T
+2
+,
+I
+)
+←
+(
+1
+,
+1
+,
+0
+)
+←
+subscript
+𝑇
+1
+subscript
+𝑇
+2
+𝐼
+1
+1
+0
+\left(T_{1},T_{2},I\right)\leftarrow\left(1,1,0\right)
+( italic_T start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_T start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , italic_I ) ← ( 1 , 1 , 0 )
+;
+4:
+second_phase
+←
+false
+←
+second_phase
+false
+\text{second\_phase}\leftarrow\textbf{false}
+second_phase ← false
+;
+5:
+for
+k
+∈
+{
+1
+,
+…
+,
+max_Gaussians_per_ray
+}
+𝑘
+1
+…
+max_Gaussians_per_ray
+k\in\left\{1,\ldots,\text{max\_Gaussians\_per\_ray}\right\}
+italic_k ∈ { 1 , … , max_Gaussians_per_ray }
+do
+6:
+result
+←
+trace_ray
+⁢
+(
+𝐨
+,
+𝐝
+)
+←
+result
+trace_ray
+𝐨
+𝐝
+\text{result}\leftarrow\text{trace\_ray}\left(\bf o,\bf d\right)
+result ← trace_ray ( bold_o , bold_d )
+;
+7:
+if
+result ​.​ is_empty()
+then
+8:
+indices
+⁢
+[
+k
+]
+←
+−
+1
+←
+indices
+delimited-[]
+𝑘
+1
+\text{indices}[k]\leftarrow-1
+indices [ italic_k ] ← - 1
+;
+9:
+break
+;
+10:
+else
+11:
+t
+^
+←
+result ​. ​t_hit
+←
+^
+𝑡
+result ​. ​t_hit
+\hat{t}\leftarrow\text{result \!. \!t\_hit}
+over^ start_ARG italic_t end_ARG ← result ​. ​t_hit
+;
+12:
+index
+←
+result ​. ​index
+/
+\text{index}\leftarrow\text{result \!. \!index}/
+index ← result ​. ​index /
+6;
+13:
+indices
+⁢
+[
+k
+]
+←
+index
+←
+indices
+delimited-[]
+𝑘
+index
+\text{indices}[k]\leftarrow\text{index}
+indices [ italic_k ] ← index
+;
+14:
+c
+←
+𝒢
+index
+,
+c
+←
+𝑐
+subscript
+𝒢
+index
+𝑐
+c\leftarrow\mathcal{G}_{\text{index},c}
+italic_c ← caligraphic_G start_POSTSUBSCRIPT index , italic_c end_POSTSUBSCRIPT
+;
+15:
+α
+^
+←
+𝒢
+index
+,
+α
+^
+←
+^
+𝛼
+subscript
+𝒢
+index
+^
+𝛼
+\hat{\alpha}\leftarrow\mathcal{G}_{\text{index},\hat{\alpha}}
+over^ start_ARG italic_α end_ARG ← caligraphic_G start_POSTSUBSCRIPT index , over^ start_ARG italic_α end_ARG end_POSTSUBSCRIPT
+;
+16:
+Compute
+Σ
+−
+1
+superscript
+Σ
+1
+\Sigma^{-1}
+roman_Σ start_POSTSUPERSCRIPT - 1 end_POSTSUPERSCRIPT
+for Gaussian
+𝒢
+index
+subscript
+𝒢
+index
+\mathcal{G}_{\text{index}}
+caligraphic_G start_POSTSUBSCRIPT index end_POSTSUBSCRIPT
+;
+17:
+(
+𝐨
+′
+,
+𝐝
+′
+)
+←
+(
+Σ
+−
+1
+⁢
+(
+𝐨
+−
+m
+index
+)
+,
+Σ
+−
+1
+⁢
+𝐝
+)
+←
+superscript
+𝐨
+′
+superscript
+𝐝
+′
+superscript
+Σ
+1
+𝐨
+subscript
+m
+index
+superscript
+Σ
+1
+𝐝
+\left({\bf o}^{\prime},{\bf d}^{\prime}\right)\leftarrow\left(\Sigma^{-1}\left%
+(\bf o-\mathrm{m}_{\text{index}}\right),\Sigma^{-1}\bf d\right)
+( bold_o start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT , bold_d start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT ) ← ( roman_Σ start_POSTSUPERSCRIPT - 1 end_POSTSUPERSCRIPT ( bold_o - roman_m start_POSTSUBSCRIPT index end_POSTSUBSCRIPT ) , roman_Σ start_POSTSUPERSCRIPT - 1 end_POSTSUPERSCRIPT bold_d )
+;
+18:
+α
+←
+α
+^
+⋅
+e
+−
+1
+2
+⁢
+∥
+𝐨
+′
++
+t
+^
+⁢
+𝐝
+′
+∥
+2
+←
+𝛼
+⋅
+^
+𝛼
+superscript
+𝑒
+1
+2
+superscript
+delimited-∥∥
+superscript
+𝐨
+′
+^
+𝑡
+superscript
+𝐝
+′
+2
+\alpha\leftarrow\hat{\alpha}\cdot e^{-\frac{1}{2}{\left\lVert{\bf o}^{\prime}+%
+\hat{t}{\bf d}^{\prime}\right\rVert}^{2}}
+italic_α ← over^ start_ARG italic_α end_ARG ⋅ italic_e start_POSTSUPERSCRIPT - divide start_ARG 1 end_ARG start_ARG 2 end_ARG ∥ bold_o start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT + over^ start_ARG italic_t end_ARG bold_d start_POSTSUPERSCRIPT ′ end_POSTSUPERSCRIPT ∥ start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT end_POSTSUPERSCRIPT
+;
+19:
+I
+←
+I
++
+c
+⋅
+α
+⋅
+T
+1
+←
+𝐼
+𝐼
+⋅
+𝑐
+𝛼
+subscript
+𝑇
+1
+I\leftarrow I+c\cdot\alpha\cdot T_{1}
+italic_I ← italic_I + italic_c ⋅ italic_α ⋅ italic_T start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT
+;
+20:
+T
+1
+←
+T
+1
+⁢
+(
+1
+−
+α
+)
+←
+subscript
+𝑇
+1
+subscript
+𝑇
+1
+1
+𝛼
+T_{1}\leftarrow T_{1}\left(1-\alpha\right)
+italic_T start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT ← italic_T start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT ( 1 - italic_α )
+;
+21:
+if
+T
+1
+<
+ε
+1
+subscript
+𝑇
+1
+subscript
+𝜀
+1
+T_{1}<\varepsilon_{1}
+italic_T start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT < italic_ε start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT
+then
+22:
+if
+not
+second_phase
+then
+23:
+second_phase
+←
+true
+←
+second_phase
+true
+\text{second\_phase}\leftarrow\textbf{true}
+second_phase ← true
+;
+24:
+else
+25:
+T
+2
+←
+T
+2
+⁢
+(
+1
+−
+α
+)
+←
+subscript
+𝑇
+2
+subscript
+𝑇
+2
+1
+𝛼
+T_{2}\leftarrow T_{2}\left(1-\alpha\right)
+italic_T start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT ← italic_T start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT ( 1 - italic_α )
+;
+26:
+end
+if
+27:
+end
+if
+28:
+if
+T
+2
+<
+ε
+2
+subscript
+𝑇
+2
+subscript
+𝜀
+2
+T_{2}<\varepsilon_{2}
+italic_T start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT < italic_ε start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT
+then
+29:
+if
+k
+<
+max_Gaussians_per_ray
+𝑘
+max_Gaussians_per_ray
+k<\text{max\_Gaussians\_per\_ray}
+italic_k < max_Gaussians_per_ray
+then
+30:
+indices
+⁢
+[
+k
++
+1
+]
+←
+−
+1
+←
+indices
+delimited-[]
+𝑘
+1
+1
+\text{indices}[k+1]\leftarrow-1
+indices [ italic_k + 1 ] ← - 1
+;
+31:
+end
+if
+32:
+break
+;
+33:
+else
+34:
+𝐨
+←
+𝐨
++
+ε
+⁢
+𝐝
+←
+𝐨
+𝐨
+𝜀
+𝐝
+\bf o\leftarrow\bf o+\varepsilon\bf d
+bold_o ← bold_o + italic_ε bold_d
+;
+35:
+end
+if
+36:
+end
+if
+37:
+end
+for
+38:
+end
+for
+While the current Gaussian count (
+k
+𝑘
+k
+italic_k
+) remains below the configurable maximum (line
+5
+), we traverse the ray (line
+6
+). If an intersection occurs (line
+7
+), we determine the Gaussian index based on the hit triangle index belonging to the mesh constituting a triangulation of the octagon approximating the Gaussian (note that the triangulation of the octagon consists of exactly
+6
+6
+6
+6
+triangles) utilizing the contiguous memory layout of the consecutive triangles and we aggregate the output image color
+I
+𝐼
+I
+italic_I
+(lines
+12
+–
+20
+). Otherwise, we mark the indices buffer with
+−
+1
+1
+-1
+- 1
+for backward gradient computation (line
+8
+) and exit (line
+9
+). If, following color aggregation, transmittance
+T
+1
+subscript
+𝑇
+1
+T_{1}
+italic_T start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT
+drops below threshold
+ε
+1
+subscript
+𝜀
+1
+\varepsilon_{1}
+italic_ε start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT
+(line
+21
+), we activate the second phase flag (line
+23
+). This triggers the second phase, where Gaussians are collected for the final significant gradient calculation or updates transmittance
+T
+2
+subscript
+𝑇
+2
+T_{2}
+italic_T start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT
+(line
+25
+) if the flag has not been set yet. Finally, we assess whether
+T
+2
+subscript
+𝑇
+2
+T_{2}
+italic_T start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT
+falls below threshold
+ε
+2
+subscript
+𝜀
+2
+\varepsilon_{2}
+italic_ε start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT
+(line
+28
+). If so, we terminate after marking the indices buffer (lines
+29
+–
+30
+), or slightly adjust the ray origin o to avoid reintersecting the Gaussian at the current index in the next iteration (line
+34
+).
+REdiSplats allows manual modifications
+Figure 9:
+REdiSplats allows manual modifications of the 3D scene.
+4
+Experiments
+Here, we present a comparison of our model with baseline solutions. Since our model can be used in many different scenarios, we divide this section into the following parts. We start with a classical reconstruction task, where we compare our model with previous ray tracing-based models and algorithms that work directly on meshes. Then, we demonstrate how our model cooperates with light reflection and mesh-based objects. Next, we illustrate that our model can be rendered in Blender and Nvdiffrast. Finally, we present manual modifications of our model, as well as interaction with the physics engine.
+Table 1:
+Quantitative evaluation of REdiSplats on the Mip-NeRF360
+[
+2
+]
+, Tanks and Temples
+[
+16
+]
+, and Deep Blending
+[
+12
+]
+datasets. We provide a comparison to the following state-of-the-art baselines: Plenoxels
+[
+7
+]
+,
+INGP
+[
+21
+]
+, M-NeRF360
+[
+1
+]
+, 3DGS
+[
+15
+]
+, 3DGRT
+[
+20
+]
+, LinPrim
+[
+19
+]
+, RadiantFoam
+[
+9
+]
+, MeshSplats
+[
+23
+]
+, and RaySplats
+[
+5
+]
+. On Mip-NeRF360 and Tanks and Temples, REdiSplats achieves comparable results to rasterization-based techniques despite its mesh-based representation. In addition, REdiSplats shows superior performance on Deep Blending, proving its effectiveness for indoor geometries. Note that LinPrim lacks results on the Tanks and Temples and Deep Blending datasets
+[
+19
+]
+, while RadiantFoam only lacks results on the latter
+[
+9
+]
+.
+Mip-NeRF360
+Tanks and Temples
+Deep Blending
+SSIM
+↑
+↑
+\uparrow
+↑
+PSNR
+↑
+↑
+\uparrow
+↑
+LPIPS
+↓
+↓
+\downarrow
+↓
+SSIM
+↑
+↑
+\uparrow
+↑
+PSNR
+↑
+↑
+\uparrow
+↑
+LPIPS
+↓
+↓
+\downarrow
+↓
+SSIM
+↑
+↑
+\uparrow
+↑
+PSNR
+↑
+↑
+\uparrow
+↑
+LPIPS
+↓
+↓
+\downarrow
+↓
+Spherical Harmonics
+Plenoxels
+0.670
+23.63
+0.44
+0.379
+21.08
+0.795
+0.510
+23.06
+0.510
+INGP-Base
+0.725
+26.43
+-
+0.723
+21.72
+0.330
+0.797
+23.62
+0.423
+INGP-Big
+0.751
+26.75
+0.30
+0.745
+21.92
+0.305
+0.817
+24.96
+0.390
+M-NeRF360
+0.844
+29.23
+-
+0.759
+22.22
+0.257
+0.901
+29.40
+0.245
+3DGS-30K
+0.87
+28.69
+0.22
+0.841
+23.14
+0.183
+0.903
+29.41
+0.243
+3DGRT
+0.854
+28.71
+0.25
+0.830
+23.20
+0.222
+0.900
+29.23
+0.315
+LinPrim
+0.803
+26.63
+0.221
+-
+-
+-
+-
+-
+-
+RadiantFoam
+0.83
+28.47
+0.21
+-
+-
+-
+0.89
+28.95
+0.26
+RGB
+RaySplats
+0.846
+27.31
+0.237
+0.829
+22.20
+0.202
+0.900
+29.57
+0.320
+MeshSplats
+0.817
+28.08
+0.229
+0.766
+21.71
+0.248
+0.890
+29.50
+0.254
+REdiSplats (our)
+0.848
+27.60
+0.234
+0.822
+22.17
+0.21
+0.911
+30.01
+0.316
+GT
+MeshSplats
+REdiSplats (our)
+3DGS
+Figure 10:
+Our meshes can be rendered in Nvdiffrast. The first column shows the ground truth image, the second column shows the rendering of the optimized REdiSplats using Nvdiffrast, the third column shows MeshSplats, and the fourth column shows the rendering of 3D GS with spherical harmonics set to zero. Our model obtains quality comparable to the referenced methods.
+4.1
+Datasets and Metrics
+The REdiSplats framework was tested on three well-known datasets: MipNeRF360
+[
+2
+]
+, Tanks and Temples
+[
+16
+]
+, and Deep Blending
+[
+12
+]
+. We evaluated the same scenes as referenced in
+[
+20
+]
+to maintain consistency. In the case of Mip-NeRF360, we looked at four indoor environments (room, counter, kitchen, and bonsai) and three outdoor areas (bicycle, garden, and stump). We concentrated on two extensive outdoor scenes for the Tanks and Temples dataset: train and truck. Furthermore, the Deep Blending dataset included two indoor settings (playroom and drjohnson). In line with prior studies, we downsampled evaluation images by a factor of two for indoor scenes and four for outdoor ones. We also used consistent train/test splits across all datasets. The evaluation uses three recognized metrics: PSNR, SSIM
+[
+27
+]
+, and LPIPS
+[
+30
+]
+.
+4.2
+Quantitative Results
+For every experiment, REdiSplats was initialized using scenes trained for 100 iterations with GaMeS
+[
+25
+]
+, where spherical harmonics coefficients were set to zero. This initialization ensured a stable baseline for subsequent optimization.
+As shown in Tab.
+1
+, REdiSplats superior results on Deep Blending dataset, outperforming state-of-the-art approaches in terms of structural similarity. This proves its effectiveness in handling complex indoor geometries and intricate scene details, where competing methods exhibit comparatively lower reconstruction quality.
+For MipNeRF360 and Tanks and Temples datasets, the method delivers competitive performance, closely matching the leading baseline in reconstruction quality. Although not surpassing the highest benchmarks, its results align closely with top-performing techniques, indicating strong adaptability to both indoor and outdoor (also large-scale) environments.
+Across all datasets, perceptual consistency remains comparable to established methods, reflecting balanced integration of ray tracing and mesh-based editing without compromising visual coherence. The results collectively emphasive REdiSplats’ ability to harmonize advanced rendering features, such as light interactions, with reliable scene reconstruction.
+4.3
+Qualitative Results
+REdiSplatsmodel can work threefold: (i) as a dedicated GS renderer, with (ii) Blender, and with (iii) Nvdifrast. Quantitative comparison presented in Table
+1
+is produced in dedicated renderings using Gaussian components and ray tracing. Recently, MeshSpalts
+[
+23
+]
+have shown that a flat Gaussian can be represented by a mesh and rendered in Blender and Nvdifrast. Following this direction, we present visualization using these two approaches, see Fig.
+10
+and Fig.
+2
+.
+In Fig.
+8
+, we present how REdiSplats can model light reflection in glass objects. As we can see, the glass is transparent and reflects GS-based objects. Moreover, REdiSplats can be combined with meshes as shown in Fig.
+5
+. In such a case, the model shadows and light reflection. Finally, we can add mirrors (see Fig.
+4
+), which perfectly reflect the entire GS-based scene. Moreover, 3D scenes modeled by REdiSplats can be edited, as presented in Fig.
+9
+.
+We generate visualizations using Blender and Nvdiffrast. In the case of the former, physical simulations are depicted in Fig
+2
+. We also compare our model with MeshSplats in Nvdiffrast, as shown in Fig.
+10
+. Renders obtained by REdiSplats have similar quality to MeshSplats.
+Our model provides results similar to GS and can be represented by a mesh akin to MeshSplats.
+5
+Conclusions
+GS enables high-quality neural rendering but struggles with lighting variations, physical interactions, and manual adjustments. To address these issues, we introduce REdiSplats, which combines ray tracing with a mesh-based representation of flat 3D Gaussians. Thus allowing better control over lighting, modifications, and physical simulation. Additionally, our approach integrates with standard 3D tools like Blender and Nvdiffrast, enhancing compatibility with traditional graphics pipelines. REdiSplats bridges the gap between GS and conventional 3D rendering, offering a more flexible and physically accurate framework for future advancements.
+{credits}
+5.0.1
+\discintname
+The authors have no competing interests to declare that are relevant to the content of this article.
+References
+[1]
+Barron, J.T., Mildenhall, B., Tancik, M., Hedman, P., Martin-Brualla, R.,
+Srinivasan, P.P.: Mip-nerf: A multiscale representation for anti-aliasing
+neural radiance fields. In: Proceedings of the IEEE/CVF international
+conference on computer vision. pp. 5855–5864 (2021)
+[2]
+Barron, J.T., Mildenhall, B., Verbin, D., Srinivasan, P.P., Hedman, P.:
+Mip-nerf 360: Unbounded anti-aliased neural radiance fields. In: Proceedings
+of the IEEE/CVF conference on computer vision and pattern recognition. pp.
+5470–5479 (2022)
+[3]
+Björck, A.: Numerics of Gram-Schmidt orthogonalization. Linear Algebra
+and Its Applications
+197
+, 297–316 (1994)
+[4]
+Borycki, P., Smolak, W., Waczyńska, J., Mazur, M., Tadeja, S., Spurek, P.:
+Gasp: Gaussian splatting for physic-based simulations. arXiv preprint
+arXiv:2409.05819 (2024)
+[5]
+Byrski, K., Mazur, M., Tabor, J., Dziarmaga, T., Kadziolka, M., Baran, D.,
+Spurek, P.: Raysplats: Ray tracing based gaussian splatting. arXiv preprint
+arXiv:2501.19196 (2025)
+[6]
+Condor, J., Speierer, S., Bode, L., Bozic, A., Green, S., Didyk, P., Jarabo,
+A.: Don’t splat your gaussians: Volumetric ray-traced primitives for modeling
+and rendering scattering and emissive media. ACM Transactions on Graphics
+(2025)
+[7]
+Fridovich-Keil, S., Yu, A., Tancik, M., Chen, Q., Recht, B., Kanazawa, A.:
+Plenoxels: Radiance fields without neural networks. In: CVPR. pp. 5501–5510
+(2022)
+[8]
+Glassner, A.S.: An introduction to ray tracing. Morgan Kaufmann (1989)
+[9]
+Govindarajan, S., Rebain, D., Yi, K.M., Tagliasacchi, A.: Radiant foam:
+Real-time differentiable ray tracing. arXiv preprint arXiv:2502.01157 (2025)
+[10]
+Gu, C., Wei, X., Zeng, Z., Yao, Y., Zhang, L.: Irgs: Inter-reflective gaussian
+splatting with 2d gaussian ray tracing. arXiv preprint arXiv:2412.15867
+(2024)
+[11]
+Hamdi, A., Melas-Kyriazi, L., Mai, J., Qian, G., Liu, R., Vondrick, C., Ghanem,
+B., Vedaldi, A.: Ges: Generalized exponential splatting for efficient
+radiance field rendering. In: Proceedings of the IEEE/CVF Conference on
+Computer Vision and Pattern Recognition. pp. 19812–19822 (2024)
+[12]
+Hedman, P., Philip, J., Price, T., Frahm, J.M., Drettakis, G., Brostow, G.:
+Deep blending for free-viewpoint image-based rendering. ACM Transactions on
+Graphics (ToG)
+37
+(6), 1–15 (2018)
+[13]
+Huang, B., Yu, Z., Chen, A., Geiger, A., Gao, S.: 2d gaussian splatting for
+geometrically accurate radiance fields. In: ACM SIGGRAPH 2024 conference
+papers. pp. 1–11 (2024)
+[14]
+Kasymov, A., Czekaj, B., Mazur, M., Tabor, J., Spurek, P.: Neggs: Negative
+gaussian splatting. Information Sciences p. 121912 (2025)
+[15]
+Kerbl, B., Kopanas, G., Leimkühler, T., Drettakis, G.: 3d gaussian
+splatting for real-time radiance field rendering. ACM Trans. Graph.
+42
+(4), 139–1 (2023)
+[16]
+Knapitsch, A., Park, J., Zhou, Q.Y., Koltun, V.: Tanks and temples:
+Benchmarking large-scale scene reconstruction. ACM Transactions on Graphics
+(ToG)
+36
+(4), 1–13 (2017)
+[17]
+Kopanas, G., Leimkühler, T., Rainer, G., Jambon, C., Drettakis, G.: Neural
+point catacaustics for novel-view synthesis of reflections. ACM Transactions
+on Graphics (TOG)
+41
+(6), 1–15 (2022)
+[18]
+Kopanas, G., Philip, J., Leimkühler, T., Drettakis, G.: Point-based neural
+rendering with per-view optimization. In: Computer Graphics Forum. vol. 40,
+pp. 29–43. Wiley Online Library (2021)
+[19]
+von Lützow, N., Nießner, M.: Linprim: Linear primitives for
+differentiable volumetric rendering. arXiv preprint arXiv:2501.16312 (2025)
+[20]
+Moenne-Loccoz, N., Mirzaei, A., Perel, O., de Lutio, R., Martinez Esturo, J.,
+State, G., Fidler, S., Sharp, N., Gojcic, Z.: 3d gaussian ray tracing: Fast
+tracing of particle scenes. ACM Transactions on Graphics (TOG)
+43
+(6), 1–19 (2024)
+[21]
+Müller, T., Evans, A., Schied, C., Keller, A.: Instant neural graphics
+primitives with a multiresolution hash encoding. ACM Transactions on Graphics
+(ToG)
+41
+(4), 1–15 (2022)
+[22]
+Parker, S.G., Bigler, J., Dietrich, A., Friedrich, H., Hoberock, J., Luebke,
+D., McAllister, D., McGuire, M., Morley, K., Robison, A., et al.: Optix: a
+general purpose ray tracing engine. Acm transactions on graphics (tog)
+29
+(4), 1–13 (2010)
+[23]
+Tobiasz, R., Wilczyński, G., Mazur, M., Tadeja, S., Spurek, P.: Meshsplats:
+Mesh-based rendering with gaussian splatting initialization. arXiv preprint
+arXiv:2502.07754 (2025)
+[24]
+Waczynska, J., Borycki, P., Kaleta, J., Tadeja, S., Spurek, P.: D-miso: Editing
+dynamic 3d scenes using multi-gaussians soup. Advances in Neural Information
+Processing Systems
+37
+, 107865–107889 (2025)
+[25]
+Waczyńska, J., Borycki, P., Tadeja, S., Tabor, J., Spurek, P.: Games:
+Mesh-based adapting and modification of gaussian splatting. arXiv preprint
+arXiv:2402.01459 (2024)
+[26]
+Waczyńska, J., Szczepanik, T., Borycki, P., Tadeja, S., Bohné, T.,
+Spurek, P.: Mirage: Editable 2d images using gaussian splatting. arXiv
+preprint arXiv:2410.01521 (2024)
+[27]
+Wang, Z., Bovik, A.C., Sheikh, H.R., Simoncelli, E.P.: Image quality
+assessment: from error visibility to structural similarity. IEEE transactions
+on image processing
+13
+(4), 600–612 (2004)
+[28]
+Xie, T., Chen, X., Xu, Z., Xie, Y., Jin, Y., Shen, Y., Peng, S., Bao, H., Zhou,
+X.: Envgs: Modeling view-dependent appearance with environment gaussian.
+arXiv preprint arXiv:2412.15215 (2024)
+[29]
+Yifan, W., Serena, F., Wu, S., Öztireli, C., Sorkine-Hornung, O.:
+Differentiable surface splatting for point-based geometry processing. ACM
+Transactions on Graphics (TOG)
+38
+(6), 1–14 (2019)
+[30]
+Zhang, R., Isola, P., Efros, A.A., Shechtman, E., Wang, O.: The unreasonable
+effectiveness of deep features as a perceptual metric. In: Proceedings of the
+IEEE conference on computer vision and pattern recognition. pp. 586–595
+(2018)

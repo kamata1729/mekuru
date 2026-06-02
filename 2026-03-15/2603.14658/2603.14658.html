@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>論文解説: Human–AI Ensembles Improve Deepfake Detection in Low-to-Medium Quality Videos</title>
+<link href="../../assets/style.css" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" rel="stylesheet"/>
+<script defer="" src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer="" onload="renderMathInElement(document.body, {delimiters: [{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})" src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+<body>
+<article>
+<header class="paper-header">
+<div class="paper-meta-top">
+<span class="arxiv-id">arXiv: 2603.14658</span>
+<span class="paper-date ja-only">2026年3月15日</span>
+<span class="paper-date en-only">Mar 15, 2026</span>
+</div>
+<h1 class="paper-title">Human–AI Ensembles Improve Deepfake Detection in Low-to-Medium Quality Videos</h1>
+<p class="paper-subtitle ja-only">低〜中品質動画では人間がAIを圧倒 — 相補的な失敗パターンを活かしたハイブリッドアンサンブルが唯一の解</p>
+<p class="paper-subtitle en-only">Humans outperform AI on realistic videos—hybrid ensembles eliminate catastrophic errors by exploiting complementary failure patterns</p>
+<p class="paper-authors">Marco Postiglione, Isabel Gortner, V. S. Subrahmanian (Northwestern University)</p>
+</header>
+<!-- stat-bar 4枚 -->
+<div class="stats-bar">
+<div class="stat-card">
+<div class="stat-num">200</div>
+<div class="stat-label ja-only">人間参加者</div>
+<div class="stat-label en-only">Human Participants</div>
+</div>
+<div class="stat-card">
+<div class="stat-num">95</div>
+<div class="stat-label ja-only">AI検出器バリアント</div>
+<div class="stat-label en-only">AI Detector Variants</div>
+</div>
+<div class="stat-card">
+<div class="stat-num">2</div>
+<div class="stat-label ja-only">評価データセット</div>
+<div class="stat-label en-only">Evaluation Datasets</div>
+</div>
+<div class="stat-card">
+<div class="stat-num">0%</div>
+<div class="stat-label ja-only">ハイブリッドアンサンブルの壊滅的失敗率</div>
+<div class="stat-label en-only">Hybrid Ensemble CFR</div>
+</div>
+</div>
+<!-- callout: 一言サマリー -->
+<div class="callout callout-key">
+<p class="ja-only">
+        低〜中品質のリアルな動画において、人間はAI検出器を大きく上回る。CharadesDFデータセットではAIの精度がほぼ偶然レベル（0.537）に崩壊する一方、人間は0.784の精度を維持。人間とAIの失敗パターンは相補的であり、ハイブリッドアンサンブルは高信頼エラーをゼロに削減する。
+      </p>
+<p class="en-only">
+        On realistic low-to-medium quality videos, humans substantially outperform AI detectors. On CharadesDF, AI accuracy collapses to near chance (0.537) while humans maintain 0.784. Human and AI failure patterns are complementary—hybrid ensembles eliminate all catastrophic errors.
+      </p>
+</div>
+<!-- 本文 -->
+<section>
+<h2 class="ja-only">背景と問題設定</h2>
+<h2 class="en-only">Background &amp; Problem Setting</h2>
+<p class="ja-only">
+        ディープフェイク技術の急速な発展により、合成メディアの信頼性問題が深刻化している。AI検出器は研究の主役として注目されてきたが、「整った条件で撮影されたベンチマーク動画での精度が、一般ユーザーがスマートフォンで撮影した動画に適用できるか」という問いは未解決のまま残っていた。
+      </p>
+<p class="en-only">
+        Rapid advances in deepfake technology have created urgent questions about media authenticity. AI-based detectors have dominated research attention, but whether performance on curated benchmarks transfers to ordinary user-generated content captured on mobile phones remains poorly understood.
+      </p>
+<p class="ja-only">
+        本研究のきっかけは実際の法的案件だった。2025年初頭、ある米国連邦判事が研究チームに「薪割りをする自分のディープフェイク動画」を作成させ、AI検出器がそれを正確に分類できなかった。この経験から、既存AI検出器が屋外・動的・顔が小さい・部分的に隠れているという条件に脆弱であることが明確になった。
+      </p>
+<p class="en-only">
+        The work was motivated by a real legal case: in early 2025, a US federal judge asked the team to create a deepfake video of himself chopping wood. AI algorithms failed to classify the fakes correctly, revealing vulnerabilities to outdoor, dynamic scenes with small or partially occluded faces—conditions absent from existing benchmarks.
+      </p>
+<p class="ja-only">
+        これに対応すべく、研究チームは2つのデータセットで200名の人間と95種類のAI検出器を比較評価する大規模実験を行った。5つのリサーチクエスチョン（人間 vs. AI精度比較、アンサンブルの効果、映像品質要因の影響、信頼度キャリブレーション、人口統計的予測因子）を探究した。
+      </p>
+<p class="en-only">
+        To address this gap, the team conducted a large-scale evaluation comparing 200 human participants and 95 AI detector variants across two datasets, investigating five research questions: human vs. AI accuracy, ensemble effects, quality factor impacts, confidence calibration, and demographic predictors.
+      </p>
+</section>
+<section>
+<h2 class="ja-only">データセット</h2>
+<h2 class="en-only">Datasets</h2>
+<p class="ja-only">
+<strong>DF40</strong>：YouTube動画をソースとした標準ベンチマーク。正面向き・安定照明・顔が一貫して見えるという「整った条件」の動画1,000本（実物500本・偽物500本、10種の改ざん手法）。
+      </p>
+<p class="en-only">
+<strong>DF40</strong>: A standard benchmark sourced from YouTube videos featuring frontal poses, stable lighting, and consistently visible faces—1,000 videos (500 real, 500 fake across 10 forgery techniques).
+      </p>
+<p class="ja-only">
+<strong>CharadesDF</strong>（新規データセット）：日常活動を自宅で行う参加者をスマートフォンで撮影した動画を使用。コーヒーを飲む、クローゼットを開けるなど、Charadesデータセットの活動指示に基づく。照明・カメラアングル・顔の視認性・画質に大きなばらつきがあり、実世界のユーザー生成コンテンツの課題を反映している（図1）。
+      </p>
+<p class="en-only">
+<strong>CharadesDF</strong> (novel dataset): Videos of participants performing everyday activities at home using personal devices—drinking coffee, opening closets, etc., based on Charades activity instructions. Substantial variability in lighting, camera angles, face visibility, and image quality reflects challenges of authentic user-generated content (Fig. 1).
+      </p>
+<div class="figure">
+<img alt="CharadesDFデータセットのサンプル動画フレーム" src="images/fig-01.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図1：</strong> CharadesDFデータセットの動画サンプル。参加者が自宅でカップから飲む、物を持つ、ストレッチする、デスクで作業するなどの日常活動を行う様子。照明・カメラアングル・顔の視認性・画質に大きなばらつきがあり、DF40などの既存ベンチマークに不足しているリアルな条件を再現している。</span>
+<span class="en-only"><strong>Figure 1:</strong> Sample frames from the CharadesDF dataset. Participants recorded everyday activities at home—drinking from cups, holding objects, stretching, working at desks—creating substantial variability in lighting, camera angles, face visibility, and image quality that is underrepresented in existing deepfake detection benchmarks.</span>
+</div>
+</div>
+</section>
+<section>
+<h2 class="ja-only">RQ1：人間 vs. AI検出精度</h2>
+<h2 class="en-only">RQ1: Human vs. AI Detection Accuracy</h2>
+<p class="ja-only">
+        参加者レベルの精度分布（図2）を比較した結果、人間はどちらのデータセットでもAI検出器を有意に上回った。DF40では人間の平均精度0.743に対し、AIは0.610（Cohen's d = 0.999）。この差はCharadesDFで劇的に拡大し、AIの精度は0.537（ほぼ偶然レベル）に崩壊した一方、人間は0.784を維持（Cohen's d = 2.491）。
+      </p>
+<p class="en-only">
+        Comparing participant-level accuracy distributions (Fig. 2), humans significantly outperformed AI detectors on both datasets. On DF40, human mean accuracy was 0.743 vs. AI's 0.610 (Cohen's d = 0.999). This gap widened dramatically on CharadesDF, where AI accuracy collapsed to 0.537 (near chance) while humans maintained 0.784 (Cohen's d = 2.491).
+      </p>
+<p class="ja-only">
+        CharadesDFにおけるAI検出器の低分散（SD = 0.043）は、様々なアーキテクチャが同様の失敗モードに収束したことを示している。アーキテクチャの多様性があっても、リアルな撮影条件への対応力の弱さは共通していた。
+      </p>
+<p class="en-only">
+        The low variance among AI detectors on CharadesDF (SD = 0.043) indicates diverse architectures converged on similar failure modes—architectural diversity did not protect against vulnerability to realistic recording conditions.
+      </p>
+<div class="figure">
+<img alt="DF40における精度分布" src="images/fig-02.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図2A：</strong> DF40データセットにおける参加者レベルの精度分布。人間（青）は平均0.743（SD=0.122）、AI検出器（オレンジ）は平均0.610（SD=0.143）。人間がAIを有意に上回る。</span>
+<span class="en-only"><strong>Figure 2A:</strong> Distribution of participant-level accuracy on DF40. Humans (blue) average 0.743 (SD=0.122); AI detectors (orange) average 0.610 (SD=0.143). Humans significantly outperform AI.</span>
+</div>
+</div>
+<div class="figure">
+<img alt="CharadesDFにおける精度分布" src="images/fig-03.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図2B：</strong> CharadesDFデータセットにおける参加者レベルの精度分布。人間（青）は平均0.784（SD=0.132）を維持する一方、AI検出器（オレンジ）は0.537（SD=0.043）に崩壊。AIの分布が偶然レベル付近に集中している点が顕著。</span>
+<span class="en-only"><strong>Figure 2B:</strong> Distribution of participant-level accuracy on CharadesDF. Humans (blue) maintain 0.784 (SD=0.132) while AI detectors (orange) collapse to 0.537 (SD=0.043), clustering tightly around chance level.</span>
+</div>
+</div>
+</section>
+<section>
+<h2 class="ja-only">RQ2：アンサンブルと人間・AIの相補性</h2>
+<h2 class="en-only">RQ2: Ensembles and Human-AI Complementarity</h2>
+<p class="ja-only">
+        アンサンブル手法（品質重み付け投票）を用いて予測を集約した結果、大幅な性能向上が確認された。ヒューマンアンサンブルはDF40で0.890、CharadesDFで0.928を達成（個人比較で+14〜15ポイント）。AIアンサンブルはDF40では0.869へと大幅改善したが、CharadesDFでは0.607にとどまった。ハイブリッドアンサンブルはDF40で0.941、CharadesDFで0.924を達成した。
+      </p>
+<p class="en-only">
+        Aggregating predictions using quality-weighted voting yielded substantial improvements. Human ensembles reached 0.890 (DF40) and 0.928 (CharadesDF), gaining 14–15 percentage points over individuals. AI ensembles improved dramatically on DF40 (0.869) but only modestly on CharadesDF (0.607). Hybrid ensembles achieved 0.941 (DF40) and 0.924 (CharadesDF).
+      </p>
+<p class="ja-only">
+        さらに重要なのは壊滅的失敗率（CFR）の削減だ。個人では人間が17〜19%、AIが28〜32%のCFRを示したが、ハイブリッドアンサンブルは両データセットともCFR = 0%を達成した。
+      </p>
+<p class="en-only">
+        More striking was the reduction in catastrophic failure rate (CFR). Individual humans showed 17–19% CFR; individual AI detectors 28–32%. Hybrid ensembles achieved CFR = 0% on both datasets.
+      </p>
+<p class="ja-only">
+        この成功の鍵は、人間とAIの失敗パターンが相補的であることだ（図3）。壊滅的に失敗したビデオに重複はなく（φ ≈ 0）、失敗の質も対照的だった：人間は高品質なディープフェイクを本物と誤分類し、AIは本物のビデオを偽物と誤分類した。
+      </p>
+<p class="en-only">
+        The key to this success is complementary failure patterns (Fig. 3). No videos caused catastrophic failures in both groups simultaneously (φ ≈ 0), and failure types were qualitatively opposite: humans misclassified high-quality deepfakes as real, while AI detectors misclassified real videos as fake.
+      </p>
+<div class="figure">
+<img alt="人間とAIの相補的失敗パターン" src="images/fig-04.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図3：</strong> 人間とAIアンサンブルの相補的失敗パターン。各点はビデオを表し、x軸が人間のアンサンブル確率、y軸がAIアンサンブル確率。正方形は「人間のみが壊滅的に失敗」、三角形は「AIのみが壊滅的に失敗」を示す。両グループが同時に失敗したビデオ（×マーク）は存在しない。左：DF40、右：CharadesDF。</span>
+<span class="en-only"><strong>Figure 3:</strong> Complementary failure patterns between human and AI ensembles. Each point is a video plotted by human vs. AI ensemble deepfake probability. Squares: only humans failed catastrophically; triangles: only AI failed. No videos caused failures in both groups simultaneously (no × markers). Left: DF40, Right: CharadesDF.</span>
+</div>
+</div>
+<div class="figure">
+<img alt="閾値ごとの壊滅的失敗率" src="images/fig-05.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図4：</strong> 閾値定義ごとの壊滅的失敗率（CFR）。CFRは0.5（確率誤差≥0.5）から1.0（完全誤分類のみ）まで計算。点線が個人、実線がアンサンブル性能。ハイブリッドアンサンブルは両データセットとも閾値0.7でCFR=0を達成。左：DF40、右：CharadesDF。</span>
+<span class="en-only"><strong>Figure 4:</strong> Catastrophic failure rates across threshold definitions (0.5 to 1.0). Dashed lines: individual performance; solid lines: ensemble performance. Hybrid ensembles achieve CFR = 0 at threshold 0.7 on both datasets. Left: DF40, Right: CharadesDF.</span>
+</div>
+</div>
+</section>
+<section>
+<h2 class="ja-only">RQ3：映像品質要因と検出性能</h2>
+<h2 class="en-only">RQ3: Visual Quality Factors and Detection Performance</h2>
+<p class="ja-only">
+        20の品質特徴に対してOLS回帰分析を行った結果（Benjamini-Hochberg FDR補正適用）、以下が明らかになった：
+      </p>
+<p class="en-only">
+        OLS regression across 20 quality features (with Benjamini-Hochberg FDR correction) revealed:
+      </p>
+<ul>
+<li>
+<span class="ja-only"><strong>顔サイズ（バウンディングボックス面積比）</strong>：最も頑健な予測因子。顔サイズの増加は人間・AI双方の精度を向上させ、DF40ではρ = 0.90（人間）・0.78（AI）という強い相関。</span>
+<span class="en-only"><strong>Face size (bounding box area ratio)</strong>: Most robust predictor for both groups. Larger faces improve accuracy for both; DF40 correlations: ρ = 0.90 (humans), 0.78 (AI).</span>
+</li>
+<li>
+<span class="ja-only"><strong>眼間距離（IOD）</strong>：人間とAIで真逆の関係。人間ではIOD大ほど精度向上（DF40: ρ = +0.40）、AIではIOD大ほど精度低下（CharadesDF: ρ = −0.69）。AIが顔スケーリングアーティファクトに特異的に脆弱であることを示す。</span>
+<span class="en-only"><strong>Inter-ocular distance (IOD)</strong>: Divergent effects—human accuracy increases with IOD (DF40: ρ = +0.40); AI accuracy decreases (CharadesDF: ρ = −0.69). AI detectors are specifically vulnerable to face-scaling artifacts.</span>
+</li>
+<li>
+<span class="ja-only"><strong>SNR・色バランス・コントラスト</strong>：AI検出器の精度を有意に予測するが、人間の精度を予測しない。AIが人間には意識的に処理されない低レベルな統計的規則性に依存していることを示す。</span>
+<span class="en-only"><strong>SNR, color balance, contrast</strong>: Significantly predict AI accuracy but not human accuracy, indicating AI detectors rely on low-level statistical regularities that humans do not consciously process.</span>
+</li>
+</ul>
+<div class="figure">
+<img alt="品質要因と検出精度の関係" src="images/fig-06.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図5：</strong> 画像品質要因ごとの検出精度曲線。DF40（上段）とCharadesDF（下段）。(A)バウンディングボックス面積比、(B)眼間距離（IOD）、(C)SNR、(D)コントラスト、(E)色バランス。人間個人（ティール点線）・AI検出器（オレンジ点線）・人間アンサンブル（ティール実線）・AIアンサンブル（オレンジ実線）・ハイブリッドアンサンブル（紫実線）。</span>
+<span class="en-only"><strong>Figure 5:</strong> Detection accuracy as a function of quality features for DF40 (top) and CharadesDF (bottom). (A) Bounding box area ratio, (B) IOD, (C) SNR, (D) Contrast, (E) Color balance. Human individuals (teal dashed), AI detectors (orange dashed), human ensembles (teal solid), AI ensembles (orange solid), hybrid ensembles (purple solid).</span>
+</div>
+</div>
+</section>
+<section>
+<h2 class="ja-only">RQ4：信頼度・キャリブレーション・メタ認知</h2>
+<h2 class="en-only">RQ4: Confidence, Calibration, and Metacognition</h2>
+<p class="ja-only">
+        人間は強い<strong>信頼度識別能力</strong>を示した：正解の予測は不正解の予測より有意に高い信頼度を示した（DF40: μ = 0.874 vs. 0.738, d = 0.88；CharadesDF: μ = 0.901 vs. 0.767, d = 0.92）。AI検出器は著しく弱い識別能力しか示さず（d = 0.24 / 0.10）、AIの信頼度スコアが個別予測の正確性に関する診断情報をほとんど含まないことを意味する。
+      </p>
+<p class="en-only">
+        Humans demonstrated strong <strong>confidence discrimination</strong>: confidence was significantly higher on correct predictions than incorrect ones (DF40: μ = 0.874 vs. 0.738, d = 0.88; CharadesDF: d = 0.92). AI detectors showed markedly weaker discrimination (d = 0.24 / 0.10), meaning AI confidence scores carry little diagnostic information about prediction-level correctness.
+      </p>
+<p class="ja-only">
+        キャリブレーション（信頼度図、図6）を分析すると、人間とAI双方が類似した非対称パターンを示した：「本物」と予測する際は過信、「ディープフェイク」と予測する際は過小信頼。ECEスコアは双方とも0.10〜0.13程度で同等だった。
+      </p>
+<p class="en-only">
+        Calibration analysis (reliability diagrams, Fig. 6) revealed a shared asymmetric pattern: overconfident when predicting real, underconfident when predicting deepfake. ECE scores were comparable for both groups (0.10–0.13).
+      </p>
+<div class="figure">
+<img alt="ディープフェイク検出の信頼度キャリブレーション曲線" src="images/fig-07.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図6：</strong> ディープフェイク検出信頼度の信頼性図。人間（濃色）とAI検出器（オレンジ）のキャリブレーション曲線。対角線が完全キャリブレーションを示す。両グループとも「本物」予測時は過信（対角線以下）、「偽物」予測時は過小信頼（対角線以上）という非対称パターンを示す。左：DF40、右：CharadesDF。</span>
+<span class="en-only"><strong>Figure 6:</strong> Reliability diagrams for deepfake detection confidence. Human (dark) and AI detector (orange) calibration curves. Diagonal = perfect calibration. Both groups show asymmetric patterns: overconfident when predicting real (below diagonal), underconfident when predicting deepfake (above diagonal). Left: DF40, Right: CharadesDF.</span>
+</div>
+</div>
+<p class="ja-only">
+        ダニング・クルーガー効果も人間・AI双方で確認された（図7）。パフォーマンス下位四分位は上位四分位より過信度が高く、精度と過信度の間に有意な負の相関がある（人間: ρ = −0.21〜−0.41；AI: ρ = −0.24〜−0.43）。DF40ではAI検出器における効果がより顕著だった（Q1-Q4の過信差：AI +0.259 vs. 人間 +0.113）。
+      </p>
+<p class="en-only">
+        A Dunning-Kruger effect emerged in both humans and AI detectors (Fig. 7). Bottom quartile performers are more overconfident than top quartile performers, with significant negative correlation between accuracy and overconfidence (humans: ρ = −0.21 to −0.41; AI: ρ = −0.24 to −0.43). The effect is more pronounced in AI detectors on DF40 (Q1-Q4 gap: AI +0.259 vs. humans +0.113).
+      </p>
+<div class="figure">
+<img alt="パフォーマンス四分位ごとの過信スコア" src="images/fig-08.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図7：</strong> パフォーマンス四分位ごとの過信スコア（人間 vs. AI検出器）。赤が過信、緑が過小信頼を示す。上段：人間参加者、下段：AI検出器。下位パフォーマー（Q1）が過信し、上位パフォーマー（Q4）が過小信頼に向かうダニング・クルーガー効果が確認できる。(A)DF40人間、(B)CharadesDF人間、(C)DF40 AI、(D)CharadesDF AI。</span>
+<span class="en-only"><strong>Figure 7:</strong> Overconfidence score by performance quartile for humans (top) and AI detectors (bottom). Red = overconfident, green = underconfident. Poor performers (Q1) are overconfident while top performers (Q4) trend underconfident, consistent with the Dunning-Kruger effect. (A) DF40 humans, (B) CharadesDF humans, (C) DF40 AI, (D) CharadesDF AI.</span>
+</div>
+</div>
+</section>
+<section>
+<h2 class="ja-only">補足：ビデオレベル精度分布</h2>
+<h2 class="en-only">Supplementary: Video-Level Accuracy Distributions</h2>
+<div class="figure">
+<img alt="DF40ビデオレベル精度分布" src="images/fig-09.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図8A：</strong> DF40データセットにおけるビデオレベルの精度分布。各データ点は1本のビデオに対する正確分類率を表す（全参加者またはAI検出器の集計）。人間（μ=0.742, σ=0.225）はAI（μ=0.610, σ=0.141）より広い分散を示す。</span>
+<span class="en-only"><strong>Figure 8A:</strong> Distribution of video-level accuracy on DF40. Each data point is the proportion of correct classifications for a single video. Humans (μ=0.742, σ=0.225) show broader variance than AI (μ=0.610, σ=0.141).</span>
+</div>
+</div>
+<div class="figure">
+<img alt="CharadesDFビデオレベル精度分布" src="images/fig-10.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図8B：</strong> CharadesDFデータセットにおけるビデオレベルの精度分布。人間（μ=0.786, σ=0.194）はAI（μ=0.537, σ=0.160）を大幅に上回り、AIは0.5付近に集中。</span>
+<span class="en-only"><strong>Figure 8B:</strong> Distribution of video-level accuracy on CharadesDF. Humans (μ=0.786, σ=0.194) substantially outperform AI (μ=0.537, σ=0.160), with AI concentrated near chance level.</span>
+</div>
+</div>
+</section>
+<section>
+<h2 class="ja-only">RQ5：人口統計学的予測因子</h2>
+<h2 class="en-only">RQ5: Demographic Predictors</h2>
+<p class="ja-only">
+        年齢・性別・技術習熟度・SNS使用頻度・ディープフェイク知識・以前の暴露経験・自己申告の自信のいずれも、FDR補正後には検出精度を有意に予測しなかった（唯一の例外：CharadesDFで教育レベルが負の相関を示したが、DF40では再現されず偶発的所見の可能性）。人口統計的特性よりも、知覚感受性・注意力・特定訓練などの要因が重要と考えられる。
+      </p>
+<p class="en-only">
+        Age, gender, tech savviness, social media usage, deepfake familiarity, prior exposure, and self-reported confidence did not significantly predict detection accuracy after FDR correction (the sole exception—education negatively predicting CharadesDF accuracy—did not replicate on DF40). Detection ability appears to depend more on perceptual sensitivity and specific training than on general demographics.
+      </p>
+</section>
+<section>
+<h2 class="ja-only">補足：品質特徴ごとのF1・AUC曲線</h2>
+<h2 class="en-only">Supplementary: F1 and AUC by Quality Features</h2>
+<div class="figure">
+<img alt="品質要因と検出F1の関係" src="images/fig-11.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図9：</strong> 品質要因ごとの検出F1曲線。DF40（上段）とCharadesDF（下段）。(A)バウンディングボックス面積比、(B)SNR、(C)IOD、(D)コントラスト、(E)色バランス。破線縦線は人間-AIの交差点を示す。ハイブリッドアンサンブルがすべての条件で最高性能を達成。</span>
+<span class="en-only"><strong>Figure 9:</strong> Detection F1 as a function of quality features for DF40 (top) and CharadesDF (bottom). (A) Bounding box area ratio, (B) SNR, (C) IOD, (D) Contrast, (E) Color balance. Dashed vertical lines indicate human-AI crossovers. Hybrid ensembles achieve top F1 performance across all conditions.</span>
+</div>
+</div>
+<div class="figure">
+<img alt="品質要因と検出AUCの関係" src="images/fig-12.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図10：</strong> 品質要因ごとの検出AUC曲線。DF40（上段）とCharadesDF（下段）。(A)バウンディングボックス面積比、(B)SNR、(C)IOD、(D)コントラスト、(E)色バランス。ハイブリッドアンサンブルが品質条件によらず一貫して高いAUCを達成している。</span>
+<span class="en-only"><strong>Figure 10:</strong> Detection AUC as a function of quality features for DF40 (top) and CharadesDF (bottom). (A) Bounding box area ratio, (B) SNR, (C) IOD, (D) Contrast, (E) Color balance. Hybrid ensembles consistently achieve the highest AUC regardless of quality conditions.</span>
+</div>
+</div>
+</section>
+<section>
+<h2 class="ja-only">ディスカッションと含意</h2>
+<h2 class="en-only">Discussion and Implications</h2>
+<p class="ja-only">
+        本研究の最も重要な発見は、「AI検出器を主役とする現在のディープフェイク検出パラダイム」への根本的な疑問提起だ。特にCharadesDFのような低〜中品質のユーザー生成コンテンツにおいて、AI検出器は分布シフトに対して脆弱であり、ほぼ偶然レベルのパフォーマンスに崩壊した。これはベンチマーク動画で測定された性能が現実世界に転用できないことを意味する。
+      </p>
+<p class="en-only">
+        The most important finding is a fundamental challenge to the AI-centric deepfake detection paradigm. On low-to-medium quality user-generated content (CharadesDF), AI detectors are vulnerable to distribution shift and collapse to near-chance performance, demonstrating that benchmark accuracy does not transfer to real-world conditions.
+      </p>
+<p class="ja-only">
+        人間はより汎化可能な知覚的・認知的戦略を使い、様々な条件に対応できた。そしてハイブリッドアンサンブルは、この相補性を活用して壊滅的エラーをゼロにした。コンテンツモデレーションへの実践的示唆は明確だ：AIを初期スクリーニングに使い、不確かな高リスクケースを人間のレビューにルーティングするアーキテクチャが最も堅牢である。
+      </p>
+<p class="en-only">
+        Humans leverage more generalizable perceptual and cognitive strategies across contexts. Hybrid ensembles exploit this complementarity to eliminate catastrophic errors. The practical implication for content moderation: use AI for initial screening and route uncertain or high-stakes cases to human review.
+      </p>
+<p class="ja-only">
+        信頼度キャリブレーションに関する発見は、人間・AI双方の信頼度スコアを無批判に信頼すべきでないことを示唆する。ダニング・クルーガー効果が存在するため、低パフォーマーの高い自信を鵜呑みにしてはならない。また人口統計的特性が精度を予測しないことは、介入設計が単なる啓発ではなく、知覚・認知スキルの訓練に焦点を当てるべきであることを示唆する。
+      </p>
+<p class="en-only">
+        Confidence calibration findings suggest that neither human nor AI confidence scores should be trusted uncritically. The Dunning-Kruger effect means high confidence from poor performers should not be taken as reliable. The lack of demographic predictors suggests interventions should focus on developing specific perceptual and cognitive skills rather than simply raising awareness.
+      </p>
+</section>
+<section class="conclusion">
+<h2 class="ja-only">結論</h2>
+<h2 class="en-only">Conclusion</h2>
+<p class="ja-only">
+        ディープフェイク検出において、低〜中品質のリアルな動画では人間がAI検出器を大きく上回る。最善のアプローチは「より高度な機械学習」ではなく、「相補的な強みを活かした人間とAIのアンサンブル」だ。ハイブリッドアンサンブルは高信頼エラーを完全に排除でき、リアルワールドのコンテンツモデレーション・法的手続き・市民コンテキストにおける実用的な解として有望である。
+      </p>
+<p class="en-only">
+        For deepfake detection of realistic low-to-medium quality videos, humans substantially outperform state-of-the-art AI detectors. The optimal approach is not more sophisticated machine learning, but rather hybrid human-AI ensembles that exploit complementary strengths. Such ensembles completely eliminate catastrophic errors and offer a practical path for real-world content moderation, legal proceedings, and civic contexts.
+      </p>
+</section>
+</article>
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 2 : ( Left ) Overview. Given multiple images of a subject, we extract image tokens from full-body images and face crops, and geometric tokens from a template mesh. The LCA encoder alternates image-only, geometry-only, and multimodal attention to fuse information across streams. Our decoders, canonical and pose-dependent, predict Gaussian attributes, which are skinned via linear blend skinning (LBS) and rendered to novel views. Training uses photometric reconstruction losses. ( Right ) Pretraining vs. Post-Training. LCA pretrains on large-scale, unconstrained monocular videos of single subjects with mixed (mid/low) quality, then post-trains on high-quality, multi-view studio captures. Pretraining drives broad generalization whereas post-training improves fidelity and 3D completeness."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 3 : Node-Based Deformation Model. We use a flexible two-level learnable deformation model to adapt skinning weights learning for post-training."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 4 : Pretraining vs. Post-Training. Qualitative comparison of models trained on multiple data sources and training strategies."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 5 : Qualitative Comparison with State-of-the-Art Methods. LCA outperforms in both multi-view and monocular settings."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 6 : Attention Map Visualization. Post-training yields cleaner semantic correspondences in last-layer attention maps between geometric and image tokens. The selected geometric tokens on the mesh are shown in red."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-06.png"
+    ],
+    "caption": "Figure 7 : Loose Garment Support (LGS). ( Left ) Frontal view of the input condition. ( Middle ) Post-trained LCA avatar without loose garment support, while the general shape is recovered, skirts behave like pants when moving. ( Right ) LCA with loose garment support produces plausible animations without splitting garments."
+  },
+  {
+    "num": 16,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-07.png",
+      "fig-08.png",
+      "fig-09.png",
+      "fig-10.png",
+      "fig-11.png",
+      "fig-12.png",
+      "fig-13.png",
+      "fig-14.png",
+      "fig-15.png",
+      "fig-16.png"
+    ],
+    "caption": "Figure 8 : Relightable LCA. We demonstrate relighting under HDRI environment maps and point lights, alongside the recovered intrinsic properties of the avatar."
+  },
+  {
+    "num": 17,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-17.png"
+    ],
+    "caption": "Figure S1 : PCA of Geometric Token Features. Visualization of the feature space distributions produced by models trained with different strategies. Green points denote studio-captured subjects, while red points denote in-the-wild subjects."
+  },
+  {
+    "num": 18,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-18.png"
+    ],
+    "caption": "Figure S2 : Qualitative Comparison with Alternative Paradigms. Comparison with Wan-Animate [ 13 ] (2D video diffusion) and GUAVA [ 73 ] (upper-body 3D Gaussian avatar)."
+  }
+]

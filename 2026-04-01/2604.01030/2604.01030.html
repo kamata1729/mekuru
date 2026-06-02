@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Diff3R: Feed-forward 3D Gaussian Splatting with Uncertainty-aware Differentiable Optimization</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2604.01030 | 3D Computer Vision | 2026-04-01</div>
+    <h1>Diff3R: Feed-forward 3D Gaussian Splatting with Uncertainty-aware Differentiable Optimization</h1>
+    <div class="subtitle">
+      <span class="ja-only">テスト時最適化を訓練ループに組み込み、過学習に強い3DGS初期値を自動で学習する</span>
+      <span class="en-only">Training feed-forward 3DGS to predict optimization-aware initializations via differentiable bilevel optimization</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Yueh-Cheng Liu, Jozef Hladký, Matthias Nießner, Angela Dai（Technical University of Munich / Huawei Technologies Switzerland）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">3D Gaussian Splatting</span>
+      <span class="tag">Novel View Synthesis</span>
+      <span class="tag">Bilevel Optimization</span>
+      <span class="tag">Implicit Gradients</span>
+      <span class="tag">Uncertainty Modeling</span>
+      <span class="tag">Sparse-View Reconstruction</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2604.01030</span>
+      <div class="paper-info-text">
+        <h3>Diff3R: Feed-forward 3D Gaussian Splatting with Uncertainty-aware Differentiable Optimization</h3>
+        <p>Technical University of Munich / Huawei Technologies Switzerland | 3D Vision / Neural Rendering | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">+0.27 dB</div>
+        <div class="stat-label"><span class="ja-only">RE10K PSNR向上（姿勢あり）</span><span class="en-only">PSNR gain on RE10K (pose-given)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">+0.76 dB</div>
+        <div class="stat-label"><span class="ja-only">RE10K PSNR向上（姿勢なし）</span><span class="en-only">PSNR gain on RE10K (pose-free)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">+0.35 dB</div>
+        <div class="stat-label"><span class="ja-only">ScanNet++ PSNR向上</span><span class="en-only">PSNR gain on ScanNet++</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0</div>
+        <div class="stat-label"><span class="ja-only">テスト時の追加コスト</span><span class="en-only">Extra cost at test time</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>
+        3D Gaussian Splatting（3DGS）には大きく2つの流れがある。フィードフォワードモデルはスパースな入力から高速に推定できるが、高周波の細部が失われがち。一方、シーンごとの最適化は高品質だが時間がかかる。
+      </p>
+      <p>
+        Diff3R はこの両者を接続する手法だ。テスト時最適化（TTO）を訓練ループそのものに組み込み、「ゼロショットで綺麗な予測をする」のではなく「TTO後に最も良くなる初期値を予測する」ようにネットワークを訓練する。さらに、各Gaussianパラメータに対して学習可能な不確かさ重みを同時に予測することで、スパース入力での過学習を適応的に防ぐ。
+      </p>
+      <p>
+        最適化ステップを展開せずにバックプロパゲーションするため、陰関数定理（IFT）とGauss-Newton近似を組み合わせた解析的な勾配計算を導入し、行列フリーのPCGソルバーで線形系を解く。この定式化は既存のフィードフォワード3DGSアーキテクチャに付加するだけで機能し、姿勢あり・姿勢なし両設定に対応する。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        3D Gaussian Splatting (3DGS) has two dominant directions: feed-forward models offer fast inference from sparse views but tend to miss high-frequency details, while per-scene optimization achieves high quality at substantial computational cost.
+      </p>
+      <p>
+        Diff3R bridges these by embedding test-time optimization (TTO) directly into the training loop. Rather than training a network to produce the best zero-shot result, the network learns to predict an initialization that yields the best output <em>after</em> optimization. Learnable per-Gaussian uncertainty weights are predicted alongside the Gaussian parameters to adaptively prevent overfitting in under-constrained sparse-view settings.
+      </p>
+      <p>
+        Backpropagation through the optimization steps is made efficient via the Implicit Function Theorem combined with a Gauss-Newton Hessian approximation, solved with a matrix-free PCG solver. The resulting optimization layer is model-agnostic and slots into existing feed-forward 3DGS architectures for both pose-given and pose-free settings.
+      </p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">TTO後の品質を訓練目標にすることで、過学習しにくい初期値を学習できる。陰関数定理により最適化を展開せずにグラジェントを解析的に計算するため、メモリ効率が高い。</span>
+      <span class="en-only">By making post-optimization quality the training objective and computing gradients analytically via the Implicit Function Theorem (no unrolling), the network learns overfitting-resistant initializations memory-efficiently.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>スパースビュー（2〜4枚程度）からの新規視点合成では、フィードフォワード3DGSにそのままTTOをかけると深刻な問題が起きる。</p>
+    </div>
+    <div class="en-only">
+      <p>In sparse-view novel view synthesis (2–4 images), directly applying TTO to feed-forward 3DGS predictions leads to two serious failure modes.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">フィードフォワードの限界：ぼやけた予測</span><span class="en-only">Feed-forward limitation: blurry predictions</span></h4>
+        <p><span class="ja-only">フィードフォワードモデルは学習済みの事前知識に依存するため、シーン固有の高周波詳細の再現が苦手で、出力がぼやける。</span><span class="en-only">Feed-forward models rely on learned priors and struggle with scene-specific high-frequency details, resulting in over-smoothed renderings.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">TTO時の壊滅的な過学習</span><span class="en-only">Catastrophic overfitting during TTO</span></h4>
+        <p><span class="ja-only">スパース入力に対してTTOをかけると、少ない文脈視点を完璧に再現しようとGaussianが変形し、新規視点での品質が著しく劣化する。フローターや視点依存アーティファクトが生じる。</span><span class="en-only">Standard TTO on sparse views causes Gaussians to perfectly fit the context views while corrupting the underlying geometry, producing floaters and view-dependent artifacts that destroy novel-view quality.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">一様な正則化の不足</span><span class="en-only">Inadequate uniform regularization</span></h4>
+        <p><span class="ja-only">TTOに大域スカラーの近傍項を加えることはできるが、シーン内で信頼度が均一でない予測に対して、単一の正則化強度では対処しきれない。</span><span class="en-only">Adding a global proximal term to TTO is insufficient because confidence varies across the scene—a single regularization strength cannot handle heterogeneous prediction reliability.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">最適化の展開によるメモリ爆発</span><span class="en-only">Memory explosion from unrolling optimization</span></h4>
+        <p><span class="ja-only">TTO後の品質を訓練目標にするためにはTTOステップを通じたバックプロパゲーションが必要だが、ステップを展開すると中間値をすべて保持するため大規模3DGSでは非現実的なメモリを要する。</span><span class="en-only">To train toward post-TTO quality, backpropagation through optimization steps is required. Unrolling all steps requires storing all intermediate values—impractical for the massive parameter space of 3DGS.</span></p>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="Optimization-Aware 3D Gaussian Splatting">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 1.</strong> (a) 標準フィードフォワード3DGSはGaussianパラメータを直接予測するためぼやけた新規視点を生成し、TTO適用時にはスパース設定での過学習により悪化する。(b) Diff3Rは陰的勾配を用いて最適化プロセスそのものを通じて訓練し、TTO後の品質が高くなるような初期値を学習する。</span>
+        <span class="en-only"><strong>Figure 1.</strong> (a) Standard feed-forward 3DGS predicts Gaussian parameters directly, producing blurry novel views, and degrades further under TTO in sparse settings due to overfitting. (b) Diff3R trains through the optimization process via implicit gradients to learn an initialization tailored for high-quality post-optimization rendering.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">双レベル最適化フレームワーク</span><span class="en-only">Bilevel Optimization Framework</span></strong>
+          <p><span class="ja-only">テスト時最適化を訓練ループに埋め込み、TTO後の新規視点品質を直接最大化するように学習する。フィードフォワードネットワークが出力する初期値は、ゼロショット予測ではなく最適化に適した出発点として機能する。</span><span class="en-only">Embeds test-time optimization inside the training loop, directly maximizing post-TTO novel-view quality. The feed-forward network's output serves as an optimization-ready initialization rather than a zero-shot prediction.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">行列フリーの陰的勾配計算</span><span class="en-only">Matrix-free Implicit Gradient Computation</span></strong>
+          <p><span class="ja-only">陰関数定理とGauss-Newton近似を組み合わせ、最適化ステップの展開なしに収束点での解析的勾配を計算する。線形系 $(J^\top J + \text{diag}(\boldsymbol{\Lambda}))v = \nabla_{\Theta^*}\mathcal{L}_\text{outer}$ をPCGで解くことでメモリ効率の良いエンドツーエンド訓練を実現する。</span><span class="en-only">Combines the Implicit Function Theorem with Gauss-Newton approximation to compute exact analytical gradients at convergence without unrolling optimization steps. A matrix-free PCG solver handles the resulting linear system, enabling memory-efficient end-to-end training.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">適応的不確かさ正則化</span><span class="en-only">Adaptive Uncertainty Regularization</span></strong>
+          <p><span class="ja-only">フィードフォワードネットワークがGaussianパラメータと同時に、各パラメータ固有の正則化重み $\boldsymbol{\Lambda}$ を予測する。高確信度の予測は強く初期値に拘束し、不確かな予測は自由に適応させることで、スパース設定でのTTO過学習を防ぐ。</span><span class="en-only">The feed-forward network simultaneously predicts per-parameter regularization weights $\boldsymbol{\Lambda}$ alongside the Gaussian parameters. High-confidence predictions are strongly anchored to their initialization, while uncertain ones adapt freely, preventing overfitting under sparse supervision.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">モデル非依存な設計</span><span class="en-only">Model-agnostic Design</span></strong>
+          <p><span class="ja-only">提案する最適化層は既存のフィードフォワード3DGSアーキテクチャに対して後付けで統合できる。姿勢ありはDepthSplat、姿勢なしはDepth Anything v3をベースに実装し、両設定でベースラインを上回る性能を達成した。</span><span class="en-only">The proposed optimization layer integrates into existing feed-forward 3DGS architectures as a plug-in. Built on DepthSplat (pose-given) and Depth Anything v3 (pose-free), the approach outperforms baselines in both settings.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="Overview of Uncertainty-Aware Differentiable 3DGS Framework">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 2.</strong> フレームワーク全体の概要。スパースな文脈視点を入力とし、フィードフォワードネットワークが初期Gaussianパラメータ $\Theta_0$ と不確かさ重み $\boldsymbol{\Lambda}$ を同時に予測する。微分可能な最適化層が $\Theta_0$ を $\Theta^*$ に精緻化し、PCGを用いた陰的勾配で外ループの損失をバックプロパゲーションする。</span>
+        <span class="en-only"><strong>Figure 2.</strong> Overview of the framework. Given sparse context views, the feed-forward network jointly predicts initial Gaussian parameters $\Theta_0$ and uncertainty weights $\boldsymbol{\Lambda}$. The differentiable optimization layer refines $\Theta_0$ to $\Theta^*$, and the outer loss is backpropagated via implicit gradients computed with a PCG solver.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">双レベル最適化</span><span class="en-only">Bilevel Optimization</span></h3>
+
+    <div class="ja-only">
+      <p>
+        訓練は2段階の最適化から構成される。<strong>内ループ</strong>では、フィードフォワード予測 $\Theta_0$ を出発点として、文脈視点に対する光度損失と近傍項の和を最小化することで $\Theta^*$ を得る。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        Training consists of two nested optimization loops. The <strong>inner loop</strong> refines the feed-forward prediction $\Theta_0$ by minimizing a photometric loss plus a proximal term against the context views to produce $\Theta^*$.
+      </p>
+    </div>
+
+    <div class="math-block">
+      $$\mathcal{L}_{\text{inner}}(\Theta) = \frac{1}{2}\|r(\Theta)\|_2^2 + \frac{1}{2}(\Theta - \Theta_0)^\top \text{diag}(\boldsymbol{\Lambda})(\Theta - \Theta_0)$$
+    </div>
+
+    <div class="ja-only">
+      <p>
+        <strong>外ループ</strong>は最適化後の $\Theta^*$ を使った新規視点レンダリングの品質でフィードフォワードネットワーク重み $\phi$ を更新する。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        The <strong>outer loop</strong> updates the feed-forward network weights $\phi$ by penalizing novel-view rendering errors using the optimized parameters $\Theta^*$.
+      </p>
+    </div>
+
+    <div class="math-block">
+      $$\mathcal{L}_{\text{outer}}(\Theta^*) = \mathcal{L}_{\text{mse}}(f(\Theta^*), I_{nv}) + \lambda_{\text{lpips}}\mathcal{L}_{\text{LPIPS}}(f(\Theta^*), I_{nv})$$
+    </div>
+
+    <h3><span class="ja-only">陰的勾配による効率的なバックプロパゲーション</span><span class="en-only">Efficient Backpropagation via Implicit Gradients</span></h3>
+
+    <div class="ja-only">
+      <p>
+        ネットワーク重みを更新するには連鎖律により $\partial\Theta^*/\partial\Theta_0$ を計算する必要がある。最適化ステップを展開することは可能だが、数百万パラメータを持つ3DGSでは非現実的なメモリを消費する。
+      </p>
+      <p>
+        Diff3Rは収束点での最適性条件 $\nabla_\Theta \mathcal{L}_{\text{inner}}(\Theta^*) = 0$ に陰関数定理を適用することで、この行列を解析的に求める。Gauss-Newton近似でヘッセ行列を $J^\top J$ で近似し、補助ベクトル $v$ を用いた線形系に変換する。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        Updating network weights requires computing $\partial\Theta^*/\partial\Theta_0$ via the chain rule. Unrolling optimization steps is memory-prohibitive for 3DGS with millions of parameters.
+      </p>
+      <p>
+        Diff3R applies the Implicit Function Theorem to the optimality condition $\nabla_\Theta \mathcal{L}_{\text{inner}}(\Theta^*) = 0$ to derive this Jacobian analytically. The Hessian is approximated via Gauss-Newton as $J^\top J$, leading to a linear system solved with auxiliary vector $v$.
+      </p>
+    </div>
+
+    <div class="math-block">
+      $$(J^\top J + \text{diag}(\boldsymbol{\Lambda}))v = \nabla_{\Theta^*}\mathcal{L}_{\text{outer}}$$
+    </div>
+
+    <div class="ja-only">
+      <p>
+        この行列は対称正定値なのでPCGで効率的に解ける。最終的なネットワークへの勾配は $\nabla_{\Theta_0}\mathcal{L}_{\text{outer}} = \boldsymbol{\Lambda} \odot v$ で与えられる。行列を明示的に構築する必要がなく、3DGS-LMの効率的なCUDAカーネルを流用できる。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        Since $(J^\top J + \text{diag}(\boldsymbol{\Lambda}))$ is symmetric positive-definite, PCG solves it efficiently without forming the matrix explicitly. The gradient passed back to the network is $\nabla_{\Theta_0}\mathcal{L}_{\text{outer}} = \boldsymbol{\Lambda} \odot v$, and efficient CUDA kernels from 3DGS-LM are reused.
+      </p>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">手法の直感</span><span class="en-only">Method Intuition</span></div>
+      <span class="ja-only">$\lambda \to \infty$ のとき最適化がほぼ起きず、勾配はネットワーク出力に直接流れる（通常の訓練）。$\lambda \to 0$ のとき最適化が自由で、初期値への依存が消え、勾配も消滅する。Diff3Rはこの間の適切なバランスをパラメータごとの不確かさ重みで学習する。</span>
+      <span class="en-only">When $\lambda \to \infty$, optimization barely moves and gradients flow directly to network outputs (normal training). When $\lambda \to 0$, optimization runs freely and the outcome becomes independent of initialization, causing gradients to vanish. Diff3R learns per-parameter uncertainty weights that strike the right balance.</span>
+    </div>
+
+    <h3><span class="ja-only">不確かさ重みの学習</span><span class="en-only">Learning Uncertainty Weights</span></h3>
+
+    <div class="ja-only">
+      <p>
+        不確かさ重み $\boldsymbol{\Lambda}$ の勾配は $\nabla_{\boldsymbol{\Lambda}}\mathcal{L}_{\text{outer}} = -v \odot (\Theta^* - \Theta_0)$ で与えられる。外ループの望ましい更新方向 $v$ とTTO中の実際の移動 $\Theta^* - \Theta_0$ が同方向なら積は正になり、勾配は負となって $\boldsymbol{\Lambda}$ を下げる。つまり、そのパラメータの正則化を弛め、次回のTTOでより自由に動けるようにする。この仕組みで、ネットワークは新規視点監督だけから各パラメータの不確かさを学習する。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        The gradient for uncertainty weights is $\nabla_{\boldsymbol{\Lambda}}\mathcal{L}_{\text{outer}} = -v \odot (\Theta^* - \Theta_0)$. When the outer-loop's desired update direction $v$ aligns with the actual TTO movement $\Theta^* - \Theta_0$, the gradient is negative and reduces $\boldsymbol{\Lambda}$—relaxing the penalty and granting that parameter more freedom in future optimization. Through this mechanism, the network learns per-parameter uncertainty purely from novel-view supervision.
+      </p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="Visualization of learned uncertainty weights">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 5.</strong> 学習された不確かさ重みの可視化。Input 1にしか見えない左側3分の1の領域（Input 2から見えない）に対して、ネットワークは監督なしで高い固定重みを自動的に予測する。これによりTTO時の過学習が防がれる。</span>
+        <span class="en-only"><strong>Figure 5.</strong> Visualization of learned uncertainty weights. For the left third of Input 1 (not visible in Input 2), the network automatically predicts high anchoring weights without explicit supervision, preventing overfitting during TTO.</span>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">実装の詳細</span><span class="en-only">Implementation Details</span></div>
+      <span class="ja-only">DPTヘッドの中間特徴量から小さなMLPで $\boldsymbol{\Lambda}$ を予測する。訓練は2段階：まず微分可能最適化なしの外ループのみで事前訓練し、次に内ループのTTOを有効化してDPTヘッドと不確かさモジュールをファインチューニングする。補助損失（重み0.1）を初期予測 $\Theta_0$ にも課して退化を防ぐ。</span>
+      <span class="en-only">A small MLP predicts $\boldsymbol{\Lambda}$ from DPT head intermediate features. Training proceeds in two stages: first pre-training with only the outer loop (no differentiable optimization), then fine-tuning the DPT head and uncertainty modules with TTO enabled. An auxiliary loss (weight 0.1) on $\Theta_0$ prevents degenerate initializations.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <h3><span class="ja-only">姿勢あり設定：RealEstate10K</span><span class="en-only">Pose-given Setting: RealEstate10K</span></h3>
+
+    <div class="ja-only">
+      <p>
+        2視点入力でRE10Kを評価した。TTO前後のPSNR・SSIM・LPIPSを各ベースラインと比較する。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        Evaluated on RE10K with two input views. PSNR, SSIM, and LPIPS are reported before and after TTO for each baseline.
+      </p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2"><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th colspan="2">PSNR ↑</th>
+            <th colspan="2">SSIM ↑</th>
+            <th colspan="2">LPIPS ↓</th>
+          </tr>
+          <tr>
+            <th><span class="ja-only">前</span><span class="en-only">Before</span></th>
+            <th><span class="ja-only">後</span><span class="en-only">After</span></th>
+            <th><span class="ja-only">前</span><span class="en-only">Before</span></th>
+            <th><span class="ja-only">後</span><span class="en-only">After</span></th>
+            <th><span class="ja-only">前</span><span class="en-only">Before</span></th>
+            <th><span class="ja-only">後</span><span class="en-only">After</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>PixelSplat</td>
+            <td>25.856</td>
+            <td>26.144 (+0.288)</td>
+            <td>0.848</td>
+            <td>0.854</td>
+            <td>0.150</td>
+            <td>0.145</td>
+          </tr>
+          <tr>
+            <td>MVSplat</td>
+            <td>26.654</td>
+            <td>26.649 (−0.005)</td>
+            <td>0.864</td>
+            <td>0.866</td>
+            <td>0.132</td>
+            <td>0.131</td>
+          </tr>
+          <tr>
+            <td>DepthSplat</td>
+            <td>27.665</td>
+            <td>27.694 (+0.029)</td>
+            <td>0.886</td>
+            <td>0.888</td>
+            <td>0.117</td>
+            <td>0.116</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>Ours (Diff3R)</strong></td>
+            <td>27.675</td>
+            <td><strong>27.949 (+0.274)</strong></td>
+            <td>0.887</td>
+            <td><strong>0.891</strong></td>
+            <td>0.116</td>
+            <td><strong>0.112</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>
+        DepthSplat はTTO後の改善がわずか +0.03 dB にとどまるのに対し、Diff3R は +0.27 dB の改善を達成する。ゼロショット性能はほぼ同等だが、TTO後の最終スコアで差がつく。これは、Diff3R の初期値が最適化に適した形になっているためだ。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        DepthSplat gains only +0.03 dB after TTO, whereas Diff3R achieves +0.27 dB. Zero-shot performance is nearly identical, but the gap emerges after optimization—demonstrating that Diff3R's initialization is specifically shaped for downstream refinement.
+      </p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="Qualitative results on RE10K">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 3.</strong> RE10Kの定性比較（姿勢あり、2視点）。拡大領域に示すとおり、Diff3Rはより鮮明な出力を生成し、入力視点の露出ノイズに対しても適応的な正則化のおかげで頑健だ。</span>
+        <span class="en-only"><strong>Figure 3.</strong> Qualitative comparison on RE10K (pose-given, 2 views). As shown in the zoomed regions, Diff3R produces sharper results and is robust to exposure noise in the input views due to adaptive regularization.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">姿勢なし設定：RE10K・ScanNet++</span><span class="en-only">Pose-free Setting: RE10K & ScanNet++</span></h3>
+
+    <div class="ja-only">
+      <p>
+        4視点入力の姿勢なし設定では、AnySplatがTTO後にPSNRが −0.22 dB 下がる（壊滅的過学習）のに対し、Diff3Rは +0.76 dB を達成する。ScanNet++ DLSRでは DA3 に対して +0.35 dB の改善を達成した。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        In the pose-free 4-view setting, AnySplat suffers a −0.22 dB drop after TTO (catastrophic overfitting), while Diff3R achieves +0.76 dB. On ScanNet++ DSLR, Diff3R improves over DA3 by +0.35 dB after optimization.
+      </p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="Qualitative results on ScanNet++">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 4.</strong> ScanNet++の定性比較（姿勢なし、4視点）。Diff3RはDA3と比較して最適化後のアーティファクトを減らし、鮮明なレンダリングを提供する。</span>
+        <span class="en-only"><strong>Figure 4.</strong> Qualitative comparison on ScanNet++ (pose-free, 4 views). Diff3R reduces artifacts after optimization and provides sharper renderings compared to DA3.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">アブレーション</span><span class="en-only">Ablation Study</span></h3>
+
+    <div class="ja-only">
+      <p>
+        RE10K・姿勢あり・2視点での各コンポーネントの寄与を検証した。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        Ablation on RE10K (pose-given, 2 views) to quantify the contribution of each component.
+      </p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">設定</span><span class="en-only">Setting</span></th>
+            <th><span class="ja-only">PSNR（前）</span><span class="en-only">PSNR (before)</span></th>
+            <th><span class="ja-only">PSNR（後）</span><span class="en-only">PSNR (after)</span></th>
+            <th><span class="ja-only">改善量</span><span class="en-only">Gain</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>(a) DepthSplat（ベース）</td>
+            <td>27.665</td>
+            <td>27.694</td>
+            <td>+0.029</td>
+          </tr>
+          <tr>
+            <td>(b) Ours w/o $\mathcal{L}_\text{proximal}$</td>
+            <td>27.675</td>
+            <td>27.828</td>
+            <td>+0.153</td>
+          </tr>
+          <tr>
+            <td>(c) Ours w/o $\Lambda$（固定スカラー）</td>
+            <td>27.630</td>
+            <td>27.746</td>
+            <td>+0.116</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>(d) <strong>Ours（フル）</strong></td>
+            <td>27.675</td>
+            <td><strong>27.949</strong></td>
+            <td><strong>+0.274</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>
+        近傍項なし（b）では最適化がより自由になり、過学習の抑制が弱まる。学習可能な $\Lambda$ の代わりに固定スカラー（c）を使うと最適化が保守的すぎになり改善幅が小さくなる。両コンポーネントが揃って初めて最大の改善が得られる。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        Without the proximal term (b), optimization runs more freely but suffers more overfitting. With a fixed scalar instead of learnable $\Lambda$ (c), optimization becomes too conservative. Both components are needed for the full +0.274 dB gain.
+      </p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="More qualitative results on RE10K">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 6.</strong> RE10Kでの追加定性結果。予測された不確かさ重みは最適化中に非重複領域での変化をペナルティする。Diff3Rはゼロショットでは若干劣る初期予測でも、最適化後により高品質な出力を生む。</span>
+        <span class="en-only"><strong>Figure 6.</strong> Additional qualitative results on RE10K. Learned uncertainty weights implicitly penalize changes in non-overlapping regions during optimization. Diff3R's initializations may appear slightly worse zero-shot but consistently yield higher quality after optimization.</span>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">訓練コスト</span><span class="en-only">Training Cost</span></div>
+      <span class="ja-only">双レベル訓練により1ステップの訓練時間は通常フィードフォワードの4〜5倍になる（フォワードパスのTTO実行が追加時間の65%を占める）。ただしテスト時の実行時間は増加しない。</span>
+      <span class="en-only">Bilevel training increases per-step training time by 4–5× compared to standard feed-forward training (the forward-pass TTO execution accounts for 65% of the extra time). Test-time runtime is unchanged.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>
+        Diff3Rはフィードフォワード3DGSとテスト時最適化の間を接続する新しいフレームワークだ。陰関数定理とGauss-Newton近似を組み合わせた解析的勾配計算により、3DGS最適化を展開せずに通じてバックプロパゲーションできる。各Gaussianパラメータに対する学習可能な正則化重みが、スパース入力での過学習を適応的に抑える。
+      </p>
+      <p>
+        姿勢あり設定ではRE10Kで +0.27 dB、姿勢なし設定ではRE10Kで +0.76 dB・ScanNet++で +0.35 dB のPSNR改善を達成した。訓練コストは増大するものの、テスト時の実行時間は据え置きのまま、TTO後の品質を一貫して向上させる。
+      </p>
+    </div>
+    <div class="en-only">
+      <p>
+        Diff3R connects feed-forward 3DGS with test-time optimization through a differentiable bilevel training framework. Analytical gradient computation via the Implicit Function Theorem and Gauss-Newton approximation enables backpropagation through 3DGS optimization without unrolling. Learnable per-parameter regularization weights adaptively prevent overfitting under sparse-view supervision.
+      </p>
+      <p>
+        The method achieves +0.27 dB PSNR gain on RE10K (pose-given), +0.76 dB on RE10K (pose-free), and +0.35 dB on ScanNet++ after TTO. Training cost increases by 4–5×, but test-time runtime is unchanged.
+      </p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">今後の方向性</span><span class="en-only">Future Directions</span></div>
+      <span class="ja-only">著者らは3DGS SLAM（オンザフライの精緻化）や動的4Dシーン・一時的物体への拡張を今後の研究方向として挙げている。提案フレームワークはモデル非依存であり、他のフィードフォワード3DGSアーキテクチャへの適用も期待できる。</span>
+      <span class="en-only">The authors point to 3DGS SLAM (on-the-fly refinement) and extension to dynamic 4D scenes and transient objects as future directions. The model-agnostic framework also invites integration with other feed-forward 3DGS architectures.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

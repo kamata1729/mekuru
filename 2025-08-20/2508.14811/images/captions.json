@@ -1,0 +1,154 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1: Compared with prior 3D editing approaches, Tinker removes the necessity of labor-intensive per-scene fine-tuning–—whether for generating multi-view-consistent edited inputs for 3DGS optimization or for preserving consistency through scene-specific training.Moreover, Tinker is capable of performing both object-level and scene-level 3D editing, and achieves high-quality results in few-shot as well as one-shot settings. Please\nrefer to Figures S4 , S5 , S6 , S7 for more compelling visualizations."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2: (a) FLUX Kontext achieves multi-view consistent image editing by horizontally concatenating two images and editing them jointly. Although it ensures consistency between the concatenated image pair, significant inconsistencies remain across different image pairs.\n(b) We also evaluated whether FLUX Kontext can edit one half of the concatenated image by referencing the other half. The results demonstrate that the model lacks this capability."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3: Overview of our editing process. We first apply our multi-view consistent editing model to obtain coherent sparse views. Leveraging depth constraints from the rendered results, we generate a large number of consistent edited images. The edited images are used to optimize the 3DGS to achieve high-quality 3D editing."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 4: (a) We leverage the base FLUX Kontext model to generate a large number of consistent image pairs and discard the inconsistent and fail-to-edit results.\n(b) The data generated in (a) is used to fine-tune the model. Specifically, we horizontally concatenate the input image and an edited image, and train the model using LoRA to learn how to perform referring-based editing."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 5: We build our Scene Completion Model on top of WAN2.1. In this figure, contours with the same color indicate the elements using the same positional embedding. During training, we compute the flow matching loss only between the model’s outputs corresponding to the noisy latents and the target video."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-06.jpg"
+    ],
+    "caption": "Figure 6: Qualitative comparisons of novel views in different methods."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-07.png"
+    ],
+    "caption": "Figure 7: Qualitative comparisons before and after multi-view consistent image editing fine-tuning. After fine-tuning, our model can perform edits guided by the provided reference image, effectively ensuring the global consistency."
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-08.png"
+    ],
+    "caption": "Figure 8: Effect of the number of horizontally concatenated images on visual quality. Concatenating too many images leads to a significant degradation in image quality, while concatenating two images yields the best results."
+  },
+  {
+    "num": 9,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-09.png"
+    ],
+    "caption": "Figure 9: Tinker demonstrates the ability to refine blurry regions, recovering sharper structures and finer details while maintaining overall visual consistency."
+  },
+  {
+    "num": 10,
+    "paper_fig_num": "10",
+    "files": [
+      "fig-10.png"
+    ],
+    "caption": "Figure 10: Tinker demonstrates the capability of high-quality video reconstruction with only the first frame and depth maps as input."
+  },
+  {
+    "num": 11,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-11.png"
+    ],
+    "caption": "Figure S1: Visualizations of edited 3DGS and renderings using NeRFStudio."
+  },
+  {
+    "num": 12,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-12.png"
+    ],
+    "caption": "Figure S2: Qualitative comparisons of different scene completion methods. Conditioning on depth produces results with one-to-one corresponding camera poses, while achieving superior geometry and detail preservation without being restricted to first and last frame as inputs."
+  },
+  {
+    "num": 13,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-13.png"
+    ],
+    "caption": "Figure S3: Comparison with VACE in both depth-guided video generation and mask-based editing. Our method demonstrates superior multi-view consistency and better preservation of fine details."
+  },
+  {
+    "num": 14,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-14.jpg"
+    ],
+    "caption": "Figure S4: Additional one-shot editing results without per-scene fine-tuning."
+  },
+  {
+    "num": 15,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-15.jpg"
+    ],
+    "caption": "Figure S5: Additional one-shot editing results without per-scene fine-tuning."
+  },
+  {
+    "num": 16,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-16.jpg"
+    ],
+    "caption": "Figure S6: Additional few-shot editing results without per-scene fine-tuning."
+  },
+  {
+    "num": 17,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-17.jpg"
+    ],
+    "caption": "Figure S7: Additional few-shot editing results without per-scene fine-tuning."
+  },
+  {
+    "num": 18,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-18.png"
+    ],
+    "caption": "Figure S8: Input to a multi-modal large model for the generation of editing prompts."
+  },
+  {
+    "num": 19,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-19.png"
+    ],
+    "caption": "Figure S9: Examples from our synthesized multi-view consistent editing dataset. The dataset covers a wide variety of editing, including different weather conditions, lighting setups, and artistic styles."
+  }
+]

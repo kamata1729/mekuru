@@ -1,0 +1,18 @@
+{
+  "id": "2603.19158",
+  "title": "Adaptive Auxiliary Prompt Blending for Target-Faithful Diffusion Generation",
+  "subtitle_ja": "稀概念・画像編集で生成ドリフトを補正する適応プロンプトブレンド",
+  "subtitle_en": "Adaptive prompt blending to correct generation drift for rare concepts and image editing",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Diffusion Models", "Text-to-Image", "Image Editing", "Rare Concept Generation", "Classifier-Free Guidance", "Training-Free", "Tweedie", "AAPB", "RareBench", "FlowEdit", "Score-Based", "拡散モデル", "画像生成", "画像編集"],
+  "card_tags": [
+    {"label": "Diffusion Models"},
+    {"label": "Training-Free", "type": "alt"},
+    {"label": "Text-to-Image", "type": "neutral"},
+    {"label": "Image Editing", "type": "neutral"}
+  ],
+  "search_extra": "adaptive auxiliary prompt blending AAPB rare concept generation low-density region Tweedie identity closed-form adaptive coefficient Wasserstein distance CFG classifier-free guidance SD3 FlowEdit RareBench 稀概念 拡散モデル テキスト画像 スコアベース"
+}

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: LVOmniBench: Pioneering Long Audio-Video Understanding Evaluation for Omnimodal LLMs</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.19217 | Multimodal AI / Benchmarks | 2026-03-21</div>
+    <h1>LVOmniBench: Pioneering Long Audio-Video Understanding Evaluation for Omnimodal LLMs</h1>
+    <div class="subtitle">
+      <span class="ja-only">長尺動画（10〜90分）での音声・映像横断理解を測る初のベンチマーク</span>
+      <span class="en-only">The first benchmark for evaluating omnimodal LLMs on long-form (10–90 min) joint audio-visual understanding</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Keda Tao, Yuhua Zheng, Jia Xu, Wenjie Du, Kele Shao, Hesong Wang, Xueyi Chen, Xin Jin, Junhan Zhu, Bohan Yu, Weiqiang Wang, Jian Liu, Can Qin, Yulun Zhang, Ming-Hsuan Yang, Huan Wang（Zhejiang University / Westlake University / Ant Group 他）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Omnimodal LLM</span>
+      <span class="tag">Benchmark</span>
+      <span class="tag">Long Video</span>
+      <span class="tag">Audio-Visual</span>
+      <span class="tag">Gemini</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.19217</span>
+      <div class="paper-info-text">
+        <h3>LVOmniBench: Pioneering Long Audio-Video Understanding Evaluation for Omnimodal LLMs</h3>
+        <p>Zhejiang University / Westlake University / Ant Group 他 | Multimodal AI | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">275</div>
+        <div class="stat-label"><span class="ja-only">長尺動画（10〜90分）</span><span class="en-only">Long videos (10–90 min)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">1,014</div>
+        <div class="stat-label"><span class="ja-only">手動QAペア</span><span class="en-only">Manual QA pairs</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">65.8%</div>
+        <div class="stat-label"><span class="ja-only">Gemini 3 Pro（最高精度）</span><span class="en-only">Gemini 3 Pro (best accuracy)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">35%以下</div>
+        <div class="stat-label"><span class="ja-only">オープンソースモデルの精度上限</span><span class="en-only">Open-source model accuracy cap</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>オムニモーダル大規模言語モデル（OmniLLM）の評価ベンチマークの多くは、10秒〜5分程度の短い動画クリップを対象としている。しかし実際の動画は数十分に及ぶことが多く、既存の評価体系はその実態を反映していなかった。</p>
+      <p>本論文では <strong>LVOmniBench</strong> を提案する。YouTubeからCreative Commonsライセンスの動画を収集し、全275本・合計140時間、平均34分29秒の長尺動画を対象に、音声と映像の両方を使わなければ答えられない1,014問の多肢選択問題を手動で作成したベンチマークだ。問題は難易度3段階（低:314問、中:441問、高:259問）と9種類の問題カテゴリに分類されており、階層的な評価が可能である。</p>
+      <p>評価実験では、Gemini 3 Proが65.8%の精度を達成した一方、オープンソースモデルはすべて35%以下にとどまり、高難度問題ではランダム回答と大差ない性能となった。音声情報の活用実験からは、オープンソースモデルが長尺音声を有効に利用できていないことも確認された。</p>
+    </div>
+    <div class="en-only">
+      <p>Most benchmarks for omnimodal large language models (OmniLLMs) target short video clips of 10 seconds to 5 minutes, which fails to reflect the demands of real-world scenarios where videos run for tens of minutes.</p>
+      <p>This paper introduces <strong>LVOmniBench</strong>, a benchmark built from 275 Creative Commons videos sourced from YouTube, totaling 140 hours, with an average duration of 34 minutes 29 seconds. All 1,014 multiple-choice questions were manually annotated to require joint audio-visual reasoning. Questions span 9 subcategories and three difficulty tiers (Low: 314, Medium: 441, High: 259).</p>
+      <p>Evaluation results show that Gemini 3 Pro achieves the highest accuracy of 65.8%, while all open-source models remain below 35%—approaching random chance on high-difficulty questions. Further ablation studies reveal that open-source models largely fail to leverage extended audio information effectively.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">既存ベンチマークの平均動画長と比べて6〜20倍長い長尺動画に特化した、音声・映像統合理解の初の包括的ベンチマーク。クローズドモデルとオープンソースモデルの間に約30ポイントの性能差があることが明らかになった。</span>
+      <span class="en-only">LVOmniBench is the first comprehensive benchmark for long-form joint audio-visual understanding, with videos 6–20× longer than prior benchmarks. It reveals a ~30 percentage-point accuracy gap between proprietary and open-source models.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only"><p>OmniLLMの評価には複数の構造的な限界があった。</p></div>
+    <div class="en-only"><p>Existing evaluations of OmniLLMs faced several structural limitations.</p></div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">短尺動画偏重の評価</span><span class="en-only">Short-clip bias in evaluation</span></h4>
+        <p><span class="ja-only">WorldSense（平均141秒）、Daily-Omni（平均43秒）など主要ベンチマークの動画は数分以内。LVOmniBenchの平均は2,069秒（約34分）で、6倍以上の差がある。</span><span class="en-only">Leading benchmarks like WorldSense (avg. 141 s) and Daily-Omni (avg. 43 s) use clips under a few minutes. LVOmniBench averages 2,069 s (~34 min), more than 6× longer.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">音声・映像を両方必要とする問題の不足</span><span class="en-only">Lack of questions requiring joint modalities</span></h4>
+        <p><span class="ja-only">既存のベンチマークの多くは静止画＋音声か、単一モーダルで解けてしまう問題を含む。OmniLLMの真の能力を測るには、音声と映像を同時に活用しなければ解けない問題が必要だ。</span><span class="en-only">Most existing benchmarks use image-audio pairs or allow single-modality solutions. Genuine OmniLLM evaluation requires questions solvable only through joint audio-visual reasoning.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">自動生成ラベルの品質問題</span><span class="en-only">Quality issues with auto-generated annotations</span></h4>
+        <p><span class="ja-only">LLMによる自動QA生成はハルシネーションや常識依存の問題を起こしやすい。LVOmniBenchでは人手によるフィルタリングで1,500件超の候補から1,014件を厳選した。</span><span class="en-only">LLM-generated QA pairs are prone to hallucination and commonsense reliance. LVOmniBench rigorously filtered over 1,500 candidates down to 1,014 through human expert review.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">難易度の階層評価がない</span><span class="en-only">No hierarchical difficulty assessment</span></h4>
+        <p><span class="ja-only">動画の長さや問題種別だけでは難易度を正確に反映できない。LVOmniBenchでは知覚難度・情報粒度・時間スパン・推論複雑度を統合した3段階難易度を設定した。</span><span class="en-only">Video duration or question type alone cannot capture task difficulty. LVOmniBench assigns 3-tier difficulty based on perceptual difficulty, informational granularity, temporal span, and inference complexity.</span></p>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="LVOmniBenchの問題例と難易度分類">
+      <div class="figure-caption">
+        <span class="ja-only">Fig. 1: LVOmniBenchの問題例。「Toby」を特定するには音声と映像の対応付けが必要で、Gemini 3 Proも正解できない。下段の2問は異なる難易度層を示しており、いずれも音声と映像の両方を活用しなければ解けない。</span>
+        <span class="en-only">Fig. 1: Example questions from LVOmniBench. Identifying "Toby" requires cross-modal alignment; even Gemini 3 Pro fails. The lower examples demonstrate two additional difficulty tiers, all requiring combined audio and visual reasoning.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">LVOmniBenchの構築</span><span class="en-only">Construction of LVOmniBench</span></strong>
+          <p><span class="ja-only">長尺音声・映像の横断的理解を評価する初の包括的ベンチマーク。275本の動画と1,014問のQAペアをすべて人手で選定・アノテーションした。</span><span class="en-only">The first comprehensive benchmark for cross-modal comprehension of long-form audio-visual content, with all 275 videos and 1,014 QA pairs curated and annotated by human experts.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">規模面での既存ベンチマーク超越</span><span class="en-only">Scale far beyond existing benchmarks</span></strong>
+          <p><span class="ja-only">動画の平均時間は34分29秒（2,069秒）で、従来のオーディオ・ビジュアル理解ベンチマークと比べて6〜20倍長い。動画は5大カテゴリ・21サブカテゴリに及ぶ。</span><span class="en-only">Average video duration is 34 minutes 29 seconds (2,069 s), 6–20× longer than prior audio-visual benchmarks, spanning 5 primary categories and 21 subcategories.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">多次元・多難度の問題設計</span><span class="en-only">Multi-type, multi-difficulty question design</span></strong>
+          <p><span class="ja-only">問題は知覚（Perception）・理解（Understanding）・推論（Inference）・論理（Logical）の4次元・9サブカテゴリに分類され、難易度も3段階（低・中・高）で設定されている。</span><span class="en-only">Questions span 4 dimensions (Perception, Understanding, Inference, Logical) across 9 subcategories, each assigned one of three difficulty levels (Low, Medium, High).</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">OmniLLMの包括的評価と分析</span><span class="en-only">Comprehensive evaluation and analysis of OmniLLMs</span></strong>
+          <p><span class="ja-only">Gemini 3 Pro（65.8%）〜VideoLLaMA2（27.2%）まで計12モデルを評価し、エラー分析から認識・位置推定・クロスモーダル・推論の各失敗パターンを分類した。</span><span class="en-only">12 models evaluated from Gemini 3 Pro (65.8%) to VideoLLaMA2 (27.2%), with error analysis categorizing failures into perception, localization, cross-modal gap, and reasoning types.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">ベンチマーク構築</span><span class="en-only">Benchmark Construction</span></h2>
+
+    <div class="ja-only">
+      <p>LVOmniBenchの構築は「動画収集」「QAアノテーション」「品質フィルタリング」の3段階からなる。</p>
+    </div>
+    <div class="en-only">
+      <p>LVOmniBench construction consists of three phases: video collection, QA annotation, and quality filtering.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="LVOmniBenchの構築パイプライン">
+      <div class="figure-caption">
+        <span class="ja-only">Fig. 2: LVOmniBenchの構築パイプライン。動画収集・フィルタリング・QAアノテーションの各段階で人手による品質管理を徹底した。</span>
+        <span class="en-only">Fig. 2: Construction pipeline of LVOmniBench. Each stage—from video collection to QA annotation—underwent meticulous manual quality control.</span>
+      </div>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 動画収集</span><span class="en-only">🔧 Video Collection</span></div>
+      <span class="ja-only">YouTubeからCreative Commonsライセンスの動画をキーワード検索で収集し、3,000本超の候補から275本を厳選。エンタメ・ライフスタイル・DIY&料理・記録・映画&TVの5カテゴリ・21サブカテゴリをカバーする。動画は10〜90分で、大多数が20〜45分の範囲に収まる。</span>
+      <span class="en-only">Videos were collected from YouTube via keyword-based screening under Creative Commons licenses, narrowing over 3,000 candidates to 275. Covers 5 categories and 21 subcategories: entertainment, lifestyle, DIY & cooking, record, and film & TV. Durations range from 10 to 90 minutes, with most falling between 20 and 45 minutes.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="動画カテゴリと長さの分布">
+      <div class="figure-caption">
+        <span class="ja-only">Fig. 3: 動画の分布。左：5大カテゴリ・21サブカテゴリの構成比。右：動画の長さ分布（10〜90分、大多数が20〜50分）。</span>
+        <span class="en-only">Fig. 3: Distribution of videos. Left: Five primary categories with 21 fine-grained subcategories. Right: Duration distribution ranging from 10 to 90 minutes, with most between 20 and 50 minutes.</span>
+      </div>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 QAアノテーション方針</span><span class="en-only">🔧 QA Annotation Guidelines</span></div>
+      <span class="ja-only">アノテーターには厳格なガイドラインを適用した。(1) 問題は音声と映像の両方を使わなければ答えられないものに限定し、片方のモーダルのみで解ける設問は排除。(2) 常識だけで解けてはいけない。選択肢4つの文字数を揃え、ダミー選択肢は動画・音声から直接導出する。(3) 時刻情報を手がかりとした近道を与えないよう、明示的なタイムスタンプの使用を最小化。この結果、初期候補1,500件超から1,014件が最終データとなった。</span>
+      <span class="en-only">Strict annotation guidelines were enforced: (1) questions must require joint audio-visual reasoning—those answerable from a single modality were discarded; (2) questions must not be solvable from commonsense alone, with four options of equal length and distractors derived directly from the video or audio; (3) explicit timestamps were minimized to avoid trivial shortcuts. This process reduced over 1,500 initial candidates to 1,014 final QA pairs.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="問題カテゴリと難易度の分布">
+      <div class="figure-caption">
+        <span class="ja-only">Fig. 4: 問題の分布。左：9サブカテゴリの構成比（各カテゴリで難易度と動画長がバランスよく分布）。右：難易度ごとの問題数と、問題に必要な音声タイプ（音声763：音楽137：効果音114）の分布。</span>
+        <span class="en-only">Fig. 4: Distribution of questions. Left: Nine subcategories with balanced difficulty and video duration distribution. Right: Difficulty distribution and audio type requirements—speech (763), music (137), and sound effects (114).</span>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 難易度ラベリング</span><span class="en-only">💡 Difficulty Labeling</span></div>
+      <span class="ja-only">各QAペアの難易度は「知覚難度」「情報粒度」「時間スパン」「推論複雑度」の4軸で評価し、低・中・高の3段階に分類。動画の長さや問題種別といった表面的な指標だけに依存しない設計になっている。</span>
+      <span class="en-only">Each QA pair's difficulty is rated across four axes—perceptual difficulty, informational granularity, temporal span, and inference complexity—then stratified into Low, Medium, and High tiers rather than relying on surface-level indicators like video duration or question type.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="results">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experimental Results</span></h2>
+
+    <div class="ja-only">
+      <p>12モデルをLVOmniBenchで評価した。固有モデルはGemini 2.0/3.0シリーズ、オープンソースモデルはMing-Flash-Omni-2.0-100B、MiniCPM-o 4.5、Qwen3-Omni-30B、video-SALMONN 2+ 7B、Qwen2.5-Omni-7B、VideoLLaMA2-7Bを対象とし、視覚専用のQwen3-VLと音声専用のQwen2-Audioも参考評価した。</p>
+    </div>
+    <div class="en-only">
+      <p>12 models were evaluated on LVOmniBench: Gemini 2.0/3.0 series as proprietary baselines; Ming-Flash-Omni-2.0-100B, MiniCPM-o 4.5, Qwen3-Omni-30B, video-SALMONN 2+ 7B, Qwen2.5-Omni-7B, and VideoLLaMA2-7B as open-source OmniLLMs; along with Qwen3-VL (video-only) and Qwen2-Audio (audio-only) as unimodal references.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="クローズドモデルとオープンソースモデルの比較（レーダーチャート）">
+      <div class="figure-caption">
+        <span class="ja-only">Fig. 5: 問題タイプ別の性能比較（レーダーチャート）。外円の青・赤・橙・灰はそれぞれ知覚・論理・推論・理解タスクに対応。クローズドモデルがオープンソースを大幅に上回り、カウンティングと音楽知覚が全モデルで弱点となっている。</span>
+        <span class="en-only">Fig. 5: Performance comparison by task type (radar charts). Blue, red, orange, and gray in the outer ring correspond to Perception, Logical, Inference, and Understanding. Proprietary models substantially outperform open-source counterparts; Counting and Music Perception are weak spots across all models.</span>
+      </div>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ クローズドモデルの性能</span><span class="en-only">✅ Proprietary Model Performance</span></div>
+      <span class="ja-only">Gemini 3.0 ProがFlashの59.0%を上回る65.8%を達成した。Gemini 2.0 Flash（42.9%）と比べると約1.5倍の精度向上であり、超長尺コンテキストの処理能力と精密な時間対応が寄与している。高難度問題でも45%の精度を維持しており、3段階難易度分類の有効性を示す。</span>
+      <span class="en-only">Gemini 3.0 Pro achieves 65.8%, surpassing Flash at 59.0%. This represents roughly a 1.5× improvement over Gemini 2.0 Flash (42.9%), attributed to the ability to process ultra-long video contexts and precise temporal alignment. Even on high-difficulty questions, Gemini 3.0 Pro maintains 45% accuracy, validating the hierarchical difficulty design.</span>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 オープンソースモデルの性能</span><span class="en-only">💡 Open-Source Model Performance</span></div>
+      <span class="ja-only">オープンソースモデルの最高はQwen3-Omni-30Bの35.8%で、残りはすべて35%以下。高難度問題ではランダム回答（25%）に近い水準まで低下する。30〜35%台のスコアは、クロスモーダル理解ではなく視覚的事前知識に頼っている可能性が高い。</span>
+      <span class="en-only">The best open-source model, Qwen3-Omni-30B, reaches 35.8%; all others fall below 35%. On high-difficulty questions, performance degrades to near random chance (25%). Scores in the 30–35% range largely reflect reliance on visual priors rather than genuine cross-modal comprehension.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-07.png" alt="音声タイプ別・難易度別の性能">
+      <div class="figure-caption">
+        <span class="ja-only">Fig. 6: 音声タイプ別・難易度別の性能。クローズドモデルが全次元でオープンソースを上回り、音楽カテゴリの高難度問題ではオープンソースモデルがランダム回答水準まで低下する。</span>
+        <span class="en-only">Fig. 6: Results across audio categories and difficulty levels. Proprietary models consistently outperform open-source across all dimensions; at high difficulty in the music category, open-source performance drops to near-random.</span>
+      </div>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 音声情報の有効活用実験</span><span class="en-only">📌 Audio Utilization Ablation</span></div>
+      <span class="ja-only">ASRテキストを補助入力として与えると、Qwen3-OmniやMing-Flash-Omni-2.0は精度が向上した。一方Gemini 3.0 Flashは生音声からASRテキストへの置き換えで精度が上がらなかった。これは生音声が感情・抑揚・音楽性などの非言語情報を含み、テキストでは代替できないことを示す。視覚のみの制約でGemini 3 Flashの精度は最大13%低下しており、本ベンチマークが音声情報を必要とする設計になっていることが確認された。</span>
+      <span class="en-only">Providing ASR transcripts as supplementary input improved accuracy for Qwen3-Omni and Ming-Flash-Omni-2.0. In contrast, Gemini 3.0 Flash showed no improvement when raw audio was replaced with ASR text, indicating that raw audio carries critical non-verbal signals—emotion, intonation, musicality—beyond textual semantics. Restricting Gemini 3 Flash to visual-only input reduced accuracy by up to 13%, confirming the audio-dependent design of LVOmniBench.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="error-analysis">
+    <h2><span class="ja-only">エラー分析</span><span class="en-only">Error Analysis</span></h2>
+
+    <div class="ja-only">
+      <p>Gemini 3 Flashの誤答153件を手動分析し、6種類のエラーパターンに分類した。</p>
+    </div>
+    <div class="en-only">
+      <p>153 incorrect predictions from Gemini 3 Flash were manually analyzed and classified into 6 error types.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-08.png" alt="エラー分布">
+      <div class="figure-caption">
+        <span class="ja-only">Fig. 7: Gemini 3 Flashの153件の誤答におけるエラー種別分布。知覚エラー34%は音声（60%）と視覚（40%）に分かれる。</span>
+        <span class="en-only">Fig. 7: Error type distribution across 153 annotated Gemini 3 Flash errors. Perception errors (34%) are divided into audio (60%) and visual (40%).</span>
+      </div>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">知覚エラー（34%）</span><span class="en-only">Perception Errors (34%)</span></h4>
+        <p><span class="ja-only">音声知覚（60%）では映像優先のモーダルバイアスが主因。音の強度・音色・ピッチといった細粒度の音響特性が苦手。視覚知覚（40%）では空間推論や物体の数え方に誤りが多い。</span><span class="en-only">In audio perception (60%), models exhibit visual-first modality bias, struggling with fine-grained acoustic properties like intensity, timbre, and pitch. In visual perception (40%), errors center on spatial reasoning and object counting.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">位置特定エラー（19.6%）</span><span class="en-only">Localization Errors (19.6%)</span></h4>
+        <p><span class="ja-only">数十分に及ぶ動画の中でイベントが発生する時刻を正確に特定できない。映像のみの時間接地は多く研究されているが、音声・映像の結合的な時間対応はほぼ未開拓だ。</span><span class="en-only">Models fail to pinpoint the temporal occurrence of events within long-form audio and video spanning tens of minutes. Video-only temporal grounding is well-studied, but joint audio-visual temporal localization remains largely unexplored.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">クロスモーダルセマンティックギャップ（19%）</span><span class="en-only">Cross-Modal Semantic Gap (19%)</span></h4>
+        <p><span class="ja-only">音声と映像を個別に処理することはできても、両者を統合した推論が難しい。人物理解や属性知覚などモーダル間の細粒度対応を要するタスクで性能が落ちる。</span><span class="en-only">Models can process each modality in isolation but struggle to fuse them. Tasks requiring fine-grained cross-modal alignment—such as human-centric understanding and attribute perception—show degraded performance.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">推論エラー（23.5%）</span><span class="en-only">Reasoning Errors (23.5%)</span></h4>
+        <p><span class="ja-only">知覚は正確でも多段階の論理推論や因果追跡に失敗するケースが多い。行動の順序や因果関係、空間的関係を音声・映像から総合的に推論する能力が不足している。</span><span class="en-only">Even with accurate perception, models frequently fail at multi-step logical deduction and causal tracking. Action sequencing, event causality, and spatial relationships extracted from audio-visual cues remain difficult.</span></p>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-09.png" alt="知覚エラーの事例">
+      <div class="figure-caption">
+        <span class="ja-only">Fig. 8: 知覚エラーの事例。視覚・音声情報の誤認識から生じる失敗例を示す。</span>
+        <span class="en-only">Fig. 8: Cases of perception errors, illustrating failures arising from misperception of visual or audio information.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-10.png" alt="位置特定エラーの事例">
+      <div class="figure-caption">
+        <span class="ja-only">Fig. 9: 位置特定エラーの事例。長尺の音声・映像の中でイベント発生時刻を特定できない失敗例。</span>
+        <span class="en-only">Fig. 9: Cases of localization errors—models unable to accurately pinpoint temporal occurrences of events in long-form inputs.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-11.png" alt="クロスモーダルセマンティックギャップと推論エラーの事例">
+      <div class="figure-caption">
+        <span class="ja-only">Fig. 10: クロスモーダルギャップと推論エラーの事例。複雑な問題では単一モーダルへの過依存が見られ、クロスモーダルの特徴統合を妨げている。</span>
+        <span class="en-only">Fig. 10: Cases of cross-modal semantic gaps and reasoning errors. Models over-rely on a single modality in complex problems, hindering cross-modal feature alignment.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>本論文では、長尺音声・映像の統合理解に特化したベンチマーク LVOmniBench を提案した。275本の長尺動画（平均34分）と1,014問の手動アノテーション済みQAペアで構成し、4次元・3難易度による階層評価を実現した。</p>
+      <p>実験の結果、クローズドモデルとオープンソースモデルの間には約30ポイントの精度差があることが判明した。オープンソースモデルは長尺音声の活用と時間的なモーダル対応に課題を抱えており、ASRテキストの補助で改善が見られることから、音声処理能力の強化が課題であることがわかった。</p>
+      <p>エラー分析では、知覚・位置特定・クロスモーダル統合・推論の4種類が主要な失敗パターンであることが分かった。特に音楽知覚と時間接地は全モデルで共通の弱点だ。長尺音声・映像の圧縮技術やモーダル間の細粒度アライメント手法の研究が今後の課題となる。</p>
+    </div>
+    <div class="en-only">
+      <p>This paper introduced LVOmniBench, a benchmark specifically for long-form joint audio-visual understanding, comprising 275 long videos (avg. 34 min) and 1,014 manually annotated QA pairs with 4-dimensional, 3-tier difficulty evaluation.</p>
+      <p>Experiments revealed a ~30 percentage-point accuracy gap between proprietary and open-source models. Open-source models struggle to utilize long-form audio and to align modalities over time; improvements from ASR text supplementation confirm that audio processing capability is a key bottleneck.</p>
+      <p>Error analysis identified perception, localization, cross-modal integration, and reasoning as the four main failure patterns, with music perception and temporal grounding as shared weaknesses across all models. Efficient compression of long audio sequences and fine-grained cross-modal alignment represent key open research challenges ahead.</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 今後の方向性</span><span class="en-only">✅ Future Directions</span></div>
+      <span class="ja-only">著者らは今後の課題として、長尺音声・映像の効率的な文脈処理、音声イベントの時間接地、音楽など非言語音声の知覚向上、クロスモーダルの細粒度アライメントを挙げている。動画モーダルでは確立されつつあるトークン圧縮手法も、音声の時間的連続性の性質から音声モーダルへの適用が難しく、この点が次世代OmniLLMの中心的な技術課題となる。</span>
+      <span class="en-only">The authors identify efficient long-context processing for joint audio-video, audio event temporal grounding, enhanced perception of non-linguistic audio (e.g., music), and fine-grained cross-modal alignment as key directions. Token compression methods established for video are not directly applicable to audio due to its strict temporal continuity—this stands as a central technical challenge for next-generation OmniLLMs.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

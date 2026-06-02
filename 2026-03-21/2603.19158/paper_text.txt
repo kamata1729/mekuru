@@ -1,0 +1,6733 @@
+Adaptive Auxiliary Prompt Blending for Target-Faithful Diffusion Generation
+Kwanyoung Lee  SeungJu Cha  Yebin Ahn  Hyunwoo Oh  Sungho Koh  Dong-Jin Kim
+Hanyang University, South Korea
+{mobled37, sju9020, yeshine, komjii, ksh000906, djdkim}@hanyang.ac.kr
+Abstract
+Diffusion-based text-to-image (T2I) models have made remarkable progress in generating photorealistic and semantically rich images.
+However, when the target concepts lie in low-density regions of the training distribution, these models often produce semantically misaligned or structurally inconsistent results.
+This limitation arises from the long-tailed nature of text-image datasets, where rare concepts or editing instructions are underrepresented.
+To address this, we introduce Adaptive Auxiliary Prompt Blending (AAPB) — a unified framework that stabilizes the diffusion process in low-density regions.
+AAPB leverages auxiliary anchor prompts to provide semantic support in rare concept generation and structural support in image editing, ensuring faithful guidance toward the target prompt.
+Unlike prior heuristic prompt alternation methods, AAPB derives a closed-form adaptive coefficient that optimally balances the influence between the auxiliary anchor and the target prompt at each diffusion step.
+Grounded in Tweedie’s identity, our formulation provides a principled and training-free framework for adaptive prompt blending, ensuring stable and target-faithful generation.
+We demonstrate the effectiveness of adaptive interpolation over fixed interpolation through controlled experiments and empirically show consistent improvements on the RareBench and FlowEdit datasets, achieving superior semantic accuracy and structural fidelity compared to prior training-free baselines.
+Code is available
+here
+.
+1
+Introduction
+Text-to-image (T2I) diffusion models have achieved remarkable progress in generating photorealistic and semantically rich images from natural language descriptions
+[
+26
+,
+22
+,
+6
+]
+.
+Recent advances in large-scale training have yielded impressive fidelity across diverse visual domains and styles
+[
+2
+,
+5
+,
+39
+]
+.
+However, a persistent challenge remains: when the target concepts lie in
+low-density regions
+of the training distribution, these models often fail to produce faithful or structurally consistent results
+[
+28
+]
+.
+Figure 1
+:
+When the target concept lies in a low-density region, the generated samples tend to drift toward semantically dominant, high-density concepts
+[
+33
+]
+in the learned score space, resulting in the suppression of rare or compositional attributes. Our proposed adaptive coefficient
+γ
+t
+∗
+\gamma_{t}^{*}
+, derived from auxiliary prompt blending between
+c
+~
+T
+\tilde{c}_{T}
+and its anchor
+c
+~
+A
+\tilde{c}_{A}
+, dynamically corrects this bias and produces target-faithful results. Unlike a fixed coefficient
+γ
+t
+\gamma_{t}
+, the adaptive
+γ
+t
+∗
+\gamma_{t}^{*}
+adjusts per timestep to maintain a target-aligned denoising trajectory.
+This problem stems from the inherently long-tailed nature of text–image datasets, where common concepts (e.g., “frog”, “cat”) dominate, while rare or compositional ones (e.g., “hairy frog”, “origami cat”) appear sparsely or not at all
+[
+21
+,
+28
+]
+.
+Consequently, the learned score function becomes under-constrained in these regions, causing generations to drift toward semantically dominant concepts
+[
+33
+]
+.
+This issue manifests across two related settings: (1) in
+rare concept generation
+[
+21
+,
+28
+]
+, models fail to express target-specific attributes, and (2) in
+image editing
+[
+15
+,
+37
+,
+27
+,
+19
+]
+, models struggle to preserve the original structure under uncommon or complex edits.
+To mitigate these failures, prior works leverage auxiliary prompts as stabilizing anchors—using semantically related frequent prompts for rare concept generation
+[
+21
+]
+and the original source prompt for image editing
+[
+15
+]
+.
+However, the key challenge lies in balancing the influence between the target prompt and its auxiliary anchor throughout the diffusion process.
+As shown in Fig.
+1
+, an improper balance leads to two failure modes: over-reliance on the anchor suppresses the target semantics, whereas insufficient anchoring yields unstable generations that deviate from the intended concept.
+This motivates the need for a principled formulation of how auxiliary and target prompts should be blended across timesteps.
+To address this, we introduce
+Adaptive Auxiliary Prompt Blending (AAPB)
+, a training-free framework that stabilizes diffusion generation by adaptively modulating the contribution of the auxiliary anchor throughout the denoising process.
+Prior methods, such as R2F
+[
+21
+]
+, address this trade-off by using fixed and heuristic prompt schedules that vary across prompts and tasks.
+In contrast, we derive a
+closed-form adaptive coefficient
+that dynamically balances the contributions of the target and anchor at each diffusion step, ensuring both semantic precision and structural stability.
+Building on Tweedie’s identity
+[
+25
+]
+, our goal is to align the posterior mean of the blended denoised estimate toward that of the target prompt.
+Then, we derive a closed-form adaptive coefficient that minimizes the distance between the posterior mean, ensuring the blended denoising trajectory remains aligned with the target concept rather than drifting toward high-density modes.
+This framework naturally unifies rare concept generation and image editing, both of which involve target concepts that lie in low-density regions, under a single adaptive optimization principle.
+We build intuition for our approach through a controlled toy example and a supporting proposition showing that the adaptive coefficient achieves a lower squared 2-Wasserstein distance than fixed interpolation under idealized conditions, followed by empirical validation on real-world tasks.
+We validate AAPB across two distinct tasks—rare concept generation on RareBench
+[
+21
+]
+and image editing on FlowEdit
+[
+15
+]
+dataset—and observe substantial improvements over prior training-free baselines, notably enhancing semantic accuracy for rare concepts and delivering more structure-preserving edits.
+The main contributions of this work are summarized as follows:
+1.
+We introduce
+AAPB
+, a unified and training-free approach for target-faithful diffusion generation in low-density regions.
+2.
+We derive a
+closed-form adaptive coefficient
+that replaces heuristic anchor scheduling by optimally balancing target and anchor guidance through Tweedie-based score alignment.
+3.
+We provide theoretical insight via a controlled toy example and proposition showing that adaptive blending yields a lower squared 2-Wasserstein distance than fixed interpolation, and verify this behavior empirically.
+4.
+We demonstrate strong and consistent gains on RareBench and FlowEdit datasets, improving semantic accuracy and structural fidelity across both rare concept generation and image editing tasks.
+2
+Related Works
+Rare Concept Generation.
+While large-scale pre-trained diffusion models
+[
+26
+,
+22
+,
+6
+]
+demonstrate strong visual quality, they still struggle to synthesize semantically rare or visually underrepresented concepts.
+SynGen
+[
+24
+]
+tackles fine-grained misalignment via cross-attention modulation but remains confined to frequent concepts seen during training.
+LLM-grounded diffusion frameworks
+[
+17
+,
+36
+,
+11
+]
+improve prompt understanding and compositional reasoning, yet still fail to generalize to tail concepts, causing unstable or inconsistent generations.
+Recent works, SeedSelect
+[
+28
+]
+and R2F
+[
+21
+]
+, leverage head or frequent samples to improve rare concept synthesis—SeedSelect in the image space by retrieving optimal noise seeds, and R2F in the semantic space via LLM-based frequent prompts.
+However, both rely on external references or fixed LLM schedules, limiting zero-shot generalization.
+Specifically, R2F alternates between target and anchor at the prompt level, preventing continuous score-space interpolation and per-timestep adaptivity.
+In contrast, we operate directly in score space, enabling closed-form adaptive coefficients to balance contributions per timestep.
+Image Editing.
+Training-free editing methods such as SDEdit
+[
+19
+]
+perturb an input image with Gaussian noise and denoise it via diffusion priors, but often suffer from structural degradation.
+Deterministic ODE inversion
+[
+27
+]
+improves reconstruction by reversing diffusion trajectories, yet demands fine discretization or prompt optimization for controllable edits.
+iRFDS
+[
+37
+]
+leverages rectified flow distillation to achieve inversion and editing without stochastic noise, but struggles with local attribute consistency.
+FlowEdit
+[
+15
+]
+employs an inversion-free ODE that effectively maintains structural consistency, although it may lose original content structure under stronger or more complex edit instructions.
+Building on this line, our AAPB framework targets
+zero-shot
+semantic editing with strong structural fidelity.
+We adopt the inversion-free formulation of FlowEdit as our foundation and introduce adaptive auxiliary prompt blending in the score space to achieve prompt-faithful, structure-preserving generation without retraining or optimization.
+3
+Backgrounds
+Before delving into details of our work, we briefly review several key concepts related to diffusion-based generative models.
+We provide an overview of diffusion models with an emphasis on their score-based formulation
+[
+31
+]
+, which serves as the foundation of our framework.
+We next review two key components that ground our method: Tweedie’s denoising formula
+[
+25
+]
+and the classifier-free guidance (CFG) mechanism
+[
+10
+]
+, which together form the theoretical basis of adaptive prompt blending.
+3.1
+Diffusion Models
+Diffusion-based generative models
+[
+9
+,
+30
+,
+31
+]
+define a forward noising process that gradually perturbs clean data
+x
+0
+∼
+p
+data
+x_{0}\sim p_{\text{data}}
+into Gaussian noise
+through a Markov chain. At timestep
+t
+t
+, the forward process admits the closed form
+q
+α
+​
+(
+x
+t
+∣
+x
+0
+)
+=
+𝒩
+​
+(
+x
+t
+;
+α
+t
+​
+x
+0
+,
+(
+1
+−
+α
+t
+)
+​
+I
+)
+,
+q_{\alpha}(x_{t}\mid x_{0})=\mathcal{N}\!\left(x_{t};\sqrt{\alpha_{t}}x_{0},(1-\alpha_{t})I\right),
+(1)
+where
+α
+t
+=
+∏
+s
+=
+1
+t
+(
+1
+−
+β
+s
+)
+\alpha_{t}=\prod_{s=1}^{t}(1-\beta_{s})
+with
+{
+β
+s
+}
+s
+=
+1
+T
+\{\beta_{s}\}_{s=1}^{T}
+the variance schedule.
+As
+t
+→
+T
+t\to T
+,
+x
+T
+x_{T}
+approaches the standard Gaussian prior,
+x
+T
+∼
+𝒩
+​
+(
+0
+,
+I
+)
+x_{T}\sim\mathcal{N}(0,I)
+.
+The generative process corresponds to reversing this Markov chain, which requires access to the score function
+∇
+x
+t
+log
+⁡
+q
+α
+​
+(
+x
+t
+∣
+x
+0
+)
+\nabla_{x_{t}}\log q_{\alpha}(x_{t}\mid x_{0})
+.
+In practice, one trains a neural score network
+s
+θ
+​
+(
+x
+t
+,
+t
+)
+s_{\theta}(x_{t},t)
+to approximate the true score.
+Following denoising score matching
+[
+31
+]
+, the training objective is a weighted sum of per-timestep score errors.
+For simplicity, we write
+s
+θ
+​
+(
+x
+t
+)
+s_{\theta}(x_{t})
+for
+s
+θ
+​
+(
+x
+t
+,
+t
+)
+s_{\theta}(x_{t},t)
+.
+For notational convenience, we define
+𝔼
+t
+​
+[
+⋅
+]
+:=
+𝔼
+x
+0
+∼
+p
+data
+,
+x
+t
+∼
+q
+t
+(
+⋅
+∣
+x
+0
+)
+​
+[
+⋅
+]
+,
+\mathbb{E}_{t}[\cdot]:=\mathbb{E}_{x_{0}\sim p_{\text{data}},\,x_{t}\sim q_{t}(\cdot\mid x_{0})}[\cdot],
+(2)
+where
+q
+t
+​
+(
+x
+t
+∣
+x
+0
+)
+q_{t}(x_{t}\mid x_{0})
+denotes the forward noising distribution at timestep
+t
+t
+.
+With this shorthand, the objective becomes
+min
+θ
+∑
+t
+=
+1
+T
+w
+t
+𝔼
+t
+[
+∥
+s
+θ
+(
+x
+t
+)
+−
+∇
+x
+t
+log
+q
+t
+(
+x
+t
+∣
+x
+0
+)
+∥
+2
+2
+]
+,
+\min_{\theta}\;\sum_{t=1}^{T}w_{t}\,\mathbb{E}_{t}\Big[\,\|s_{\theta}(x_{t})-\nabla_{x_{t}}\log q_{t}(x_{t}\mid x_{0})\|_{2}^{2}\,\Big],
+(3)
+where
+w
+t
+=
+1
+−
+α
+t
+w_{t}=1-\alpha_{t}
+is a time-dependent weighting factor. With sufficient data and model capacity, the optimal solution
+s
+θ
+∗
+s_{\theta}^{\ast}
+recovers the exact perturbed score function
+s
+θ
+∗
+​
+(
+x
+t
+)
+=
+∇
+x
+t
+log
+⁡
+q
+α
+​
+(
+x
+t
+)
+s_{\theta}^{\ast}(x_{t})=\nabla_{x_{t}}\log q_{\alpha}(x_{t})
+almost everywhere
+[
+33
+]
+.
+3.2
+Tweedie’s Formula in Diffusion Models
+Tweedie’s formula
+[
+25
+]
+defines the Bayes-optimal denoiser under Gaussian corruption as
+𝔼
+​
+[
+x
+0
+∣
+x
+t
+]
+=
+x
+t
++
+(
+1
+−
+α
+t
+)
+​
+∇
+x
+t
+log
+⁡
+p
+​
+(
+x
+t
+)
+,
+\mathbb{E}[x_{0}\mid x_{t}]=x_{t}+(1-\alpha_{t})\nabla_{x_{t}}\log p(x_{t}),
+(4)
+which represents the posterior mean—the minimum-mean-square-error (MMSE) estimate of the clean sample given its noisy observation.
+Given the forward process
+q
+α
+​
+(
+x
+t
+|
+x
+0
+)
+q_{\alpha}(x_{t}|x_{0})
+in Eq. (
+1
+), the true score can be expressed as
+s
+∗
+​
+(
+x
+t
+)
+=
+𝔼
+q
+α
+​
+(
+x
+0
+|
+x
+t
+)
+​
+[
+∇
+x
+t
+log
+⁡
+q
+α
+​
+(
+x
+t
+|
+x
+0
+)
+]
+,
+s^{*}(x_{t})=\mathbb{E}_{q_{\alpha}(x_{0}|x_{t})}[\nabla_{x_{t}}\log q_{\alpha}(x_{t}|x_{0})],
+(5)
+where the expectation is taken over
+q
+α
+​
+(
+x
+0
+|
+x
+t
+)
+∝
+q
+α
+​
+(
+x
+t
+|
+x
+0
+)
+​
+p
+​
+(
+x
+0
+)
+q_{\alpha}(x_{0}|x_{t})\propto q_{\alpha}(x_{t}|x_{0})p(x_{0})
+.
+As Um et al.
+[
+33
+]
+point out, this expectation inherently biases the posterior mean toward majority features of
+p
+​
+(
+x
+0
+)
+p(x_{0})
+because frequent samples dominate the conditional averaging process.
+Consequently, denoised estimates
+𝔼
+​
+[
+x
+0
+|
+x
+t
+]
+\mathbb{E}[x_{0}|x_{t}]
+tend to drift toward high-density regions of the data distribution.
+3.3
+Classifier-Free Guidance (CFG)
+Let
+t
+t
+denote the diffusion timestep and
+s
+θ
+​
+(
+x
+t
+)
+s_{\theta}(x_{t})
+the unconditional score estimator.
+Classifier-Free Guidance
+(CFG)
+[
+10
+]
+jointly trains conditional and unconditional score estimators within a shared network, where the unconditional branch is obtained by randomly dropping the condition token during training. During inference, the two scores are linearly combined as
+s
+~
+θ
+CFG
+​
+(
+x
+t
+,
+c
+;
+w
+)
+=
+w
+​
+s
+θ
+​
+(
+x
+t
+,
+c
+)
++
+(
+1
+−
+w
+)
+​
+s
+θ
+​
+(
+x
+t
+)
+,
+\tilde{s}_{\theta}^{\text{CFG}}(x_{t},c;w)=ws_{\theta}(x_{t},c)+(1-w)s_{\theta}(x_{t}),
+(6)
+where
+w
+w
+controls the strength of conditional guidance.
+Increasing
+w
+w
+biases the generation toward well-learned, high-likelihood regions of the conditional distribution
+p
+​
+(
+x
+|
+c
+)
+p(x|c)
+, thereby improving semantic alignment
+[
+13
+,
+33
+]
+.
+Figure 2
+:
+Toy Example of the target concept generation.
+(a) Training distributions: frequent samples
+𝒩
+​
+(
+(
+0
+,
+−
+6
+)
+,
+I
+)
+\mathcal{N}((0,-6),I)
+(orange) and rare-prior samples
+𝒩
+​
+(
+(
+0
+,
+3
+)
+,
+1.5
+​
+I
+)
+\mathcal{N}((0,3),1.5I)
+(purple) with mean positions marked by crosses; (b) Generated samples using fixed linear interpolation
+p
+lerp
+​
+(
+x
+|
+c
+~
+A
+,
+c
+~
+T
+;
+γ
+t
+=
+0.8
+)
+p_{\text{lerp}}(x|\tilde{c}_{A},\tilde{c}_{T};\gamma_{t}=0.8)
+; (c) Generated samples using adaptive interpolation
+p
+​
+(
+x
+|
+c
+~
+A
+,
+c
+~
+T
+;
+γ
+t
+∗
+)
+p(x|\tilde{c}_{A},\tilde{c}_{T};\gamma^{*}_{t})
+; (d) 2-Wasserstein distance between generated distributions and the target
+𝒩
+​
+(
+(
+0
+,
+3
+)
+,
+1.5
+​
+I
+)
+\mathcal{N}((0,3),1.5I)
+as a function of interpolation parameter
+γ
+t
+\gamma_{t}
+(blue line). The distance curve shows that while fixed interpolation achieves a minimum distance around
+γ
+t
+≈
+0.8
+\gamma_{t}\approx 0.8
+, the adaptive method (red dashed line) consistently outperforms any fixed interpolation choice.
+4
+Method
+Our goal is to enhance low-density diffusion generation by introducing an adaptive blending mechanism that blends the target prompt with an auxiliary anchor prompt.
+We refer to this unified framework as
+Adaptive Auxiliary Prompt Blending (AAPB)
+.
+AAPB generalizes classifier-free guidance by adaptively modulating the contribution of an auxiliary anchor—either a semantically aligned frequent prompt (in rare concept generation) or the unedited source prompt (in image editing)—at each diffusion step.
+At the core of AAPB is a per-timestep adaptive coefficient
+γ
+t
+∗
+\gamma_{t}^{\ast}
+, which governs the balance between target fidelity and anchor stability.
+We denote the target prompt by
+c
+~
+T
+\tilde{c}_{T}
+and the auxiliary anchor prompt by
+c
+~
+A
+\tilde{c}_{A}
+.
+In rare concept generation,
+(
+c
+~
+T
+,
+c
+~
+A
+)
+(\tilde{c}_{T},\tilde{c}_{A})
+represent the rare target concept and its frequent anchor
+[
+21
+]
+.
+In image editing,
+(
+c
+~
+T
+,
+c
+~
+A
+)
+(\tilde{c}_{T},\tilde{c}_{A})
+correspond to the edited target prompt and the original source prompt, respectively.
+Recall that standard CFG
+[
+10
+]
+combines unconditional and conditional scores as in Eq. (
+6
+).
+We generalize this by redefining the conditional score as a linear blending between the target and auxiliary anchor scores:
+s
+θ
+​
+(
+x
+t
+,
+c
+)
+=
+(
+1
+−
+γ
+t
+)
+​
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
++
+γ
+t
+​
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+,
+s_{\theta}(x_{t},c)=(1-\gamma_{t})\,s_{\theta}(x_{t},\tilde{c}_{T})+\gamma_{t}\,s_{\theta}(x_{t},\tilde{c}_{A}),
+(7)
+where
+γ
+t
+\gamma_{t}
+is the blending coefficient.
+Substituting Eq. (
+7
+) into Eq. (
+6
+) yields our blended guidance formulation:
+s
+~
+θ
+​
+(
+x
+t
+;
+w
+,
+γ
+t
+)
+=
+s
+θ
+​
+(
+x
+t
+)
+\displaystyle\tilde{s}_{\theta}(x_{t};w,\gamma_{t})=s_{\theta}(x_{t})
+(8)
++
+w
+​
+(
+(
+1
+−
+γ
+t
+)
+​
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
++
+γ
+t
+​
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+)
+)
+,
+\displaystyle+w\big((1-\gamma_{t})\,s_{\theta}(x_{t},\tilde{c}_{T})+\gamma_{t}\,s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t})\big),
+where
+s
+θ
+​
+(
+x
+t
+)
+s_{\theta}(x_{t})
+is the unconditional score,
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+s_{\theta}(x_{t},\tilde{c}_{T})
+the target-conditioned score, and
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+s_{\theta}(x_{t},\tilde{c}_{A})
+the auxiliary anchor-conditioned score.
+4.1
+Posterior Mean Alignment
+Building on the analysis in Sec.
+3.2
+, we leverage the drift of Tweedie’s posterior mean toward high-density regions of the data distribution as the key insight for our loss formulation.
+R2F
+[
+21
+]
+has shown that leveraging a semantically related frequent concept as an auxiliary anchor prompt during generation reduces the gap between generated and real data distributions.
+However, because the blended score linearly combines target and anchor guidance, we conjecture that its corresponding posterior mean also shifts toward the anchor’s majority region while remaining distant from the target data distribution.
+To explicitly reduce this bias, we define a regularization loss based on the posterior-mean distance between the blended denoiser
+μ
+~
+θ
+\tilde{\mu}_{\theta}
+and the target denoiser
+μ
+θ
+T
+\mu_{\theta}^{T}
+:
+ℒ
+reg
+​
+(
+γ
+t
+)
+=
+‖
+μ
+~
+θ
+​
+(
+x
+t
+;
+w
+,
+γ
+t
+)
+−
+μ
+θ
+T
+​
+(
+x
+t
+)
+‖
+2
+2
+.
+\mathcal{L}_{\text{reg}}(\gamma_{t})=\|\tilde{\mu}_{\theta}(x_{t};w,\gamma_{t})-\mu_{\theta}^{T}(x_{t})\|_{2}^{2}.
+(9)
+To make this objective tractable, we apply Tweedie’s formula (Eq. (
+4
+)) to express both
+μ
+~
+θ
+\tilde{\mu}_{\theta}
+and
+μ
+θ
+T
+\mu_{\theta}^{T}
+in terms of their respective score functions
+[
+18
+]
+:
+μ
+θ
+​
+(
+x
+t
+)
+=
+1
+α
+t
+​
+(
+x
+t
+−
+1
+−
+α
+t
+⋅
+ϵ
+θ
+​
+(
+x
+t
+)
+)
+,
+\mu_{\theta}\left(x_{t}\right)=\frac{1}{\sqrt{\alpha_{t}}}\left(x_{t}-\sqrt{1-\alpha_{t}}\cdot\epsilon_{\theta}\left(x_{t}\right)\right),
+(10)
+where the predicted noise
+ϵ
+θ
+​
+(
+x
+t
+)
+\epsilon_{\theta}(x_{t})
+is directly related to the score via the identity
+s
+θ
+​
+(
+x
+t
+)
+=
+−
+ϵ
+θ
+​
+(
+x
+t
+)
+/
+1
+−
+α
+t
+s_{\theta}(x_{t})=-\epsilon_{\theta}(x_{t})/\sqrt{1-\alpha_{t}}
+.
+More critically, this implies that the squared error between any two score functions is directly proportional to the squared error between their corresponding denoisers:
+∥
+μ
+~
+θ
+(
+x
+t
+;
+\displaystyle\|\tilde{\mu}_{\theta}(x_{t};
+w
+,
+γ
+t
+)
+−
+μ
+θ
+T
+(
+x
+t
+)
+∥
+2
+2
+\displaystyle w,\gamma_{t})-\mu_{\theta}^{T}(x_{t})\|_{2}^{2}
+(11)
+=
+(
+1
+−
+α
+t
+)
+2
+α
+t
+​
+‖
+s
+~
+θ
+​
+(
+x
+t
+;
+w
+,
+γ
+t
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+‖
+2
+2
+,
+\displaystyle=\frac{(1-\alpha_{t})^{2}}{\alpha_{t}}\|\tilde{s}_{\theta}(x_{t};w,\gamma_{t})-s_{\theta}(x_{t},\tilde{c}_{T})\|_{2}^{2},
+where
+c
+~
+T
+\tilde{c}_{T}
+is the target prompt.
+This equivalence is central to our framework: it establishes that optimizing for target-faithful generation in image space is equivalent to minimizing score-space error.
+Since the pre-factor
+α
+t
+\alpha_{t}
+depends only on the noise schedule and does not affect the optimal
+γ
+t
+\gamma_{t}
+, we can directly optimize:
+ℒ
+​
+(
+γ
+t
+)
+=
+‖
+s
+~
+θ
+​
+(
+x
+t
+;
+w
+,
+γ
+t
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+‖
+2
+2
+.
+\mathcal{L}(\gamma_{t})=\|\tilde{s}_{\theta}(x_{t};w,\gamma_{t})-s_{\theta}(x_{t},\tilde{c}_{T})\|_{2}^{2}.
+(12)
+While this equivalence is a direct algebraic consequence of Tweedie’s formula, its conceptual importance is central to our work: it provides the formal justification for our score-space objective.
+Single Object
+Multi Objects
+Models
+Property
+Shape
+Texture
+Action
+Complex
+Concat
+Relation
+Complex
+Avg
+SD1.5
+[
+26
+]
+55.0
+38.8
+33.8
+23.1
+36.9
+23.1
+24.4
+36.3
+33.9
+SDXL
+[
+22
+]
+60.0
+56.9
+71.3
+47.5
+58.1
+39.4
+35.0
+47.5
+52.0
+PixArt
+[
+5
+]
+49.4
+58.8
+76.9
+56.3
+63.1
+35.6
+30.0
+48.1
+52.3
+SD3.0
+[
+6
+]
+49.4
+76.3
+53.1
+71.9
+65.0
+55.0
+51.2
+70.0
+61.5
+FLUX
+[
+2
+]
+58.1
+71.9
+47.5
+52.5
+60.0
+55.0
+48.1
+70.3
+57.9
+SynGen
+[
+24
+]
+61.3
+59.4
+54.4
+33.8
+50.6
+30.6
+33.1
+29.4
+44.1
+LMD
+[
+17
+]
+23.8
+35.6
+27.5
+23.8
+35.6
+33.1
+34.4
+33.1
+30.9
+RPG
+[
+36
+]
+33.8
+54.4
+66.3
+31.9
+37.5
+21.9
+15.6
+29.4
+36.4
+ELLA
+[
+11
+]
+31.3
+61.6
+64.4
+43.1
+66.3
+42.5
+50.6
+51.9
+51.5
+R2F (SD3)
+[
+21
+]
+89.4
+79.4
+81.9
+80.0
+72.5
+70.0
+58.8
+73.8
+75.7
+Ours (SD3)
+96.9
+89.4
+87.5
+85.6
+80.0
+82.5
+65.6
+85.0
+84.1
+Table 1
+:
+Text-to-image alignment performances in the RareBench with other baselines with GPT-4o based evaluation. Best values are denoted with
+bold
+, second-best with
+underlined
+.
+4.2
+Closed-Form Adaptive Coefficient
+We extend CFG by replacing its single conditional score with a dynamic interpolation between the target and auxiliary anchor scores, leading to the blended score formulation in Eq. (
+8
+).
+We then determine the optimal blending weight
+γ
+t
+∗
+\gamma_{t}^{*}
+by minimizing our score-space alignment loss
+ℒ
+​
+(
+γ
+t
+)
+\mathcal{L}(\gamma_{t})
+from Eq. (
+12
+).
+Solving
+∇
+γ
+t
+ℒ
+​
+(
+γ
+t
+)
+=
+0
+\nabla_{\gamma_{t}}\mathcal{L}(\gamma_{t})=0
+yields the closed-form solution:
+γ
+t
+∗
+​
+(
+x
+t
+)
+=
+\displaystyle\gamma_{t}^{*}(x_{t})=
+(13)
+1
+−
+w
+w
+⋅
+⟨
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+−
+s
+θ
+​
+(
+x
+t
+)
+,
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+⟩
+‖
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+‖
+2
+2
+.
+\displaystyle\frac{1-w}{w}\cdot\frac{\langle s_{\theta}(x_{t},\tilde{c}_{T})-s_{\theta}(x_{t}),\,s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\rangle}{\|s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\|_{2}^{2}}.
+This adaptive coefficient dynamically modulates the contribution of the auxiliary anchor at each timestep, ensuring the guidance direction remains maximally aligned with the target score while still benefiting from anchor-driven stabilization.
+Derivation is provided in Appendix
+8
+and the full algorithm is provided in Appendix
+10
+.
+Theoretically, this step-wise projection can be viewed as an optimal adaptation process under log-concave target distributions. The following proposition formalizes that adaptive projection yields a tighter squared 2-Wasserstein
+W
+2
+2
+W_{2}^{2}
+[
+34
+]
+bound than any fixed interpolation.
+Proposition 1.
+(Extension to the log-concave case.)
+Consider two distributions:
+q
+γ
+t
+q_{\gamma_{t}}
+, which uses a fixed coefficient
+γ
+t
+\gamma_{t}
+at timestep
+t
+t
+, and
+q
+proj
+q_{\mathrm{proj}}
+, which adaptively projects
+γ
+t
+∗
+\gamma_{t}^{*}
+to minimize local score error.
+Suppose
+p
+T
+p_{T}
+is
+k
+k
+-strongly log-concave and satisfies the transport-information inequality
+[
+20
+,
+3
+]
+:
+W
+2
+2
+​
+(
+q
+,
+p
+T
+)
+≤
+1
+k
+2
+​
+J
+​
+(
+q
+∥
+p
+T
+)
+,
+W_{2}^{2}(q,p_{T})\leq\frac{1}{k^{2}}J(q\|p_{T}),
+(14)
+where
+k
+>
+0
+k>0
+is the strong log-concavity constant, and
+J
+​
+(
+q
+∥
+p
+)
+:=
+𝔼
+q
+​
+[
+‖
+∇
+log
+⁡
+q
+−
+∇
+log
+⁡
+p
+‖
+2
+2
+]
+J(q\|p):=\mathbb{E}_{q}\!\left[\|\nabla\log q-\nabla\log p\|_{2}^{2}\right]
+denotes the Fisher divergence
+[
+20
+]
+. Then
+∀
+γ
+t
+∈
+ℝ
+,
+W
+2
+2
+​
+(
+q
+proj
+,
+p
+T
+)
+\displaystyle\forall\gamma_{t}\in\mathbb{R},\quad W_{2}^{2}\!\left(q_{\mathrm{proj}},p_{T}\right)
+≤
+1
+k
+2
+​
+J
+​
+(
+q
+proj
+∥
+p
+T
+)
+\displaystyle\;\leq\;\tfrac{1}{k^{2}}\,J(q_{\mathrm{proj}}\|p_{T})
+(15)
+≤
+1
+k
+2
+​
+J
+​
+(
+q
+γ
+t
+∥
+p
+T
+)
+.
+\displaystyle\;\leq\;\tfrac{1}{k^{2}}\,J(q_{\gamma_{t}}\|p_{T}).
+Hence, in the idealized log-concave case, pointwise projection leads to a smaller Fisher divergence
+J
+J
+and correspondingly tighter squared 2-Wasserstein bound in compared to any fixed interpolation strategy.
+Proof.
+The complete proof is available in Appendix
+7
+.
+5
+Experiments
+Implementation Details.
+For the rare image generation, we build upon SD3.0 and use
+T
+=
+50
+T=50
+sampling steps with a fixed random seed of 42.
+The classifier-free guidance scale
+w
+=
+7.0
+w=7.0
+follows the default configuration of the baseline model.
+Evaluation is conducted on the RareBench
+[
+21
+]
+benchmark, which assesses rare-concept generation quality across eight categories: five single-attribute cases (property, shape, texture, action, complex) and three multi-attribute cases (concatenation, relation, complex).
+For image editing, we build upon the FlowEdit framework
+[
+15
+]
+, which employs an inversion-free ODE formulation for structure-preserving, text-guided editing.
+Experiments are conducted on the FlowEdit benchmark dataset, which comprises over 70 real images from DIV2K
+[
+12
+]
+and royalty-free online sources, paired with approximately 250 manually curated source–target text prompts.
+We set the classifier-free guidance scale to
+w
+=
+20.5
+w=20.5
+for all image editing experiments, while keeping all other hyperparameters identical to those used in the original FlowEdit configuration.
+All implementations are based on PyTorch 2.8.0 and executed on a single NVIDIA RTX 6000 Blackwell GPU.
+Baselines.
+We compare our method against ten representative baselines across both rare concept generation and image editing tasks. For rare concept generation, we evaluate three groups of approaches: (1) pre-trained T2I diffusion models, including SD1.5
+[
+26
+]
+, SDXL
+[
+22
+]
+, PixArt-
+α
+\alpha
+[
+5
+]
+, SD3.0
+[
+6
+]
+, and FLUX
+[
+2
+]
+; (2) a linguistic binding method, SynGen
+[
+24
+]
+; and (3) LLM-grounded diffusion models, LMD
+[
+17
+]
+, RPG
+[
+36
+]
+, ELLA
+[
+11
+]
+, and R2F
+[
+21
+]
+.
+For image editing experiments, we compare our method with four representative diffusion- and flow-based approaches: SDEdit
+[
+19
+]
+, ODE Inversion
+[
+27
+]
+, iRFDS
+[
+37
+]
+, and FlowEdit
+[
+15
+]
+.
+All baselines are reproduced following the FlowEdit experiments configuration, ensuring consistent classifier-free guidance and noise scheduling.
+Figure 3
+:
+Qualitative comparison with state-of-the-art diffusion models on RareBench. All models are executed with the same random seed. Our method achieves stronger text-to-image alignment without additional training.
+Figure 4
+:
+Qualitative comparison of image editing results using FlowEdit
+[
+15
+]
+and our method. All edits are performed with the same random seed. Compared to FlowEdit, our approach better preserves source content while faithfully applying the instructed edits.
+Experimental Setup.
+We evaluate our approach on two representative tasks: rare concept generation and image editing.
+Given a user prompt, we employ auxiliary anchors differently depending on the evaluation setting.
+For rare concept generation, each prompt is decomposed into a set of concept pairs
+{
+c
+i
+}
+i
+=
+1
+m
+\{c^{i}\}_{i=1}^{m}
+, where each
+c
+i
+=
+(
+c
+T
+i
+,
+c
+A
+i
+)
+c^{i}=(c_{T}^{i},c_{A}^{i})
+comprises a target (rare) concept
+c
+T
+i
+c_{T}^{i}
+and its semantically aligned anchor (frequent) counterpart
+c
+A
+i
+c_{A}^{i}
+(predicted by an LLM), with
+m
+m
+denoting the number of target (rare) concepts.
+Two complete prompts are then reconstructed:
+c
+~
+T
+\displaystyle\tilde{c}_{T}
+=
+Reconstruct
+​
+(
+{
+c
+T
+i
+}
+i
+=
+1
+m
+)
+,
+\displaystyle=\text{Reconstruct}(\{c_{T}^{i}\}_{i=1}^{m}),
+(16)
+c
+~
+A
+\displaystyle\tilde{c}_{A}
+=
+Reconstruct
+​
+(
+{
+c
+A
+i
+}
+i
+=
+1
+m
+)
+,
+\displaystyle=\text{Reconstruct}(\{c_{A}^{i}\}_{i=1}^{m}),
+(17)
+where
+Reconstruct
+​
+(
+⋅
+)
+\text{Reconstruct}(\cdot)
+reinserts the concept set into the original sentence structure.
+In this case, the auxiliary anchor corresponds to the frequent prompt
+c
+~
+A
+\tilde{c}_{A}
+.
+For image editing, we instead define the auxiliary anchor as the source (unedited) prompt, allowing the edited target prompt to be guided toward semantic fidelity without compromising structural consistency with the original image.
+LLM instructions for rare concept generation and their effects are provided in the Appendix
+18
+.
+5.1
+Main Results of AAPB
+Toy Example.
+To illustrate the effect of adaptive interpolation under controlled conditions, we train a conditional diffusion model on a mixture of two 2D Gaussian distributions: an
+auxiliary anchor
+𝒩
+​
+(
+(
+0
+,
+−
+6
+)
+,
+I
+)
+\mathcal{N}((0,-6),I)
+and a
+target-prior
+𝒩
+​
+(
+(
+0
+,
+3
+)
+,
+1.5
+​
+I
+)
+\mathcal{N}((0,3),1.5I)
+identical to the true target distribution.
+This mixture, visualized in Fig.
+2
+(a), serves as the training data, where the anchor samples constitute
+80
+%
+80\%
+and the target-prior samples
+20
+%
+20\%
+of the dataset.
+We further include an unconditional branch for
+10
+%
+10\%
+of the data following the standard classifier-free guidance scheme
+[
+10
+]
+.
+After training on these distributions, we generate samples using two interpolation strategies: Fig.
+2
+(b) fixed
+γ
+t
+\gamma_{t}
+interpolation
+p
+lerp
+​
+(
+x
+∣
+c
+~
+A
+,
+c
+~
+T
+;
+γ
+t
+=
+0.8
+)
+p_{\text{lerp}}(x\mid\tilde{c}_{A},\tilde{c}_{T};\gamma_{t}=0.8)
+and Fig.
+2
+(c) adaptive interpolation
+p
+​
+(
+x
+∣
+c
+~
+A
+,
+c
+~
+T
+;
+γ
+t
+∗
+)
+p(x\mid\tilde{c}_{A},\tilde{c}_{T};\gamma_{t}^{*})
+, where
+γ
+t
+∗
+\gamma_{t}^{*}
+is dynamically optimized at each denoising step.
+The resulting samples are then compared to the true target data distribution
+𝒩
+​
+(
+(
+0
+,
+3
+)
+,
+1.5
+​
+I
+)
+\mathcal{N}((0,3),1.5I)
+, with Fig.
+2
+(d) reporting the 2-Wasserstein distance as a function of
+γ
+t
+\gamma_{t}
+.
+While fixed interpolation achieves its minimum around
+γ
+t
+≈
+0.8
+\gamma_{t}\approx 0.8
+, the adaptive method consistently attains a lower distance, confirming the benefit of step-wise optimization.
+This toy example validates that adaptive blending dynamically balances anchor stability and target fidelity. This property is essential for extending the approach to real image generation and editing tasks.
+RareBench.
+Tab.
+1
+compares our method with pre-trained diffusion models (SD1.5, SDXL, PixArt, SD3.0, FLUX), a linguistic binding model (SynGen), and LLM-grounded models (LMD, RPG, ELLA, R2F) on RareBench.
+We evaluate text-to-image alignment with GPT-4o, as introduced by
+[
+21
+]
+.
+Our approach achieves the highest T2I alignment across all categories, covering both single-object (property, shape, texture, action, complex) and multi-object (concatenation, relation, complex) prompts.
+As illustrated in Fig.
+3
+, our model produces visually stable and prompt-aligned images, whereas R2F often exhibits compositional artifacts, and both SynGen and ELLA struggle with rare attribute binding.
+Overall, we obtain an average score of 84.1, outperforming R2F by 8.4 points and substantially surpassing SD3.0 and PixArt, with large gains in property (+7.5), shape (+10.0), and multi-object relation (+6.8). These results highlight the robustness of our rare-to-frequent alignment strategy in boosting semantic faithfulness and structural realism.
+Further results with various diffusion baselines, user studies, and image quality evaluations are presented in Appendix
+11
+,
+17
+, and
+20
+, respectively.
+CLIP-T
+↑
+\uparrow
+CLIP-I
+↑
+\uparrow
+LPIPS
+↓
+\downarrow
+DINO
+↑
+\uparrow
+DreamSim
+↓
+\downarrow
+SDEdit 0.2
+[
+19
+]
+0.330
+0.885
+0.251
+0.634
+0.213
+SDEdit 0.4
+0.340
+0.854
+0.316
+0.564
+0.273
+ODE Inv
+[
+27
+]
+0.337
+0.813
+0.318
+0.549
+0.326
+iRFDS
+[
+37
+]
+0.335
+0.822
+0.376
+0.534
+0.327
+FlowEdit
+[
+15
+]
+0.344
+0.872
+0.181
+0.719
+0.259
+Ours
+0.341
+0.905
+0.155
+0.814
+0.155
+Table 2
+:
+Quantitative results on FlowEdit dataset. CLIP-T
+↑
+\uparrow
+evaluates text adherence, while CLIP-I
+↑
+\uparrow
+, LPIPS
+↓
+\downarrow
+, DINO
+↑
+\uparrow
+, and DreamSim
+↓
+\downarrow
+assess structure preservation. Our method achieves superior performance on structure preservation while maintaining strong text alignment.
+FlowEdit.
+Fig.
+4
+and Tab.
+2
+present qualitative and quantitative comparisons on the FlowEdit dataset.
+Our method achieves comparable text alignment to FlowEdit while substantially improving structure preservation metrics (CLIP-I
+[
+23
+]
+, LPIPS
+[
+38
+]
+, DINO
+[
+4
+]
+, and DreamSim
+[
+7
+]
+).
+Qualitatively, our model better preserves the spatial and textural integrity of the original image while faithfully executing the instructed edits, avoiding over-modification or semantic drift frequently observed in FlowEdit.
+Quantitatively, we achieve the highest CLIP-I (0.905) and DINO (0.814) scores, alongside the lowest LPIPS (0.155) and DreamSim (0.155), demonstrating robust content retention and edit precision.
+These results highlight that our approach maintains fine-grained realism and faithful edit alignment.
+Additional qualitative results are provided in Appendix
+22
+.
+5.2
+Ablation Studies
+Adaptive vs. Fixed Interpolation Scale.
+To validate the necessity of our adaptive coefficient, we evaluate fixed
+γ
+t
+\gamma_{t}
+values ranging from 0.0 to 1.0 in increments of 0.1 for both rare concept generation and image editing tasks.
+As shown in Fig.
+5
+, performance follows a distinct convex trend: intermediate coefficients (around
+γ
+t
+≈
+0.3
+\gamma_{t}\approx 0.3
+–
+0.5
+0.5
+) achieve peak accuracy, while both extremes sharply degrade generation quality.
+This behavior mirrors our toy example (Fig.
+2
+), where the same convex pattern emerges in the idealized 2D Gaussian setting.
+This trend appears consistently across both toy and real image settings, indicating that the anchor–target trade-off generalizes beyond idealized conditions. Consequently, no single fixed coefficient can maintain optimal alignment throughout the diffusion process.
+In contrast, our AAPB method adaptively adjusts
+γ
+t
+\gamma_{t}
+throughout denoising, consistently outperforming all fixed-coefficient baselines and the R2F model without any manual tuning.
+For image editing, we further examine the trade-off between structure preservation (CLIP-I) and text alignment (CLIP-T) across various fixed
+γ
+t
+\gamma_{t}
+values, as illustrated in Fig.
+6
+.
+When
+γ
+t
+\gamma_{t}
+is 0.0, edits overly distort the source image—improving text consistency but severely compromising structural fidelity.
+Conversely, large
+γ
+t
+\gamma_{t}
+values retain structure but weaken text alignment, indicating that fixed interpolation cannot balance both fidelity dimensions simultaneously.
+Our adaptive strategy occupies a Pareto-favorable region in this trade-off space, preserving competitive image structure while achieving stronger text alignment than all fixed configurations and existing editing baselines.
+Lastly, we provide a comprehensive analysis of varying classifier-free guidance scales
+w
+w
+and the behavior of the adaptive coefficient
+γ
+t
+∗
+\gamma_{t}^{*}
+in Appendix
+12
+and Appendix
+13
+, respectively.
+Figure 5
+:
+Comparison between fixed
+γ
+t
+\gamma_{t}
+, R2F
+[
+21
+]
+, and our adaptive coefficient on RareBench. The blue line denotes fixed
+γ
+t
+\gamma_{t}
+, the green line denotes R2F, and the red line represents our adaptive approach, which consistently outperforms the fixed baseline.
+Figure 6
+:
+Trade-off between structure preservation (CLIP-I) and text alignment (CLIP-T) across different fixed
+γ
+t
+\gamma_{t}
+values in FlowEdit dataset.
+Our method consistently resides in a Pareto-favorable region, balancing structural preservation and text alignment more effectively than fixed baselines.
+Anchor Sensitivity Analysis.
+We assess robustness to anchor prompt quality using four anchor generation strategies on RareBench (Tab.
+3
+), each representing a different level of semantic guidance: (i) human-annotated anchors from R2F reflecting expert prior knowledge, (ii) arbitrary anchors randomly selected without regard to target concepts, (iii) a minimal “objects” replacement that replaces rare concepts with the generic term object (e.g., “hairy frog”
+→
+\rightarrow
+“hairy object”), and (iv–v) LLaMA3 (LLaMA3-8B-Instruct
+[
+8
+]
+) and GPT-4o generated anchors that utilize LLM-generated content to follow given instructions (Appendix
+18
+).
+Across all strategies, AAPB consistently outperforms R2F, showing strong robustness even under weak or noisy semantic anchors.
+Notably, GPT-4o-generated anchors achieve the best performance, surpassing both human annotations and LLaMA3.
+This validates two key findings: (1) AAPB remains effective even with minimal or imperfect semantic anchors, as the adaptive coefficient (Eq. (
+13
+)) automatically balances anchor influence based on alignment strength; and (2) state-of-the-art LLMs can automate anchor selection, surpassing manual annotation while enabling practical and scalable deployment without expert intervention.
+Additional analysis is provided in Appendix
+14
+.
+Models
+Property
+Shape
+Texture
+Action
+Complex
+Avg
+SD3.0
+49.4
+76.3
+53.1
+71.9
+65.0
+63.1
+Human Generated (R2F)
+79.8
+68.8
+76.3
+78.5
+-
+75.9
+Human Generated (Ours)
+93.1
+74.4
+83.7
+79.2
+-
+82.6
+Arbitrary (R2F)
+57.5
+80.0
+63.1
+70.0
+69.4
+68.0
+Arbitrary (Ours)
+65.6
+83.7
+62.5
+73.1
+70.0
+71.0
+“objects” (R2F)
+90.0
+78.1
+80.6
+78.8
+80.6
+81.6
+“objects” (Ours)
+89.4
+74.4
+87.5
+80.6
+83.7
+83.1
+LLaMA3 (R2F)
+81.9
+77.1
+76.3
+78.8
+67.7
+76.4
+LLaMA3 (Ours)
+82.5
+77.5
+80.6
+85.6
+78.8
+81.0
+GPT-4o (R2F)
+89.4
+79.4
+81.9
+80.0
+72.5
+80.6
+GPT-4o (Ours)
+96.9
+89.4
+87.5
+85.6
+80.0
+87.9
+Table 3
+:
+Experiments with different anchor prompt strategies. Our method consistently outperforms R2F
+[
+21
+]
+regardless of the anchor prompts.
+6
+Conclusion
+We proposed Adaptive Auxiliary Prompt Blending (AAPB), a unified and training-free framework that stabilizes the diffusion process in low-density regions.
+By adaptively balancing the influence between target and anchor prompts, AAPB achieves both semantic faithfulness and structural consistency.
+Grounded in Tweedie’s identity, we derived a closed-form adaptive coefficient that provides a principled mechanism for prompt blending.
+Experiments on RareBench and FlowEdit confirm that AAPB consistently improves rare concept generation and zero-shot editing.
+These findings highlight adaptive score-space modulation as a promising direction for future controllable diffusion generation and editing systems.
+Acknowledgments
+This was partly supported by the Institute of Information & Communications Technology Planning & Evaluation (IITP) grant funded by the Korean government (MSIT) (No.
+1
+RS-2020-II201373, Artificial Intelligence Graduate School Program(Hanyang University)) and the Institute of Information & Communications Technology Planning & Evaluation (IITP) grant funded by the Korea government (MSIT) (No.
+2
+RS-2025-02219062, Self-training framework for VLM-based defect detection and explanation model in manufacturing process).
+References
+[1]
+D. Beniaguev
+(2022)
+Synthetic faces high quality (sfhq) dataset
+.
+GitHub
+.
+External Links:
+Link
+,
+Document
+Cited by:
+§19
+.
+[2]
+BlackForestLabs
+(2024)
+FLUX: a powerful tool for text generation
+.
+https://blackforestlabs.ai/
+.
+Cited by:
+§1
+,
+Table 1
+,
+§5
+.
+[3]
+S. Bruno, Y. Zhang, D. Lim, Ö. D. Akyildiz, and S. Sabanis
+(2023)
+On diffusion-based generative models and their error bounds: the log-concave case with full convergence estimates
+.
+arXiv preprint arXiv:2311.13584
+.
+Cited by:
+§4.2
+,
+Proposition 1
+.
+[4]
+M. Caron, H. Touvron, I. Misra, H. Jégou, J. Mairal, P. Bojanowski, and A. Joulin
+(2021)
+Emerging properties in self-supervised vision transformers
+.
+In
+Proceedings of the IEEE/CVF international conference on computer vision
+,
+pp. 9650–9660
+.
+Cited by:
+§5.1
+.
+[5]
+J. Chen, J. Yu, C. Ge, L. Yao, E. Xie, Y. Wu, Z. Wang, J. Kwok, P. Luo, H. Lu,
+et al.
+(2023)
+Pixart-
+α
+\alpha
+: fast training of diffusion transformer for photorealistic text-to-image synthesis
+.
+arXiv preprint arXiv:2310.00426
+.
+Cited by:
+§1
+,
+Table 1
+,
+§5
+.
+[6]
+P. Esser, S. Kulal, A. Blattmann, R. Entezari, J. Müller, H. Saini, Y. Levi, D. Lorenz, A. Sauer, F. Boesel,
+et al.
+(2024)
+Scaling rectified flow transformers for high-resolution image synthesis
+.
+In
+Forty-first international conference on machine learning
+,
+Cited by:
+§1
+,
+Table 9
+,
+§2
+,
+Table 1
+,
+§5
+,
+Table 4
+.
+[7]
+S. Fu, N. Tamir, S. Sundaram, L. Chai, R. Zhang, T. Dekel, and P. Isola
+(2023)
+Dreamsim: learning new dimensions of human visual similarity using synthetic data
+.
+arXiv preprint arXiv:2306.09344
+.
+Cited by:
+§5.1
+.
+[8]
+A. Grattafiori, A. Dubey, A. Jauhri, A. Pandey, A. Kadian, A. Al-Dahle, A. Letman, A. Mathur, A. Schelten, A. Vaughan,
+et al.
+(2024)
+The llama 3 herd of models
+.
+arXiv preprint arXiv:2407.21783
+.
+Cited by:
+§5.2
+.
+[9]
+J. Ho, A. Jain, and P. Abbeel
+(2020)
+Denoising diffusion probabilistic models
+.
+Advances in neural information processing systems
+33
+,
+pp. 6840–6851
+.
+Cited by:
+§3.1
+.
+[10]
+J. Ho and T. Salimans
+(2022)
+Classifier-free diffusion guidance
+.
+arXiv preprint arXiv:2207.12598
+.
+Cited by:
+§3.3
+,
+§3
+,
+§4
+,
+§5.1
+,
+§9
+.
+[11]
+X. Hu, R. Wang, Y. Fang, B. Fu, P. Cheng, and G. Yu
+(2024)
+Ella: equip diffusion models with llm for enhanced semantic alignment
+.
+arXiv preprint arXiv:2403.05135
+.
+Cited by:
+§2
+,
+Table 1
+,
+§5
+,
+Table 4
+.
+[12]
+A. Ignatov, R. Timofte,
+et al.
+(2019-01)
+PIRM challenge on perceptual image enhancement on smartphones: report
+.
+In
+European Conference on Computer Vision (ECCV) Workshops
+,
+Cited by:
+§5
+.
+[13]
+T. Karras, M. Aittala, T. Kynkäänniemi, J. Lehtinen, T. Aila, and S. Laine
+(2024)
+Guiding a diffusion model with a bad version of itself
+.
+Advances in Neural Information Processing Systems
+37
+,
+pp. 52996–53021
+.
+Cited by:
+§3.3
+.
+[14]
+Y. Kirstain, A. Polyak, U. Singer, S. Matiana, J. Penna, and O. Levy
+(2023)
+Pick-a-pic: an open dataset of user preferences for text-to-image generation
+.
+Advances in neural information processing systems
+36
+,
+pp. 36652–36663
+.
+Cited by:
+§20
+.
+[15]
+V. Kulikov, M. Kleiner, I. Huberman-Spiegelglas, and T. Michaeli
+(2024)
+Flowedit: inversion-free text-based editing using pre-trained flow models
+.
+arXiv preprint arXiv:2412.08629
+.
+Cited by:
+§1
+,
+§1
+,
+§1
+,
+§2
+,
+Figure 4
+,
+Figure 4
+,
+§5
+,
+§5
+,
+Table 2
+.
+[16]
+M. Lewis, N. V. Nayak, P. Yu, Q. Yu, J. Merullo, S. H. Bach, and E. Pavlick
+(2022)
+Does clip bind concepts? probing compositionality in large image models
+.
+arXiv preprint arXiv:2212.10537
+.
+Cited by:
+Figure 13
+,
+Figure 13
+,
+§21
+.
+[17]
+L. Lian, B. Li, A. Yala, and T. Darrell
+(2023)
+Llm-grounded diffusion: enhancing prompt understanding of text-to-image diffusion models with large language models
+.
+arXiv preprint arXiv:2305.13655
+.
+Cited by:
+§2
+,
+Table 1
+,
+§5
+,
+Table 4
+.
+[18]
+C. Luo
+(2022)
+Understanding diffusion models: a unified perspective
+.
+arXiv preprint arXiv:2208.11970
+.
+Cited by:
+§4.1
+.
+[19]
+C. Meng, Y. He, Y. Song, J. Song, J. Wu, J. Zhu, and S. Ermon
+(2021)
+Sdedit: guided image synthesis and editing with stochastic differential equations
+.
+arXiv preprint arXiv:2108.01073
+.
+Cited by:
+§1
+,
+§2
+,
+§5
+,
+Table 2
+.
+[20]
+F. Otto and C. Villani
+(2000)
+Generalization of an inequality by talagrand and links with the logarithmic sobolev inequality
+.
+Journal of Functional Analysis
+173
+(
+2
+),
+pp. 361–400
+.
+External Links:
+ISSN 0022-1236
+,
+Document
+,
+Link
+Cited by:
+§4.2
+,
+§4.2
+,
+§7
+,
+Proposition 1
+,
+Proposition 1
+.
+[21]
+D. Park, S. Kim, T. Moon, M. Kim, K. Lee, and J. Cho
+(2024)
+Rare-to-frequent: unlocking compositional generation power of diffusion models on rare concepts with llm guidance
+.
+arXiv preprint arXiv:2410.22376
+.
+Cited by:
+§1
+,
+§1
+,
+§1
+,
+§1
+,
+§15
+,
+Table 9
+,
+§2
+,
+§4.1
+,
+Table 1
+,
+§4
+,
+Figure 5
+,
+Figure 5
+,
+§5
+,
+§5
+,
+§5.1
+,
+Table 3
+,
+Table 3
+,
+Table 4
+,
+Table 4
+,
+Table 4
+.
+[22]
+D. Podell, Z. English, K. Lacey, A. Blattmann, T. Dockhorn, J. Müller, J. Penna, and R. Rombach
+(2023)
+Sdxl: improving latent diffusion models for high-resolution image synthesis
+.
+arXiv preprint arXiv:2307.01952
+.
+Cited by:
+§1
+,
+§2
+,
+Table 1
+,
+§5
+,
+Table 4
+.
+[23]
+A. Radford, J. W. Kim, C. Hallacy, A. Ramesh, G. Goh, S. Agarwal, G. Sastry, A. Askell, P. Mishkin, J. Clark,
+et al.
+(2021)
+Learning transferable visual models from natural language supervision
+.
+In
+International conference on machine learning
+,
+pp. 8748–8763
+.
+Cited by:
+§5.1
+.
+[24]
+R. Rassin, E. Hirsch, D. Glickman, S. Ravfogel, Y. Goldberg, and G. Chechik
+(2023)
+Linguistic binding in diffusion models: enhancing attribute correspondence through attention map alignment
+.
+Advances in Neural Information Processing Systems
+36
+,
+pp. 3536–3559
+.
+Cited by:
+§2
+,
+Table 1
+,
+§5
+.
+[25]
+H. E. Robbins
+(1992)
+An empirical bayes approach to statistics
+.
+In
+Breakthroughs in Statistics: Foundations and Basic Theory
+,
+S. Kotz and N. L. Johnson (Eds.)
+,
+pp. 388–394
+.
+External Links:
+ISBN 978-1-4612-0919-5
+,
+Document
+,
+Link
+Cited by:
+§1
+,
+§3.2
+,
+§3
+,
+§7
+.
+[26]
+R. Rombach, A. Blattmann, D. Lorenz, P. Esser, and B. Ommer
+(2022)
+High-resolution image synthesis with latent diffusion models
+.
+In
+Proceedings of the IEEE/CVF conference on computer vision and pattern recognition
+,
+pp. 10684–10695
+.
+Cited by:
+§1
+,
+§2
+,
+Table 1
+,
+§5
+.
+[27]
+L. Rout, Y. Chen, N. Ruiz, C. Caramanis, S. Shakkottai, and W. Chu
+(2024)
+Semantic image inversion and editing using rectified stochastic differential equations
+.
+arXiv preprint arXiv:2410.10792
+.
+Cited by:
+§1
+,
+§2
+,
+§5
+,
+Table 2
+.
+[28]
+D. Samuel, R. Ben-Ari, S. Raviv, N. Darshan, and G. Chechik
+(2024)
+Generating images of rare concepts using pre-trained diffusion models
+.
+In
+Proceedings of the AAAI Conference on Artificial Intelligence
+,
+Vol.
+38
+,
+pp. 4695–4703
+.
+Cited by:
+§1
+,
+§1
+,
+§2
+.
+[29]
+C. Schuhmann, R. Beaumont, R. Vencu, C. Gordon, R. Wightman, M. Cherti, T. Coombes, A. Katta, C. Mullis, M. Wortsman,
+et al.
+(2022)
+Laion-5b: an open large-scale dataset for training next generation image-text models
+.
+Advances in neural information processing systems
+35
+,
+pp. 25278–25294
+.
+Cited by:
+§20
+.
+[30]
+Y. Song and S. Ermon
+(2019)
+Generative modeling by estimating gradients of the data distribution
+.
+Advances in neural information processing systems
+32
+.
+Cited by:
+§3.1
+.
+[31]
+Y. Song, J. Sohl-Dickstein, D. P. Kingma, A. Kumar, S. Ermon, and B. Poole
+(2020)
+Score-based generative modeling through stochastic differential equations
+.
+arXiv preprint arXiv:2011.13456
+.
+Cited by:
+§3.1
+,
+§3.1
+,
+§3
+,
+§9
+.
+[32]
+W. Sun, L. Yan, X. Ma, S. Wang, P. Ren, Z. Chen, D. Yin, and Z. Ren
+(2023)
+Is chatgpt good at search? investigating large language models as re-ranking agents
+.
+arXiv preprint arXiv:2304.09542
+.
+Cited by:
+§17
+.
+[33]
+S. Um, S. Lee, and J. C. Ye
+(2023)
+Don’t play favorites: minority guidance for diffusion models
+.
+arXiv preprint arXiv:2301.12334
+.
+Cited by:
+Figure 1
+,
+Figure 1
+,
+§1
+,
+§3.1
+,
+§3.2
+,
+§3.3
+,
+§9
+.
+[34]
+C. Villani
+(2009)
+Optimal transport: old and new
+.
+Cited by:
+§4.2
+.
+[35]
+J. Xu, X. Liu, Y. Wu, Y. Tong, Q. Li, M. Ding, J. Tang, and Y. Dong
+(2023)
+Imagereward: learning and evaluating human preferences for text-to-image generation
+.
+Advances in Neural Information Processing Systems
+36
+,
+pp. 15903–15935
+.
+Cited by:
+§20
+.
+[36]
+L. Yang, Z. Yu, C. Meng, M. Xu, S. Ermon, and B. Cui
+(2024)
+Mastering text-to-image diffusion: recaptioning, planning, and generating with multimodal llms
+.
+In
+Forty-first International Conference on Machine Learning
+,
+Cited by:
+§2
+,
+Table 1
+,
+§5
+,
+Table 4
+.
+[37]
+X. Yang, C. Chen, X. Yang, F. Liu, and G. Lin
+(2024)
+Text-to-image rectified flow as plug-and-play priors
+.
+arXiv preprint arXiv:2406.03293
+.
+Cited by:
+§1
+,
+§2
+,
+§5
+,
+Table 2
+.
+[38]
+R. Zhang, P. Isola, A. A. Efros, E. Shechtman, and O. Wang
+(2018)
+The unreasonable effectiveness of deep features as a perceptual metric
+.
+In
+Proceedings of the IEEE conference on computer vision and pattern recognition
+,
+pp. 586–595
+.
+Cited by:
+§5.1
+.
+[39]
+X. Zhang, L. Yang, G. Li, Y. Cai, J. Xie, Y. Tang, Y. Yang, M. Wang, and B. Cui
+(2024)
+Itercomp: iterative composition-aware feedback learning from model gallery for text-to-image generation
+.
+arXiv preprint arXiv:2410.07171
+.
+Cited by:
+§1
+,
+§11
+,
+Table 4
+.
+\thetitle
+Supplementary Material
+7
+Theoretical Extension: Log-Concave Setting.
+To provide theoretical insight into why our adaptive coefficient outperforms fixed interpolation, we analyze the idealized case where the target distribution satisfies log-concavity and a transport-information inequality
+[
+20
+,
+25
+]
+.
+Under these conditions, we formally establish that pointwise adaptive projection yields a provably tighter upper bound on the squared Wasserstein-2 distance compared to any fixed coefficient strategy.
+Proposition 1
+(Extension to the log-concave case)
+.
+Consider two distributions:
+q
+γ
+t
+q_{\gamma_{t}}
+, which uses a fixed coefficient
+γ
+t
+\gamma_{t}
+at timestep
+t
+t
+, and
+q
+proj
+q_{\mathrm{proj}}
+, which adaptively projects
+γ
+t
+∗
+\gamma_{t}^{*}
+to minimize local score error.
+Suppose
+p
+T
+p_{T}
+is
+k
+k
+-strongly log-concave and satisfies the transport-information inequality
+[
+20
+,
+3
+]
+.
+W
+2
+2
+​
+(
+q
+,
+p
+T
+)
+≤
+1
+k
+2
+​
+J
+​
+(
+q
+∥
+p
+T
+)
+,
+W_{2}^{2}(q,p_{T})\leq\frac{1}{k^{2}}J(q\|p_{T}),
+(18)
+where
+k
+>
+0
+k>0
+is the strong log-concavity constant, and
+J
+​
+(
+q
+∥
+p
+)
+:=
+𝔼
+q
+​
+[
+‖
+∇
+log
+⁡
+q
+−
+∇
+log
+⁡
+p
+‖
+2
+2
+]
+J(q\|p):=\mathbb{E}_{q}\!\left[\|\nabla\log q-\nabla\log p\|_{2}^{2}\right]
+denotes the Fisher divergence
+[
+20
+]
+. Then
+∀
+γ
+t
+∈
+ℝ
+,
+W
+2
+2
+​
+(
+q
+proj
+,
+p
+T
+)
+\displaystyle\forall\gamma_{t}\in\mathbb{R},\quad W_{2}^{2}\!\left(q_{\mathrm{proj}},p_{T}\right)
+≤
+1
+k
+2
+​
+J
+​
+(
+q
+proj
+∥
+p
+T
+)
+\displaystyle\;\leq\;\tfrac{1}{k^{2}}\,J(q_{\mathrm{proj}}\|p_{T})
+(19)
+≤
+1
+k
+2
+​
+J
+​
+(
+q
+γ
+t
+∥
+p
+T
+)
+.
+\displaystyle\;\leq\;\tfrac{1}{k^{2}}\,J(q_{\gamma_{t}}\|p_{T}).
+Hence, in the idealized log-concave case, pointwise projection leads to a smaller Fisher divergence
+J
+J
+and correspondingly tighter squared 2-Wasserstein bound compared to any fixed interpolation strategy.
+Remark.
+While this result relies on the assumption of global log-concavity—which natural image distributions typically do not satisfy—it provides a theoretical motivation for minimizing the local score error pointwise.
+Proof.
+The Fisher divergence between a distribution
+q
+q
+(at time
+t
+t
+) and the target
+p
+T
+p_{T}
+is defined as the expected squared error between their score functions:
+J
+​
+(
+q
+∥
+p
+T
+)
+=
+𝔼
+x
+∼
+q
+​
+[
+‖
+∇
+x
+log
+⁡
+q
+​
+(
+x
+)
+−
+∇
+x
+log
+⁡
+p
+T
+​
+(
+x
+)
+‖
+2
+2
+]
+.
+J(q\|p_{T})=\mathbb{E}_{x\sim q}\left[\left\|\nabla_{x}\log q(x)-\nabla_{x}\log p_{T}(x)\right\|_{2}^{2}\right].
+(20)
+In our framework, we aim to approximate the target score
+∇
+log
+⁡
+p
+T
+\nabla\log p_{T}
+using the blended model
+s
+~
+θ
+\tilde{s}_{\theta}
+. For clarity, let
+s
+T
+​
+(
+x
+t
+)
+:=
+∇
+x
+t
+log
+⁡
+p
+T
+​
+(
+x
+t
+)
+s_{T}(x_{t}):=\nabla_{x_{t}}\log p_{T}(x_{t})
+denote the true target score (approximated by the learned rare score in practice).
+Consider the comparison at a specific timestep
+t
+t
+.
+The score for our projection model is
+s
+proj
+​
+(
+x
+t
+)
+=
+s
+~
+θ
+​
+(
+x
+t
+;
+w
+,
+γ
+t
+∗
+​
+(
+x
+t
+)
+)
+s_{\text{proj}}(x_{t})=\tilde{s}_{\theta}(x_{t};w,\gamma_{t}^{*}(x_{t}))
+.
+The score for the baseline model with a scalar coefficient is given by
+s
+γ
+t
+​
+(
+x
+t
+)
+=
+s
+~
+θ
+​
+(
+x
+t
+;
+w
+,
+γ
+t
+)
+s_{\gamma_{t}}(x_{t})=\tilde{s}_{\theta}(x_{t};w,\gamma_{t})
+, where
+γ
+t
+∈
+ℝ
+\gamma_{t}\in\mathbb{R}
+denotes the coefficient applied at timestep
+t
+t
+and is fixed across all timesteps.
+By definition, our adaptive coefficient
+γ
+t
+∗
+​
+(
+x
+t
+)
+\gamma_{t}^{*}(x_{t})
+is the solution that minimizes the squared error to the target score
+s
+T
+​
+(
+x
+t
+)
+s_{T}(x_{t})
+at each spatial point
+x
+t
+x_{t}
+:
+γ
+t
+∗
+​
+(
+x
+t
+)
+=
+arg
+⁡
+min
+γ
+t
+∈
+ℝ
+​
+‖
+s
+~
+θ
+​
+(
+x
+t
+;
+w
+,
+γ
+t
+)
+−
+s
+T
+​
+(
+x
+t
+)
+‖
+2
+2
+.
+\gamma_{t}^{*}(x_{t})=\underset{{\gamma_{t}}\in\mathbb{R}}{\arg\min}\left\|\tilde{s}_{\theta}(x_{t};w,\gamma_{t})-s_{T}(x_{t})\right\|_{2}^{2}.
+(21)
+Since
+γ
+t
+∗
+​
+(
+x
+t
+)
+\gamma_{t}^{*}(x_{t})
+is the minimizer over
+ℝ
+\mathbb{R}
+for every individual
+x
+t
+x_{t}
+, the error is guaranteed to be lower than or equal to the error yielded by any scalar
+γ
+t
+\gamma_{t}
+:
+∀
+γ
+t
+∈
+ℝ
+,
+‖
+s
+proj
+​
+(
+x
+t
+)
+−
+s
+T
+​
+(
+x
+t
+)
+‖
+2
+2
+≤
+‖
+s
+γ
+t
+​
+(
+x
+t
+)
+−
+s
+T
+​
+(
+x
+t
+)
+‖
+2
+2
+.
+\forall\gamma_{t}\in\mathbb{R},\qquad\left\|s_{\text{proj}}(x_{t})-s_{T}(x_{t})\right\|_{2}^{2}\leq\left\|s_{\gamma_{t}}(x_{t})-s_{T}(x_{t})\right\|_{2}^{2}.
+(22)
+Since this pointwise inequality holds for all
+x
+t
+x_{t}
+in the support of
+q
+t
+q_{t}
+, taking the expectation over
+x
+t
+∼
+q
+t
+x_{t}\sim q_{t}
+preserves the inequality:
+𝔼
+x
+t
+∼
+q
+t
+\displaystyle\mathbb{E}_{x_{t}\sim q_{t}}
+[
+‖
+s
+proj
+​
+(
+x
+t
+)
+−
+s
+T
+​
+(
+x
+t
+)
+‖
+2
+2
+]
+\displaystyle\left[\left\|s_{\text{proj}}(x_{t})-s_{T}(x_{t})\right\|_{2}^{2}\right]
+(23)
+≤
+𝔼
+x
+t
+∼
+q
+t
+​
+[
+‖
+s
+γ
+t
+​
+(
+x
+t
+)
+−
+s
+T
+​
+(
+x
+t
+)
+‖
+2
+2
+]
+.
+\displaystyle\leq\mathbb{E}_{x_{t}\sim q_{t}}\left[\left\|s_{\gamma_{t}}(x_{t})-s_{T}(x_{t})\right\|_{2}^{2}\right].
+This implies that our method achieves a minimized instantaneous Fisher divergence compared to any scalar choice
+γ
+t
+\gamma_{t}
+:
+J
+​
+(
+q
+proj
+∥
+p
+T
+)
+≤
+J
+​
+(
+q
+γ
+t
+∥
+p
+T
+)
+.
+J(q_{\mathrm{proj}}\|p_{T})\leq J(q_{\gamma_{t}}\|p_{T}).
+(24)
+Via the transport-information inequality (
+W
+2
+2
+≤
+1
+k
+2
+​
+J
+W_{2}^{2}\leq\frac{1}{k^{2}}J
+), this lower Fisher divergence implies a tighter upper bound on the squared Wasserstein-2 distance to the target distribution at each timestep.
+∎
+8
+Derivation of Closed-Form Adaptive Coefficient
+We provide a detailed derivation of the closed-form solution for our adaptive coefficient
+γ
+t
+∗
+\gamma_{t}^{*}
+presented in Eq. (
+13
+) of the main paper.
+Proposition 2
+(Optimal Adaptive Coefficient)
+.
+For a given
+(
+x
+t
+,
+t
+)
+(x_{t},t)
+with
+w
+>
+0
+w>0
+, assume that
+‖
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+‖
+2
+2
+>
+0
+\|s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\|_{2}^{2}>0
+.
+Then the optimal adaptive coefficient
+γ
+t
+∗
+\gamma_{t}^{*}
+that minimizes the score-space alignment loss
+ℒ
+​
+(
+γ
+t
+)
+=
+‖
+s
+~
+θ
+​
+(
+x
+t
+;
+w
+,
+γ
+t
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+‖
+2
+2
+\mathcal{L}(\gamma_{t})=\|\tilde{s}_{\theta}(x_{t};w,\gamma_{t})-s_{\theta}(x_{t},\tilde{c}_{T})\|_{2}^{2}
+has the closed-form solution:
+γ
+t
+∗
+​
+(
+x
+t
+)
+=
+\displaystyle\gamma_{t}^{*}(x_{t})=
+(25)
+1
+−
+w
+w
+⋅
+⟨
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+−
+s
+θ
+​
+(
+x
+t
+)
+,
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+⟩
+‖
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+‖
+2
+2
+.
+\displaystyle\frac{1-w}{w}\cdot\frac{\langle s_{\theta}(x_{t},\tilde{c}_{T})-s_{\theta}(x_{t}),s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\rangle}{\|s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\|_{2}^{2}}.
+Proof.
+Recall our blended score function from Eq. (
+8
+):
+s
+~
+θ
+(
+x
+t
+;
+\displaystyle\tilde{s}_{\theta}(x_{t};
+w
+,
+γ
+t
+)
+=
+s
+θ
+(
+x
+t
+)
+\displaystyle w,\gamma_{t})=s_{\theta}(x_{t})
+(26)
++
+w
+​
+(
+(
+1
+−
+γ
+t
+)
+​
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
++
+γ
+t
+​
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+)
+)
+,
+\displaystyle+w\left((1-\gamma_{t})s_{\theta}(x_{t},\tilde{c}_{T})+\gamma_{t}s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t})\right),
+where
+s
+θ
+​
+(
+x
+t
+)
+s_{\theta}(x_{t})
+is the unconditional score,
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+s_{\theta}(x_{t},\tilde{c}_{T})
+is the target-conditioned score, and
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+s_{\theta}(x_{t},\tilde{c}_{A})
+is the auxiliary anchor-conditioned score.
+Our objective is to minimize the score-space alignment loss from Eq. (
+12
+):
+ℒ
+​
+(
+γ
+t
+)
+=
+‖
+s
+~
+θ
+​
+(
+x
+t
+;
+w
+,
+γ
+t
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+‖
+2
+2
+.
+\mathcal{L}(\gamma_{t})=\|\tilde{s}_{\theta}(x_{t};w,\gamma_{t})-s_{\theta}(x_{t},\tilde{c}_{T})\|_{2}^{2}.
+(27)
+First, we simplify the blended score by distributing
+w
+w
+:
+s
+~
+θ
+​
+(
+x
+t
+;
+w
+,
+γ
+t
+)
+=
+s
+θ
+​
+(
+x
+t
+)
++
+w
+​
+(
+1
+−
+γ
+t
+)
+​
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
++
+w
+​
+γ
+t
+​
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+w
+​
+s
+θ
+​
+(
+x
+t
+)
+=
+(
+1
+−
+w
+)
+​
+s
+θ
+​
+(
+x
+t
+)
++
+w
+​
+(
+1
+−
+γ
+t
+)
+​
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
++
+w
+​
+γ
+t
+​
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+.
+\tilde{s}_{\theta}(x_{t};w,\gamma_{t})=s_{\theta}(x_{t})+w(1-\gamma_{t})s_{\theta}(x_{t},\tilde{c}_{T})\\
++w\gamma_{t}s_{\theta}(x_{t},\tilde{c}_{A})-ws_{\theta}(x_{t})\\
+=(1-w)s_{\theta}(x_{t})+w(1-\gamma_{t})s_{\theta}(x_{t},\tilde{c}_{T})+w\gamma_{t}s_{\theta}(x_{t},\tilde{c}_{A}).
+(28)
+Substituting into the loss:
+ℒ
+​
+(
+γ
+t
+)
+\displaystyle\mathcal{L}(\gamma_{t})
+=
+∥
+(
+1
+−
+w
+)
+s
+θ
+(
+x
+t
+)
++
+w
+(
+1
+−
+γ
+t
+)
+s
+θ
+(
+x
+t
+,
+c
+~
+T
+)
+\displaystyle=\|(1-w)s_{\theta}(x_{t})+w(1-\gamma_{t})s_{\theta}(x_{t},\tilde{c}_{T})
++
+w
+​
+γ
+t
+​
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+∥
+2
+2
+\displaystyle\quad+w\gamma_{t}s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\|_{2}^{2}
+=
+∥
+(
+1
+−
+w
+)
+s
+θ
+(
+x
+t
+)
+−
+γ
+t
+w
+s
+θ
+(
+x
+t
+,
+c
+~
+T
+)
++
+w
+γ
+t
+s
+θ
+(
+x
+t
+,
+c
+~
+A
+)
+\displaystyle=\|(1-w)s_{\theta}(x_{t})-\gamma_{t}ws_{\theta}(x_{t},\tilde{c}_{T})+w\gamma_{t}s_{\theta}(x_{t},\tilde{c}_{A})
++
+w
+​
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+∥
+2
+2
+\displaystyle\quad+ws_{\theta}(x_{t},\tilde{c}_{T})-s_{\theta}(x_{t},\tilde{c}_{T})\|_{2}^{2}
+=
+∥
+(
+1
+−
+w
+)
+s
+θ
+(
+x
+t
+)
++
+(
+w
+−
+1
+)
+s
+θ
+(
+x
+t
+,
+c
+~
+T
+)
+\displaystyle=\|(1-w)s_{\theta}(x_{t})+(w-1)s_{\theta}(x_{t},\tilde{c}_{T})
++
+w
+​
+γ
+t
+​
+(
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+)
+∥
+2
+2
+.
+\displaystyle\quad+w\gamma_{t}\left(s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\right)\|_{2}^{2}.
+(29)
+For notational convenience, define:
+𝐫
+\displaystyle\mathbf{r}
+:=
+(
+1
+−
+w
+)
+​
+(
+s
+θ
+​
+(
+x
+t
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+)
+,
+\displaystyle:=(1-w)(s_{\theta}(x_{t})-s_{\theta}(x_{t},\tilde{c}_{T})),
+(30)
+𝐝
+\displaystyle\mathbf{d}
+:=
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+.
+\displaystyle:=s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T}).
+(31)
+Then the loss becomes:
+ℒ
+​
+(
+γ
+t
+)
+=
+‖
+𝐫
++
+w
+​
+γ
+t
+​
+𝐝
+‖
+2
+2
+.
+\mathcal{L}(\gamma_{t})=\|\mathbf{r}+w\gamma_{t}\mathbf{d}\|_{2}^{2}.
+(32)
+ℒ
+​
+(
+γ
+t
+)
+\displaystyle\mathcal{L}(\gamma_{t})
+=
+⟨
+𝐫
++
+w
+​
+γ
+t
+​
+𝐝
+,
+𝐫
++
+w
+​
+γ
+t
+​
+𝐝
+⟩
+\displaystyle=\langle\mathbf{r}+w\gamma_{t}\mathbf{d},\mathbf{r}+w\gamma_{t}\mathbf{d}\rangle
+=
+‖
+𝐫
+‖
+2
+2
++
+2
+​
+w
+​
+γ
+t
+​
+⟨
+𝐫
+,
+𝐝
+⟩
++
+w
+2
+​
+γ
+t
+2
+​
+‖
+𝐝
+‖
+2
+2
+.
+\displaystyle=\|\mathbf{r}\|_{2}^{2}+2w\gamma_{t}\langle\mathbf{r},\mathbf{d}\rangle+w^{2}\gamma_{t}^{2}\|\mathbf{d}\|_{2}^{2}.
+(33)
+This is a quadratic function in
+γ
+t
+\gamma_{t}
+.
+Taking the derivative with respect to
+γ
+t
+\gamma_{t}
+:
+∂
+ℒ
+∂
+γ
+t
+=
+2
+​
+w
+​
+⟨
+𝐫
+,
+𝐝
+⟩
++
+2
+​
+w
+2
+​
+γ
+t
+​
+‖
+𝐝
+‖
+2
+2
+.
+\frac{\partial\mathcal{L}}{\partial\gamma_{t}}=2w\langle\mathbf{r},\mathbf{d}\rangle+2w^{2}\gamma_{t}\|\mathbf{d}\|_{2}^{2}.
+(34)
+Setting the derivative to zero:
+2
+​
+w
+​
+⟨
+𝐫
+,
+𝐝
+⟩
++
+2
+​
+w
+2
+​
+γ
+t
+∗
+​
+‖
+𝐝
+‖
+2
+2
+\displaystyle 2w\langle\mathbf{r},\mathbf{d}\rangle+2w^{2}\gamma_{t}^{*}\|\mathbf{d}\|_{2}^{2}
+=
+0
+\displaystyle=0
+γ
+t
+∗
+\displaystyle\gamma_{t}^{*}
+=
+−
+⟨
+𝐫
+,
+𝐝
+⟩
+w
+​
+‖
+𝐝
+‖
+2
+2
+.
+\displaystyle=-\frac{\langle\mathbf{r},\mathbf{d}\rangle}{w\|\mathbf{d}\|_{2}^{2}}.
+(35)
+Recall that
+𝐫
+=
+(
+1
+−
+w
+)
+​
+(
+s
+θ
+​
+(
+x
+t
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+)
+\mathbf{r}=(1-w)(s_{\theta}(x_{t})-s_{\theta}(x_{t},\tilde{c}_{T}))
+and
+𝐝
+=
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+\mathbf{d}=s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})
+:
+γ
+t
+∗
+​
+(
+x
+t
+)
+\displaystyle\gamma_{t}^{*}(x_{t})
+=
+⟨
+(
+w
+−
+1
+)
+​
+(
+s
+θ
+​
+(
+x
+t
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+)
+,
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+⟩
+w
+​
+‖
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+‖
+2
+2
+\displaystyle=\frac{\langle(w-1)(s_{\theta}(x_{t})-s_{\theta}(x_{t},\tilde{c}_{T})),s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\rangle}{w\|s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\|_{2}^{2}}
+=
+(
+w
+−
+1
+)
+​
+⟨
+s
+θ
+​
+(
+x
+t
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+,
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+⟩
+w
+​
+‖
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+‖
+2
+2
+\displaystyle=\frac{(w-1)\langle s_{\theta}(x_{t})-s_{\theta}(x_{t},\tilde{c}_{T}),s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\rangle}{w\|s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\|_{2}^{2}}
+=
+w
+−
+1
+w
+⋅
+⟨
+s
+θ
+​
+(
+x
+t
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+,
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+⟩
+‖
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+‖
+2
+2
+\displaystyle=\frac{w-1}{w}\cdot\frac{\langle s_{\theta}(x_{t})-s_{\theta}(x_{t},\tilde{c}_{T}),s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\rangle}{\|s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\|_{2}^{2}}
+=
+1
+−
+w
+w
+⋅
+⟨
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+−
+s
+θ
+​
+(
+x
+t
+)
+,
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+⟩
+‖
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+‖
+2
+2
+.
+\displaystyle=\frac{1-w}{w}\cdot\frac{\langle s_{\theta}(x_{t},\tilde{c}_{T})-s_{\theta}(x_{t}),s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\rangle}{\|s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\|_{2}^{2}}.
+(36)
+which matches Eq. (
+13
+) in the main paper.
+To confirm this is a minimum, we check the second derivative:
+∂
+2
+ℒ
+∂
+γ
+t
+2
+=
+2
+​
+w
+2
+​
+‖
+𝐝
+‖
+2
+2
+=
+2
+​
+w
+2
+​
+‖
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+A
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+‖
+2
+2
+>
+0
+,
+\frac{\partial^{2}\mathcal{L}}{\partial\gamma_{t}^{2}}=2w^{2}\|\mathbf{d}\|_{2}^{2}=2w^{2}\|s_{\theta}(x_{t},\tilde{c}_{A})-s_{\theta}(x_{t},\tilde{c}_{T})\|_{2}^{2}>0,
+(37)
+confirming that
+γ
+t
+∗
+\gamma_{t}^{*}
+is indeed a global minimum of the quadratic loss function.
+∎
+Single Object
+Multi Objects
+Models
+Property
+Shape
+Texture
+Action
+Complex
+Concat
+Relation
+Complex
+Avg
+SDXL
+SDXL
+[
+22
+]
+60.0
+56.9
+71.3
+47.5
+58.1
+39.4
+35.0
+47.5
+52.0
+LMD
+[
+17
+]
+23.8
+35.6
+27.5
+23.8
+35.6
+33.1
+34.4
+33.1
+30.9
+RPG
+[
+36
+]
+33.8
+54.4
+66.3
+31.9
+37.5
+21.9
+15.6
+29.4
+36.4
+ELLA
+[
+11
+]
+31.3
+61.6
+64.4
+43.1
+66.3
+42.5
+50.6
+51.9
+51.5
+R2F (SDXL)
+[
+21
+]
+71.3
+77.5
+73.8
+54.4
+70.6
+50.6
+36.0
+52.8
+60.9
+Ours (SDXL)
+85.6
+83.1
+86.9
+70.0
+80.0
+64.4
+55.0
+63.8
+73.6
+IterComp
+IterComp
+[
+39
+]
+63.8
+66.9
+61.3
+65.6
+61.9
+41.3
+29.4
+53.1
+55.4
+R2F (IterComp)
+[
+21
+]
+78.1
+77.5
+79.4
+66.9
+63.9
+41.5
+36.6
+53.4
+62.2
+Ours (IterComp)
+90.6
+77.5
+88.1
+86.3
+84.4
+75.0
+66.3
+65.6
+79.2
+SD3.0
+SD3.0
+[
+6
+]
+49.4
+76.3
+53.1
+71.9
+65.0
+55.0
+51.2
+70.0
+61.5
+R2F (SD3)
+[
+21
+]
+89.4
+79.4
+81.9
+80.0
+72.5
+70.0
+58.8
+73.8
+75.7
+Ours (SD3)
+96.9
+89.4
+87.5
+85.6
+80.0
+82.5
+65.6
+85.0
+84.1
+Table 4
+:
+Text-to-image alignment on RareBench with SDXL, SD3.0, and IterComp, comparing our method integrated into each model. Results demonstrate consistent robustness across diverse pre-trained diffusion backbones.
+9
+Toy Example.
+We empirically validate our method on a toy problem, generating samples from a 2D Gaussian
+target
+distribution using interpolation with an
+auxiliary anchor
+distribution.
+This simplified setup highlights the effectiveness of adaptive blending compared to fixed blending strategies.
+The target data distribution
+p
+data
+​
+(
+x
+∣
+c
+~
+T
+)
+p_{\text{data}}(x\mid\tilde{c}_{T})
+is defined as
+𝒩
+​
+(
+(
+0
+,
+3
+)
+,
+1.5
+​
+I
+)
+\mathcal{N}((0,3),1.5I)
+.
+We train a conditional diffusion model on a mixture of two distributions: an
+auxiliary anchor
+distribution
+𝒩
+​
+(
+(
+0
+,
+−
+6
+)
+,
+I
+)
+\mathcal{N}((0,-6),I)
+, positioned distant from the target, and a
+target-prior
+distribution
+𝒩
+​
+(
+(
+0
+,
+3
+)
+,
+1.5
+​
+I
+)
+\mathcal{N}((0,3),1.5I)
+that is identical to the target distribution.
+This setup represents an idealized scenario in which the target prior provides the same information as the target distribution itself—corresponding to accurate score estimation under sufficient model capacity
+[
+31
+,
+33
+]
+.
+The auxiliary anchor samples constitute
+80
+%
+80\%
+of the training data, while the target-prior samples account for the remaining
+20
+%
+20\%
+.
+Additionally, following the standard classifier-free guidance (CFG) training scheme
+[
+10
+]
+, we include an unconditional branch for
+10
+%
+10\%
+of the training data, where the conditioning input is randomly dropped.
+Fig.
+2
+shows generated samples under two different
+γ
+t
+\gamma_{t}
+strategies.
+(a) visualizes the training distributions, with auxiliary anchor samples (orange) clearly separated from the target-prior samples (purple) that overlap with the target region.
+(b) shows samples generated using fixed
+γ
+t
+\gamma_{t}
+interpolation
+p
+lerp
+​
+(
+x
+∣
+c
+~
+A
+,
+c
+~
+T
+;
+γ
+t
+=
+0.8
+)
+p_{\text{lerp}}(x\mid\tilde{c}_{A},\tilde{c}_{T};\gamma_{t}=0.8)
+, which linearly combines the anchor and target-prior score functions.
+(c) demonstrates our adaptive interpolation
+p
+​
+(
+x
+∣
+c
+~
+A
+,
+c
+~
+T
+;
+γ
+t
+∗
+)
+p(x\mid\tilde{c}_{A},\tilde{c}_{T};\gamma_{t}^{*})
+, where
+γ
+t
+∗
+\gamma_{t}^{*}
+is dynamically optimized at each denoising step.
+(d) reports 2-Wasserstein distance between the generated distributions and the target
+𝒩
+​
+(
+(
+0
+,
+3
+)
+,
+1.5
+​
+I
+)
+\mathcal{N}((0,3),1.5I)
+as a function of
+γ
+t
+\gamma_{t}
+.
+The blue curve shows that fixed interpolation achieves its minimum distance around
+γ
+t
+≈
+0.8
+\gamma_{t}\approx 0.8
+.
+In contrast, the adaptive method (red dashed line) consistently achieves a lower distance, confirming the benefit of step-wise optimization.
+The key insight from this toy example is that the optimal interpolation parameter
+γ
+t
+∗
+\gamma_{t}^{*}
+varies across the denoising process.
+Fixed interpolation requires manual tuning and remains suboptimal, while our adaptive approach automatically balances target fidelity and anchor stability at each step, leading to a more accurate approximation of the target distribution.
+10
+Full Algorithm
+Let
+s
+θ
+​
+(
+x
+t
+,
+t
+,
+⋅
+)
+s_{\theta}(x_{t},t,\cdot)
+denote a pretrained score estimator (either unconditional or conditional) evaluated at state
+x
+t
+x_{t}
+and diffusion/flow timestep
+t
+t
+.
+We write
+s
+θ
+​
+(
+x
+t
+,
+t
+)
+≡
+s
+θ
+​
+(
+x
+t
+,
+t
+,
+∅
+)
+s_{\theta}(x_{t},t)\equiv s_{\theta}(x_{t},t,\varnothing)
+for the unconditional score, and
+s
+θ
+​
+(
+x
+t
+,
+t
+,
+c
+~
+)
+s_{\theta}(x_{t},t,\tilde{c})
+for the score conditioned by prompt
+c
+~
+\tilde{c}
+.
+Classifier-Free Guidance (CFG) combines unconditional and conditional scores linearly with a guidance scale
+w
+w
+.
+Following the main text, the blended conditional score is defined as
+s
+θ
+​
+(
+x
+t
+,
+t
+,
+c
+~
+)
+=
+(
+1
+−
+γ
+t
+)
+​
+s
+θ
+​
+(
+x
+t
+,
+t
+,
+c
+~
+T
+)
++
+γ
+t
+​
+s
+θ
+​
+(
+x
+t
+,
+t
+,
+c
+~
+A
+)
+,
+s_{\theta}(x_{t},t,\tilde{c})\;=\;(1-\gamma_{t})\,s_{\theta}(x_{t},t,\tilde{c}_{T})\;+\;\gamma_{t}\,s_{\theta}(x_{t},t,\tilde{c}_{A}),
+(38)
+and the final guided score is given by
+s
+~
+θ
+​
+(
+x
+t
+;
+t
+,
+w
+,
+γ
+t
+)
+=
+s
+θ
+​
+(
+x
+t
+,
+t
+)
++
+w
+​
+(
+s
+θ
+​
+(
+x
+t
+,
+t
+,
+c
+~
+)
+−
+s
+θ
+​
+(
+x
+t
+,
+t
+)
+)
+.
+\tilde{s}_{\theta}(x_{t};t,w,\gamma_{t})\;=\;s_{\theta}(x_{t},t)\;+\;w\,\!\left(s_{\theta}(x_{t},t,\tilde{c})-s_{\theta}(x_{t},t)\right).
+(39)
+Using Tweedie’s identity under the Gaussian corruption model, the image-domain denoising loss is equivalent to a score-space
+ℓ
+2
+\ell_{2}
+loss, which yields a closed-form per-timestep optimum
+γ
+t
+​
+\gamma_{t}^{\*}
+(see main text, Eq. (
+9
+) – (
+13
+)).
+1:
+Target prompt
+c
+~
+T
+\tilde{c}_{T}
+, Anchor prompt
+c
+~
+A
+\tilde{c}_{A}
+, pre-trained score model
+s
+θ
+s_{\theta}
+, guidance scale
+w
+w
+, timesteps
+T
+T
+2:
+Generated image
+x
+0
+x_{0}
+3:
+x
+T
+∼
+𝒩
+​
+(
+0
+,
+𝐈
+)
+x_{T}\sim\mathcal{N}(0,\mathbf{I})
+4:
+for
+t
+=
+T
+t=T
+down to
+1
+1
+do
+5:
+s
+u
+←
+s
+θ
+​
+(
+x
+t
+,
+t
+)
+s_{u}\leftarrow s_{\theta}(x_{t},t)
+⊳
+\triangleright
+Unconditional score
+6:
+s
+T
+←
+s
+θ
+​
+(
+x
+t
+,
+t
+,
+c
+~
+T
+)
+s_{T}\leftarrow s_{\theta}(x_{t},t,\tilde{c}_{T})
+⊳
+\triangleright
+Target-conditioned score
+7:
+s
+A
+←
+s
+θ
+​
+(
+x
+t
+,
+t
+,
+c
+~
+A
+)
+s_{A}\leftarrow s_{\theta}(x_{t},t,\tilde{c}_{A})
+⊳
+\triangleright
+Anchor-conditioned score
+8:
+9:
+γ
+t
+∗
+←
+1
+−
+w
+w
+⋅
+⟨
+s
+T
+−
+s
+u
+,
+s
+A
+−
+s
+T
+⟩
+‖
+s
+A
+−
+s
+T
+‖
+2
+2
+\gamma_{t}^{*}\leftarrow\frac{1-w}{w}\cdot\frac{\langle s_{T}-s_{u},s_{A}-s_{T}\rangle}{\|s_{A}-s_{T}\|_{2}^{2}}
+⊳
+\triangleright
+Eq. (
+13
+)
+10:
+11:
+s
+~
+θ
+←
+s
+u
++
+w
+​
+(
+(
+1
+−
+γ
+t
+∗
+)
+​
+s
+T
++
+γ
+t
+∗
+​
+s
+A
+−
+s
+u
+)
+\tilde{s}_{\theta}\leftarrow s_{u}+w\left((1-\gamma_{t}^{*})s_{T}+\gamma_{t}^{*}s_{A}-s_{u}\right)
+12:
+13:
+x
+t
+−
+1
+←
+SamplerStep
+​
+(
+x
+t
+,
+s
+~
+θ
+,
+t
+)
+x_{t-1}\leftarrow\text{SamplerStep}(x_{t},\tilde{s}_{\theta},t)
+14:
+end
+for
+15:
+return
+x
+0
+x_{0}
+Algorithm 1
+Adaptive Auxiliary Prompt Blending (AAPB) Generation
+11
+Robustness across Various Diffusion Models.
+Tab.
+4
+shows the robustness across three different pre-trained diffusion models on RareBench, including SDXL, IterComp
+[
+39
+]
+, and SD3.0.
+Our method yields substantial performance improvements compared to R2F across all models, achieving consistent average gains of
++
+12.7
++12.7
+,
++
+17.0
++17.0
+, and
++
+8.4
++8.4
+on SDXL, IterComp, and SD3.0, respectively.
+These results demonstrate that our method generalizes effectively across different architectures and training settings, confirming its robustness and broad applicability.
+As illustrated in Fig.
+7
+, our AAPB framework consistently preserves the semantic meaning of the input prompt across diverse pre-trained diffusion backbones, including SDXL, IterComp, and SD3.0.
+While baseline models often exhibit incomplete attribute binding or geometric distortion in rare or complex prompts, our method accurately conveys the intended semantics while maintaining visual coherence and structural realism.
+This demonstrates that adaptive prompt blending effectively generalizes across architectural variations, allowing the model to maintain semantic faithfulness even under different backbone configurations.
+Figure 7
+:
+Qualitative comparison on different pre-trained diffusion baselines, SDXL, SD3.0, and IterComp. Comparing our method integrated with these pre-trained models.
+Figure 8
+:
+Quantitative comparison on varying classifier-free guidance scale
+w
+w
+on the FlowEdit dataset.
+Figure 9
+:
+Evolution of the adaptive coefficient
+γ
+t
+∗
+\gamma_{t}^{*}
+across diffusion timesteps in image editing (FlowEdit). The coefficient exhibits clear saturation in later steps as structural guidance from the source image becomes dominant.
+Figure 10
+:
+Evolution of the adaptive coefficient
+γ
+t
+∗
+\gamma_{t}^{*}
+across diffusion timesteps in rare concept generation (RareBench). Unlike image editing,
+γ
+t
+∗
+\gamma_{t}^{*}
+maintains stable values throughout the denoising process, reflecting continuous need for anchor stabilization.
+12
+Varying Classifier-Free Guidance Scale
+For rare concept generation, Fig.
+15
+shows qualitative results for varying classifier-free guidance scales
+w
+w
+.
+When
+w
+w
+is too small (e.g.,
+w
+=
+1.0
+w=1.0
+or
+2.0
+2.0
+), the generated images lack visual fidelity and semantic alignment with the input prompt.
+Conversely, overly large scales (e.g.,
+w
+=
+9.0
+w=9.0
+or
+10.0
+10.0
+) lead to noticeable artifacts and structural distortions.
+We adopt
+w
+=
+7.0
+w=7.0
+as our default setting, which is also the standard guidance scale used in SD3.
+Our adaptive coefficient operates on top of this baseline to further refine the balance between fidelity and semantic consistency.
+For image editing, Fig.
+8
+presents a quantitative comparison across different classifier-free guidance scales
+w
+w
+in terms of text–image alignment (CLIP-T) and image–image fidelity (CLIP-I).
+When
+w
+w
+is near 13.5, the model exhibits strong structural preservation of the original image but weak semantic alignment with the target prompt.
+Conversely, when
+w
+w
+becomes near 23.5 semantic consistency improves marginally, yet structural distortions emerge and the overall gain over SDEdit 0.2 remains limited.
+We therefore set
+w
+=
+20.5
+w=20.5
+as a balanced configuration that jointly maximizes both CLIP-T and CLIP-I scores, achieving an optimal trade-off between fidelity and semantic accuracy.
+13
+Adaptive Coefficient Progress.
+Fig.
+9
+presents the mean adaptive coefficient
+γ
+t
+∗
+\gamma_{t}^{*}
+over all samples in image editing, showing a shift from stronger anchor (source prompt) reliance in early noisy steps to more target-conditioned guidance in later stages.
+Following the FlowEdit configuration, we report
+γ
+t
+∗
+\gamma_{t}^{*}
+only after step 17, as the early steps do not reflect meaningful guidance behavior.
+Geometrically,
+γ
+t
+∗
+\gamma_{t}^{*}
+can be viewed as the projection of the target score residual
+(
+s
+θ
+​
+(
+x
+t
+,
+c
+~
+T
+)
+−
+s
+θ
+​
+(
+x
+t
+)
+)
+(s_{\theta}(x_{t},\tilde{c}_{T})-s_{\theta}(x_{t}))
+onto the anchor–target direction.
+As the diffusion progresses, their dot product approaches zero, implying near-orthogonality between target and anchor gradients.
+This indicates that the target score moves toward a self-consistent manifold region requiring less auxiliary correction.
+Hence,
+γ
+t
+∗
+\gamma_{t}^{*}
+naturally decays as the model adaptively balances anchor and target influences, producing stable and controllable generations.
+In contrast, Fig.
+10
+shows that
+γ
+t
+∗
+\gamma_{t}^{*}
+in rare concept generation maintains relatively stable values throughout the denoising process (mean
+≈
+\approx
+0.5), without the saturation observed in image editing.
+This difference stems from the fundamental distinction in task structure: image editing benefits from strong structural guidance provided by the source image, which progressively dominates the generation process and reduces the need for anchor support in later steps.
+However, rare concept generation operates without such structural constraints—the model must synthesize images purely from textual descriptions.
+Consequently, the anchor continues to provide essential semantic stabilization throughout the entire denoising trajectory, preventing drift toward high-density regions while maintaining consistent guidance toward the target concept.
+14
+Additional Analysis for Anchor Sensitivity Analysis with Anchor Quality Metric
+Building upon Sec.
+4.2
+, we now analyze what constitutes an effective anchor. Although Eq. (
+13
+) guarantees optimal blending for any given anchor, different anchor construction strategies (Tab.
+3
+) exhibit surprisingly competitive performance. This observation suggests that the practical effectiveness of an anchor is not determined solely by its directional alignment with the target–unconditional axis, but also by its overall deviation within the score space.
+Substituting
+γ
+t
+∗
+\gamma_{t}^{*}
+into Eq. (
+12
+) yields the minimum attainable loss at timestep
+t
+t
+:
+ℒ
+t
+∗
+​
+(
+s
+A
+)
+=
+‖
+𝐫
+‖
+2
+−
+⟨
+𝐫
+,
+𝐝
+⟩
+2
+‖
+𝐝
+‖
+2
+,
+\mathcal{L}_{t}^{*}(s_{A})=\|\mathbf{r}\|^{2}-\frac{\langle\mathbf{r},\mathbf{d}\rangle^{2}}{\|\mathbf{d}\|^{2}},
+(40)
+where
+𝐫
+=
+(
+1
+−
+w
+)
+​
+(
+s
+u
+−
+s
+T
+)
+\mathbf{r}=(1-w)(s_{u}-s_{T})
+is the fixed residual and
+𝐝
+=
+s
+A
+−
+s
+T
+\mathbf{d}=s_{A}-s_{T}
+is the anchor displacement.
+To understand how anchor choice affects this loss, we decompose the displacement into components parallel and orthogonal to
+𝐫
+\mathbf{r}
+:
+𝐝
+=
+𝐝
+∥
++
+𝐝
+⟂
+,
+𝐝
+∥
+=
+⟨
+s
+A
+−
+s
+T
+,
+s
+u
+−
+s
+T
+⟩
+‖
+s
+u
+−
+s
+T
+‖
+2
+​
+(
+s
+u
+−
+s
+T
+)
+.
+\mathbf{d}=\mathbf{d}^{\parallel}+\mathbf{d}^{\perp},\hskip 28.80008pt\mathbf{d}^{\parallel}=\frac{\langle s_{A}-s_{T},\,s_{u}-s_{T}\rangle}{\|s_{u}-s_{T}\|^{2}}(s_{u}-s_{T}).
+(41)
+Since
+⟨
+𝐫
+,
+𝐝
+⟂
+⟩
+=
+0
+\langle\mathbf{r},\mathbf{d}^{\perp}\rangle=0
+, the numerator of Eq. (
+40
+) depends only on
+𝐝
+∥
+\mathbf{d}^{\parallel}
+, while the denominator grows with both components:
+ℒ
+t
+∗
+​
+(
+s
+A
+)
+=
+‖
+𝐫
+‖
+2
+−
+⟨
+𝐫
+,
+𝐝
+∥
+⟩
+2
+‖
+𝐝
+∥
+‖
+2
++
+‖
+𝐝
+⟂
+‖
+2
+.
+\mathcal{L}_{t}^{*}(s_{A})=\|\mathbf{r}\|^{2}-\frac{\langle\mathbf{r},\mathbf{d}^{\parallel}\rangle^{2}}{\|\mathbf{d}^{\parallel}\|^{2}+\|\mathbf{d}^{\perp}\|^{2}}.
+(42)
+This reveals a key trade-off: while
+𝐝
+∥
+\mathbf{d}^{\parallel}
+provides the guidance signal, excessive
+‖
+𝐝
+⟂
+‖
+\|\mathbf{d}^{\perp}\|
+dilutes its effectiveness by inflating the denominator.
+Strategy
+‖
+𝐝
+∥
+‖
+\|\mathbf{d}^{\parallel}\|
+‖
+𝐝
+⟂
+‖
+\|\mathbf{d}^{\perp}\|
+Total
+↓
+\downarrow
+T2I
+↑
+\uparrow
+Arbitrary
+42.2
+47.9
+90.1
+71.0
+Objects
+32.5
+26.6
+59.1
+83.1
+Human Generated
+30.2
+28.4
+58.6
+82.6
+GPT-4o
+27.3
+28.0
+55.3
+87.9
+LLaMA3
+26.8
+27.0
+53.8
+81.0
+Table 5:
+Anchor quality comparison across different anchor generation strategies. Lower displacement indicates anchors closer to the target with fewer artifacts. T2I scores are evaluated using GPT-4o. All correlations are negative.
+Motivated by this insight, we propose a simple anchor quality metric:
+Disp
+​
+(
+s
+A
+)
+=
+‖
+𝐝
+∥
+‖
++
+‖
+𝐝
+⟂
+‖
+.
+\text{Disp}(s_{A})=\|\mathbf{d}^{\parallel}\|+\|\mathbf{d}^{\perp}\|.
+(43)
+As shown in Tab.
+5
+, this displacement metric exhibits a consistent trend with T2I alignment performance. Strategies with moderate displacement (e.g., GPT-4o: 55.3, Human Generated: 58.6, Objects: 59.1) achieve strong T2I scores (82.6–87.9), while anchors with excessive displacement (e.g., Arbitrary: 90.1) show significantly degraded performance (71.0), likely due to orthogonal drift that introduces spurious features from distant regions of the score space.
+Crucially, however, geometry is not the sole determinant.
+While LLaMA3 achieves the lowest displacement (53.8), it trails GPT-4o (55.3) in T2I accuracy (81.0 vs. 87.9).
+This suggests that the alignment between anchor and target semantics—beyond geometric displacement alone—also contributes to performance. GPT-4o’s superior language understanding may produce anchors that better preserve task-relevant categorical structure (e.g., substituting “hairy frog” with “hairy animal” rather than generic “object”), enabling more effective guidance even at comparable displacement levels. However, this does not require the anchor itself to be semantically detailed or rare; rather, the anchor should maintain appropriate semantic alignment with the target’s core attributes.
+In summary, effective anchors should satisfy two complementary criteria: (1) maintain a well-calibrated geometric displacement from the target score—close enough to avoid drift into spurious modes, yet sufficiently separated to provide stabilization in low-density regions; and (2) preserve basic semantic alignment with task-relevant attributes, even when substituting rare concepts with frequent ones. By ensuring anchors meet these criteria, AAPB’s adaptive coefficient
+γ
+t
+∗
+\gamma_{t}^{*}
+can reliably modulate their influence across timesteps, enabling even simple, frequent anchors to perform competitively without requiring rich semantic detail.
+Models
+RareBench Multi
+Concat
+Relation
+Complex
+SD3.0
+55.0
+51.2
+70.0
+R2F+
+74.4
+63.7
+64.8
+Ours (R2F+)
+83.8
+83.6
+80.3
+Table 6
+:
+Quantitative comparison on RareBench-Multi between R2F+ and our method built upon the R2F+ baseline.
+Models
+Rare Concept
+Image Editing
+SD3
+R2F
+Ours
+FlowEdit
+Ours
+Peak Memory (GB)
+31.52
+31.76
+32.22
+19.97
+19.97
+GPU Time (sec)
+27.14
+26.12
+37.94
+7.41
+7.54
+Table 7
+:
+GPU time and memory required to generate an image.
+15
+Results on R2F+ Baseline
+The R2F+
+[
+21
+]
+framework extends R2F to region-controlled generation, where LLMs extract per-object rare–frequent concept pairs with bounding boxes and visual detail levels.
+Our Adaptive Auxiliary Prompt Blending (AAPB) integrates seamlessly into R2F+’s diffusion pipeline without retraining, operating directly on per-timestep denoising trajectories.
+During alternating region guidance, the adaptive coefficient
+γ
+t
+\gamma_{t}
+dynamically modulates frequent-anchor influence to preserve both semantic fidelity and local structure across object-wise generations.
+Tab.
+6
+presents a quantitative comparison between R2F+ and our method built upon the same R2F+ baseline.
+Across all RareBench-Multi categories, our framework consistently outperforms the original R2F+ in text–image alignment accuracy, achieving notable improvements of
++
+9.4
++9.4
+on the
+Concat
+,
++
+19.9
++19.9
+on the
+Relation
+, and
++
+16.5
++16.5
+on the
+Complex
+.
+These results demonstrate that our adaptive auxiliary prompt blending mechanism effectively complements the alternating rare–frequent concept scheduling in R2F+.
+Figure 11
+:
+Comparison of prompt reconstruction between R2F and our method.
+R2F often collapses multiple rare concepts into a single entity, leading to entangled generations.
+In contrast, our method explicitly preserves each rare concept by directly pairing it with its frequent counterpart, resulting in disentangled and faithful generations.
+16
+GPU Time and Memory Analysis.
+Tab.
+7
+reports computational costs measured on an NVIDIA RTX 6000 Blackwell GPU.
+For rare concept generation, the peak memory usage remains comparable (33.22GB vs. 31.52GB), indicating that AAPB introduces minimal memory overhead. The longer computation time of AAPB is due to the evaluation of three score functions per timestep (unconditional, target, and anchor) instead of two (unconditional, conditional).
+For image editing, the overhead is minimal (7.54s vs. 7.41s) with identical peak memory, as FlowEdit already performs three-branch scores (unconditional, source, and target).
+In this case, AAPB simply reuses the source branch as an adaptive anchor, preserving efficiency while enhancing edit faithfulness.
+In return, AAPB delivers a clear performance advantage, significantly surpassing state-of-the-art baselines in both semantic alignment and structural preservation.
+<
+<
+Task
+>
+>
+Evaluate how well each image matches the given text prompt. Focus on whether the objects in the image and their attributes (e.g., color, shape, texture), spatial arrangement, and actions align with the text.
+<
+<
+Rating Scale
+>
+>
+5: The image perfectly matches the text prompt with no noticeable mistakes.
+4: The image matches most of the prompt, with only minor inconsistencies.
+3: The image reflects the prompt partially, but some important details are missing or incorrect.
+2: The image shows only a few elements from the prompt, and many key parts are missing or wrong.
+1: The image does not match the prompt at all or fails to convey the main idea.
+Table 8
+:
+User study task and rating criteria for evaluating text–image alignment.
+Single Object
+Multi Objects
+Models
+Property
+Shape
+Texture
+Action
+Complex
+Concat
+Relation
+Complex
+Avg
+SD3
+[
+6
+]
+46.3
+58.3
+46.0
+43.5
+53.1
+40.8
+46.7
+60.5
+49.4
+R2F (SD3)
+[
+21
+]
+71.9
+66.2
+71.4
+63.7
+69.3
+42.6
+44.6
+67.3
+62.1
+Ours (SD3)
+76.7
+68.5
+71.9
+65.0
+70.1
+59.8
+49.7
+68.7
+66.3
+Table 9
+:
+Qualitative comparison based on our user study. For each prompt, participants were shown multiple images generated by different models in random order and without model names (Fig.
+14
+). Participants selected the preferred result according to the evaluation criteria define in Tab.
+8
+.
+17
+User Study
+We conducted a user study with eleven participants on the RareBench dataset. For each prompt, images generated by Ours, R2F, and SD3 were shown simultaneously to enable direct side-by-side comparison across methods
+[
+32
+]
+, facilitating a more accurate assessment of semantic alignment and visual consistency. To prevent bias, model names were anonymized and the display order was randomized for every prompt. Participants scored each result using the criteria in Tab.
+8
+, with the
+{
+1
+,
+2
+,
+3
+,
+4
+,
+5
+}
+\{1,2,3,4,5\}
+scale linearly mapped to
+{
+0
+,
+25
+,
+50
+,
+75
+,
+100
+}
+\{0,25,50,75,100\}
+for analysis (see Fig.
+14
+).
+As summarized in Tab.
+9
+, participants frequently noted that our method delivered clearer attribute grounding and reduced compositional inconsistencies, particularly in multi-object scenes. The most pronounced qualitative gains appeared in the Concat and Relation categories, where users consistently favored our results. We attribute this to more explicit entity separation and improved preservation of individual attributes, which enhances visual clarity in complex settings. This finding is consistent with the disentangled prompt reconstruction results in Fig.
+11
+, demonstrating that our binary alignment strategy better supports multi-entity generation.
+Figure 12
+:
+Qualitative results for face-accessory image editing. We extract the source prompt using GPT and augment the target prompt by adding “glasses” as an accessory. Our method preserves facial details more faithfully than FlowEdit.
+18
+LLM Instruction for Rare Concept Generation
+Tab.
+11
+and Tab.
+12
+detail the full LLM prompt and the in-context examples for AAPB, respectively.
+Unlike R2F, which decomposes each rare concept into a
+step-wise sequence
+with detailed annotations (including an explicit
+Visual Detail Level
+for heuristic scheduling), our instruction employs a direct binary pairing between rare and frequent concepts.
+R2F generates an expanded, hierarchical reasoning trace before concatenating them into the final sequence.
+In contrast, our approach streamlines this process by focusing solely on semantic substitution: it replaces the rare noun phrase with its frequent counterpart in a single pass and directly constructs the rare-frequent pair.
+Furthermore, R2F decomposes a prompt into multiple sub-prompts (e.g., “Two spotted sea creatures” and “A hairy aquatic creature”), which are sequentially substituted to form the final sentence.
+In contrast, our formulation enforces a direct rare–frequent pairing (e.g., “A hairy animal and two spotted objects”), enabling the entire prompt to be reconstructed in a single pass.
+In Fig.
+11
+, we compare the reconstruction strategy of R2F with our binary alignment approach.
+Our binary alignment approach resulting in improved disentanglement and fidelity in multi-entity generations.
+19
+Image Editing for Face Accessories
+Fig.
+12
+presents image editing results for adding facial accessories on the SFHQ dataset
+[
+1
+]
+.
+We extract the source prompt using GPT and augment the target prompt by appending “glasses” as an accessory.
+Compared to FlowEdit, our method preserves fine facial details—particularly in the hair and ear regions—while generating the glasses faithfully.
+Models
+LAION-aesthetic
+ImageReward
+PickScore
+SD3.0
+6.317±0.190
+0.915±0.151
+21.771±0.462
+R2F
+6.215±0.220
+1.048±0.266
+22.155±0.239
+Ours
+6.191±0.166
+1.123±0.328
+22.177±0.222
+Table 10
+:
+Aesthetic and preference evaluation on
+RareBench
+.
+LAION-aesthetic measures visual appeal, ImageReward models human preference, and PickScore evaluates text–image alignment.
+Our method achieves the best preference and alignment scores.
+20
+Quantitative Image Quality Analysis
+For quantitative image quality evaluation, we employ three widely used metrics: LAION-Aesthetic
+[
+29
+]
+, PickScore
+[
+14
+]
+, and ImageReward
+[
+35
+]
+.
+Tab.
+10
+presents a comparison among AAPB, R2F, and SD3.0.
+Our method achieves the highest scores on ImageReward and PickScore, indicating superior human preference alignment and semantic consistency, while SD3.0 attains a slightly higher aesthetic score.
+This minor trade-off in visual appeal is acceptable, as AAPB prioritizes rare concept fidelity and prompt-faithful generation over conventional aesthetics—aligning well with the objective of our task.
+Figure 13
+:
+Failure results on RareBench where both ours and R2F exhibit attribute-object mismatches. This behaviors aligns with previously reported limitations in CLIP’s ability to bind compositional concpets faithfully
+[
+16
+]
+.
+21
+Limitations
+Although our approach substantially improves rare-concept alignment, it still inherits the inherent limitations of CLIP-based text encoders, which struggle to preserve compositional bindings when multiple attributes and objects co-exist in a prompt (Fig.
+13
+). As also reported by Lewis et al.
+[
+16
+]
+, CLIP often fails to maintain correct attribute–object associations in multi-component scenarios, leading to occasional entanglement or attribute leakage in our generations.
+Overcoming this limitation would likely require representation-level advances (e.g., more compositionally robust vision–language encoders) or additional architectural modules explicitly designed for attribute binding, which we leave for future exploration.
+22
+More Visualization Results
+Fig.
+16
+presents uncurated generations of our model on RareBench across multiple random seeds.
+Most results exhibit strong alignment with the input prompts while preserving naturalness and visual quality.
+Furthermore, Fig.
+17
+provides additional qualitative results on the FlowEdit benchmark, where leveraging the blended score yields higher anchor-image fidelity compared to the baseline FlowEdit method.
+<
+<
+System Prompt
+>
+>
+You are a helper language model for a text-to-image generation program that aims to create images based on input text. The program often struggles to accurately generate images when the input text contains rare concepts that are not commonly found in reality. To address this, when a rare concept is identified in the input text, you should replace it with relevant yet more frequent concepts.
+<
+<
+User Prompt
+>
+>
+Extract rare concepts from the input text and replace them with relevant yet more frequent ones. Perform the following process step by step:
+a.
+Identify and extract any rare concepts from the provided input text. If the text contains one or more rare concepts, extract them all. If there are no rare concepts present, do not extract any concepts. The extracted rare concepts should not overlap.
+b.
+Given the rare concepts extracted at a., replace each extracted rare concept with a more frequent concept. Specifically, replace the main noun subject with a more frequent noun subject that is likely to appear in a similar context. Ensure that the replaced frequent noun subject retains the properties of the original main noun subject as much as possible.
+c.
+Generate a text sequence that starts from the text with replaced frequent concepts and ends with the text with the original rare concepts.
+The output should follow the format of the examples below:
+<
+<
+In-context Examples
+>
+>
+Input: {USER PROMPT}
+Output:
+Table 11:
+Full LLM instruction for AAPB to generate target-to-anchor concept mappings for rare concept generation.
+Input:
+A banana shaped apple
+Output:
+Num Rare Concepts:
+1
+a. Rare concept: A banana shaped apple
+b. A banana shaped apple does not exist in reality, while the possibility of a banana shaped red object existing is much higher. Main noun object: apple, Replaced frequent object: red object
+c. A banana shaped red object BREAK A banana shaped apple
+Final Prompt Sequence:
+A banana shaped red object BREAK A banana shaped apple
+Input:
+A running dog
+Output:
+Num Rare Concepts:
+0
+No rare concept was found in the given input text.
+Final Prompt Sequence:
+A running dog
+Input:
+A horned lion and a hairy frog
+Output:
+Num Rare Concepts:
+2
+a. Rare concept: A horned lion
+b. A horned lion does not exist in reality, while a horned animal does. Main noun subject: lion, Replaced frequent subject: animal
+c. A horned animal BREAK A horned lion
+AND
+a. Rare concept: A hairy frog
+b. A hairy frog does not exist in reality, while a hairy animal does. Main noun subject: frog, Replaced frequent subject: animal
+c. A hairy animal BREAK A hairy frog
+Final Prompt Sequence:
+A horned animal AND a horned animal BREAK A horned lion AND a hairy frog
+Input:
+A horned lion is sitting on a tiger striped rock
+Output:
+Num Rare Concepts:
+2
+a. Rare concept: A horned lion
+b. A horned lion does not exist in reality, while a horned animal does. Main noun subject: lion, Replaced frequent subject: animal
+c. A horned animal BREAK A horned lion
+AND
+a. Rare concept: a tiger striped rock
+b. A tiger striped rock does not exist in reality, while a tiger striped object does. Main noun subject: rock, Replaced frequent subject: object
+c. a tiger striped object BREAK a tiger striped rock
+Final Prompt Sequence:
+A horned animal AND a tiger striped object BREAK A horned lion AND a tiger striped rock
+Table 12
+:
+In-context examples of the LLM prompt for AAPB.
+Figure 14
+:
+User study interface for evaluating text-to-image alignment. Participants were asked to rate how well each generated image matched the given text prompt based on semantic accuracy and visual consistency. The image order was randomized, and model identities were hidden to avoid bias.
+Figure 15
+:
+Ablation study with varying classifier-free guidance scale
+w
+w
+.
+Figure 16
+:
+Uncurated qualitative visualizations of our method on RareBench, generated from eight randomly selected prompts across all categories and eight random seeds.
+Figure 17
+:
+Qualitative results of the image editing.

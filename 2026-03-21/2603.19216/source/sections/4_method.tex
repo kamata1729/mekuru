@@ -1,0 +1,125 @@
+\input{assets/figures/method_main}
+
+\section{\modelname Method}\label{sec:method_main}
+While recent part-level formulations improve local shape and texture modeling~\cite{chen2025partgen, chen2025ultra3d, yan2025x}, they primarily focus on representation quality and do not explicitly preserve \emph{text-derived semantics} throughout denoising, which limits their text-to-3D capability and fine-grained controllability. Our key novelty is to introduce \emph{persistent, language-derived relational semantic latents} that remain active throughout the denoising process, rather than using text only as a one-shot condition, and to synchronize them with part-level geometric latents. 
+
+To this end, we formulate part-based 3D generation as a semantically grounded collaborative diffusion process between two complementary latent representations:
+\textbf{\textcolor{CustomTeal}{\ding{182} Duplex Part Latents (DPLs)}} (Sec.~\ref{subsec:DPLs}), which encode geometry and appearance of individual parts in a modular and disentangled manner, and \textbf{\textcolor{CustomPurple}{\ding{183} Relational Semantic Latents (RSLs)}} (Sec.~\ref{subsec:RSLs}), a compact set of text-derived latent tokens that provide both local refinements and global planning signals. During denoising, DPLs and RSLs are synchronized through intra-part and inter-part attention (Sec.~\ref{subsec:sync}), enabling consistent part-level geometry-appearance alignment and language-guided part assembly.
+
+\subsection{\textcolor{CustomTeal}{Duplex Part Latents (DPLs)}}\label{subsec:DPLs}
+The design of Duplex Part Latents (DPLs) is motivated by recent advances in structured latent representations for 3D generation, which demonstrate that compact latent sets can effectively encode both geometry and appearance ~\cite{xiang2025structured, yang2025omnipart, tang2025efficient}. However, existing unified latents primarily operate on voxel-aligned local features capturing shape and texture, but remain tied to spatial grids rather than semantic components. As a result, they lack modularity across objects and do not support explicit part-level disentanglement or relational reasoning. 
+To address these limitations, we represent each object as a collection of $N$ semantic parts $O\!=\!\{p_i\}_{i=1}^N$, and encode each part using three complementary elements:
+\begin{itemize}[parsep=0pt, topsep=-1.5pt, itemsep=0pt, leftmargin=0.4cm]
+    \item  \textbf{3D tokens:} For each part mesh $p_i$, we sample surface points with associated normals and pass them through a 3D VAE encoder \cite{kingma2013auto, zhang20233dshape2vecset}, producing a latent sequence $\mathbf{L}^{\text{3D}}_i\!\in\!\mathbb{R}^{T_{\text{3D}} \times d}$, where $T_{\text{3D}}$ denotes the number of 3D latent tokens and $d$ their embedding dimension, capturing local geometry and spatial structure. 
+
+\item \textbf{2D tokens:} Each part is also rendered from multiple viewpoints, and the resulting images are passed through a pretrained image VAE \cite{chen2023pixart}, yielding $\mathbf{L}^{\text{2D}}_i\!\in\!\mathbb{R}^{T_{\text{2D}} \times d}$, which encodes color, texture, and shading cues.
+
+\item \textbf{Part-identity:}
+To stabilize part tracking across denoising steps, we assign a learnable identifier embedding $e_i \in \mathbb{R}^d$ to each part. These identifiers act as persistent slot identities, binding each latent to its corresponding part and preventing slot swapping across denoising, while relational reasoning layers flexibly reorganize cross-part interactions.
+\end{itemize}
+
+\noindent Compared to prior structured latent designs \cite{lin2025partcrafter, xiang2025structured}, {Duplex Part Latents (DPLs)} are designed to preserve semantic independence while enabling language-conditioned relational reasoning. This yields several key benefits. First, the architecture is permutation-robust to the input ordering of parts, as the learnable part-identity embeddings prevent semantics from depending on the input part order. Second, the identifiers provide \emph{slot persistence} across denoising timesteps, improving stability of intra-part and inter-part synchronization. Third, because each part is represented as its own modular latent triplet $(\mathbf{L}^{\text{3D}}_i, \; \mathbf{L}^{\text{2D}}_i, e_i)$, DPLs naturally support cross-object generalization, enabling latent transfer between objects with shared functional components. Finally, DPLs are lightweight and modular, making them directly suitable for integration with diffusion and facilitating coherent multi-part synthesis and reasoning.
+
+\subsection{\textcolor{CustomPurple}{Relational Semantic Latents (RSLs).}}
+\label{subsec:RSLs}
+While DPLs provide modular and disentangled representations for individual parts, they do not by themselves guarantee that the assembled object is globally coherent. This reflects a broader challenge in part-based 3D generation: local geometry and appearance can be faithfully synthesized, yet without explicit semantic coordination, the resulting object structure may violate plausible spatial or functional relations \cite{lin2023magic3d, wang2023prolificdreamer, chen2023fantasia3d}. To address this gap, we introduce {Relational Semantic Latents (RSLs)}, a compact set of \emph{language-derived latent tokens} that provide semantic control signals for part interactions through two roles: persistent global planners and diffused local refiners. In particular, global relational tokens $\mathbf{S}^{\text{glb}}$ persist as fixed structural conditions, while local semantic tokens $\mathbf{S}^{\text{loc}}$ are diffused and denoised alongside the part latents to refine part-level details.
+
+\noindent \textbf{Global Relational Tokens.} 
+At the object level, we extract relational phrases from whole-object and part-level descriptions (\eg ``the seat is above the legs,'' ``the propeller is attached to the fuselage,'' ``the two wings are symmetric'', \etc). Each phrase is canonicalized into a triplet $(i,j,\rho)$, where $i$ and $j$ denote parts and $\rho$ is a relation predicate such as \texttt{support}, \texttt{attach}, \texttt{symmetry}, or \texttt{articulation}. These triplets are assembled into a relational graph and projected into the latent space (Figure \ref{fig:dataset_example}) to yield a set of global relational tokens:
+\begin{equation}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\mathbf{S}^{\text{glb}} = \{ \mathbf{s}^{\text{glb}}_{ij,\rho} \}_{(i,j,\rho)\in\mathcal{R}}, \quad \mathbf{s}^{\text{glb}}_{ij,\rho} \in \mathbb{R}^d.    
+\end{equation}
+In this way, $\mathbf{S}^{\text{glb}}$ constitutes a relational graph latent, where each token encodes how two parts are semantically related. These tokens persist throughout the diffusion process and are injected into object-level synchronization, 
+functioning both as semantic planners that specify inter-part relations and as structural conditions that enforce coherent assembly. 
+Unlike prior geometry-based approaches, they are derived entirely from natural language, embedding functional and structural priors without explicit geometric supervision.
+
+\noindent \textbf{Local Semantic Tokens.} 
+At the part level, we encode fine-grained semantic cues (\eg ``metallic blade,'' ``wooden handle'', \etc) to refine material and appearance. Each phrase is encoded and projected into the latent space to yield $K_m$ local semantic tokens:\looseness-1
+\begin{equation}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\mathbf{S}^{\text{loc}}  = \{ \mathbf{s}^{\text{loc}}_m \}_{m=1}^{K_m}, \quad \mathbf{s}^{\text{loc}}_m \in \mathbb{R}^d,  
+\end{equation}
+which directly interact with the structural DPL tokens to enhance geometric fidelity and appearance under semantic constraints.
+Compared to geometry-only latents, RSLs are compact, interpretable, and flexible: their number adapts to object complexity, and additional tokens can be easily obtained by generating short textual descriptions for new parts or relations.
+Unlike one-shot text conditioning  \cite{poole2022dreamfusion, lin2023magic3d}, we inject these tokens at every denoising step, enabling iterative semantic refinement. During diffusion, we apply the standard forward noising process to obtain $\mathbf{S}^{\text{loc},t}$ from the clean tokens $\mathbf{S}^{\text{loc}}$.
+The noised local semantic tokens $\mathbf{S}^{\text{loc},t}$ are injected at each step $t$ to synchronize with the noised part latents and refine part-specific appearance.
+
+
+\subsection{Semantically-Grounded Part Generation}
+\label{subsec:sync}
+We first instantiate DPLs by encoding each part mesh $p_i$ into geometry and appearance token sequences $(\mathbf{L}^{\text{3D}}_i,\mathbf{L}^{\text{2D}}_i)$ using the 3D VAE encoder and the pretrained image VAE encoder introduced in \Cref{subsec:DPLs}, and tag each part with a learnable identifier $e_i$.
+We instantiate RSLs by encoding extracted relational/attribute phrases with a frozen text encoder $\mathcal{E}_{\text{text}}$ \cite{team2024gemma} followed by a learned projection $\phi_{\text{text}}$, yielding $(\mathbf{S}^{\text{glb}},\mathbf{S}^{\text{loc}})$.
+To enable coherent generation, DPLs and RSLs interact throughout denoising via a two-level synchronization mechanism.
+Specifically, we perform diffusion over the noised part latents $\{\mathbf{L}^{\text{3D},t}_i,\mathbf{L}^{\text{2D},t}_i\}_{i=1}^N$ and the noised local semantic tokens $\mathbf{S}^{\text{loc},t}$, while keeping the global relational tokens $\mathbf{S}^{\text{glb}}$ persistent as fixed structural conditions.
+At each step $t$, we apply \emph{intra-part synchronization} to align geometry and appearance within each part under local semantic guidance, and then \emph{inter-part synchronization} to propagate context across parts and enforce global relational constraints.
+
+\noindent\textbf{Intra-Part Synchronization.}
+At diffusion step $t$, each part $p_i$ is represented by a noised geometry latent sequence $\mathbf{L}^{\text{3D},t}_i$ and a noised appearance latent sequence $\mathbf{L}^{\text{2D},t}_i$.
+We first synchronize these two streams to maintain intra-part geometry-appearance consistency, and then inject {noised} local semantic tokens $\mathbf{S}^{\text{loc},t}$ to refine part-specific geometric and visual details according to semantic cues. Formally,\looseness-1
+\begin{equation}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\begin{aligned}
+&\mathbf{L}^{\text{3D},t}_i &\leftarrow \mathbf{L}^{\text{3D},t}_i + \alpha_{\text{3D}} \cdot \mathrm{Attn}(\mathbf{L}^{\text{3D},t}_i, \mathbf{L}^{\text{2D},t}_i), \\
+&\mathbf{L}^{\text{2D},t}_i &\leftarrow \mathbf{L}^{\text{2D},t}_i + \alpha_{\text{2D}} \cdot \mathrm{Attn}(\mathbf{L}^{\text{2D},t}_i, \mathbf{L}^{\text{3D},t}_i), \\
+&\mathbf{L}^{\text{3D},t}_i &\leftarrow \mathbf{L}^{\text{3D},t}_i + \lambda_{\text{3D}} \cdot \mathrm{Attn}(\mathbf{L}^{\text{3D},t}_i, \mathbf{S}^{\text{loc},t}), \\
+&\mathbf{L}^{\text{2D},t}_i &\leftarrow \mathbf{L}^{\text{2D},t}_i + \lambda_{\text{2D}} \cdot \mathrm{Attn}(\mathbf{L}^{\text{2D},t}_i, \mathbf{S}^{\text{loc},t}),
+\end{aligned}
+\end{equation}
+where $\alpha_{\text{3D}}, \alpha_{\text{2D}}, \lambda_{\text{3D}}, \lambda_{\text{2D}}$ are fusion coefficients. 
+
+\noindent \textbf{Inter-Part Synchronization.}
+After intra-part alignment, we propagate context across parts to encourage globally consistent assembly in two complementary ways: (i) direct message passing among all part latents to share global context, and (ii) relational guidance from persistent global tokens $\mathbf{S}^{\text{glb}}$ that encode inter-part predicates (e.g., \texttt{support}, \texttt{attach}, \texttt{symmetry}, \texttt{articulation}).
+Finally, we update $\mathbf{S}^{\text{glb}}$ via bottom-up grounding from the current part latents, refining the relational plan based on synthesized geometric and appearance evidence.
+Concretely,\looseness-1
+\begin{equation}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\scalebox{0.92}{$
+\begin{aligned}
+&\mathbf{L}^{\text{3D},t}_i \leftarrow \mathbf{L}^{\text{3D},t}_i + \mathrm{Attn}\big(\mathbf{L}^{\text{3D},t}_i, \{\mathbf{L}^{\text{3D},t}_j\}_{j=1}^N\big), \\
+&\mathbf{L}^{\text{2D},t}_i \leftarrow \mathbf{L}^{\text{2D},t}_i + \mathrm{Attn}\big(\mathbf{L}^{\text{2D},t}_i, \{\mathbf{L}^{\text{2D},t}_j\}_{j=1}^N\big), \\
+&\mathbf{L}^{\text{3D},t}_i \leftarrow \mathbf{L}^{\text{3D},t}_i + \beta_{\text{3D}} \cdot \mathrm{Attn}(\mathbf{L}^{\text{3D},t}_i, \mathbf{S}^{\text{glb}}), \\
+&\mathbf{L}^{\text{2D},t}_i \leftarrow \mathbf{L}^{\text{2D},t}_i + \beta_{\text{2D}} \cdot \mathrm{Attn}(\mathbf{L}^{\text{2D},t}_i, \mathbf{S}^{\text{glb}}), \\
+&\mathbf{S}^{\text{glb}} \leftarrow \mathbf{S}^{\text{glb}} + \eta \cdot \mathrm{Attn}\Big(\mathbf{S}^{\text{glb}}, \{\mathrm{Pool}(\mathbf{L}^{\text{3D},t}_i, \mathbf{L}^{\text{2D},t}_i)\}_{i=1}^N\Big).
+\end{aligned}
+$}
+\end{equation}
+where $\mathrm{Pool}(\cdot)$ aggregates each part's latent sequences into a compact summary for bottom-up grounding.
+Here, $\mathbf{S}^{\text{glb}}$ is updated deterministically as a planner state that remains available as a fixed relational condition at every timestep.
+
+\noindent \textbf{Optimization.}
+Training proceeds in two phases. In the first phase, we optimize diffusion objectives for both 3D and 2D DPLs under semantic conditioning from RSLs. For timesteps $t\!\sim\!\mathcal{U}\{1,\dots,T\}$ and noise $\varepsilon\!\sim\!\mathcal{N}(0,I)$, the per-part diffusion losses are:
+\begin{equation}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\scalebox{0.82}{$
+\begin{aligned}
+\mathcal{L}_{\text{diff}}^{\text{3D}} &=
+\frac{1}{N}\sum_{i=1}^N \mathbb{E}_{t,\varepsilon}\!
+\left[\left\|\varepsilon - \mathcal{N}_{\text{3D}}~\!\big(\mathbf{L}^{\text{3D},t}_i,\mathbf{L}^{\text{2D},t}_i,\mathbf{S}^{\text{glb}},\mathbf{S}^{\text{loc},t},t\big)\right\|_2^2\right], \\
+\mathcal{L}_{\text{diff}}^{\text{2D}} &=
+\frac{1}{N}\sum_{i=1}^N \mathbb{E}_{t,\varepsilon}\!
+\left[\left\|\varepsilon - \mathcal{N}_{\text{2D}}~\!\big(\mathbf{L}^{\text{2D},t}_i,\mathbf{L}^{\text{3D},t}_i,\mathbf{S}^{\text{glb}},\mathbf{S}^{\text{loc},t},t\big)\right\|_2^2\right].
+\end{aligned}
+$}
+\end{equation}
+In the second phase, we fine-tune the model jointly across the 3D and 2D part denoisers and synchronization modules, using an SNR-based curriculum that progressively shifts focus from faithful denoising toward relational alignment.
+The overall objective combines all components:
+\begin{equation}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\mathcal{L} \;=\; \mathbb{E}_{t}\Big[
+w_{\text{syn}}(t)\,\big(\mathcal{L}_{\text{diff}}^{\text{3D}}+\mathcal{L}_{\text{diff}}^{\text{2D}}\big)
+\Big],
+\end{equation}
+where weights follow an SNR-based schedule $w_{\text{syn}}(t)\!=\!\frac{\mathrm{SNR}(t)}{1+\mathrm{SNR}(t)},
+$ with $\mathrm{SNR}(t)\!=\!\alpha_t^2/\sigma_t^2$ defined by the diffusion coefficients.\looseness-1
+
+
+\noindent \textbf{Inference.}
+At test time, we encode the input prompt into local semantic tokens $\mathbf{S}^{\text{loc}}$ and global planner tokens $\mathbf{S}^{\text{glb}}$. When explicit triplets are available (\eg provided by the user or an external parser), they are encoded as $\mathbf{S}^{\text{glb}}$; otherwise, we default to prompt-only conditioning instead of relying on external VLMs to supplement the triplets. We then initialize part latents by sampling Gaussian noise for the geometry and appearance streams, $\{\mathbf{L}^{\text{3D},T}_i,\mathbf{L}^{\text{2D},T}_i\}_{i=1}^N$, and initialize the local semantic stream by applying the same forward noising process used in training to obtain $\mathbf{S}^{\text{loc},T}$ from $\mathbf{S}^{\text{loc}}$. From timestep $T$ to $1$, we jointly denoise $\{\mathbf{L}^{\text{3D},t}_i,\mathbf{L}^{\text{2D},t}_i\}_{i=1}^N$ and $\mathbf{S}^{\text{loc},t}$ using the same part-level and object-level synchronization modules while conditioning on persistent $\mathbf{S}^{\text{glb}}$. After denoising, the final geometry latents $\{\mathbf{L}^{\text{3D},0}_i\}_{i=1}^N$ are decoded by the 3D VAE decoder to obtain part meshes, and the object is assembled from the decoded parts, with $\mathbf{L}^{\text{2D},0}_i$ used for appearance rendering when needed.
+\looseness-1

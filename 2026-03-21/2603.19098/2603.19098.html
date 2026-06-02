@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: TAU-R1: Visual Language Model for Traffic Anomaly Understanding</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.19098 | Computer Vision / Intelligent Transportation | 2026-03-21</div>
+    <h1>TAU-R1: Visual Language Model for Traffic Anomaly Understanding</h1>
+    <div class="subtitle">
+      <span class="ja-only">ラウンドアバウト監視映像から交通異常を分類・記述するVLMフレームワークと専用ベンチマーク</span>
+      <span class="en-only">A two-layer VLM framework and benchmark for classifying and describing traffic anomalies in real-world roundabout surveillance videos</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Yuqiang Lin, Kehua Chen, Sam Lockyer, Arjun Yadav, Mingxuan Sui, et al. (University of Bath / University of Washington / Starwit GmbH)</span>
+    </div>
+    <div class="tags">
+      <span class="tag">VLM</span>
+      <span class="tag">Traffic Anomaly</span>
+      <span class="tag">GRPO</span>
+      <span class="tag">Video Understanding</span>
+      <span class="tag">Edge Deployment</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.19098</span>
+      <div class="paper-info-text">
+        <h3>TAU-R1: Visual Language Model for Traffic Anomaly Understanding</h3>
+        <p>University of Bath / University of Washington / Starwit GmbH | Computer Vision, Intelligent Transportation | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">0.738</div>
+        <div class="stat-label"><span class="ja-only">4クラス分類 AP</span><span class="en-only">4-class AP</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0.929</div>
+        <div class="stat-label"><span class="ja-only">2値分類 AP</span><span class="en-only">Binary AP</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">4.64</div>
+        <div class="stat-label"><span class="ja-only">GPT評価スコア</span><span class="en-only">GPT-Eval Score</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0.47×</div>
+        <div class="stat-label"><span class="ja-only">リアルタイム係数（Jetson）</span><span class="en-only">Real-Time Factor (Jetson)</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>交通安全の観点から、監視映像中の交通異常を検出するだけでなく「何が・なぜ・どのように起きたか」を理解するシステムが求められている。しかし既存の研究は異常スコアや粗いラベルの出力にとどまり、意味的な理解を提供できていない。</p>
+      <p>本論文は2つの成果を提示する。1つ目は<strong>Roundabout-TAU</strong>で、インディアナ州カーメル市と共同で収集した実世界のラウンドアバウト監視映像から構築したベンチマークデータセットだ。28台の路側カメラから取得した342クリップに対し、環境認識・物体グラウンディング・異常分類・イベント記述・時刻局在化・推論を網羅する2,064件のQAペアを付与している。2つ目は<strong>TAU-R1</strong>で、軽量な異常分類器（Qwen3-VL-2B）と大規模な異常要約器（Qwen3-VL-8B）から成る2層階層フレームワークだ。分解QAで補強したSFTとGRPOベースの事後訓練（TAU-GRPO）を組み合わせた2段階学習戦略により、分類・要約の両タスクで既存手法を大きく上回る性能を達成した。エッジデバイス（NVIDIA Jetson AGX Orin）でのリアルタイム係数は0.47で、リアルタイムより約2.1倍速く処理できる。</p>
+    </div>
+    <div class="en-only">
+      <p>Traffic anomaly detection systems typically output only anomaly scores or coarse labels, stopping short of explaining what happened, why, and which road users were involved. This paper addresses that gap with two contributions.</p>
+      <p>First, <strong>Roundabout-TAU</strong>: a benchmark built from real-world roundabout surveillance footage collected with the City of Carmel, Indiana. It contains 342 video clips from 28 roadside cameras, annotated with 2,064 QA pairs covering environment perception, object grounding, anomaly classification, event description, temporal localisation, and reasoning. Second, <strong>TAU-R1</strong>: a two-layer vision–language framework pairing a lightweight anomaly classifier (Qwen3-VL-2B) with a larger anomaly summariser (Qwen3-VL-8B). Training combines decomposed-QA enhanced SFT with TAU-GRPO, a GRPO-based post-training method with task-specific reward functions. TAU-R1 outperforms all baselines on both anomaly classification and summarisation, while achieving a real-time factor of 0.47 on NVIDIA Jetson AGX Orin.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">ラウンドアバウト特化の実世界監視映像ベンチマークと、エッジ展開可能な2層VLMフレームワークを初めて提案。TAU-R1は4クラス分類APで0.738（次点は0.405）、要約GPTスコアで4.64（次点は3.55）を記録した。</span>
+      <span class="en-only">The first roundabout-specific real-world surveillance benchmark combined with an edge-deployable two-layer VLM framework. TAU-R1 achieves 4-class AP of 0.738 (vs. 0.405 for the next best) and GPT-Eval score of 4.64 (vs. 3.55).</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>既存の交通異常研究は大きく2つの課題を抱えている。</p>
+    </div>
+    <div class="en-only">
+      <p>Existing traffic anomaly research faces two distinct challenges.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">意味的理解の欠如</span><span class="en-only">Lack of Semantic Understanding</span></h4>
+        <p><span class="ja-only">既存の映像ベース異常研究は検出・予測に特化しており、出力は異常スコアや粗いイベントラベルにとどまる。「何が起きたか」「なぜ起きたか」「どの道路利用者が関与したか」を説明できない。</span><span class="en-only">Existing vision-based anomaly research focuses on detection and prediction, outputting only anomaly scores or coarse labels. They cannot explain what happened, why, or which road users were involved.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">適切なデータセットの不足</span><span class="en-only">Shortage of Suitable Datasets</span></h4>
+        <p><span class="ja-only">既存のVAUデータセットはWebから収集した映像（ニュース・SNS）に偏り、編集済みの視覚的に明白なイベントが多い。固定路側カメラからの実世界シーンに対するQAアノテーション付きリソースは規模・一貫性ともに不足している。</span><span class="en-only">Existing VAU datasets are biased toward web-mined videos (news, social media) featuring edited, visually obvious events. QA-annotated resources for fixed roadside camera scenes are limited in both scale and consistency.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">ラウンドアバウトの複雑性</span><span class="en-only">Complexity of Roundabouts</span></h4>
+        <p><span class="ja-only">ラウンドアバウトは車両の密な相互作用、微妙な車線使用行動、軽微な異常（誤った譲り方、不適切な車線使用）と重大な異常（衝突）が共存する特に困難な交通環境で、きめ細かい推論を要する。</span><span class="en-only">Roundabouts involve dense vehicle interactions, subtle lane-use behaviour, and coexistence of minor anomalies (incorrect yielding, improper lane use) and severe events (collisions), requiring fine-grained reasoning.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">エッジ展開の制約</span><span class="en-only">Edge Deployment Constraints</span></h4>
+        <p><span class="ja-only">実世界の路側展開では8Bパラメータ以下の軽量VLMのみが実用候補となる。大規模モデルを常時稼働させることは計算資源の観点から現実的でなく、効率的な階層処理が必要だ。</span><span class="en-only">Real-world roadside deployment restricts practical candidates to VLMs under 8B parameters. Continuous inference with large models is infeasible, requiring efficient hierarchical processing.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">Roundabout-TAU ベンチマーク</span><span class="en-only">Roundabout-TAU Benchmark</span></strong>
+          <p><span class="ja-only">インディアナ州カーメル市と共同収集した実世界ラウンドアバウト監視映像から構築した、ラウンドアバウト特化の初のTAUベンチマーク。28台の路側カメラからの342クリップと2,064件のQAペアを収録する。</span><span class="en-only">The first roundabout-centric TAU benchmark, built from real-world surveillance footage collected with the City of Carmel, Indiana. Contains 342 clips from 28 roadside cameras with 2,064 QA pairs.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">TAU-R1 2層フレームワーク</span><span class="en-only">TAU-R1 Two-Layer Framework</span></strong>
+          <p><span class="ja-only">軽量な異常分類器（Qwen3-VL-2B）が映像ストリームをフィルタリングし、異常と判定されたクリップのみを大規模な異常要約器（Qwen3-VL-8B）へ渡す階層設計。エッジデバイスでの実用的な展開を想定している。</span><span class="en-only">A hierarchical design where a lightweight classifier (Qwen3-VL-2B) filters the video stream, passing only anomalous clips to a larger summariser (Qwen3-VL-8B), enabling practical edge deployment.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">分解QA強化SFT + TAU-GRPO</span><span class="en-only">Decomposed-QA SFT + TAU-GRPO</span></strong>
+          <p><span class="ja-only">TAUを5種のQAサブタスク（環境・物体グラウンディング・時刻窓・推論・記述）に分解して先行知識を習得させるSFT段階と、分類・要約それぞれに適したカスタム報酬関数を持つGRPOベース事後訓練を組み合わせた2段階学習戦略。</span><span class="en-only">A two-stage training strategy: SFT that decomposes TAU into five QA subtasks (environment, object grounding, time window, reasoning, description) to acquire prior knowledge, followed by GRPO-based post-training with task-specific reward functions for classification and summarisation.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">分類・要約での最高性能とエッジ展開実証</span><span class="en-only">State-of-the-Art Performance with Edge Deployment</span></strong>
+          <p><span class="ja-only">4クラス分類AP 0.738、2値分類AP 0.929を達成し、GPT-5などの商用MLLMや既存の異常特化手法を大きく上回る。Jetson AGX Orinでのリアルタイム係数0.47により、実世界展開の実現可能性を実証した。</span><span class="en-only">Achieves 4-class AP of 0.738 and binary AP of 0.929, outperforming commercial MLLMs including GPT-5 and prior anomaly-specific methods. Demonstrates real-world feasibility with RTF of 0.47 on Jetson AGX Orin.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="dataset">
+    <h2><span class="ja-only">Roundabout-TAU データセット</span><span class="en-only">Roundabout-TAU Dataset</span></h2>
+
+    <div class="ja-only">
+      <p>TAUタスクは2つの問いに対応する。(1) 異常はあるか（分類）、(2) もしあれば何が起きているか（要約）。分類では4クラスを定義する。</p>
+      <ul>
+        <li><strong>(A) 異常なし</strong></li>
+        <li><strong>(B) 方向・操作違反</strong>：逆走、違法・危険な転回、違法・危険な車線変更</li>
+        <li><strong>(C) 接触・衝突イベント</strong>：急ブレーキを強いるカットイン、ニアミス、衝突</li>
+        <li><strong>(D) 異常な道路利用</strong>：走行車線内停車、非車両エリアへの進入・駐車</li>
+      </ul>
+      <p>要約は「どこで・何が・なぜ起きたか」を1つの包括的なサマリーとして生成する。カバーする観点は環境認識、物体グラウンディング、イベント記述、イベント分析の4つだ。</p>
+    </div>
+    <div class="en-only">
+      <p>The TAU task addresses two questions: (1) Is there an anomaly? (classification) and (2) If so, what happens? (summarisation). Classification uses four predefined classes:</p>
+      <ul>
+        <li><strong>(A) No anomaly</strong></li>
+        <li><strong>(B) Direction or manoeuvre violation</strong>: wrong-way driving, illegal/unsafe turns, unsafe lane changes</li>
+        <li><strong>(C) Near-collision or collision event</strong>: cut-offs forcing hard braking, near-misses, crashes</li>
+        <li><strong>(D) Abnormal road use</strong>: stopping in active lanes, driving/parking in non-vehicle areas</li>
+      </ul>
+      <p>Summarisation generates a single comprehensive summary covering environment perception, object grounding, event description, and event analysis.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.jpg" alt="Roundabout-TAU dataset statistics">
+      <div class="figure-caption">
+        <span class="ja-only">図1: Roundabout-TAUのデータセット統計。(a) 28カメラサイトのマップと映像例。(1b) クリップ長の分布。(2b) QAカテゴリの割合。(c) 異常クラスの分布。</span>
+        <span class="en-only">Figure 1: Roundabout-TAU dataset statistics. (a) Map of 28 camera sites with a sample video. (1b) Distribution of video lengths. (2b) QA category proportions. (c) Distribution of anomaly classes.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>データセット構築は4段階のアノテーションパイプラインで行われた。Stage 1では全映像を人手で確認し異常クラスと簡易サマリーを付与する。Stage 2ではGPT-5を用いて環境情報・物体グラウンディング・イベント情報・精緻なサマリーを生成する。Stage 3では機械生成アノテーションを人手で検証・修正する。Stage 4では検証済みの分解アノテーションを根拠情報としてGPT-5に最終サマリーを精緻化させる。</p>
+    </div>
+    <div class="en-only">
+      <p>Dataset construction follows a four-stage annotation pipeline. Stage 1: human inspection assigns anomaly class and brief summary. Stage 2: GPT-5 enriches annotations with environment info, object grounding, event info, and a refined summary. Stage 3: human verification and correction of machine-generated annotations. Stage 4: GPT-5 refines the final summary using verified decomposed annotations as grounding context.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 データ収集について</span><span class="en-only">💡 Data Collection</span></div>
+      <span class="ja-only">映像は2つのソースから収集された。2024〜2026年に記録された交通事故アーカイブから147クリップ、既設のエッジ異常検出器（Starwit Movement Predictor）が検出した候補1,000件から手動選別した129クリップ。正常クリップ66件はサイトごとに異常クリップ数に比例してサンプリングされた。</span>
+      <span class="en-only">Videos come from two sources: 147 clips from archived traffic incident videos (2024–2026), and 129 clips manually selected from 1,000 candidates flagged by a deployed edge anomaly detector (Starwit Movement Predictor). 66 normal clips were sampled per-site proportional to anomalous clip counts.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法：TAU-R1</span><span class="en-only">Method: TAU-R1</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="TAU-R1 framework and training pipeline">
+      <div class="figure-caption">
+        <span class="ja-only">図2: TAU-R1のフレームワークと学習パイプライン。上段：軽量分類器が映像ストリームをフィルタリングし、大規模要約器が異常クリップを処理する2層構造。下段：分解QA強化SFTとTAU-GRPO事後訓練からなる2段階学習戦略。</span>
+        <span class="en-only">Figure 2: TAU-R1 framework and training pipeline. Top: two-layer structure where a lightweight classifier filters the video stream and a larger reasoner processes anomalous clips. Bottom: two-stage training with decomposed-QA enhanced SFT followed by TAU-GRPO post-training.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">4.1 2層フレームワーク</span><span class="en-only">4.1 Two-Layer Framework</span></h3>
+
+    <div class="ja-only">
+      <p>TAU-R1は2つのコンポーネントで構成される。第1層の<strong>異常分類器</strong>（Qwen3-VL-2B）は映像ストリームに対して4クラス分類を行い、高速な一次スクリーニングを担う。異常と判定されたクリップは、予測クラスとともに第2層へ渡される。第2層の<strong>異常要約器</strong>（Qwen3-VL-8B）はより強力な推論能力を活かして詳細なイベントサマリーを生成する。</p>
+      <p>この設計の背景にあるのは、実世界のエッジ展開では大半の映像が正常であるという観察だ。正常映像を低コストな分類器で処理し、より高コストな要約器を異常クリップのみに適用することで、総処理時間を大幅に削減できる。</p>
+    </div>
+    <div class="en-only">
+      <p>TAU-R1 consists of two components. The first-layer <strong>anomaly classifier</strong> (Qwen3-VL-2B) performs four-class classification on the video stream, serving as a fast initial screen. Anomalous clips are passed to the second layer together with the predicted class. The second-layer <strong>anomaly summariser</strong> (Qwen3-VL-8B) leverages stronger reasoning to generate detailed event summaries.</p>
+      <p>The rationale: in real-world edge deployment, most traffic is normal. Processing normal videos with a low-cost classifier and applying the expensive summariser only to anomalous clips substantially reduces total processing time.</p>
+    </div>
+
+    <h3><span class="ja-only">4.2 分解QA強化SFT</span><span class="en-only">4.2 Decomposed-QA Enhanced SFT</span></h3>
+
+    <div class="ja-only">
+      <p>人間が交通異常を知覚する際、交通環境・ルール・典型的な車両挙動について豊富な先行知識を持つため、直接的な判断が可能だ。VLMが最終タスクの出力だけで学習する場合、この先行知識が欠如している。</p>
+      <p>そこでTAUを5種のQAサブタスクに分解する。</p>
+      <ul>
+        <li><strong>環境QA</strong>：時刻・天候・路面状況・道路トポロジー</li>
+        <li><strong>物体グラウンディングQA</strong>：車種・色・シーン内位置・フレーム内位置</li>
+        <li><strong>異常時刻窓QA</strong>：異常が発生した時間区間</li>
+        <li><strong>異常推論QA</strong>：異常の根本原因</li>
+        <li><strong>異常記述QA</strong>：主要な動きと相互作用の説明</li>
+      </ul>
+    </div>
+    <div class="en-only">
+      <p>When humans perceive traffic anomalies, they have rich prior knowledge of traffic environments, rules, and typical vehicle behaviour. VLMs trained only on final-task outputs lack this foundation.</p>
+      <p>TAU is therefore decomposed into five QA subtasks:</p>
+      <ul>
+        <li><strong>Environment QA</strong>: time of day, weather, road surface, road topology</li>
+        <li><strong>Object Grounding QA</strong>: vehicle type, colour, scene position, frame position</li>
+        <li><strong>Anomaly Time Window QA</strong>: temporal interval of the anomaly</li>
+        <li><strong>Anomaly Reasoning QA</strong>: root cause of the anomaly</li>
+        <li><strong>Anomaly Description QA</strong>: description of key movements and interactions</li>
+      </ul>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="Decomposed-QA enhanced SFT examples">
+      <div class="figure-caption">
+        <span class="ja-only">図3: 分解QA強化SFTの例。5種のQAタイプ（環境・物体グラウンディング・異常時刻窓・異常推論・異常記述）それぞれについて1例ずつ示す。</span>
+        <span class="en-only">Figure 3: Examples of decomposed-QA enhanced SFT. One example for each of the five QA types: environment, object grounding, anomaly time window, anomaly reasoning, and anomaly description.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">4.3 TAU-GRPO</span><span class="en-only">4.3 TAU-GRPO</span></h3>
+
+    <div class="ja-only">
+      <p>GRPO（Group Relative Policy Optimisation）をTAUに直接適用することは困難だ。分類は構造化された出力だが、要約はオープンエンドであり単純な二値正解で評価できない。そこで各タスクに適したカスタム報酬関数を設計したTAU-GRPOを提案する。</p>
+    </div>
+    <div class="en-only">
+      <p>Applying vanilla GRPO directly to TAU is problematic: classification has structured output but summarisation is open-ended and cannot be evaluated by simple binary correctness. TAU-GRPO addresses this with task-specific reward functions for each.</p>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 分類報酬 $R_{\mathrm{cls}}$</span><span class="en-only">🔧 Classification Reward $R_{\mathrm{cls}}$</span></div>
+      <span class="ja-only">4つの目標を設計に組み込んだ。(1) 4クラス分類精度の向上、(2) 2値分類精度の向上、(3) 偽陰性（見落とし）を偽陽性より重くペナルティ（実世界では見落としのコストが高い）、(4) 出力フォーマットの強制。完全一致で+1.5、偽陰性で−1.50、偽陽性で−1.25、異常サブクラス誤認で−0.75、無効フォーマットで−2.0を与える。</span>
+      <span class="en-only">Four objectives are built into the design: (1) improve four-class accuracy, (2) improve binary accuracy, (3) penalise false negatives more than false positives (missed anomalies are costlier in deployment), (4) enforce valid output format. Rewards: exact match +1.5, false negative −1.50, false positive −1.25, wrong subtype −0.75, invalid format −2.0.</span>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 要約報酬 $R_{\mathrm{sum}}$</span><span class="en-only">🔧 Summarisation Reward $R_{\mathrm{sum}}$</span></div>
+      <span class="ja-only">BLEUやMETEORは表層的なテキスト類似度しか測れない。そこでRLAFパラダイムに従い、LLMジャッジが複数観点からスコアリングする。$R_{\mathrm{sum}} = R_{\mathrm{env}} + R_{\mathrm{ground}} + R_{\mathrm{desc}} + R_{\mathrm{reason}} - P_{\mathrm{hall}} - P_{\mathrm{verb}}$。イベント記述 $R_{\mathrm{desc}} \in [0, 5]$ に最大の重みを置く。幻覚ペナルティ $P_{\mathrm{hall}} \in [0, 3]$ と冗長性ペナルティ $P_{\mathrm{verb}} \in [0, 1]$ で品質を制御する。</span>
+      <span class="en-only">BLEU and METEOR measure only surface-level similarity. Following the RLAF paradigm, an LLM judge scores from multiple aspects: $R_{\mathrm{sum}} = R_{\mathrm{env}} + R_{\mathrm{ground}} + R_{\mathrm{desc}} + R_{\mathrm{reason}} - P_{\mathrm{hall}} - P_{\mathrm{verb}}$. Event description $R_{\mathrm{desc}} \in [0, 5]$ receives the highest weight. Hallucination penalty $P_{\mathrm{hall}} \in [0, 3]$ and verbosity penalty $P_{\mathrm{verb}} \in [0, 1]$ control output quality.</span>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 実装詳細</span><span class="en-only">💡 Implementation Details</span></div>
+      <span class="ja-only">ベースモデルはQwen3-VL（分類器：2B、要約器：8B）。SFTは全パラメータ更新。分類器はStep1で異常時刻窓・記述・推論QAを3エポック、Step2で分類QAを6エポック学習。要約器はStep1で全分解QAコンポーネントを3エポック、Step2で要約QAを4エポック学習。その後TAU-GRPOを1エポック実施。学習はNVIDIA A40×2枚で実施。</span>
+      <span class="en-only">Base models: Qwen3-VL (2B classifier, 8B summariser). Full-parameter training throughout. Classifier: 3 epochs on time-window/description/reasoning QA, then 6 epochs on classification QA. Summariser: 3 epochs on all decomposed QA, then 4 epochs on summarisation QA. TAU-GRPO post-training: 1 epoch. Training hardware: 2× NVIDIA A40.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <h3><span class="ja-only">メインタスク性能</span><span class="en-only">Main Task Performance</span></h3>
+
+    <div class="ja-only">
+      <p>比較対象は商用MLLM（GPT-5、Qwen3.5-Plus、Gemini-3.1-pro）、オープンソースMMLLM（Qwen3-VL-8B、Intern-VL3-8B）、映像推論MLLM（Video-LLaVA-7B、Video-R1-7B）、異常特化MLLM（Hawk-7B、VAD-R1-7B、EchoTraffic-7B）の合計10手法。テストセットは42クリップ（要約評価は異常クリップ34件）。</p>
+    </div>
+    <div class="en-only">
+      <p>Baselines include commercial MLLMs (GPT-5, Qwen3.5-Plus, Gemini-3.1-pro), open-source MLLMs (Qwen3-VL-8B, Intern-VL3-8B), video reasoning MLLMs (Video-LLaVA-7B, Video-R1-7B), and anomaly-specific MLLMs (Hawk-7B, VAD-R1-7B, EchoTraffic-7B). Test set: 42 clips (34 anomalous clips for summarisation evaluation).</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">モデル</span><span class="en-only">Model</span></th>
+            <th><span class="ja-only">パラメータ数</span><span class="en-only">Params</span></th>
+            <th>4-cls AP</th>
+            <th>4-cls F1</th>
+            <th>2-cls AP</th>
+            <th>2-cls F1</th>
+            <th>BLEU</th>
+            <th>ROUGE-L</th>
+            <th>G-Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="9" style="background:#f3f4f6; font-weight:bold;"><span class="ja-only">商用MLLM</span><span class="en-only">Commercial MLLMs</span></td>
+          </tr>
+          <tr>
+            <td>GPT-5</td>
+            <td>N/A</td>
+            <td>0.2143</td>
+            <td>0.1115</td>
+            <td>0.2857</td>
+            <td>0.2367</td>
+            <td>0.0353</td>
+            <td>0.2539</td>
+            <td>3.5485</td>
+          </tr>
+          <tr>
+            <td>Gemini-3.1-pro</td>
+            <td>N/A</td>
+            <td>0.4048</td>
+            <td>0.4086</td>
+            <td>0.5952</td>
+            <td>0.6372</td>
+            <td>0.0417</td>
+            <td>0.2423</td>
+            <td>2.5598</td>
+          </tr>
+          <tr>
+            <td colspan="9" style="background:#f3f4f6; font-weight:bold;"><span class="ja-only">異常特化MLLM</span><span class="en-only">Anomaly-Specific MLLMs</span></td>
+          </tr>
+          <tr>
+            <td>VAD-R1</td>
+            <td>7B</td>
+            <td>0.2381</td>
+            <td>0.1345</td>
+            <td>0.7619</td>
+            <td>0.7001</td>
+            <td>0.1331</td>
+            <td>0.2463</td>
+            <td>2.4907</td>
+          </tr>
+          <tr>
+            <td>EchoTraffic</td>
+            <td>7B</td>
+            <td>N/A</td>
+            <td>N/A</td>
+            <td>N/A</td>
+            <td>N/A</td>
+            <td>0.0000</td>
+            <td>0.1877</td>
+            <td>0.9118</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>TAU-R1 (Ours)</strong></td>
+            <td>2B/8B</td>
+            <td><strong>0.7381</strong></td>
+            <td><strong>0.7310</strong></td>
+            <td><strong>0.9286</strong></td>
+            <td><strong>0.9218</strong></td>
+            <td><strong>0.2091</strong></td>
+            <td><strong>0.4234</strong></td>
+            <td><strong>4.6441</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>TAU-R1は分類・要約の両タスクで全ベースラインを上回った。商用MLLMを含む汎用モデルがラウンドアバウトシーンで低性能に留まる一方、TAU-R1の4クラスAPは次点のGemini-3.1-pro（0.405）の約1.8倍に達する。EchoTrafficが大幅に劣るのはダッシュカム中心の設定と固定路側カメラのQA形式ベンチマークとの領域差が大きいためと考えられる。</p>
+    </div>
+    <div class="en-only">
+      <p>TAU-R1 outperforms all baselines on both tasks. General-purpose MLLMs including commercial ones perform poorly on roundabout scenes. TAU-R1's 4-class AP is approximately 1.8× the next best (Gemini-3.1-pro at 0.405). EchoTraffic's large gap likely stems from domain mismatch between its dash-cam–centric training and the fixed roadside QA-style benchmark.</p>
+    </div>
+
+    <h3><span class="ja-only">エッジ展開効率</span><span class="en-only">Inference Efficiency on Edge Device</span></h3>
+
+    <div class="ja-only">
+      <p>NVIDIA Jetson AGX Orin（64GB）でのエンドツーエンド処理を評価した。分類器は342クリップ（約150分）を平均2.37秒/クリップで処理。要約器は異常276クリップ（約130分）を平均12.47秒/クリップで処理。エンドツーエンドのリアルタイム係数（RTF）は0.47で、リアルタイムより約2.1倍高速だ。</p>
+    </div>
+    <div class="en-only">
+      <p>End-to-end deployment was evaluated on NVIDIA Jetson AGX Orin (64GB). The classifier processes 342 clips (approx. 150 min) at 2.37 sec/clip on average. The summariser processes 276 anomalous clips (approx. 130 min) at 12.47 sec/clip. End-to-end RTF is 0.47, approximately 2.1× faster than real time.</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 成果</span><span class="en-only">✅ Result</span></div>
+      <span class="ja-only">大半のクリップを低コストな分類器だけで処理できるため、エンドツーエンドの平均レイテンシは要約器単体の12.47秒より小さい12.43秒/クリップに収まる。階層設計が全体スループットに直接貢献している。</span>
+      <span class="en-only">Because most clips are handled by the low-cost classifier alone, end-to-end average latency (12.43 sec/clip) is lower than the summariser alone (12.47 sec/clip). The hierarchical design directly improves overall throughput.</span>
+    </div>
+
+    <h3><span class="ja-only">アブレーション</span><span class="en-only">Ablation Study</span></h3>
+
+    <div class="ja-only">
+      <p>学習戦略の各コンポーネントを段階的に追加してアブレーションを実施した。ベースラインのQwen3-VL（4クラスAP: 0.238、GPTスコア: 2.758）からSFTを追加すると4クラスAP 0.548・GPTスコア 3.786に改善する。分解QA SFTをさらに追加すると4クラスAP 0.643・GPTスコア 4.448へ向上し、最終的にTAU-GRPOを加えると4クラスAP 0.738・GPTスコア 4.644に達する。</p>
+      <p>分類では、TAU-GRPOにより2値分類の偽陰性が2件から0件に減少した。要約では、TAU-GRPOはBLEU/METEORよりもGPTスコアの改善に寄与する。これはTAU-GRPOが表層的なテキスト重複ではなく推論品質を目標としているためで、設計の意図通りの挙動だ。</p>
+    </div>
+    <div class="en-only">
+      <p>Ablation adds training components incrementally. Starting from Qwen3-VL baseline (4-class AP: 0.238, GPT-score: 2.758): adding SFT brings 4-class AP to 0.548 and GPT-score to 3.786; adding decomposed-QA SFT pushes them to 0.643 and 4.448; adding TAU-GRPO reaches 0.738 and 4.644.</p>
+      <p>For classification, TAU-GRPO reduces binary false negatives from 2 to 0. For summarisation, TAU-GRPO improves GPT-score more than BLEU/METEOR — expected behaviour since TAU-GRPO targets reasoning quality rather than text overlap.</p>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>本論文はラウンドアバウト交通異常理解のための2つの成果を提示した。</p>
+      <p>Roundabout-TAUは、28台の路側カメラから収集した342クリップと2,064件のQAペアを持つ、ラウンドアバウト特化の初の実世界TAUベンチマークだ。既存のVAUデータセットが抱える固定路側カメラシーンへのQAアノテーション不足という問題を埋める。</p>
+      <p>TAU-R1は、分解QA強化SFTとTAU-GRPOを組み合わせた2段階学習で訓練された2層VLMフレームワークで、分類・要約の両タスクで多様なベースラインを上回る。Jetson AGX Orinでのリアルタイム係数0.47という結果は、実世界展開の実現可能性を示す。</p>
+    </div>
+    <div class="en-only">
+      <p>This paper presents two contributions to roundabout traffic anomaly understanding.</p>
+      <p>Roundabout-TAU is the first roundabout-specific real-world TAU benchmark, with 342 clips from 28 roadside cameras and 2,064 QA pairs. It addresses the shortage of QA-annotated resources for fixed roadside camera scenes.</p>
+      <p>TAU-R1, a two-layer VLM framework trained via decomposed-QA enhanced SFT and TAU-GRPO, outperforms diverse baselines on both classification and summarisation. An RTF of 0.47 on Jetson AGX Orin demonstrates feasibility for real-world deployment.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 限界と今後の方向性</span><span class="en-only">💡 Limitations and Future Directions</span></div>
+      <span class="ja-only">論文では補足資料として、LoRAベース訓練と全パラメータ訓練の比較、2層階層フレームワークの有効性検証、ドメイン内・ドメイン外シーンでの追加定性結果を提示している。より低コストのエッジデバイス（Orin Nano等）への適用や精度設定の調整も将来的な研究方向として示唆されている。</span>
+      <span class="en-only">Supplementary materials include a comparison of LoRA-based vs. full-parameter training, validation of the two-layer hierarchical framework, and additional qualitative results on in-domain and out-of-domain scenes. Adaptation to lower-cost edge devices (e.g., Orin Nano) with appropriate model and precision settings is suggested as a future direction.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

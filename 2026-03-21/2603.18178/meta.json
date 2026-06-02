@@ -1,0 +1,18 @@
+{
+  "id": "2603.18178",
+  "title": "VLM-AutoDrive: Post-Training Vision-Language Models for Safety-Critical Autonomous Driving Events",
+  "subtitle_ja": "ドライブレコーダーの衝突検出に汎用VLMをファインチューンする実用的フレームワーク",
+  "subtitle_en": "Post-training framework adapting general VLMs for dashcam collision detection",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "images/fig-02.png",
+  "tags": ["Autonomous Driving", "VLM", "Collision Detection", "Fine-tuning", "Dashcam", "NVIDIA"],
+  "card_tags": [
+    {"label": "Autonomous Driving"},
+    {"label": "VLM Fine-tuning", "type": "alt"},
+    {"label": "Safety-Critical", "type": "neutral"},
+    {"label": "Dashcam", "type": "neutral"}
+  ],
+  "search_extra": "自動運転 衝突検出 ドライブレコーダー VLM ファインチューン NVILA InternVL dashcam collision detection post-training safety-critical events sliding window"
+}

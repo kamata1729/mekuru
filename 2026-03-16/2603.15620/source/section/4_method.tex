@@ -1,0 +1,66 @@
+% ############ 3. Method ############
+\section{Dynamic-Aware VLA}
+\label{sec:dynamic_aware_vla}
+\vspace{-0.5em}
+
+% \subsection{Method Overview}
+To achieve generalizable dual-arm manipulation in dynamic environments, we propose the \textbf{P}redictive \textbf{U}nified \textbf{M}anipulation \textbf{A}rchitecture (\textbf{\dymethod}) as shown in~\fig{fig:method}.
+Dynamic awareness requires capturing the historical context of objects and anticipating their future motion.
+Therefore, \dymethod couples scene-centric history-aware perception with short-horizon object-centric prediction to satisfy spatiotemporal constraints induced by object dynamics $\mathcal{F}$ within Qwen3-VL~\cite{Qwen3-VL}.
+Given an observation history $o_{t-h:t}$ of length $h{+}1$ and a language instruction $l$, the model $M_\theta$ uses a shared backbone to jointly optimize action policy $\pi_\phi$ and an auxiliary future feature predictor $\psi_\omega$.
+Specifically, it outputs an action chunk $\hat{\mathbf{a}}_{t:t+K-1}$ of length $K$ in a single forward pass~\cite{zhao2023act} alongside auxiliary features $\mathbf{z}_{t+1:t+N}$ of horizon $N$ encoding future object motion.
+Crucially, the auxiliary future predictor is supervised only during training.
+This encourages shared representation to anticipate the dynamics $\mathcal{F}$ and effectively regularizes policy without adding computational overhead during inference.
+
+\input{fig/method}
+
+
+\vspace{-1em}
+\subsection{Scene-Centric Spatiotemporal Dynamics Encoding}
+\label{subsec:spatiotemporal_encoding}
+\vspace{-0.5em}
+To effectively operate in dynamic environments, our model requires a comprehensive understanding of both spatial context and temporal evolution. Therefore, the input space comprises three key components: a long-term language instruction, current multi-view observations, and a historical dynamic context.
+The language instruction $l$ acts as the overarching task specification, guiding the manipulation policy. Concurrently, the current multi-view images serve as spatial visual prompts, providing dense observations of the immediate workspace.
+Capturing historical scene dynamics is crucial for reacting to moving objects. 
+
+To efficiently encode this dynamics, we introduce a compact dynamic context representation.
+We sample $h$ historical third-person frames at a fixed stride and apply a spatial compression operator. 
+Instead of directly stacking raw historical frames, which forces the network to implicitly deduce temporal changes, we compute optical flow maps across these compressed frames. Optical flow provides intuitive and explicit motion states, making it significantly easier for the policy to learn dynamic patterns.
+These flow maps are processed alongside the current multi-view visual input through Qwen3-VL visual encoder, forming the observation history $o_{t-h:t}$ that supplies the model with explicit dense motion cues. 
+This design supplies the model with explicit dense motion cues, enabling the policy to accurately estimate object motion trends.
+
+
+\vspace{-0.7em}
+\subsection{Object-Centric Dynamic Representation}
+\vspace{-0.3em}
+To effectively interact within dynamic environments, the policy must explicitly anticipate the future motion of target objects.
+While existing vision-language-action frameworks~\cite{zhang2025dreamvla} attempt to forecast comprehensive scene-level dynamic regions, we posit that generalizable dynamic manipulation necessitates an object-centric focus, isolating the target's trajectory from irrelevant scene dynamics.
+To construct an accurate supervision signal for this predictive capability, we sample $N$ future frames $I_{t+1:t+N}$ at a fixed interval during training and isolate the target object's state using a frozen grounding module~\cite{ren2024grounded}. 
+Specifically, the manipulated object parsed from the language instruction serves as a text prompt $p$ for GroundingDINO~\cite{liu2023grounding}, which generates a target bounding box. This box is then processed by SAM2~\cite{ravi2024sam2segmentimages} to yield a precise segmentation mask. 
+Let $\mathcal{B}(I,p)$ denote resulting binary mask, $\mathcal{E}(I)$ denote frozen DINO patch-token encoder, and $\mathcal{P}(\cdot,\cdot)$ denote masked average pooling.
+The object-centric future feature $\mathbf{f}_{t+i}$ is computed as:
+\begin{equation}
+    \mathbf{f}_{t+i}=\mathcal{P}\!\left(\mathcal{E}(I_{t+i}), \mathcal{B}(I_{t+i}, p)\right), \quad i=1,\dots,N.
+\end{equation}
+To model these future states, we introduce $N$ learnable world queries that aggregate the spatiotemporal context to predict the target's future representations within the latent space. 
+We then optimize these predictions by enforcing a similarity loss against the extracted ground-truth DINO features. This explicit supervision forces the latent world representation to capture and anticipate the underlying object dynamics.
+This supervision is applied only during training, requiring no future frames at inference.
+
+\vspace{-0.5em}
+\subsection{Training Strategy}
+We train the unified model $M_\theta$ end-to-end using supervised behavioral cloning combined with an auxiliary future-feature prediction objective. Each training tuple comprises $\{o_{t-h:t}, l, \mathbf{f}_{t+1:t+N}, \mathbf{a}^*_{t:t+K-1}\}$.
+The action policy is supervised via an $\ell_1$ regression loss over the predicted action chunk:
+\begin{equation}
+    \mathcal{L}_{action} = \frac{1}{K} \sum_{i=0}^{K-1} \| \hat{\mathbf{a}}_{t+i} - \mathbf{a}^*_{t+i} \|_1.
+\end{equation}
+Simultaneously, the auxiliary future predictor is optimized by minimizing the cosine distance between the predicted representations $\mathbf{z}_{t+i}$ and the ground-truth object-centric features $\mathbf{f}_{t+i}$:
+\begin{equation}
+    \mathcal{L}_{world} = \frac{1}{N}\sum_{i=1}^{N}\left(1-\frac{\mathbf{z}_{t+i}^{\top}\mathbf{f}_{t+i}}{\|\mathbf{z}_{t+i}\|_2\,\|\mathbf{f}_{t+i}\|_2}\right).
+\end{equation}
+Overall training objective is formulated as a weighted sum of two components:
+\begin{equation}
+    \mathcal{L}_{total} = \mathcal{L}_{action} + \lambda\,\mathcal{L}_{world},
+\end{equation}
+where $\lambda$ is a balancing hyperparameter controlling influence of dynamics task.
+
+\vspace{-0.5em}

@@ -1,0 +1,1716 @@
+[
+  {
+    "id": "2604.21681",
+    "title": "Sapiens2",
+    "subtitle_ja": "MAEとコントラスト学習を統合した人体中心の高解像度ビジョン基盤モデル",
+    "subtitle_en": "Human-centric vision transformers (0.4B–5B) pretrained with MAE+contrastive objectives on 1B images",
+    "date": "2026-04-23",
+    "date_ja": "2026年4月23日",
+    "date_en": "Apr 23, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Human-Centric Vision",
+      "Vision Transformer",
+      "Self-Supervised Learning",
+      "Pose Estimation",
+      "Dense Prediction",
+      "4K Resolution"
+    ],
+    "card_tags": [
+      {
+        "label": "人体ビジョン"
+      },
+      {
+        "label": "ViT",
+        "type": "alt"
+      },
+      {
+        "label": "4K対応",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "Sapiens Khirodkar MAE contrastive learning DINOv2 segmentation normal estimation albedo pointmap Meta Reality Labs"
+  },
+  {
+    "id": "2604.21915",
+    "title": "Vista4D: Video Reshooting with 4D Point Clouds",
+    "subtitle_ja": "4Dポイントクラウドで動画を別カメラ視点から撮り直す映像再撮影フレームワーク",
+    "subtitle_en": "A robust video reshooting framework grounded in 4D point clouds for camera-controlled dynamic scene synthesis",
+    "date": "2026-04-23",
+    "date_ja": "2026年4月23日",
+    "date_en": "Apr 23, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Video Reshooting",
+      "4D Reconstruction",
+      "Novel View Synthesis",
+      "Video Diffusion",
+      "Point Cloud",
+      "Camera Control"
+    ],
+    "card_tags": [
+      {
+        "label": "映像再撮影"
+      },
+      {
+        "label": "4D点群",
+        "type": "alt"
+      },
+      {
+        "label": "新視点合成",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "Vista4D video reshooting point cloud 4D reconstruction novel view synthesis camera control dynamic scene Wan2.1 STream3R TrajectoryCrafter GEN3C EX-4D ReCamMaster Eyeline Labs Netflix diffusion model"
+  },
+  {
+    "id": "2604.02320",
+    "title": "Large-scale Codec Avatars: The Unreasonable Effectiveness of Large-scale Avatar Pretraining",
+    "subtitle_ja": "100万本の野外動画プレトレーニングで汎化性能と高忠実度を両立した全身3Dアバターモデル",
+    "subtitle_en": "Full-body 3D avatar model achieving generalization and high fidelity via 1M-video pretraining",
+    "date": "2026-04-02",
+    "date_ja": "2026年4月2日",
+    "date_en": "Apr 02, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "3D Avatar",
+      "Gaussian Splatting",
+      "Pre/Post-Training",
+      "Full-Body Animation",
+      "Relighting",
+      "Meta"
+    ],
+    "card_tags": [
+      {
+        "label": "3D Avatar"
+      },
+      {
+        "label": "Pre/Post-Training",
+        "type": "alt"
+      },
+      {
+        "label": "Real-Time",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "codec avatar LCA Gaussian splatting skinning LBS relighting loose garment animation feedforward identity preservation in-the-wild アバター 3Dガウシアン スプラッティング リアルタイム 全身 顔表情 再照明 Meta"
+  },
+  {
+    "id": "2604.00867",
+    "title": "A 4D Representation for Training-Free Agentic Reasoning from Monocular Laparoscopic Video",
+    "subtitle_ja": "単眼腹腔鏡動画から4D表現を構築し、追加学習なしで手術シーンの時空間推論を実現",
+    "subtitle_en": "Training-free spatiotemporal agentic reasoning from monocular laparoscopic video via 4D point cloud representation",
+    "date": "2026-04-01",
+    "date_ja": "2026年4月1日",
+    "date_en": "Apr 1, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Surgical AI",
+      "4D Representation",
+      "Agentic Reasoning",
+      "Laparoscopy",
+      "MLLM"
+    ],
+    "card_tags": [
+      {
+        "label": "Surgical AI"
+      },
+      {
+        "label": "4D Representation",
+        "type": "alt"
+      },
+      {
+        "label": "Training-Free",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "腹腔鏡 手術AI 時空間推論 点群 深度推定 セグメンテーション トラッキング laparoscopy spatiotemporal 4D point cloud depth tracking segmentation MLLM agent tool calling Cholec80"
+  },
+  {
+    "id": "2604.01030",
+    "title": "Diff3R: Feed-forward 3D Gaussian Splatting with Uncertainty-aware Differentiable Optimization",
+    "subtitle_ja": "TTO後の品質を訓練目標にして過学習に強い3DGS初期値を学習",
+    "subtitle_en": "Learning optimization-aware 3DGS initializations via bilevel training with implicit gradients",
+    "date": "2026-04-01",
+    "date_ja": "2026年4月1日",
+    "date_en": "Apr 1, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "3DGS",
+      "Novel View Synthesis",
+      "Bilevel Optimization",
+      "Implicit Gradients",
+      "Sparse-View"
+    ],
+    "card_tags": [
+      {
+        "label": "3D Gaussian Splatting"
+      },
+      {
+        "label": "Bilevel Optimization",
+        "type": "alt"
+      },
+      {
+        "label": "Sparse-View NVS",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "3DGS テスト時最適化 TTO 不確かさ 過学習 陰関数定理 PCG DepthSplat ScanNet RealEstate10K novel view synthesis differentiable optimization implicit function theorem uncertainty regularization"
+  },
+  {
+    "id": "2604.00416",
+    "title": "Learning Humanoid Navigation from Human Data",
+    "subtitle_ja": "5時間の人間歩行データだけで二足歩行ロボットの自律ナビゲーションを実現",
+    "subtitle_en": "Zero-shot humanoid navigation from 5 hours of human walking data — no robot data required",
+    "date": "2026-04-01",
+    "date_ja": "2026年4月1日",
+    "date_en": "Apr 1, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Humanoid Navigation",
+      "Diffusion Model",
+      "Human Data Transfer",
+      "Visual Memory",
+      "DINOv3",
+      "Zero-shot"
+    ],
+    "card_tags": [
+      {
+        "label": "Humanoid Navigation"
+      },
+      {
+        "label": "Diffusion Model",
+        "type": "alt"
+      },
+      {
+        "label": "Zero-shot Transfer",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "EgoNav ヒューマノイド ナビゲーション 拡散モデル 視覚的記憶 DINOv3 人間データ転用 ゼロショット Unitree G1 軌跡予測 DDIM DDPM Stanford"
+  },
+  {
+    "id": "2603.18178",
+    "title": "VLM-AutoDrive: Post-Training Vision-Language Models for Safety-Critical Autonomous Driving Events",
+    "subtitle_ja": "ドライブレコーダーの衝突検出に汎用VLMをファインチューンする実用的フレームワーク",
+    "subtitle_en": "Post-training framework adapting general VLMs for dashcam collision detection",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "images/fig-02.png",
+    "tags": [
+      "Autonomous Driving",
+      "VLM",
+      "Collision Detection",
+      "Fine-tuning",
+      "Dashcam",
+      "NVIDIA"
+    ],
+    "card_tags": [
+      {
+        "label": "Autonomous Driving"
+      },
+      {
+        "label": "VLM Fine-tuning",
+        "type": "alt"
+      },
+      {
+        "label": "Safety-Critical",
+        "type": "neutral"
+      },
+      {
+        "label": "Dashcam",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "自動運転 衝突検出 ドライブレコーダー VLM ファインチューン NVILA InternVL dashcam collision detection post-training safety-critical events sliding window"
+  },
+  {
+    "id": "2603.19059",
+    "title": "SignAgent: Agentic LLMs for Linguistically-Grounded Sign Language Annotation and Dataset Curation",
+    "subtitle_ja": "LLMエージェントによる手話アノテーション自動化：擬似グロッシングとID-グロッシングで従来手法を上回る",
+    "subtitle_en": "Agentic LLM framework for scalable sign language annotation, outperforming baselines on pseudo-gloss alignment and ID glossing",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Sign Language",
+      "LLM Agent",
+      "Pseudo-Glossing",
+      "ID Glossing",
+      "Knowledge Graph",
+      "Multimodal",
+      "Annotation",
+      "Dataset Curation",
+      "手話",
+      "エージェント"
+    ],
+    "card_tags": [
+      {
+        "label": "Sign Language"
+      },
+      {
+        "label": "LLM Agent",
+        "type": "alt"
+      },
+      {
+        "label": "Pseudo-Glossing",
+        "type": "neutral"
+      },
+      {
+        "label": "Knowledge Graph",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "手話アノテーション グロス 音韻 BSL ASL SignAgent SignGraph ReAct clustering phonological"
+  },
+  {
+    "id": "2603.19122",
+    "title": "Revisiting Autoregressive Models for Generative Image Classification",
+    "subtitle_ja": "トークン順序の周辺化でAR分類器が拡散モデルを超える",
+    "subtitle_en": "Order-marginalized AR models surpass diffusion classifiers in accuracy and speed",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "images/fig-02.png",
+    "tags": [
+      "Autoregressive Models",
+      "Generative Classifiers",
+      "Image Classification",
+      "RandAR",
+      "Token Order",
+      "ImageNet",
+      "Diffusion Models",
+      "Order Marginalization",
+      "VQ-VAE",
+      "OOD Robustness"
+    ],
+    "card_tags": [
+      {
+        "label": "Autoregressive"
+      },
+      {
+        "label": "Generative Classification",
+        "type": "alt"
+      },
+      {
+        "label": "ImageNet",
+        "type": "neutral"
+      },
+      {
+        "label": "25× Faster",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "生成的分類 自己回帰モデル トークン順序 分類精度 拡散分類器 DINOv2 RandAR order marginalization any-order generation Yandex Research"
+  },
+  {
+    "id": "other",
+    "title": "Other Papers — Mar 21, 2026",
+    "subtitle_ja": "2026年3月21日のその他の論文（2本）",
+    "subtitle_en": "Other papers from Mar 21, 2026 (2 papers)",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "../../assets/thumb-other.svg",
+    "tags": [
+      "cs.CV",
+      "Other"
+    ],
+    "card_tags": [
+      {
+        "label": "その他",
+        "type": "neutral"
+      },
+      {
+        "label": "cs.CV",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "その他の論文 other papers restricted license DarkDriving CytoSyn autonomous driving low-light dataset histopathology diffusion model"
+  },
+  {
+    "id": "2603.19222",
+    "title": "Spectrally-Guided Diffusion Noise Schedules",
+    "subtitle_ja": "画像ごとのパワースペクトルに基づくインスタンス単位ノイズスケジュール設計",
+    "subtitle_en": "Per-instance noise schedules derived from each image's power spectrum",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Diffusion Models",
+      "Noise Schedule",
+      "Spectral Analysis",
+      "Pixel Diffusion",
+      "Image Generation",
+      "ImageNet",
+      "RAPSD",
+      "拡散モデル",
+      "ノイズスケジュール",
+      "スペクトル解析",
+      "生成モデル"
+    ],
+    "card_tags": [
+      {
+        "label": "Diffusion"
+      },
+      {
+        "label": "Noise Schedule",
+        "type": "alt"
+      },
+      {
+        "label": "Spectral",
+        "type": "neutral"
+      },
+      {
+        "label": "Pixel Diffusion",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "SiD2 Simpler Diffusion pixel diffusion noise schedule power spectrum RAPSD radially-averaged FID ImageNet class-conditional generation cosine schedule per-instance adaptive schedule spectrally guided Carlos Esteves Ameesh Makadia Google"
+  },
+  {
+    "id": "2603.18118",
+    "title": "Insight-V++: Towards Advanced Long-Chain Visual Reasoning with Multimodal Large Language Models",
+    "subtitle_ja": "推論・要約エージェントが自己進化するマルチモーダル視覚推論フレームワーク",
+    "subtitle_en": "Self-evolving multi-agent framework for advanced visual reasoning in images and videos",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "images/fig-03.png",
+    "tags": [
+      "Multimodal LLM",
+      "Visual Reasoning",
+      "Multi-Agent",
+      "Reinforcement Learning",
+      "Video Understanding",
+      "GRPO"
+    ],
+    "card_tags": [
+      {
+        "label": "Visual Reasoning"
+      },
+      {
+        "label": "Multi-Agent",
+        "type": "alt"
+      },
+      {
+        "label": "Self-Evolving",
+        "type": "neutral"
+      },
+      {
+        "label": "Video+Image",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "MLLM 視覚推論 マルチエージェント 強化学習 自己進化 Insight-V ST-GRPO J-GRPO Qwen2.5-VL LLaVA-NeXT chain-of-thought video reasoning"
+  },
+  {
+    "id": "2603.19098",
+    "title": "TAU-R1: Visual Language Model for Traffic Anomaly Understanding",
+    "subtitle_ja": "ラウンドアバウト監視映像で交通異常を分類・記述するVLMフレームワーク",
+    "subtitle_en": "A two-layer VLM framework for classifying and describing traffic anomalies in roundabout surveillance video",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "images/fig-01.jpg",
+    "tags": [
+      "VLM",
+      "Traffic Anomaly",
+      "GRPO",
+      "Video Understanding",
+      "Edge Deployment",
+      "Roundabout",
+      "Benchmark",
+      "Surveillance",
+      "ITS",
+      "Qwen3-VL"
+    ],
+    "card_tags": [
+      {
+        "label": "VLM"
+      },
+      {
+        "label": "Traffic Anomaly",
+        "type": "alt"
+      },
+      {
+        "label": "GRPO",
+        "type": "neutral"
+      },
+      {
+        "label": "Edge Deploy",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "交通異常理解 映像解析 路側カメラ ラウンドアバウト 強化学習 視覚言語モデル traffic anomaly video language model roundabout surveillance GRPO reward"
+  },
+  {
+    "id": "2603.19203",
+    "title": "Tinted Frames: Question Framing Blinds Vision-Language Models",
+    "subtitle_ja": "質問の形式がVLMの視覚注意を変え、精度低下と回答不一致を引き起こすことを実証",
+    "subtitle_en": "Question framing shifts visual attention in VLMs, causing accuracy drops and cross-framing inconsistency",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Vision-Language Models",
+      "VLM",
+      "Visual Attention",
+      "Question Framing",
+      "Prompt Tuning",
+      "Visual Grounding",
+      "Attention Rollout",
+      "Cross-Framing Inconsistency",
+      "MCQ",
+      "Yes/No",
+      "open-ended",
+      "GQA",
+      "SeedBench"
+    ],
+    "card_tags": [
+      {
+        "label": "VLM"
+      },
+      {
+        "label": "Visual Attention",
+        "type": "alt"
+      },
+      {
+        "label": "Question Framing",
+        "type": "neutral"
+      },
+      {
+        "label": "Prompt Tuning",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "視覚言語モデル 視覚注意 質問フレーミング プロンプトチューニング 注意整合 クロスフレーミング不一致 visual grounding attention misallocation selective blindness"
+  },
+  {
+    "id": "2603.19232",
+    "title": "Cubic Discrete Diffusion: Discrete Visual Generation on High-Dimensional Representation Tokens",
+    "subtitle_ja": "768次元の表現トークンを直接離散拡散で生成する初めてのモデル",
+    "subtitle_en": "The first discrete diffusion model that generates directly from 768-dimensional representation tokens",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "images/fig-02.png",
+    "tags": [
+      "Discrete Diffusion",
+      "Image Generation",
+      "Visual Tokenization",
+      "DINOv2",
+      "SigLIP2",
+      "ImageNet",
+      "Multimodal",
+      "Masked Diffusion",
+      "High-dimensional Tokens",
+      "Representation Learning"
+    ],
+    "card_tags": [
+      {
+        "label": "Discrete Diffusion"
+      },
+      {
+        "label": "Image Generation",
+        "type": "alt"
+      },
+      {
+        "label": "Multimodal",
+        "type": "neutral"
+      },
+      {
+        "label": "gFID 1.88",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "CubiD 離散拡散 視覚生成 高次元 表現トークン マスク diffusion masked generation DINOv2 SigLIP unified multimodal architecture dimension-wise quantization"
+  },
+  {
+    "id": "2603.18062",
+    "title": "S3T-Former: A Purely Spike-Driven State-Space Topology Transformer for Skeleton Action Recognition",
+    "subtitle_ja": "完全スパイク駆動のTransformerで骨格行動認識をANNの10分の1の電力で実現",
+    "subtitle_en": "Purely spike-driven Transformer for skeleton action recognition at <10% ANN energy",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Spiking Neural Networks",
+      "Skeleton Action Recognition",
+      "Neuromorphic Computing",
+      "State Space Models",
+      "Energy Efficiency",
+      "Transformer"
+    ],
+    "card_tags": [
+      {
+        "label": "Spiking NN"
+      },
+      {
+        "label": "Action Recognition",
+        "type": "alt"
+      },
+      {
+        "label": "Neuromorphic",
+        "type": "neutral"
+      },
+      {
+        "label": "Energy Efficient",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "SNN LIF スパイキングニューラルネットワーク NTU RGB+D スケルトン 骨格 行動認識 省エネ ニューロモーフィック S3T-Former M-ASE LSTR S3-Engine ATG-QKV state space model"
+  },
+  {
+    "id": "2603.19158",
+    "title": "Adaptive Auxiliary Prompt Blending for Target-Faithful Diffusion Generation",
+    "subtitle_ja": "稀概念・画像編集で生成ドリフトを補正する適応プロンプトブレンド",
+    "subtitle_en": "Adaptive prompt blending to correct generation drift for rare concepts and image editing",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Diffusion Models",
+      "Text-to-Image",
+      "Image Editing",
+      "Rare Concept Generation",
+      "Classifier-Free Guidance",
+      "Training-Free",
+      "Tweedie",
+      "AAPB",
+      "RareBench",
+      "FlowEdit",
+      "Score-Based",
+      "拡散モデル",
+      "画像生成",
+      "画像編集"
+    ],
+    "card_tags": [
+      {
+        "label": "Diffusion Models"
+      },
+      {
+        "label": "Training-Free",
+        "type": "alt"
+      },
+      {
+        "label": "Text-to-Image",
+        "type": "neutral"
+      },
+      {
+        "label": "Image Editing",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "adaptive auxiliary prompt blending AAPB rare concept generation low-density region Tweedie identity closed-form adaptive coefficient Wasserstein distance CFG classifier-free guidance SD3 FlowEdit RareBench 稀概念 拡散モデル テキスト画像 スコアベース"
+  },
+  {
+    "id": "2603.19157",
+    "title": "ADAPT: Attention Driven Adaptive Prompt Scheduling and Interpolating Orthogonal Complements for Rare Concepts Generation",
+    "subtitle_ja": "アテンション収束で稀少概念画像生成を安定・高精度化するゼロショットフレームワーク",
+    "subtitle_en": "Training-free framework for stable and precise rare compositional concept generation via attention-driven scheduling",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Text-to-Image",
+      "Stable Diffusion 3",
+      "Rare Concepts",
+      "Prompt Scheduling",
+      "MM-DiT",
+      "Zero-Shot",
+      "Diffusion Models",
+      "CLIP",
+      "Attention",
+      "Orthogonal Projection",
+      "RareBench"
+    ],
+    "card_tags": [
+      {
+        "label": "Text-to-Image"
+      },
+      {
+        "label": "Zero-Shot",
+        "type": "alt"
+      },
+      {
+        "label": "Stable Diffusion 3",
+        "type": "neutral"
+      },
+      {
+        "label": "Rare Concepts",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "拡散モデル 画像生成 稀少概念 プロンプトスケジューリング アテンション 直交補完 CLIP 埋め込み SD3 FLUX RareBench text-to-image generation rare compositional concepts attention maps pooled embeddings latent space manipulation"
+  },
+  {
+    "id": "2603.19228",
+    "title": "SAMA: Factorized Semantic Anchoring and Motion Alignment for Instruction-Guided Video Editing",
+    "subtitle_ja": "意味的アンカリングとモーションアライメントを分離した指示ベース動画編集",
+    "subtitle_en": "Factorized semantic anchoring and motion alignment for instruction-guided video editing",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Video Editing",
+      "Diffusion Model",
+      "Semantic Anchoring",
+      "Motion Alignment",
+      "Video Diffusion Transformer",
+      "Self-supervised Learning",
+      "動画編集",
+      "拡散モデル",
+      "ゼロショット"
+    ],
+    "card_tags": [
+      {
+        "label": "Video Editing"
+      },
+      {
+        "label": "Diffusion Model",
+        "type": "alt"
+      },
+      {
+        "label": "Semantic Anchoring",
+        "type": "neutral"
+      },
+      {
+        "label": "Zero-shot",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "SAMA instruction-guided video editing semantic anchoring motion alignment factorized pre-training VIE-Bench Wan2.1 DiT SigLIP flow matching 指示ベース動画編集 モーションアライメント 意味的アンカリング ゼロショット編集"
+  },
+  {
+    "id": "2603.19217",
+    "title": "LVOmniBench: Pioneering Long Audio-Video Understanding Evaluation for Omnimodal LLMs",
+    "subtitle_ja": "長尺動画（10〜90分）での音声・映像横断理解を測る初のベンチマーク",
+    "subtitle_en": "The first benchmark for evaluating omnimodal LLMs on long-form (10–90 min) joint audio-visual understanding",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Omnimodal LLM",
+      "Benchmark",
+      "Long Video",
+      "Audio-Visual",
+      "Gemini",
+      "Multimodal",
+      "Evaluation",
+      "OmniLLM",
+      "評価ベンチマーク",
+      "長尺動画理解"
+    ],
+    "card_tags": [
+      {
+        "label": "Omnimodal LLM"
+      },
+      {
+        "label": "Benchmark",
+        "type": "alt"
+      },
+      {
+        "label": "Long Video",
+        "type": "neutral"
+      },
+      {
+        "label": "Audio-Visual",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "LVOmniBench audio video long form benchmark OmniLLM Gemini Qwen evaluation multimodal 音声映像理解 マルチモーダル ベンチマーク 評価"
+  },
+  {
+    "id": "2603.19076",
+    "title": "DROID-SLAM in the Wild",
+    "subtitle_ja": "動的環境に対応した不確実性考慮バンドル調整によるリアルタイムSLAM",
+    "subtitle_en": "Real-time SLAM with uncertainty-aware bundle adjustment for dynamic environments",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "SLAM",
+      "動的シーン",
+      "Bundle Adjustment",
+      "DINOv2",
+      "3D再構成",
+      "リアルタイム",
+      "不確実性推定",
+      "単眼RGB",
+      "屋外データセット",
+      "ETH Zurich",
+      "dynamic SLAM",
+      "uncertainty estimation",
+      "monocular SLAM",
+      "3D reconstruction"
+    ],
+    "card_tags": [
+      {
+        "label": "SLAM"
+      },
+      {
+        "label": "動的シーン",
+        "type": "alt"
+      },
+      {
+        "label": "リアルタイム",
+        "type": "neutral"
+      },
+      {
+        "label": "3D再構成",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "DROID-W DROID-SLAM WildGS-SLAM DynaSLAM Bonn TUM DyCheck モノキュラー 動的物体 カメラ追跡 点群 Gaussian Splatting NeRF 自律走行 ロボット embodied intelligence ETH Zurich Microsoft Metric3D FiT3D"
+  },
+  {
+    "id": "2603.19216",
+    "title": "DreamPartGen: Semantically Grounded Part-Level 3D Generation via Collaborative Latent Denoising",
+    "subtitle_ja": "テキストからパーツ単位で意味的に整合した3Dオブジェクトを生成するフレームワーク",
+    "subtitle_en": "A framework for semantically grounded, part-aware text-to-3D generation via collaborative latent denoising",
+    "date": "2026-03-21",
+    "date_ja": "2026年3月21日",
+    "date_en": "Mar 21, 2026",
+    "thumbnail": "images/fig-01.jpg",
+    "tags": [
+      "Text-to-3D",
+      "Part-Aware Generation",
+      "Diffusion Model",
+      "Relational Semantics",
+      "3D Asset Generation",
+      "UIUC",
+      "DPL",
+      "RSL",
+      "PartRel3D"
+    ],
+    "card_tags": [
+      {
+        "label": "Text-to-3D"
+      },
+      {
+        "label": "Part-Aware",
+        "type": "alt"
+      },
+      {
+        "label": "Diffusion",
+        "type": "neutral"
+      },
+      {
+        "label": "Relational Semantics",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "DreamPartGen Duplex Part Latents DPL Relational Semantic Latents RSL co-denoising PartRel3D part-level 3D generation collaborative diffusion UIUC 3D生成 パーツ生成 拡散モデル 意味的整合"
+  },
+  {
+    "id": "2603.16871",
+    "title": "WorldCam: Interactive Autoregressive 3D Gaming Worlds with Camera Pose as a Unifying Geometric Representation",
+    "subtitle_ja": "カメラ姿勢を統一幾何表現に据えた精密アクション制御・3D一貫性ゲームワールドモデル",
+    "subtitle_en": "Unifying precise action control and 3D consistency in interactive gaming worlds via camera pose geometry",
+    "date": "2026-03-17",
+    "date_ja": "2026年3月17日",
+    "date_en": "Mar 17, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Video Generation",
+      "World Model",
+      "Camera Control",
+      "Lie Algebra",
+      "3D Consistency",
+      "Gaming",
+      "Autoregressive",
+      "Diffusion Transformer"
+    ],
+    "card_tags": [
+      {
+        "label": "World Model"
+      },
+      {
+        "label": "Camera Control",
+        "type": "alt"
+      },
+      {
+        "label": "Lie Algebra",
+        "type": "neutral"
+      },
+      {
+        "label": "3D Consistency",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "インタラクティブゲームワールド モデル カメラ姿勢 Lie代数 3D一貫性 長時間生成 ゲームプレイ WorldCam-50h interactive gaming world model camera pose lie algebra 3D consistency long-horizon video generation"
+  },
+  {
+    "id": "2603.15620",
+    "title": "Towards Generalizable Robotic Manipulation in Dynamic Environments",
+    "subtitle_ja": "動的マニピュレーションのDOMINOベンチマーク（117K軌跡・35タスク）と光学フロー＋未来予測VLA「PUMA」でSOTA達成",
+    "subtitle_en": "DOMINO benchmark (117K trajectories, 35 tasks) + PUMA dynamics-aware VLA with optical flow & future prediction achieves SOTA on dynamic manipulation.",
+    "date": "2026-03-16",
+    "date_ja": "2026年3月16日",
+    "date_en": "Mar 16, 2026",
+    "thumbnail": "images/fig-01.jpg",
+    "tags": [
+      "Dynamic Manipulation",
+      "Vision-Language-Action",
+      "Embodied AI",
+      "Optical Flow",
+      "Robot Benchmark",
+      "World Model",
+      "ロボット操作"
+    ],
+    "card_tags": [
+      {
+        "label": "Dynamic Manipulation"
+      },
+      {
+        "label": "VLA"
+      },
+      {
+        "label": "Optical Flow",
+        "type": "alt"
+      },
+      {
+        "label": "Robot Benchmark",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "DOMINO PUMA 117K軌跡 35タスク 光学フロー 未来予測 動的操作 VLA ロボット"
+  },
+  {
+    "id": "2603.15583",
+    "title": "Grounding World Simulation Models in a Real-World Metropolis",
+    "subtitle_ja": "実在する都市・ソウルを舞台に長距離動画生成を現実に根ざす世界モデル",
+    "subtitle_en": "Seoul World Model grounds autoregressive video generation in a real city via street-view retrieval",
+    "date": "2026-03-16",
+    "date_ja": "2026年3月16日",
+    "date_en": "Mar 16, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Video World Model",
+      "Street-View",
+      "Retrieval-Augmented Generation",
+      "Long-Horizon Generation",
+      "Urban AI",
+      "Diffusion Transformer",
+      "Seoul",
+      "Autonomous Driving",
+      "動画生成",
+      "都市"
+    ],
+    "card_tags": [
+      {
+        "label": "Video World Model"
+      },
+      {
+        "label": "Street-View RAG",
+        "type": "alt"
+      },
+      {
+        "label": "Long-Horizon",
+        "type": "neutral"
+      },
+      {
+        "label": "Urban AI",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "Seoul World Model SWM ストリートビュー 世界モデル 長距離生成 都市スケール Virtual Lookahead Sink cross-temporal pairing Cosmos KAIST NAVER"
+  },
+  {
+    "id": "2603.14667",
+    "title": "Comparative Analysis of 3D Convolutional and 2.5D Slice-Conditioned U-Net Architectures for MRI Super-Resolution via Elucidated Diffusion Models",
+    "subtitle_ja": "EDMフレームワークによる脳MRI超解像：3D U-Netと2.5D U-Netの比較研究",
+    "subtitle_en": "Brain MRI Super-Resolution with EDM: Comparing 3D and 2.5D U-Net Architectures",
+    "date": "2026-03-15",
+    "date_ja": "2026年3月15日",
+    "date_en": "Mar 15, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "MRI超解像",
+      "拡散モデル",
+      "3D U-Net",
+      "医用画像",
+      "EDM"
+    ],
+    "card_tags": [
+      {
+        "label": "MRI超解像"
+      },
+      {
+        "label": "拡散モデル",
+        "type": "alt"
+      },
+      {
+        "label": "3D U-Net"
+      },
+      {
+        "label": "医用画像",
+        "type": "alt"
+      }
+    ],
+    "search_extra": "brain MRI super resolution elucidated diffusion model EDM 3D convolutional U-Net 2.5D slice conditioned PSNR SSIM LPIPS NKI FOMO60K EDSR Swin2SR DIAMOND Karras"
+  },
+  {
+    "id": "2603.14658",
+    "title": "Human–AI Ensembles Improve Deepfake Detection in Low-to-Medium Quality Videos",
+    "subtitle_ja": "低〜中品質動画では人間がAIを圧倒 — 相補的な失敗パターンを活かしたハイブリッドアンサンブルが唯一の解",
+    "subtitle_en": "Humans outperform AI on realistic videos—hybrid ensembles eliminate catastrophic errors by exploiting complementary failure patterns",
+    "date": "2026-03-15",
+    "date_ja": "2026年3月15日",
+    "date_en": "Mar 15, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Deepfake Detection",
+      "Human-AI Collaboration",
+      "Ensemble Methods",
+      "Video Analysis",
+      "Content Moderation"
+    ],
+    "card_tags": [
+      {
+        "label": "Human-AI Collaboration"
+      },
+      {
+        "label": "Deepfake Detection",
+        "type": "alt"
+      }
+    ],
+    "search_extra": "ディープフェイク 検出 人間 AI アンサンブル CharadesDF DF40 低品質動画 フェイクメディア 合成メディア 顔交換 フェイススワップ deepfake detection human AI ensemble face swap synthetic media content moderation"
+  },
+  {
+    "id": "2603.14666",
+    "title": "EviATTA: Evidential Active Test-Time Adaptation for Medical Segment Anything Models",
+    "subtitle_ja": "Dirichlet 不確実性分解で医療 SAM の適応信頼性を最小アノテーションで向上",
+    "subtitle_en": "Improving Medical SAM Adaptation Reliability with Minimal Annotations via Dirichlet Uncertainty Decomposition",
+    "date": "2026-03-15",
+    "date_ja": "2026年3月15日",
+    "date_en": "Mar 15, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Medical Image Segmentation",
+      "Test-Time Adaptation",
+      "Active Learning",
+      "Segment Anything Model",
+      "Uncertainty Estimation"
+    ],
+    "card_tags": [
+      {
+        "label": "Medical Imaging"
+      },
+      {
+        "label": "Active TTA",
+        "type": "alt"
+      },
+      {
+        "label": "SAM"
+      },
+      {
+        "label": "Evidential Learning",
+        "type": "alt"
+      }
+    ],
+    "search_extra": "EviATTA evidential active test-time adaptation SAM-Med2D MedSAM Dirichlet uncertainty hierarchical sampling LoRA BraTS REFUGE RUNMC PANTHER FHPsAOP medical segmentation distribution shift"
+  },
+  {
+    "id": "2603.14659",
+    "title": "VisionCoach: Reinforcing Grounded Video Reasoning via Visual-Perception Prompting",
+    "subtitle_ja": "視覚プロンプトをコーチに使う入力適応型 RL で時空間グラウンディングを内在化",
+    "subtitle_en": "Input-adaptive RL with visual prompting internalizes spatio-temporal grounding without inference-time tools",
+    "date": "2026-03-15",
+    "date_ja": "2026年3月15日",
+    "date_en": "Mar 15, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Video Reasoning",
+      "Reinforcement Learning",
+      "Visual Prompting",
+      "Spatio-Temporal Grounding",
+      "Self-Distillation"
+    ],
+    "card_tags": [
+      {
+        "label": "Video Reasoning"
+      },
+      {
+        "label": "RL",
+        "type": "alt"
+      },
+      {
+        "label": "Grounding"
+      },
+      {
+        "label": "Self-Distillation",
+        "type": "alt"
+      }
+    ],
+    "search_extra": "VisionCoach VP-Selector ST-Reasoner GSPO grounded video QA V-STAR VideoMME WorldSense VideoMMMU PerceptionTest Charades-STA visual prompting darkening red circle bounding box IoU object identity temporal grounding Qwen2.5-VL"
+  },
+  {
+    "id": "2603.14647",
+    "title": "TopoCL: Topological Contrastive Learning for Medical Imaging",
+    "subtitle_ja": "持続ホモロジーと混合エキスパートで医用画像の位相的構造を自己教師あり学習に統合",
+    "subtitle_en": "Integrating persistent homology and Mixture-of-Experts into self-supervised contrastive learning for medical imaging",
+    "date": "2026-03-15",
+    "date_ja": "2026年3月15日",
+    "date_en": "Mar 15, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Medical Imaging",
+      "Contrastive Learning",
+      "Topological Data Analysis",
+      "Self-Supervised Learning",
+      "Mixture-of-Experts"
+    ],
+    "card_tags": [
+      {
+        "label": "Medical Imaging"
+      },
+      {
+        "label": "Topological ML",
+        "type": "alt"
+      },
+      {
+        "label": "Self-Supervised"
+      },
+      {
+        "label": "MoE Fusion",
+        "type": "alt"
+      }
+    ],
+    "search_extra": "persistent homology TopoCL SimCLR MoCo BYOL DINO Barlow Twins pathology dermatology endoscopy OCT CT skin lesion contrastive representation learning topological data analysis TDA persistence diagram bottleneck distance SAM"
+  },
+  {
+    "id": "2603.11047",
+    "title": "LiTo: Surface Light Field Tokenization",
+    "subtitle_ja": "表面ライトフィールドを潜在表現にトークン化し視点依存な外観を統合モデリング",
+    "subtitle_en": "Tokenizing surface light fields into a compact latent space for geometry and view-dependent appearance",
+    "date": "2026-03-11",
+    "date_ja": "2026年3月11日",
+    "date_en": "Mar 11, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Surface Light Field",
+      "3D Generation",
+      "3D Gaussian Splatting",
+      "Flow Matching",
+      "Image-to-3D",
+      "Latent Representation"
+    ],
+    "card_tags": [
+      {
+        "label": "3D生成"
+      },
+      {
+        "label": "ライトフィールド",
+        "type": "alt"
+      },
+      {
+        "label": "画像→3D",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "LiTo Jen-Hao Rick Chang Xiaoming Zhao Dorian Chan Oncel Tuzel Apple TRELLIS Perceiver IO Gaussian Splatting 球面調和関数 視点依存 フロー・マッチング DiT 3DTopia TripoSG"
+  },
+  {
+    "id": "2602.17134",
+    "title": "B3-Seg: Camera-Free, Training-Free 3DGS Segmentation via Analytic EIG and Beta–Bernoulli Bayesian Updates",
+    "subtitle_ja": "解析的EIGとベータ–ベルヌーイベイズ更新による、カメラ不要・学習不要な3DGSセグメンテーション",
+    "subtitle_en": "Bayesian active learning for 3D Gaussian Splatting segmentation — no camera poses, no training required.",
+    "date": "2026-02-19",
+    "date_ja": "2026年2月19日",
+    "date_en": "Feb 19, 2026",
+    "thumbnail": "images/fig-001-000.jpg",
+    "tags": [
+      "3D Gaussian Splatting",
+      "セグメンテーション",
+      "ベイズ推論",
+      "能動学習",
+      "Camera-Free",
+      "Training-Free"
+    ],
+    "card_tags": [
+      {
+        "label": "3D Gaussian Splatting"
+      },
+      {
+        "label": "Training-Free",
+        "type": "neutral"
+      },
+      {
+        "label": "Bayesian",
+        "type": "alt"
+      },
+      {
+        "label": "Camera-Free",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "B3-Seg 解析的EIG ベータ ベルヌーイ ベイズ カメラ不要 学習不要 segmentation"
+  },
+  {
+    "id": "2602.17901",
+    "title": "MeDUET: Disentangled Unified Pretraining for 3D Medical Image Synthesis and Analysis",
+    "subtitle_ja": "VAE潜在空間でコンテンツとスタイルを分離し、3D医用画像の合成と解析を単一フレームワークで統一",
+    "subtitle_en": "Content-style disentanglement in VAE latent space unifies 3D medical image synthesis and analysis in a single framework.",
+    "date": "2026-02-19",
+    "date_ja": "2026年2月19日",
+    "date_en": "Feb 19, 2026",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Medical Image Synthesis",
+      "Self-Supervised Learning",
+      "Disentangled Representation",
+      "Diffusion Models",
+      "3D Medical Imaging",
+      "Domain Generalization",
+      "医用画像"
+    ],
+    "card_tags": [
+      {
+        "label": "Medical Imaging"
+      },
+      {
+        "label": "Diffusion Models"
+      },
+      {
+        "label": "Disentangled SSL",
+        "type": "alt"
+      },
+      {
+        "label": "Domain Generalization",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "MeDUET VAE潜在空間 コンテンツ スタイル分離 拡散モデル 合成 セグメンテーション ドメイン汎化 SSL"
+  },
+  {
+    "id": "2508.14811",
+    "title": "Tinker: Diffusion's Gift to 3D—Multi-View Consistent Editing From Sparse Inputs without Per-Scene Optimization",
+    "subtitle_ja": "FLUX KontextとWAN2.1でシーンごとのfine-tuning不要の3DGS編集を実現するワンショット・フューショットフレームワーク",
+    "subtitle_en": "Zero-per-scene-finetuning 3DGS editing via LoRA-extended FLUX Kontext and depth-conditioned WAN2.1 scene completion",
+    "date": "2025-08-20",
+    "date_ja": "2025年8月20日",
+    "date_en": "Aug 20, 2025",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "3D Gaussian Splatting",
+      "3D Editing",
+      "Diffusion Models",
+      "Multi-View Consistency",
+      "FLUX Kontext",
+      "WAN2.1",
+      "LoRA",
+      "Scene Completion",
+      "Zero-shot"
+    ],
+    "card_tags": [
+      {
+        "label": "3D GS Editing"
+      },
+      {
+        "label": "FLUX Kontext",
+        "type": "alt"
+      },
+      {
+        "label": "Multi-View"
+      },
+      {
+        "label": "No Fine-Tuning",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "Tinker 3D editing 3DGS NeRF multi-view consistent FLUX Kontext WAN2.1 LoRA scene completion depth-conditioned one-shot few-shot per-scene fine-tuning zero-shot 浙江大学 Zhejiang University CLIP-dir DINO aesthetic video reconstruction"
+  },
+  {
+    "id": "2507.15454",
+    "title": "ObjectGS: Object-Aware 3D Gaussian Splatting for Scene Understanding",
+    "subtitle_ja": "オブジェクトIDに基づく離散的セマンティクス符号化により、3DGSの再構成とシーン理解を同時に実現",
+    "subtitle_en": "One-hot object ID encoding for discrete Gaussian semantics — unified reconstruction and scene understanding.",
+    "date": "2025-07-01",
+    "date_ja": "2025年7月",
+    "date_en": "Jul 2025",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "3D Gaussian Splatting",
+      "Scene Understanding",
+      "Panoptic Segmentation",
+      "Open-Vocabulary Segmentation",
+      "Object-Aware",
+      "Neural Rendering",
+      "セグメンテーション"
+    ],
+    "card_tags": [
+      {
+        "label": "3D Gaussian Splatting"
+      },
+      {
+        "label": "Scene Understanding",
+        "type": "alt"
+      },
+      {
+        "label": "Panoptic Seg",
+        "type": "alt"
+      },
+      {
+        "label": "Object-Aware",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "ObjectGS オブジェクトID One-Hot ID符号化 離散的セマンティクス 再構成 object aware"
+  },
+  {
+    "id": "2503.19443",
+    "title": "COB-GS: Clear Object Boundaries in 3DGS Segmentation Based on Boundary-Adaptive Gaussian Splitting",
+    "subtitle_ja": "マスク勾配統計による境界ガウシアン分割で、3DGSセグメンテーションの境界精度を向上",
+    "subtitle_en": "Boundary-adaptive Gaussian splitting using mask gradient statistics for precise 3DGS segmentation.",
+    "date": "2025-03-01",
+    "date_ja": "2025年3月",
+    "date_en": "Mar 2025",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "3D Gaussian Splatting",
+      "3D Segmentation",
+      "Boundary-Adaptive Splitting",
+      "SAM2",
+      "Joint Optimization",
+      "セグメンテーション"
+    ],
+    "card_tags": [
+      {
+        "label": "3D Gaussian Splatting"
+      },
+      {
+        "label": "セグメンテーション"
+      },
+      {
+        "label": "SAM2",
+        "type": "neutral"
+      },
+      {
+        "label": "Boundary-Adaptive",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "COB-GS 境界ガウシアン分割 マスク勾配 SAM2 segmentation boundary CVPR 2025"
+  },
+  {
+    "id": "2503.12284",
+    "title": "REdiSplats: Ray Tracing for Editable Gaussian Splatting",
+    "subtitle_ja": "フラットGSを八角形メッシュ＋OptiXで光線追跡し、影・鏡・ガラス・物理シミュレーションを実現",
+    "subtitle_en": "Flat Gaussians as octagon meshes with OptiX ray tracing — enabling shadows, mirrors, glass, and physics.",
+    "date": "2025-03-01",
+    "date_ja": "2025年3月",
+    "date_en": "Mar 2025",
+    "thumbnail": "images/fig-01.jpg",
+    "tags": [
+      "3D Gaussian Splatting",
+      "Ray Tracing",
+      "Mesh Representation",
+      "NVIDIA OptiX",
+      "Scene Editing",
+      "Physical Simulation",
+      "レイトレーシング"
+    ],
+    "card_tags": [
+      {
+        "label": "3D Gaussian Splatting"
+      },
+      {
+        "label": "Ray Tracing"
+      },
+      {
+        "label": "NVIDIA OptiX",
+        "type": "alt"
+      },
+      {
+        "label": "Scene Editing",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "REdiSplats フラット3DGS 八角形メッシュ OptiX レイトレーシング 影 鏡面反射 ガラス 物理シミュレーション Blender"
+  },
+  {
+    "id": "2409.08270",
+    "title": "FlashSplat: 2D to 3D Gaussian Splatting Segmentation Solved Optimally",
+    "subtitle_ja": "線形計画法で1ステップ・26秒・大域最適な3D-GSセグメンテーションを実現",
+    "subtitle_en": "Globally optimal 3DGS segmentation via linear programming — solved in a single step in ~26 seconds.",
+    "date": "2024-09-01",
+    "date_ja": "2024年9月",
+    "date_en": "Sep 2024",
+    "thumbnail": "images/fig-011-022.jpg",
+    "tags": [
+      "3D Gaussian Splatting",
+      "3D Segmentation",
+      "Linear Programming",
+      "Object Removal",
+      "Inpainting",
+      "セグメンテーション"
+    ],
+    "card_tags": [
+      {
+        "label": "3D Gaussian Splatting"
+      },
+      {
+        "label": "セグメンテーション"
+      },
+      {
+        "label": "Linear Programming",
+        "type": "alt"
+      },
+      {
+        "label": "Object Removal",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "FlashSplat 線形計画法 1ステップ 26秒 大域最適 background bias segmentation"
+  },
+  {
+    "id": "2404.03836",
+    "title": "PARIS3D: Reasoning-based 3D Part Segmentation Using Large Multimodal Model",
+    "subtitle_ja": "暗黙的なテキストクエリから3D点群の部位をセグメントする推論ベースの新タスクとデータセット",
+    "subtitle_en": "Reasoning-based 3D part segmentation using implicit text queries and a large multimodal model",
+    "date": "2024-04-04",
+    "date_ja": "2024年4月4日",
+    "date_en": "Apr 04, 2024",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "3D Segmentation",
+      "Multimodal LLM",
+      "Point Cloud",
+      "Reasoning"
+    ],
+    "card_tags": [
+      {
+        "label": "3D Segmentation"
+      },
+      {
+        "label": "Multimodal LLM",
+        "type": "alt"
+      },
+      {
+        "label": "cs.CV",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "3D部位セグメンテーション 点群 推論 マルチモーダル LLM PARIS3D RPSeg3D SAM LLaVA reasoning part segmentation point cloud multimodal"
+  },
+  {
+    "id": "2404.03631",
+    "title": "Robust Concept Erasure Using Task Vectors",
+    "subtitle_ja": "Task Vectorsでテキスト→画像生成モデルから有害概念をプロンプトに依らず消去する",
+    "subtitle_en": "Input-independent concept erasure from text-to-image models using Task Vectors and Diverse Inversion",
+    "date": "2024-04-04",
+    "date_ja": "2024年4月4日",
+    "date_en": "Apr 04, 2024",
+    "thumbnail": "images/fig-23.png",
+    "tags": [
+      "Concept Erasure",
+      "Safety",
+      "Task Vectors",
+      "Text-to-Image"
+    ],
+    "card_tags": [
+      {
+        "label": "Concept Erasure"
+      },
+      {
+        "label": "Safety",
+        "type": "alt"
+      },
+      {
+        "label": "cs.CV",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "概念消去 安全性 Task Vectors テキスト生成画像 有害コンテンツ Diverse Inversion Stable Diffusion concept erasure safety task vectors text-to-image NSFW prompt-agnostic"
+  },
+  {
+    "id": "other",
+    "title": "Other Papers — Apr 04, 2024",
+    "subtitle_ja": "2024年4月4日のその他の論文（86本）",
+    "subtitle_en": "Other papers from Apr 04, 2024 (86 papers)",
+    "date": "2024-04-04",
+    "date_ja": "2024年4月4日",
+    "date_en": "Apr 04, 2024",
+    "thumbnail": "../../assets/thumb-other.svg",
+    "tags": [
+      "cs.CV",
+      "Other"
+    ],
+    "card_tags": [
+      {
+        "label": "その他",
+        "type": "neutral"
+      },
+      {
+        "label": "cs.CV",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "その他の論文 other papers restricted license SleepVST Language-Guided Instance-Aware Domain-Adaptive Panoptic Segmentation GALA Test Time Adaptation Data Science Geographic Information Systems SC4D Know Your Neighbors MVD-Fusion RaFE CoMat Decoupling Static Hierarchical Motion Perception Reference-Based 3D-Aware Image Editing Triplanes Effective Lymph Nodes Detection Dissecting Query-Key Interaction Vision Transformers Quantifying Uncertainty Motion Prediction Variational Bayesian Mixture Flattening Parent Bias Hierarchical Semantic Segmentation Poincaré Ball OW-VISCapTor The More You See 2D DiffBody WorDepth PreAfford COMO Automated Movie Trailer SP2OT AIGIQA-20K Boosting Unsupervised Segmentation AdaBM Gujarati Font Generation Multi Positive Contrastive Learning nasopharyngeal carcinoma MRI Learning Transferable Negative Prompts Would Deep Generative Models Amplify Bias iSeg Interactive 3D Segmentation LeGrad DiffObs BodyMAP UniAV BioVL-QR LiteNeXt DreamWalk Diverse Tailored Image Generation"
+  },
+  {
+    "id": "2404.03398",
+    "title": "Scaling Up Video Summarization Pretraining with Large Language Models",
+    "subtitle_ja": "LLMをオラクル要約器に使い25万件の動画要約データを自動生成して動画要約SOTAを達成",
+    "subtitle_en": "Automated 250K video summarization dataset generation via LLM oracles enabling state-of-the-art with autoregressive decoding",
+    "date": "2024-04-04",
+    "date_ja": "2024年4月4日",
+    "date_en": "Apr 04, 2024",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Video Summarization",
+      "LLM",
+      "Pretraining",
+      "Dataset"
+    ],
+    "card_tags": [
+      {
+        "label": "Video Summarization"
+      },
+      {
+        "label": "LLM Pretraining",
+        "type": "alt"
+      },
+      {
+        "label": "cs.CV",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "動画要約 大規模事前学習 LLM オラクル自己回帰デコーダ データセット LfVS TVSum SumMe video summarization pretraining LLM oracle autoregressive benchmark"
+  },
+  {
+    "id": "2404.04125",
+    "title": "No \"Zero-Shot\" Without Exponential Data: Pretraining Concept Frequency Determines Multimodal Model Performance",
+    "subtitle_ja": "CLIPのゼロショット性能は事前学習データのコンセプト頻度の対数に比例する",
+    "subtitle_en": "CLIP zero-shot performance scales log-linearly with concept frequency in pretraining data",
+    "date": "2024-04-04",
+    "date_ja": "2024年4月4日",
+    "date_en": "Apr 4, 2024",
+    "thumbnail": "images/fig-02.png",
+    "tags": [
+      "CLIP",
+      "Stable Diffusion",
+      "Zero-Shot",
+      "Long-Tail",
+      "Pretraining Data",
+      "Multimodal"
+    ],
+    "card_tags": [
+      {
+        "label": "Multimodal"
+      },
+      {
+        "label": "Zero-Shot",
+        "type": "alt"
+      },
+      {
+        "label": "Long-Tail",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "ゼロショット 事前学習 コンセプト頻度 対数線形 ロングテール Let It Wag CLIP Stable Diffusion T2I scaling law pretraining frequency concept distribution"
+  },
+  {
+    "id": "2404.03425",
+    "title": "ChangeMamba: Remote Sensing Change Detection with Spatio-Temporal State Space Model",
+    "subtitle_ja": "Mamba を変化検出に初適用し、5つのベンチマークで CNN・Transformer を上回る",
+    "subtitle_en": "First Mamba-based change detection framework outperforming CNN and Transformer on five benchmarks",
+    "date": "2024-04-04",
+    "date_ja": "2024年4月4日",
+    "date_en": "Apr 4, 2024",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "State Space Model",
+      "Mamba",
+      "Change Detection",
+      "Remote Sensing",
+      "Semantic Segmentation"
+    ],
+    "card_tags": [
+      {
+        "label": "State Space Model"
+      },
+      {
+        "label": "Change Detection",
+        "type": "alt"
+      },
+      {
+        "label": "Remote Sensing",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "ChangeMamba MambaBCD MambaSCD MambaBDA VMamba SSM 変化検出 衛星画像 建物被害 意味的変化検出 binary change detection semantic change detection building damage assessment LEVIR WHU SECOND xBD SYSU"
+  },
+  {
+    "id": "2404.03413",
+    "title": "MiniGPT4-Video: Advancing Multimodal LLMs for Video Understanding with Interleaved Visual-Textual Tokens",
+    "subtitle_ja": "映像フレームとサブタイトルを交互に入力して動画理解を大幅改善した軽量マルチモーダル LLM",
+    "subtitle_en": "A lightweight multimodal LLM achieving large video QA gains by interleaving visual and subtitle tokens per frame",
+    "date": "2024-04-04",
+    "date_ja": "2024年4月4日",
+    "date_en": "Apr 4, 2024",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "Video Understanding",
+      "Multimodal LLM",
+      "Visual-Textual Tokens",
+      "Video QA",
+      "EVA-CLIP",
+      "LoRA"
+    ],
+    "card_tags": [
+      {
+        "label": "Video Understanding"
+      },
+      {
+        "label": "Multimodal LLM",
+        "type": "alt"
+      },
+      {
+        "label": "KAUST",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "MiniGPT4 動画理解 マルチモーダル LLM 視覚テキストトークン LoRA EVA-CLIP サブタイトル MSVD MSRVTT TGIF TVQA ActivityNet video question answering interleaved tokens"
+  },
+  {
+    "id": "2404.03202",
+    "title": "OmniGS: Fast Radiance Field Reconstruction using Omnidirectional Gaussian Splatting",
+    "subtitle_ja": "360度カメラ画像を直接3D Gaussian Splattingで処理するリアルタイム全方位シーン再構築",
+    "subtitle_en": "Omnidirectional Gaussian Splatting for real-time radiance field reconstruction from 360-degree images",
+    "date": "2024-04-04",
+    "date_ja": "2024年4月4日",
+    "date_en": "Apr 04, 2024",
+    "thumbnail": "images/fig-01.png",
+    "tags": [
+      "3D Gaussian Splatting",
+      "360-degree",
+      "Novel View Synthesis",
+      "Real-time"
+    ],
+    "card_tags": [
+      {
+        "label": "3D Gaussian Splatting"
+      },
+      {
+        "label": "360-degree",
+        "type": "alt"
+      },
+      {
+        "label": "cs.CV",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "全方位 3D Gaussian Splatting 360度カメラ 正距円筒 リアルタイムレンダリング NeRF 新規視点合成 OmniGS omnidirectional gaussian splatting novel view synthesis equirectangular radiance field"
+  },
+  {
+    "id": "2404.03650",
+    "title": "OpenNeRF: Open Set 3D Neural Scene Segmentation with Pixel-Wise Features and Rendered Novel Views",
+    "subtitle_ja": "NeRF にピクセル単位の CLIP を蒸留し、新規視点で 3D オープンセットセグメンテーションを実現",
+    "subtitle_en": "Distilling pixel-aligned CLIP features into NeRF with novel view rendering for open-set 3D segmentation",
+    "date": "2024-04-04",
+    "date_ja": "2024年4月4日",
+    "date_en": "Apr 4, 2024",
+    "thumbnail": "images/fig-01.jpg",
+    "tags": [
+      "NeRF",
+      "Open-Vocabulary",
+      "3D Segmentation",
+      "CLIP",
+      "Novel View Synthesis"
+    ],
+    "card_tags": [
+      {
+        "label": "NeRF"
+      },
+      {
+        "label": "Open-Vocabulary",
+        "type": "alt"
+      },
+      {
+        "label": "3D Segmentation",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "OpenNeRF NeRF 3D semantic segmentation open-set open-vocabulary CLIP OpenSeg novel view synthesis uncertainty Replica dataset LERF OpenScene pixel-aligned features 点群 意味セグメンテーション オープンボキャブラリ 新規視点"
+  },
+  {
+    "id": "2404.03384",
+    "title": "LongVLM: Efficient Long Video Understanding via Large Language Models",
+    "subtitle_ja": "長時間動画をショートセグメントに分割し局所・大域情報を統合するVideoLLM",
+    "subtitle_en": "VideoLLM that decomposes long videos into short segments to preserve local and global information",
+    "date": "2024-04-04",
+    "date_ja": "2024年4月4日",
+    "date_en": "Apr 04, 2024",
+    "thumbnail": "images/fig-03.png",
+    "tags": [
+      "Video Understanding",
+      "LLM",
+      "Token Merging",
+      "Long Video"
+    ],
+    "card_tags": [
+      {
+        "label": "Video LLM"
+      },
+      {
+        "label": "Long Video",
+        "type": "alt"
+      },
+      {
+        "label": "cs.CV",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "長時間動画理解 VideoLLM トークンマージ 局所特徴 グローバル特徴 LongVLM video understanding token merging local global segments VideoChatGPT zero-shot QA"
+  },
+  {
+    "id": "2110.00375",
+    "title": "Fully Spiking Variational Autoencoder",
+    "subtitle_ja": "スパイキングニューラルネットワークだけで構成した変分オートエンコーダによる画像生成（AAAI 2022）",
+    "subtitle_en": "A fully spike-based VAE for energy-efficient image generation on neuromorphic hardware. (AAAI 2022)",
+    "date": "2021-12-14",
+    "date_ja": "2021年12月14日",
+    "date_en": "Dec 14, 2021",
+    "thumbnail": "images/fig-012-083.jpg",
+    "tags": [
+      "Spiking Neural Network",
+      "VAE",
+      "生成モデル",
+      "ニューロモルフィックデバイス",
+      "画像生成",
+      "AAAI 2022"
+    ],
+    "card_tags": [
+      {
+        "label": "Spiking Neural Network",
+        "type": "alt"
+      },
+      {
+        "label": "VAE",
+        "type": "alt"
+      },
+      {
+        "label": "AAAI 2022",
+        "type": "neutral"
+      },
+      {
+        "label": "生成モデル",
+        "type": "neutral"
+      }
+    ],
+    "search_extra": "FSVAE スパイキングニューラルネットワーク 変分オートエンコーダ MNIST 画像生成"
+  }
+]

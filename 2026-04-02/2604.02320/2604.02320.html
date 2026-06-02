@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Large-scale Codec Avatars: The Unreasonable Effectiveness of Large-scale Avatar Pretraining</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2604.02320 | 3D Computer Vision / Avatar Modeling | 2026-04-02</div>
+    <h1>Large-scale Codec Avatars: The Unreasonable Effectiveness of Large-scale Avatar Pretraining</h1>
+    <div class="subtitle">
+      <span class="ja-only">100万本の動画でプレトレーニングし、スタジオデータでファインチューニングする二段階戦略で、高忠実度と汎化性能を同時に達成した全身3Dアバターモデル</span>
+      <span class="en-only">A two-stage pre/post-training framework that breaks the generalization-fidelity trade-off in full-body 3D avatar creation by pretraining on 1M in-the-wild videos and post-training on high-quality studio captures</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Junxuan Li, Rawal Khirodkar, Chengan He, Zhongshi Jiang, Giljoo Nam et al. (Codec Avatars Lab, Meta)</span>
+    </div>
+    <div class="tags">
+      <span class="tag">3D Gaussian Splatting</span>
+      <span class="tag">Avatar Generation</span>
+      <span class="tag">Pre/Post-Training</span>
+      <span class="tag">Full-Body Animation</span>
+      <span class="tag">Relighting</span>
+      <span class="tag">Real-Time</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2604.02320</span>
+      <div class="paper-info-text">
+        <h3>Large-scale Codec Avatars: The Unreasonable Effectiveness of Large-scale Avatar Pretraining</h3>
+        <p>Codec Avatars Lab, Meta | 3D Avatar Modeling, Computer Vision | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">1M</div>
+        <div class="stat-label"><span class="ja-only">プレトレーニング動画数</span><span class="en-only">Pretraining Videos</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">27.5dB</div>
+        <div class="stat-label"><span class="ja-only">PSNR（屋外）</span><span class="en-only">PSNR (In-the-Wild)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">586 FPS</div>
+        <div class="stat-label"><span class="ja-only">リアルタイム駆動速度</span><span class="en-only">Real-Time Drive Speed</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">2,737</div>
+        <div class="stat-label"><span class="ja-only">ポストトレーニング被験者数</span><span class="en-only">Post-Training Subjects</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>高品質な3Dアバター生成には、忠実度と汎化性能の間にトレードオフが存在する。スタジオデータで学習したモデルは鮮明なアバターを生成できるが、現実世界への適用が難しい。逆に、野外データで学習したモデルは多様な人物に対応できるが、品質が低下しがちだ。</p>
+      <p>本論文では <strong>Large-Scale Codec Avatars（LCA）</strong> を提案する。LCAは大規模言語モデルや視覚基盤モデルの成功に倣い、3Dアバター生成に初めて事前学習／事後学習パラダイムを適用した。100万本の野外動画でプレトレーニングして広範な外観・形状の事前知識を獲得し、続いて高品質なマルチビュースタジオキャプチャでポストトレーニングして表現力と忠実度を向上させる。</p>
+      <p>LCAは髪型・衣服・デモグラフィクスに渡る汎化性能を保ちながら、顔の微細な表情・指レベルの関節制御・強いアイデンティティ保持を実現する。さらに、ルーズな衣服のサポートやリライティングへの創発的な汎化が確認された。</p>
+    </div>
+    <div class="en-only">
+      <p>High-quality 3D avatar modeling faces a fundamental trade-off between fidelity and generalization. Studio-trained models produce expressive, sharp avatars but struggle to generalize to real-world inputs, while in-the-wild models generalize broadly but yield lower quality with 3D distortions.</p>
+      <p>This paper presents <strong>Large-Scale Codec Avatars (LCA)</strong>, the first application of a pre/post-training paradigm to 3D avatar creation. Inspired by the success of large language models and vision foundation models, LCA pretrains on 1 million in-the-wild videos to build broad priors over human appearance and geometry, then post-trains on high-quality multi-view studio captures to achieve fine-grained expressivity and photorealism.</p>
+      <p>LCA generalizes across hair styles, clothing, and demographics while providing precise facial expressions and finger-level articulation. Notably, emergent generalization to relightability and loose garment support were observed despite the absence of direct supervision during pretraining.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">LLMと同じ二段階学習を3Dアバターに初めて適用。100万本の野外動画でプレトレーニング後、2,737人分のスタジオキャプチャでポストトレーニングすることで、従来手法が達成できなかった「汎化性能と高忠実度の両立」を実現した。</span>
+      <span class="en-only">LCA is the first to apply the pre/post-training paradigm to 3D avatar modeling. Pretraining on 1M in-the-wild videos followed by post-training on 2,737 subjects' studio captures breaks the generalization-fidelity trade-off that has constrained prior methods.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>フォトリアルな人物アバターの生成は、コミュニケーションサービスの基盤として期待されている。誰に対しても動作するには二つの条件を同時に満たす必要がある。</p>
+    </div>
+    <div class="en-only">
+      <p>Photorealistic human avatars are a key enabler for communication services. Making them work for everyone requires satisfying two properties simultaneously.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">汎化性能の欠如</span><span class="en-only">Lack of Generalization</span></h4>
+        <p><span class="ja-only">スタジオデータで学習したモデルはアイデンティティ外観やカメラアングルに過学習する。眼鏡・帽子・多様な民族など、スタジオ収録外の入力に対してはひどく劣化する。</span><span class="en-only">Models trained only on studio data overfit to specific identities and viewpoints. They fail badly on inputs outside the studio domain, such as eyewear, headwear, and diverse ethnicities.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">忠実度の低下</span><span class="en-only">Loss of Fidelity</span></h4>
+        <p><span class="ja-only">野外データで学習したモデルは単眼観測だけに頼るため、3Dの曖昧性が残る。結果として未観測視点での歪み・身体部位のぼけ・表現力の制限が生じる。</span><span class="en-only">In-the-wild models rely only on sparse monocular observations. This leaves unresolved 3D ambiguities, causing distortions at unobserved views, blurring in body parts, and limited expressivity.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">スケールと品質の二律背反</span><span class="en-only">Scale vs. Quality Trade-off</span></h4>
+        <p><span class="ja-only">スタジオキャプチャは数千人規模が限界で高コスト。野外データは大規模に確保できるが品質が不均一。この二つを単純に混合しただけでは最良の結果が得られない。</span><span class="en-only">Studio captures are limited to thousands of subjects and expensive to acquire. In-the-wild data can be collected at scale but is heterogeneous in quality. Simply mixing the two does not yield optimal results.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">ルーズな衣服と再照明の困難</span><span class="en-only">Loose Garments and Relighting</span></h4>
+        <p><span class="ja-only">事前定義されたスキニングウェイトはタイトな衣服を前提としており、スカートなどのルーズな衣服にはアーティファクトが生じる。照明変化への対応も別途学習が必要で、大規模データとの統合が難しかった。</span><span class="en-only">Predefined skinning weights assume tight-fitting clothing, producing garment-splitting artifacts for skirts and loose garments. Relightability requires dedicated supervision and has been hard to integrate with large-scale training pipelines.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Main Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">3Dアバターへの事前学習／事後学習パラダイムの初適用</span><span class="en-only">First Pre/Post-Training Paradigm for 3D Avatars</span></strong>
+          <p><span class="ja-only">100万本の野外動画でプレトレーニングし、高品質スタジオデータでポストトレーニングする二段階戦略を初めて3Dアバター生成に導入。汎化性能と忠実度が同時に向上することを定量・定性両面で示した。</span><span class="en-only">For the first time, applies million-scale pre/post-training to animatable avatar creation. Demonstrates that simultaneously achieving broad generalization and high-fidelity outputs is possible with this two-stage approach.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">柔軟なアイデンティティ条件付けを持つ新アーキテクチャ</span><span class="en-only">New Architecture with Flexible Identity Conditioning</span></strong>
+          <p><span class="ja-only">画像トークンと幾何学トークンの二系統を交互アテンションで融合するLCAエンコーダを設計。可変枚数の入力画像に対応し、正準デコーダとポーズ依存デコーダの二ヘッド構造で顔・全身・手の微細な動きを捉える。</span><span class="en-only">Designs the LCA encoder that alternates image-only, geometry-only, and multimodal attention to fuse two token streams. A two-head decoder (canonical + pose-dependent) captures subtle facial expressions, full-body motion, and finger-level articulation.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">ルーズ衣服サポートとリライティングへの最小変更での拡張</span><span class="en-only">Minimal-Modification Extensions: Loose Garments and Relighting</span></strong>
+          <p><span class="ja-only">ポストトレーニング段階のみを修正するだけで、コアアーキテクチャを変えずにルーズな衣服対応と再照明機能を追加。どちらも野外入力への汎化性能を維持したまま動作する。</span><span class="en-only">Loose garment support and relightability are added by modifying only the post-training stage, keeping the core architecture unchanged. Both extensions retain generalization to unconstrained in-the-wild inputs.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Proposed Method</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="LCA アーキテクチャ概要とプレトレーニング vs. ポストトレーニングの比較">
+      <div class="figure-caption">
+        <span class="ja-only">図1: LCAアーキテクチャ概要（左）とプレトレーニング・ポストトレーニングのデータソース比較（右）。複数の入力画像から画像トークンと幾何学トークンを抽出し、交互アテンションで融合。正準デコーダとポーズ依存デコーダが3Dガウシアン属性を予測する。</span>
+        <span class="en-only">Figure 1: LCA architecture overview (left) and comparison of pretraining vs. post-training data sources (right). Image tokens and geometric tokens are extracted from input images and fused via alternating attention. Canonical and pose-dependent decoders predict 3D Gaussian attributes.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">トークン化とエンコーダ</span><span class="en-only">Tokenization and Encoder</span></h3>
+
+    <div class="ja-only">
+      <p>LCAは入力として $N$ 枚の全身画像と顔クロップ画像を受け取る。各画像は Sapiens という視覚エンコーダで特徴抽出され、共有MLPで $D$ 次元のトークン空間に射影される。</p>
+      <p>また、テンプレート3Dメッシュから $G$ 個のアンカーポイントをサンプリングし、位置エンコーダを通して幾何学トークン $\mathbf{T}^{\text{gs}} \in \mathbb{R}^{G \times D}$ を生成する。</p>
+      <p>LCAエンコーダの各レイヤーは三つの段階からなる：(i) 画像アテンション——画像トークン同士の自己注意、(ii) 幾何学アテンション——幾何学トークン同士の自己注意、(iii) マルチモーダルアテンション——全トークンを結合した自己注意。この三段交互処理が複数ビューと幾何学情報の双方向な情報交換を可能にする。</p>
+    </div>
+    <div class="en-only">
+      <p>LCA takes $N$ full-body images and face crops as input. Each image is processed by the Sapiens visual encoder and projected to a $D$-dimensional token space by a shared MLP.</p>
+      <p>Additionally, $G$ anchor points are sampled from a template 3D mesh and encoded into geometric tokens $\mathbf{T}^{\text{gs}} \in \mathbb{R}^{G \times D}$ via a positional encoder.</p>
+      <p>Each LCA encoder layer consists of three stages: (i) image attention — self-attention among image tokens, (ii) geometry attention — self-attention among geometric tokens, and (iii) multimodal attention — self-attention over all concatenated tokens. This alternating design enables bidirectional information exchange between visual and geometric streams across multiple views.</p>
+    </div>
+
+    <h3><span class="ja-only">3Dガウシアンデコーダ</span><span class="en-only">3D Gaussian Decoder</span></h3>
+
+    <div class="ja-only">
+      <p>エンコードされた幾何学トークンは二つのMLPヘッドでデコードされる。</p>
+      <p><strong>正準ヘッド</strong>は静的な外観と形状を予測する。色 $\bm{c}$、位置 $\bm{p}$、不透明度 $\bm{o}$、回転 $\bm{q}$、スケール $\bm{s}$ の5属性を出力する。各幾何学トークンはガウシアン対トークン比 $k=8$ で展開され、$G=8192$ トークンから合計 65,536 個のガウシアンが生成される。</p>
+      <p><strong>ポーズ依存ヘッド</strong>は体のポーズ $\bm{\theta} \in \mathbb{R}^{138}$、顔の表情コード $\bm{\varepsilon} \in \mathbb{R}^{128}$、視線方向 $\bm{\psi} \in \mathbb{R}^{6}$ を条件に各属性の差分 $\Delta \bm{c}, \Delta \bm{p}, \Delta \bm{q}, \Delta \bm{s}$ を予測する。不透明度はポーズ変化時に固定してアニメーションの安定性を保つ。</p>
+    </div>
+    <div class="en-only">
+      <p>The encoded geometric tokens are decoded by two MLP heads.</p>
+      <p>The <strong>canonical head</strong> predicts static appearance and geometry — color $\bm{c}$, position $\bm{p}$, opacity $\bm{o}$, rotation $\bm{q}$, and scale $\bm{s}$. With a Gaussian-to-token ratio $k=8$ and $G=8192$ tokens, this yields 65,536 Gaussians per avatar.</p>
+      <p>The <strong>pose-dependent head</strong> is conditioned on body pose $\bm{\theta} \in \mathbb{R}^{138}$, facial expression code $\bm{\varepsilon} \in \mathbb{R}^{128}$, and gaze direction $\bm{\psi} \in \mathbb{R}^{6}$ to predict attribute deltas $\Delta \bm{c}, \Delta \bm{p}, \Delta \bm{q}, \Delta \bm{s}$. Opacities are kept fixed during animation to promote stability across poses.</p>
+    </div>
+
+    <div class="math-block">
+      $$\mathcal{L} = \mathcal{L}_{\text{img}}(\bm{I}, \hat{\bm{I}}_{\text{cano}}) + \mathcal{L}_{\text{img}}(\bm{I}, \hat{\bm{I}}_{\text{pose}}) + \lambda \mathcal{L}_{\text{reg}}(\bm{p}, \bm{s})$$
+    </div>
+
+    <div class="ja-only">
+      <p>学習損失は正準レンダリングとポーズ依存レンダリングそれぞれへの光度的損失（L1 + LPIPS）と、ガウシアン位置・スケールの正則化の和。正準レンダリングへの損失を明示的に加えることで収束が速くなった。</p>
+    </div>
+    <div class="en-only">
+      <p>Training loss combines photometric losses (L1 + LPIPS) for both canonical and pose-dependent renderings, plus Gaussian position and scale regularization. Explicitly supervising the canonical rendering leads to faster convergence.</p>
+    </div>
+
+    <h3><span class="ja-only">プレトレーニングとポストトレーニング</span><span class="en-only">Pretraining and Post-Training</span></h3>
+
+    <div class="ja-only">
+      <p><strong>プレトレーニング</strong>：単一被験者を含む野外動画100万本をキュレーション。最小対角解像度256ピクセル、多様な表情の上半身動画4万本、広範なモーションを持つ全身動画も含む。エンコーダとデコーダをゼロから初期化し、高い学習率で学習する。この段階で多様な入力への広範な汎化性能が構築される。</p>
+      <p><strong>ポストトレーニング</strong>：200台の4Kカメラで構成されたマルチビューキャプチャシステムで記録した2,737人のデータを使用。一人あたり平均5,000フレーム。プレトレーニングのチェックポイントから開始し、Layer-wise Learning Rate Decayでプレトレーニングで獲得した知識を保持しながら微調整する。</p>
+    </div>
+    <div class="en-only">
+      <p><strong>Pretraining</strong>: 1 million curated in-the-wild videos containing a single subject each, with minimum diagonal resolution of 256 pixels, plus 40,000 upper-body videos with diverse facial expressions and ~1,000 subjects' full-body motion sequences. Both encoder and decoder are randomly initialized and trained with a higher learning rate to build broad generalization.</p>
+      <p><strong>Post-Training</strong>: 2,737 subjects captured with a 200-camera 4K multi-view system, ~5,000 frames per subject. Training starts from the pretrained checkpoint with layer-wise learning-rate decay (decay factor 0.65) to preserve pretraining knowledge while refining fidelity and 3D completeness.</p>
+    </div>
+
+    <h3><span class="ja-only">ルーズ衣服サポート</span><span class="en-only">Loose Garment Support</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="Node-Based Deformation Model">
+      <div class="figure-caption">
+        <span class="ja-only">図3: ノードベースの変形モデル。粗から細への二段階学習可能変形モジュールで、スキニングウェイトをポストトレーニングで適応させる。</span>
+        <span class="en-only">Figure 3: Node-Based Deformation Model. A flexible two-level learnable deformation module adapts skinning weights during post-training.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>事前定義されたスキニングウェイトはルーズな衣服を正しく変形できない（スカートがズボンのように動く問題）。ポストトレーニング段階で二段階の学習可能変形モジュールを追加することで解決する。</p>
+      <p>中間ノード $\bm{n} \in \mathbb{R}^{N_{\text{node}} \times 3}$ を定義し、ノードレベルのスキニングウェイトを介して体のポーズで関節させる。ノードは4最近傍を用いて全ガウシアンの変形を駆動する。アイデンティティ固有の変化を可能にするため、MLP頭部で空間的な修正値を予測し既存ウェイトに加算する。</p>
+    </div>
+    <div class="en-only">
+      <p>Predefined skinning weights cannot correctly deform loose garments (skirts behave like pants). This is resolved by adding a two-level learnable deformation module during post-training only.</p>
+      <p>Intermediate nodes $\bm{n} \in \mathbb{R}^{N_{\text{node}} \times 3}$ are defined and articulated by body pose through node-level skinning weights. Nodes drive full-Gaussian deformation using 4-nearest-neighbors. An MLP head predicts learnable correctives to enable subject-specific variation in skinning weights.</p>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">手法のポイント</span><span class="en-only">Method Detail</span></div>
+      <span class="ja-only">リアルタイム動作は分離設計によって実現される。トランスフォーマーと正準デコーダは生成時に一度だけ実行し、その後のアニメーション駆動では軽量なポーズ依存デコーダのみを実行。これにより A100 GPU で 586 FPS のリアルタイム性能を達成した。</span>
+      <span class="en-only">Real-time performance is achieved through the modular design: the transformer and canonical decoder run only once during generation, while subsequent animation uses only the lightweight pose-dependent decoder. This achieves 586 FPS on an A100 GPU.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experimental Results</span></h2>
+
+    <h3><span class="ja-only">学習戦略の比較</span><span class="en-only">Comparison of Training Strategies</span></h3>
+
+    <div class="ja-only">
+      <p>野外のみ・スタジオのみ・混合・提案手法の4条件でアブレーションを実施した。スタジオのみモデルはスタジオドメインでも最良ではなく、アイデンティティ外観に過学習していると考えられる。混合データモデルはスタジオ30.0 dB / 野外28.0 dB PSNRで強いベースラインを形成するが、提案手法のプレトレーニング→ポストトレーニングはこれを上回り、スタジオ30.5 dB / 野外28.2 dBを達成した。</p>
+    </div>
+    <div class="en-only">
+      <p>An ablation compared four training conditions: in-the-wild only, studio only, mixed, and the proposed pre→post approach. Surprisingly, the studio-only model fails to achieve the best results even on the studio domain, suggesting it overfits to identity appearances. The mixed data model forms a strong baseline at 30.0 dB PSNR (studio) and 28.0 dB (in-the-wild), but the proposed pre→post strategy outperforms it at 30.5 dB and 28.2 dB respectively.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">学習データ</span><span class="en-only">Train Source</span></th>
+            <th colspan="3"><span class="ja-only">スタジオ</span><span class="en-only">Capture-Studio</span></th>
+            <th colspan="3"><span class="ja-only">野外</span><span class="en-only">In-the-Wild</span></th>
+          </tr>
+          <tr>
+            <th></th>
+            <th>L1↓</th><th>LPIPS↓</th><th>PSNR↑</th>
+            <th>L1↓</th><th>LPIPS↓</th><th>PSNR↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ja-only">野外のみ</span><span class="en-only">In-the-Wild</span></td>
+            <td>0.0117</td><td>0.0904</td><td>27.46</td>
+            <td>0.0099</td><td>0.0507</td><td>27.67</td>
+          </tr>
+          <tr>
+            <td><span class="ja-only">スタジオのみ</span><span class="en-only">Studio Only</span></td>
+            <td>0.0091</td><td>0.0766</td><td>29.74</td>
+            <td>0.0128</td><td>0.0706</td><td>26.63</td>
+          </tr>
+          <tr>
+            <td><span class="ja-only">混合</span><span class="en-only">Mixed</span></td>
+            <td>0.0087</td><td>0.0724</td><td>30.03</td>
+            <td>0.0099</td><td>0.0519</td><td>28.00</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong><span class="ja-only">Pre→Post（提案）</span><span class="en-only">Pre→Post (Ours)</span></strong></td>
+            <td><strong>0.0082</strong></td><td><strong>0.0688</strong></td><td><strong>30.51</strong></td>
+            <td><strong>0.0096</strong></td><td><strong>0.0491</strong></td><td><strong>28.18</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="ja-only">最先端手法との比較</span><span class="en-only">Comparison with State-of-the-Art</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="最先端手法との定性比較">
+      <div class="figure-caption">
+        <span class="ja-only">図5: 最先端手法との定性比較。LCAはマルチビューおよびモノキュラー設定の双方で優れた結果を示す。</span>
+        <span class="en-only">Figure 5: Qualitative comparison with state-of-the-art methods. LCA outperforms in both multi-view and monocular settings.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>LCAはマルチビュー設定でExAvatar をスタジオドメインで 3.56 dB PSNR 上回り、野外設定では 9.8 dB という大差をつけた（ExAvatar は最適化ベースのため未観測視点への汎化が弱い）。シングルビュー設定ではLHMと比較してスタジオドメインで 5.0 dB、野外で 9.3 dB 上回る。</p>
+      <p>顔や指・脚などの末端部位で最も大きな改善が見られる。靴紐などの細かいテクスチャも保持されており、高解像度の監視信号が効いていることが分かる。眼鏡・帽子・多様な髪型への汎化はポストトレーニングデータに含まれていないにも関わらず達成されている。</p>
+    </div>
+    <div class="en-only">
+      <p>In the multi-view studio setting, LCA surpasses ExAvatar by 3.56 dB PSNR, and by 9.8 dB in the in-the-wild setting (ExAvatar is optimization-based and generalizes poorly to unseen viewpoints). In the single-view setting, LCA outperforms LHM by 5.0 dB on studio data and 9.3 dB in the in-the-wild setting.</p>
+      <p>The largest gains appear at faces and extremities such as fingers and legs. Fine details like shoelaces are preserved thanks to high-resolution supervision. Generalization to eyewear, headwear, and diverse hairstyles is achieved despite their absence from post-training data.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th colspan="3"><span class="ja-only">スタジオ</span><span class="en-only">Capture-Studio</span></th>
+            <th colspan="3"><span class="ja-only">野外</span><span class="en-only">In-the-Wild</span></th>
+          </tr>
+          <tr>
+            <th></th>
+            <th>L1↓</th><th>LPIPS↓</th><th>PSNR↑</th>
+            <th>L1↓</th><th>LPIPS↓</th><th>PSNR↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="7"><em><span class="ja-only">(a) マルチビュー</span><span class="en-only">(a) Multi-view</span></em></td>
+          </tr>
+          <tr>
+            <td>ExAvatar</td>
+            <td>0.011</td><td>0.065</td><td>23.93</td>
+            <td>0.033</td><td>0.120</td><td>18.01</td>
+          </tr>
+          <tr>
+            <td>UP2You</td>
+            <td>0.021</td><td>0.085</td><td>19.59</td>
+            <td>0.025</td><td>0.086</td><td>19.06</td>
+          </tr>
+          <tr>
+            <td>MV-LHM*</td>
+            <td>0.008</td><td>0.043</td><td>26.61</td>
+            <td>0.009</td><td>0.040</td><td>25.80</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>LCA (Ours)</strong></td>
+            <td><strong>0.007</strong></td><td><strong>0.041</strong></td><td><strong>27.48</strong></td>
+            <td><strong>0.008</strong></td><td><strong>0.029</strong></td><td><strong>27.80</strong></td>
+          </tr>
+          <tr>
+            <td colspan="7"><em><span class="ja-only">(b) シングルビュー</span><span class="en-only">(b) Single-view</span></em></td>
+          </tr>
+          <tr>
+            <td>LHM</td>
+            <td>0.016</td><td>0.072</td><td>21.90</td>
+            <td>0.036</td><td>0.109</td><td>18.32</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>LCA (Ours)</strong></td>
+            <td><strong>0.008</strong></td><td><strong>0.043</strong></td><td><strong>26.88</strong></td>
+            <td><strong>0.008</strong></td><td><strong>0.030</strong></td><td><strong>27.69</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="ja-only">プレトレーニングスケールの効果</span><span class="en-only">Effect of Pretraining Scale</span></h3>
+
+    <div class="ja-only">
+      <p>プレトレーニングデータを10K・100K・1Mに変化させた実験では、スタジオドメインではどのスケールでも同等の性能が得られる一方、野外ドメインではスケールへの強い依存が確認された。10Kから1MへのPSNRの変化（27.67→28.18 dB）は一見小さいが、LPIPSの改善（0.0536→0.0491）はテクスチャの品質向上を示す。</p>
+    </div>
+    <div class="en-only">
+      <p>Varying pretraining data from 10K to 100K to 1M videos shows that studio benchmark performance is similar across all scales when combined with multi-view post-training. In contrast, in-the-wild performance depends strongly on pretraining scale: 10K to 1M significantly reduces reconstruction error, with LPIPS improving from 0.0536 to 0.0491.</p>
+    </div>
+
+    <h3><span class="ja-only">ルーズ衣服と再照明</span><span class="en-only">Loose Garments and Relighting</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="ルーズ衣服サポートの比較">
+      <div class="figure-caption">
+        <span class="ja-only">図7: ルーズ衣服サポート（LGS）。サポートなし（中央）はスカートがズボンのように動くが、LGS有り（右）は自然な動きを実現する。</span>
+        <span class="en-only">Figure 7: Loose Garment Support (LGS). Without LGS (center), skirts behave like pants. With LGS (right), plausible garment animations are produced.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>147人分のルーズ衣服データのみを追加したポストトレーニングで、未見のアイデンティティ・スマートフォン撮影の動画に対してもスカートが正しく動くようになった。リライティングはHDRI環境マップとポイントライト下での一貫した再照明を、スマートフォン撮影の野外入力のみから実現した。アルベドと法線マップも同時に回収される。</p>
+    </div>
+    <div class="en-only">
+      <p>Post-training on just 147 subjects' loose garment data generalizes to unseen identities captured casually on mobile phones. For relighting, consistent photorealistic results are achieved under HDRI environment maps and point lights, conditioned only on unconstrained phone captures at test time. Albedo and normal maps are also simultaneously recovered.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-07.png" alt="リライタブル LCA の例">
+      <div class="figure-caption">
+        <span class="ja-only">図8: リライタブル LCA。HDRI環境マップおよびポイントライト下での再照明と、アバターの内在的プロパティ（アルベド・法線）の可視化。</span>
+        <span class="en-only">Figure 8: Relightable LCA. Demonstration of relighting under HDRI environment maps and point lights, alongside recovered intrinsic properties of the avatar.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">アテンションマップの可視化</span><span class="en-only">Attention Map Visualization</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="アテンションマップの可視化">
+      <div class="figure-caption">
+        <span class="ja-only">図6: アテンションマップの可視化。ポストトレーニングにより、幾何学トークンと画像トークン間のアテンションからノイズが除去され、セマンティックな対応関係がより明確になる。</span>
+        <span class="en-only">Figure 6: Attention map visualization. Post-training yields cleaner semantic correspondences in last-layer attention maps between geometric and image tokens.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>ポストトレーニングで最終レイヤーのアテンションマップが改善される。頭部後ろの頂点は頭部領域の画像パッチに注目し、手の頂点は左手周辺のピクセルに注目するなど、メッシュ頂点と画像領域の意味的対応関係がポストトレーニングで強化される。</p>
+    </div>
+    <div class="en-only">
+      <p>Post-training improves the last-layer attention maps. A vertex on the back of the head attends to image regions corresponding to the head, while a hand vertex attends to pixels around the left hand. These semantic correspondences become notably cleaner after post-training.</p>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>LCAは3Dアバター生成に事前学習・事後学習パラダイムを初めて持ち込んだ。100万本の野外動画でプレトレーニングし、2,737人分のスタジオキャプチャでポストトレーニングすることで、スタジオ品質と野外汎化性能を同時に達成した。</p>
+      <p>800Mパラメータのモデルは、顔の微細な表情・全身モーション・指レベルの関節を捉えながらリアルタイム（586 FPS）で動作する。コアアーキテクチャを変えずにルーズ衣服サポートとリライティングを追加できる拡張性も実証された。</p>
+      <p>残る課題は刺繍や複雑なテクスチャの再現、髪の動き・アクセサリーの二次モーション、重い遮蔽や動きぼけへの対処。それでも「誰に対しても機能するアバター」という目標に向けて、大規模学習の有効性を3D生成の領域で示した点は着目に値する。</p>
+    </div>
+    <div class="en-only">
+      <p>LCA brings the pre/post-training paradigm to 3D avatar creation for the first time. By pretraining on 1M in-the-wild videos and post-training on 2,737 subjects' studio captures, it achieves both studio-quality fidelity and in-the-wild generalization simultaneously.</p>
+      <p>The 800M-parameter model captures subtle facial expressions, full-body motion, and finger-level articulation while running in real-time at 586 FPS. The modular design enables loose garment support and relighting extensions without changing the core architecture.</p>
+      <p>Remaining challenges include fine clothing textures like embroidery, secondary motion dynamics such as hair and accessories, and handling heavy occlusions or motion blur. Nevertheless, LCA demonstrates that large-scale training can break the generalization-fidelity trade-off that has constrained 3D avatar modeling.</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">まとめ</span><span class="en-only">Summary</span></div>
+      <span class="ja-only">LLM・視覚基盤モデルで確立された「大規模プレトレーニング→高品質ファインチューニング」という二段階戦略が、3Dアバター生成でも機能することを初めて示した。スタジオデータ vs. 野外データという従来のトレードオフを、両者を適切に組み合わせることで解消できる。</span>
+      <span class="en-only">This work is the first to show that the two-stage strategy of large-scale pretraining followed by high-quality fine-tuning — proven effective in LLMs and vision models — also works for 3D avatar generation. The traditional trade-off between studio data and in-the-wild data can be resolved by combining them in the right way.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Adaptive Auxiliary Prompt Blending for Target-Faithful Diffusion Generation</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.19158 | 画像生成 | 2026-03-21</div>
+    <h1>Adaptive Auxiliary Prompt Blending for Target-Faithful Diffusion Generation</h1>
+    <div class="subtitle">
+      <span class="ja-only">拡散モデルの低密度領域での生成ドリフトを、補助プロンプトの適応的ブレンドで解消するトレーニング不要フレームワーク</span>
+      <span class="en-only">A training-free framework that corrects generation drift in low-density regions via adaptive auxiliary prompt blending</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Kwanyoung Lee, SeungJu Cha, Yebin Ahn, Hyunwoo Oh, Sungho Koh, Dong-Jin Kim（漢陽大学）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Diffusion Models</span>
+      <span class="tag">Text-to-Image</span>
+      <span class="tag">Image Editing</span>
+      <span class="tag">Rare Concept Generation</span>
+      <span class="tag">Classifier-Free Guidance</span>
+      <span class="tag">Training-Free</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.19158</span>
+      <div class="paper-info-text">
+        <h3>Adaptive Auxiliary Prompt Blending for Target-Faithful Diffusion Generation</h3>
+        <p>漢陽大学（韓国） | 画像生成・拡散モデル | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">84.1</div>
+        <div class="stat-label"><span class="ja-only">RareBench 平均スコア</span><span class="en-only">RareBench Avg Score</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">+8.4pt</div>
+        <div class="stat-label"><span class="ja-only">R2F 比の改善幅</span><span class="en-only">Gain over R2F</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0.905</div>
+        <div class="stat-label"><span class="ja-only">CLIP-I スコア（編集）</span><span class="en-only">CLIP-I Score (editing)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0.155</div>
+        <div class="stat-label"><span class="ja-only">LPIPS（最低値）</span><span class="en-only">LPIPS (best)</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>テキストから画像を生成する拡散モデルは、学習データに多く登場する概念（「カエル」「ネコ」など）については高品質な画像を生成できる。一方、学習データの尾部に位置する稀な概念（「毛が生えたカエル」「折り紙のネコ」など）や複雑な編集指示を与えると、生成された画像が意味的に支配的な高密度領域へドリフトし、ターゲットの属性が失われる問題がある。</p>
+      <p>本論文では、この問題に対処する Adaptive Auxiliary Prompt Blending (AAPB) を提案する。AAPB は、補助アンカープロンプトと目標プロンプトのブレンド係数 $\gamma_t$ を拡散ステップごとに最適化することで、目標プロンプトへの忠実性とアンカーによる安定性を両立する。導出の基礎は Tweedie の恒等式であり、後験平均のスコア空間での距離を最小化するとクローズドフォームの解が得られる。追加学習や最適化は一切不要なため、任意の事前学習済みモデルに組み込める。RareBench と FlowEdit の両ベンチマークで既存手法を上回る結果を示した。</p>
+    </div>
+    <div class="en-only">
+      <p>Text-to-image diffusion models generate high-quality images for common concepts but struggle when the target lies in a low-density region of the training distribution. Rare or compositional concepts and complex editing instructions cause the generation to drift toward semantically dominant, high-density modes, suppressing the intended attributes.</p>
+      <p>This paper introduces Adaptive Auxiliary Prompt Blending (AAPB), a unified, training-free framework that stabilizes diffusion generation in such low-density regions. AAPB derives a closed-form adaptive coefficient $\gamma_t^*$ at each diffusion timestep by minimizing the score-space distance between a blended denoiser and the target denoiser, grounded in Tweedie's identity. This formulation unifies rare concept generation and image editing under a single adaptive optimization principle. AAPB achieves state-of-the-art results on RareBench and FlowEdit benchmarks without any fine-tuning.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">補助プロンプトのブレンド係数を拡散ステップごとにクローズドフォームで決定することで、稀概念生成と画像編集の両方で固定係数よりも低い 2-Wasserstein 距離を達成する。</span>
+      <span class="en-only">By computing the blending coefficient in closed form at each diffusion step, AAPB achieves a lower squared 2-Wasserstein distance than any fixed interpolation for both rare concept generation and image editing.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>拡散モデルの学習データは長尾分布を持つ。頻繁に出現する概念は密度が高い一方、稀な概念や複合的な属性の組み合わせはほとんど存在しない。この非対称性から二つの問題が生じる。</p>
+    </div>
+    <div class="en-only">
+      <p>Training data for diffusion models follows a long-tailed distribution. Common concepts dominate while rare or compositional ones appear rarely or not at all. This asymmetry causes two distinct failure modes.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">稀概念生成のドリフト</span><span class="en-only">Rare Concept Drift</span></h4>
+        <p><span class="ja-only">「毛が生えたカエル」のような稀な概念を生成しようとすると、学習済みスコア関数が高密度領域（「カエル」）に引き寄せられ、稀な属性（「毛が生えた」）が失われる。</span><span class="en-only">When generating rare concepts like "hairy frog," the learned score function is biased toward high-density modes ("frog"), causing the rare attribute ("hairy") to be suppressed.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">画像編集の構造崩壊</span><span class="en-only">Structural Collapse in Editing</span></h4>
+        <p><span class="ja-only">複雑または珍しい編集指示（例：動物の種変更）に対し、元画像の構造が保持されずに意味ドリフトが生じる。ソースプロンプトを補助アンカーとして使う手法も固定係数では最適化できない。</span><span class="en-only">Complex or uncommon edit instructions cause semantic drift and structural degradation. Methods that use the source prompt as an anchor still fail to optimally balance fidelity and preservation with fixed coefficients.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">固定係数の限界</span><span class="en-only">Limitations of Fixed Coefficients</span></h4>
+        <p><span class="ja-only">先行手法 R2F はアンカー prompts を固定スケジュールで交互に切り替えるが、これはステップごとの連続的な補間を実現できず、タスク・プロンプトごとに手動チューニングが必要になる。</span><span class="en-only">R2F alternates between target and anchor prompts on a fixed heuristic schedule, preventing continuous score-space interpolation and requiring per-task, per-prompt manual tuning.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">理論的根拠の欠如</span><span class="en-only">Lack of Theoretical Grounding</span></h4>
+        <p><span class="ja-only">既存の補助プロンプト手法は経験則に基づいており、各タイムステップでアンカーと目標をどう重み付けすべきかを数理的に正当化する枠組みがない。</span><span class="en-only">Existing auxiliary prompt methods rely on heuristics without a mathematical justification for how to weight anchor versus target guidance at each timestep.</span></p>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="低密度領域でのドリフトと適応係数の効果">
+      <div class="figure-caption">
+        <span class="ja-only">図1: 目標概念が低密度領域にある場合、生成サンプルは高密度概念へドリフトする（上段）。提案する適応係数 $\gamma_t^*$ を用いると、各タイムステップでドリフトが補正され、目標に忠実な結果が得られる（下段）。</span>
+        <span class="en-only">Fig. 1: When target concepts lie in low-density regions, generated samples drift toward high-density modes (top). The proposed adaptive coefficient $\gamma_t^*$ corrects this per timestep and produces target-faithful results (bottom).</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Main Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">統一フレームワーク AAPB の提案</span><span class="en-only">Unified Framework AAPB</span></strong>
+          <p><span class="ja-only">稀概念生成と画像編集という異なるタスクを、低密度領域での拡散生成という共通問題として統一し、一つのトレーニング不要フレームワークで扱う。</span><span class="en-only">AAPB unifies rare concept generation and image editing as a single problem of stabilizing diffusion in low-density regions, without any additional training.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">クローズドフォームの適応係数</span><span class="en-only">Closed-Form Adaptive Coefficient</span></strong>
+          <p><span class="ja-only">Tweedie の恒等式に基づくスコア空間の目標関数を最小化することで、各タイムステップでのブレンド係数 $\gamma_t^*$ を解析的に導出する。ヒューリスティックなスケジュールが不要になる。</span><span class="en-only">By minimizing a score-space alignment loss grounded in Tweedie's identity, $\gamma_t^*$ is derived analytically per timestep, eliminating the need for heuristic scheduling.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">適応補間の理論的優位性の証明</span><span class="en-only">Theoretical Superiority of Adaptive Blending</span></strong>
+          <p><span class="ja-only">制御されたトイ実験と命題（Proposition 1）により、適応ブレンドが任意の固定係数よりも低い 2-Wasserstein 二乗距離を達成することを示す。</span><span class="en-only">Through a controlled toy example and Proposition 1, AAPB is shown to achieve a lower squared 2-Wasserstein distance than any fixed interpolation choice under log-concave target distributions.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">RareBench と FlowEdit での一貫した改善</span><span class="en-only">Consistent Gains on RareBench and FlowEdit</span></strong>
+          <p><span class="ja-only">稀概念生成ベンチマーク RareBench では平均スコア 84.1（R2F 比 +8.4）、画像編集ベンチマーク FlowEdit では CLIP-I 0.905・LPIPS 0.155 を達成し、構造保持と意味整合の両面で既存手法を上回る。</span><span class="en-only">AAPB achieves an average score of 84.1 on RareBench (+8.4 over R2F) and CLIP-I 0.905 / LPIPS 0.155 on FlowEdit, surpassing all baselines in both semantic accuracy and structural fidelity.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="ja-only">
+      <p>AAPB の核心は、通常の Classifier-Free Guidance (CFG) の条件付きスコアを、目標プロンプト $\tilde{c}_T$ とアンカープロンプト $\tilde{c}_A$ の線形ブレンドに置き換える点にある。</p>
+    </div>
+    <div class="en-only">
+      <p>The core of AAPB is to replace the conditional score in standard Classifier-Free Guidance (CFG) with a linear blend of the target prompt score $\tilde{c}_T$ and the anchor prompt score $\tilde{c}_A$.</p>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 ブレンドスコアの定式化</span><span class="en-only">🔧 Blended Score Formulation</span></div>
+      <span class="ja-only">条件付きスコアを次のように再定義する。</span>
+      <span class="en-only">The conditional score is redefined as:</span>
+      <div class="math-block">$$s_{\theta}(x_t, c) = (1 - \gamma_t)\,s_{\theta}(x_t, \tilde{c}_T) + \gamma_t\,s_{\theta}(x_t, \tilde{c}_A)$$</div>
+      <span class="ja-only">これを標準 CFG に代入すると、ブレンド誘導式が得られる。</span>
+      <span class="en-only">Substituting this into standard CFG yields the blended guidance formulation.</span>
+    </div>
+
+    <h3><span class="ja-only">適応係数の導出</span><span class="en-only">Deriving the Adaptive Coefficient</span></h3>
+
+    <div class="ja-only">
+      <p>Tweedie の恒等式より、スコア関数と後験平均（Posterior Mean）の間には次の関係がある。</p>
+    </div>
+    <div class="en-only">
+      <p>Tweedie's identity relates the score function to the posterior mean (Bayes-optimal denoiser):</p>
+    </div>
+    <div class="math-block">$$\mathbb{E}[x_0 \mid x_t] = x_t + (1 - \alpha_t)\,\nabla_{x_t}\log p(x_t)$$</div>
+
+    <div class="ja-only">
+      <p>ブレンドされた後験平均 $\tilde{\mu}_\theta$ と目標後験平均 $\mu_\theta^T$ の距離を最小化する正則化損失を定義すると、スコア誤差の二乗ノルムへの等価性が示せる（Eq. 11）。これを $\gamma_t$ について解くと、クローズドフォームの適応係数が得られる。</p>
+    </div>
+    <div class="en-only">
+      <p>Defining a regularization loss as the squared distance between the blended posterior mean and the target posterior mean, algebraic manipulation shows this is proportional to the score-space error. Minimizing over $\gamma_t$ yields a closed-form solution.</p>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 クローズドフォーム解</span><span class="en-only">🔧 Closed-Form Solution</span></div>
+      <div class="math-block">$$\gamma_t^*(x_t) = \frac{1-w}{w} \cdot \frac{\langle s_\theta(x_t,\tilde{c}_T) - s_\theta(x_t),\; s_\theta(x_t,\tilde{c}_A) - s_\theta(x_t,\tilde{c}_T) \rangle}{\|s_\theta(x_t,\tilde{c}_A) - s_\theta(x_t,\tilde{c}_T)\|_2^2}$$</div>
+      <span class="ja-only">$w$ は CFG スケール。各タイムステップで既に計算済みの三つのスコア（無条件・目標条件・アンカー条件）だけで $\gamma_t^*$ を求められるため、追加の推論コストはほぼゼロ。</span>
+      <span class="en-only">$w$ is the CFG scale. $\gamma_t^*$ is computed from the three scores already required by CFG (unconditional, target-conditioned, anchor-conditioned), adding negligible overhead.</span>
+    </div>
+
+    <h3><span class="ja-only">タスクへの適用</span><span class="en-only">Application to Each Task</span></h3>
+
+    <div class="ja-only">
+      <p>稀概念生成では、LLM（GPT-4o など）が稀な目標概念 $c_T^i$ に対応する頻出概念 $c_A^i$ を予測し、それを文全体に再構成してアンカープロンプト $\tilde{c}_A$ を作る。画像編集では、編集前のソースプロンプトをアンカー $\tilde{c}_A$ として使う。</p>
+    </div>
+    <div class="en-only">
+      <p>For rare concept generation, an LLM (e.g., GPT-4o) maps each rare target concept $c_T^i$ to a frequent counterpart $c_A^i$, which is reconstructed into a full anchor prompt $\tilde{c}_A$. For image editing, the original source prompt serves as the anchor $\tilde{c}_A$.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="2Dガウス分布によるトイ実験">
+      <div class="figure-caption">
+        <span class="ja-only">図2: トイ実験。(a) 学習分布（橙：高頻度、紫：稀なターゲット）。(b) 固定係数 $\gamma_t=0.8$ での生成サンプル。(c) 適応係数 $\gamma_t^*$ での生成サンプル。(d) 2-Wasserstein 距離対 $\gamma_t$（青線）。固定係数の最良値（$\gamma_t \approx 0.8$）でも適応法（赤破線）には及ばない。</span>
+        <span class="en-only">Fig. 2: Toy experiment. (a) Training distributions. (b) Samples with fixed $\gamma_t=0.8$. (c) Samples with adaptive $\gamma_t^*$. (d) 2-Wasserstein distance vs. $\gamma_t$. The adaptive method (red dashed) consistently outperforms any fixed choice (blue line).</span>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 理論的保証</span><span class="en-only">💡 Theoretical Guarantee</span></div>
+      <span class="ja-only">Proposition 1 は、目標分布が $k$-強対数凹（strongly log-concave）かつ輸送-情報不等式を満たす場合、適応射影法が任意の固定係数より小さい Fisher 乖離および 2-Wasserstein 二乗距離の上界を与えることを示す。</span>
+      <span class="en-only">Proposition 1 formalizes that under $k$-strongly log-concave target distributions satisfying the transport-information inequality, adaptive projection yields a tighter Fisher divergence and squared 2-Wasserstein bound than any fixed interpolation.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <h3><span class="ja-only">稀概念生成（RareBench）</span><span class="en-only">Rare Concept Generation (RareBench)</span></h3>
+
+    <div class="ja-only">
+      <p>SD3.0 ベースで 50 ステップ生成。RareBench は 8 カテゴリ（単一属性 5 種：property, shape, texture, action, complex と多属性 3 種：concatenation, relation, complex）で構成される。GPT-4o による T2I アライメントスコアで評価した。</p>
+    </div>
+    <div class="en-only">
+      <p>Built on SD3.0 with 50 sampling steps. RareBench comprises 8 categories (5 single-attribute: property, shape, texture, action, complex; 3 multi-attribute: concatenation, relation, complex). Evaluated with GPT-4o-based T2I alignment scoring.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th>Property</th>
+            <th>Shape</th>
+            <th>Texture</th>
+            <th>Action</th>
+            <th>Complex</th>
+            <th>Concat</th>
+            <th>Relation</th>
+            <th>Complex (M)</th>
+            <th>Avg</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>SD1.5</td>
+            <td>55.0</td><td>38.8</td><td>33.8</td><td>23.1</td><td>36.9</td><td>23.1</td><td>24.4</td><td>36.3</td><td>33.9</td>
+          </tr>
+          <tr>
+            <td>SDXL</td>
+            <td>60.0</td><td>56.9</td><td>71.3</td><td>47.5</td><td>58.1</td><td>39.4</td><td>35.0</td><td>47.5</td><td>52.0</td>
+          </tr>
+          <tr>
+            <td>SD3.0</td>
+            <td>49.4</td><td>76.3</td><td>53.1</td><td>71.9</td><td>65.0</td><td>55.0</td><td>51.2</td><td>70.0</td><td>61.5</td>
+          </tr>
+          <tr>
+            <td>FLUX</td>
+            <td>58.1</td><td>71.9</td><td>47.5</td><td>52.5</td><td>60.0</td><td>55.0</td><td>48.1</td><td>70.3</td><td>57.9</td>
+          </tr>
+          <tr>
+            <td>SynGen</td>
+            <td>61.3</td><td>59.4</td><td>54.4</td><td>33.8</td><td>50.6</td><td>30.6</td><td>33.1</td><td>29.4</td><td>44.1</td>
+          </tr>
+          <tr>
+            <td>R2F (SD3)</td>
+            <td>89.4</td><td>79.4</td><td>81.9</td><td>80.0</td><td>72.5</td><td>70.0</td><td>58.8</td><td>73.8</td><td>75.7</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>AAPB (Ours)</strong></td>
+            <td><strong>96.9</strong></td><td><strong>89.4</strong></td><td><strong>87.5</strong></td><td><strong>85.6</strong></td><td><strong>80.0</strong></td><td><strong>82.5</strong></td><td><strong>65.6</strong></td><td><strong>85.0</strong></td><td><strong>84.1</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="RareBenchでの定性比較">
+      <div class="figure-caption">
+        <span class="ja-only">図3: RareBench での定性比較。同一ランダムシードで生成。提案手法は追加学習なしで他手法より強いテキスト整合性を示す。</span>
+        <span class="en-only">Fig. 3: Qualitative comparison on RareBench. All models use the same random seed. AAPB achieves stronger text-to-image alignment without additional training.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">画像編集（FlowEdit）</span><span class="en-only">Image Editing (FlowEdit)</span></h3>
+
+    <div class="ja-only">
+      <p>FlowEdit フレームワーク上で実装。DIV2K 等の 70 枚超の実画像と約 250 のソース・ターゲット prompt ペアで評価。CLIP-T（テキスト整合性）、CLIP-I / LPIPS / DINO / DreamSim（構造保持）で計測した。</p>
+    </div>
+    <div class="en-only">
+      <p>Built on FlowEdit. Evaluated on 70+ real images from DIV2K and ~250 curated source-target prompt pairs. Metrics: CLIP-T (text alignment), CLIP-I / LPIPS / DINO / DreamSim (structure preservation).</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th>CLIP-T ↑</th>
+            <th>CLIP-I ↑</th>
+            <th>LPIPS ↓</th>
+            <th>DINO ↑</th>
+            <th>DreamSim ↓</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>SDEdit 0.2</td>
+            <td>0.330</td><td>0.885</td><td>0.251</td><td>0.634</td><td>0.213</td>
+          </tr>
+          <tr>
+            <td>SDEdit 0.4</td>
+            <td>0.340</td><td>0.854</td><td>0.316</td><td>0.564</td><td>0.273</td>
+          </tr>
+          <tr>
+            <td>ODE Inversion</td>
+            <td>0.337</td><td>0.813</td><td>0.318</td><td>0.549</td><td>0.326</td>
+          </tr>
+          <tr>
+            <td>iRFDS</td>
+            <td>0.335</td><td>0.822</td><td>0.376</td><td>0.534</td><td>0.327</td>
+          </tr>
+          <tr>
+            <td>FlowEdit</td>
+            <td>0.344</td><td>0.872</td><td>0.181</td><td>0.719</td><td>0.259</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>AAPB (Ours)</strong></td>
+            <td>0.341</td><td><strong>0.905</strong></td><td><strong>0.155</strong></td><td><strong>0.814</strong></td><td><strong>0.155</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="FlowEditとの画像編集の定性比較">
+      <div class="figure-caption">
+        <span class="ja-only">図4: FlowEdit との画像編集の定性比較。同一ランダムシードで実行。提案手法はソースコンテンツの保持と編集指示の反映を両立する。</span>
+        <span class="en-only">Fig. 4: Qualitative comparison of image editing results. AAPB better preserves source content while faithfully applying the instructed edits compared to FlowEdit.</span>
+      </div>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 成果</span><span class="en-only">✅ Result</span></div>
+      <span class="ja-only">FlowEdit と比べ CLIP-I が 0.872 → 0.905、DINO が 0.719 → 0.814、LPIPS が 0.181 → 0.155 へ改善。テキスト整合性（CLIP-T）はほぼ同等の 0.341 を維持しつつ構造保持を大幅に強化した。</span>
+      <span class="en-only">Compared to FlowEdit: CLIP-I improves from 0.872 to 0.905, DINO from 0.719 to 0.814, LPIPS from 0.181 to 0.155. Text alignment (CLIP-T: 0.341) remains competitive while structural fidelity is substantially improved.</span>
+    </div>
+
+    <h3><span class="ja-only">アブレーション研究</span><span class="en-only">Ablation Studies</span></h3>
+
+    <div class="ja-only">
+      <p>固定係数 $\gamma_t$ を 0.0 から 1.0 まで変化させると、スコアは上に凸の曲線を描き、$\gamma_t \approx 0.3$–$0.5$ 付近でピークに達する。このパターンはトイ実験（図2）と一致しており、単一の固定値では全タイムステップにわたる最適なバランスを保てないことを示す。AAPB はいかなる固定値よりも高いスコアを達成し、R2F も上回る（図5）。</p>
+    </div>
+    <div class="en-only">
+      <p>Sweeping fixed $\gamma_t$ from 0.0 to 1.0 reveals a convex performance curve peaking around $\gamma_t \approx 0.3$–$0.5$, mirroring the toy experiment (Fig. 2). No single fixed value maintains optimal alignment across all timesteps. AAPB outperforms every fixed setting and also R2F (Fig. 5).</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="固定係数・R2F・AAPB の比較">
+      <div class="figure-caption">
+        <span class="ja-only">図5: RareBench での固定 $\gamma_t$（青線）、R2F（緑線）、AAPB 適応係数（赤線）の比較。AAPB は全固定値と R2F を一貫して上回る。</span>
+        <span class="en-only">Fig. 5: Comparison of fixed $\gamma_t$ (blue), R2F (green), and AAPB adaptive coefficient (red) on RareBench. AAPB consistently outperforms all baselines.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="構造保持とテキスト整合のトレードオフ">
+      <div class="figure-caption">
+        <span class="ja-only">図6: FlowEdit データセットでの固定 $\gamma_t$ における構造保持（CLIP-I）とテキスト整合（CLIP-T）のトレードオフ。AAPB は Pareto 優位な領域に位置する。</span>
+        <span class="en-only">Fig. 6: CLIP-I vs. CLIP-T trade-off for fixed $\gamma_t$ values on FlowEdit. AAPB consistently occupies a Pareto-favorable region.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>アンカープロンプトの品質がどの程度影響するかを調べるため、ヒューマンアノテーション・任意選択・"objects" 置換・LLaMA3・GPT-4o の 5 種類のアンカー生成戦略を比較した（表3）。いずれの戦略でも AAPB は R2F を上回り、弱いアンカーや雑音のあるアンカーに対しても頑健である。GPT-4o 生成アンカーが最高スコア（平均 87.9）を達成し、人手アノテーションを超えた。</p>
+    </div>
+    <div class="en-only">
+      <p>Robustness to anchor quality was evaluated across five anchor generation strategies: human annotations, arbitrary anchors, "objects" replacement, LLaMA3, and GPT-4o (Table 3). AAPB consistently outperforms R2F under all strategies, demonstrating robustness to weak or noisy anchors. GPT-4o-generated anchors achieve the best average score of 87.9, surpassing human annotations.</p>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>AAPB は、低密度領域での拡散生成を安定化する統一フレームワークである。Tweedie の恒等式を基盤にしたスコア空間の定式化により、補助アンカープロンプトと目標プロンプトのブレンド係数をステップごとにクローズドフォームで決定する。この仕組みは稀概念生成と画像編集の両タスクに適用でき、固定係数やヒューリスティックなスケジュールを置き換える。</p>
+      <p>RareBench では平均スコア 84.1 で R2F を 8.4 ポイント上回り、FlowEdit では CLIP-I 0.905・LPIPS 0.155 でベースラインの FlowEdit を大幅に超えた。アンカープロンプトの品質依存性も低く、LLM による自動生成アンカーで十分に機能する。</p>
+    </div>
+    <div class="en-only">
+      <p>AAPB is a unified, training-free framework for stabilizing diffusion generation in low-density regions. Grounded in Tweedie's identity, it derives a closed-form adaptive coefficient at each diffusion timestep that optimally balances the target and anchor prompt contributions, unifying rare concept generation and image editing under a single principle.</p>
+      <p>On RareBench, AAPB achieves an average score of 84.1, outperforming R2F by 8.4 points. On FlowEdit, it achieves CLIP-I 0.905 and LPIPS 0.155, substantially improving structural fidelity over the FlowEdit baseline. The method shows low sensitivity to anchor prompt quality and works well with LLM-generated anchors, enabling practical deployment without expert annotation.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">追加学習なし・既存スコア計算の再利用でオーバーヘッドはほぼゼロ。任意の事前学習済み拡散モデルに組み込め、稀概念生成と画像編集の双方でスコア空間適応補間の優位性を実証した。</span>
+      <span class="en-only">Zero extra training and near-zero computational overhead by reusing existing score computations. AAPB can be plugged into any pre-trained diffusion model and empirically validates the advantage of score-space adaptive interpolation on both rare concept generation and image editing.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

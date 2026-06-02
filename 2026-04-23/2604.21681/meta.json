@@ -1,0 +1,17 @@
+{
+  "id": "2604.21681",
+  "title": "Sapiens2",
+  "subtitle_ja": "MAEとコントラスト学習を統合した人体中心の高解像度ビジョン基盤モデル",
+  "subtitle_en": "Human-centric vision transformers (0.4B–5B) pretrained with MAE+contrastive objectives on 1B images",
+  "date": "2026-04-23",
+  "date_ja": "2026年4月23日",
+  "date_en": "Apr 23, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Human-Centric Vision", "Vision Transformer", "Self-Supervised Learning", "Pose Estimation", "Dense Prediction", "4K Resolution"],
+  "card_tags": [
+    {"label": "人体ビジョン"},
+    {"label": "ViT", "type": "alt"},
+    {"label": "4K対応", "type": "neutral"}
+  ],
+  "search_extra": "Sapiens Khirodkar MAE contrastive learning DINOv2 segmentation normal estimation albedo pointmap Meta Reality Labs"
+}

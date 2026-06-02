@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: ObjectGS: Object-Aware 3D Gaussian Splatting for Scene Understanding</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-light: #14b8a6;
+      --hero-from: #0f4c40;
+      --hero-to: #134e4a;
+    }
+  </style>
+</head>
+<body>
+
+<!-- 言語切替 -->
+<!-- ヒーロー -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2507.15454 | 3D Scene Understanding | 2025</div>
+    <h1>ObjectGS: Object-Aware 3D Gaussian Splatting for Scene Understanding</h1>
+    <div class="subtitle">
+      <span class="ja-only">オブジェクトIDに基づく離散的セマンティクス符号化により、3DGSの高品質な再構成とシーン理解を同時に実現</span>
+      <span class="en-only">One-hot object ID encoding eliminates semantic ambiguity in alpha blending, achieving unified high-quality reconstruction and open-world scene understanding</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Ruijie Zhu, Yichi Chen, Huajian Huang, Shuhan Shen（USTC / Shanghai AI Lab / CUHK / HKU）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">3D Gaussian Splatting</span>
+      <span class="tag">Scene Understanding</span>
+      <span class="tag">Panoptic Segmentation</span>
+      <span class="tag">Open-Vocabulary Segmentation</span>
+      <span class="tag">Object-Aware</span>
+      <span class="tag">Neural Rendering</span>
+    </div>
+  </div>
+</div>
+
+<!-- 目次 -->
+<div class="container">
+  </div>
+
+<!-- 概要 -->
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2507.15454</span>
+      <div class="paper-info-text">
+        <h3>ObjectGS: Object-Aware 3D Gaussian Splatting for Scene Understanding</h3>
+        <p>USTC / Shanghai AI Lab / CUHK / HKU | 3D Vision / Scene Understanding | 2025</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">40.26</div>
+        <div class="stat-label ja-only">PSNR on Replica（パノプティック）</div>
+        <div class="stat-label en-only">PSNR on Replica (panoptic)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">95.38%</div>
+        <div class="stat-label ja-only">IoU on Scannet++（パノプティック）</div>
+        <div class="stat-label en-only">IoU on Scannet++ (panoptic)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">86.1%</div>
+        <div class="stat-label ja-only">3D インスタンス Recall on Scannet++</div>
+        <div class="stat-label en-only">3D Instance Recall on Scannet++</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">88.9%</div>
+        <div class="stat-label ja-only">LERF-Mask mIoU（teatime）</div>
+        <div class="stat-label en-only">LERF-Mask mIoU (teatime)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">1× GPU</div>
+        <div class="stat-label ja-only">単一 A800 GPU・30,000 iters</div>
+        <div class="stat-label en-only">Single A800 GPU · 30k iters</div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>ObjectGS は、3D Gaussian Splatting（3DGS）に<strong>オブジェクトレベルの意識</strong>を持たせることで、
+      高品質なシーン再構成とシーン理解を同時に達成するフレームワークである。
+      既存手法は連続的な特徴量埋め込みでセマンティクスをモデル化するため、
+      アルファブレンディング時に<strong>セマンティック曖昧性</strong>が発生する問題があった。</p>
+      <p>ObjectGSはオブジェクトIDに基づく<strong>One-Hot ID符号化</strong>によって各Gaussianに離散的なセマンティクスを付与し、
+      アルファブレンディング時のオブジェクト間干渉を排除する。
+      オクルージョンを考慮したシーンレベルのセマンティックレンダリングにより、
+      open-vocabulary segmentation・パノプティックセグメンテーション・3Dオブジェクトクエリー・メッシュ抽出・シーン編集に対応する。</p>
+    </div>
+    <div class="en-only">
+      <p>ObjectGS is a framework that equips 3D Gaussian Splatting (3DGS) with <strong>object-level awareness</strong>, achieving high-quality scene reconstruction and scene understanding simultaneously. Prior methods model semantics via continuous learnable features, which causes <strong>semantic ambiguity</strong> during alpha blending when Gaussians from different objects overlap.</p>
+      <p>ObjectGS assigns each Gaussian a discrete <strong>one-hot object ID encoding</strong>, eliminating inter-object interference in alpha blending. Scene-level semantic rendering makes the system occlusion-aware, enabling open-vocabulary segmentation, panoptic segmentation, 3D object queries, mesh extraction, and scene editing in a single unified framework.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="ObjectGS teaser: open-world 3D object awareness during reconstruction">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図1.</span><span class="en-only">Figure 1.</span></strong>
+        <span class="ja-only"> open-world設定において、ObjectGSは再構成中に3Dオブジェクト認識を実現し、高品質なシーン再構成とシーン理解を同時に達成する。</span>
+        <span class="en-only"> In the open-world setting, ObjectGS enables 3D object awareness during reconstruction, achieving high-quality scene reconstruction and understanding simultaneously.</span>
+      </div>
+    </div>
+
+    <div class="callout key">
+      <span class="ja-only"><strong>一言まとめ：</strong> One-Hot IDエンコーディングによる離散的セマンティクス + オブジェクトアウェアアンカーにより、3DGSの再構成品質を落とさずオープンワールドなシーン理解を実現。</span>
+      <span class="en-only"><strong>Key insight:</strong> By encoding object semantics as discrete one-hot vectors rather than continuous features, ObjectGS eliminates ambiguity in alpha blending and enables occlusion-aware, open-world scene understanding without sacrificing reconstruction quality.</span>
+    </div>
+  </section>
+</div>
+
+<!-- 問題設定 -->
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Statement</span></h2>
+
+    <div class="ja-only">
+      <p>3DGSはリアルタイムに高品質なシーンレンダリングを実現するが、純粋な外観モデリングに留まりシーン理解には対応していない。
+      セマンティクス統合においては以下の課題がある。</p>
+    </div>
+    <div class="en-only">
+      <p>3D Gaussian Splatting achieves real-time, high-quality scene rendering, but is limited to appearance modeling without scene understanding. Integrating semantics poses the following challenges.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">セマンティック曖昧性</span><span class="en-only">Semantic Ambiguity</span></h4>
+        <p class="ja-only">連続特徴量をアルファブレンディングすると、異なるオブジェクトの特徴が混ざり合い境界が曖昧になる。</p>
+        <p class="en-only">Alpha-blending continuous features mixes semantics from different objects, producing ambiguous boundaries.</p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">オクルージョン非対応</span><span class="en-only">Occlusion Unawareness</span></h4>
+        <p class="ja-only">2Dセグメンテーション結果をそのまま監督信号に使うと、隠れたオブジェクトを正しく3D理解できない。</p>
+        <p class="en-only">Using 2D segmentation directly as supervision cannot handle occluded objects in 3D.</p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">再構成品質の低下</span><span class="en-only">Quality Degradation</span></h4>
+        <p class="ja-only">セマンティクス統合のために3DGSの構造を大きく変えると、高品質な再構成能力が損なわれる。</p>
+        <p class="en-only">Heavily modifying 3DGS architecture to integrate semantics degrades original reconstruction quality.</p>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="Motivation: semantic reconstruction and classification vs regression">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図2.</span><span class="en-only">Figure 2.</span></strong>
+        <span class="ja-only"> (a) 再構成中にセマンティック情報を考慮するとオブジェクトモデリングが改善される。(b) 連続特徴ベース手法はアルファブレンディング時に曖昧性を生じるが、One-Hot ID符号化は各オブジェクトを独立累積することで問題を解消する。</span>
+        <span class="en-only"> (a) Considering semantic information during reconstruction improves object modeling. (b) Continuous feature methods create ambiguity in alpha blending, while one-hot ID encoding independently accumulates each object's semantics, eliminating the problem.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">既存手法との比較</span><span class="en-only">Comparison with Prior Work</span></h3>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th><span class="ja-only">再構成品質</span><span class="en-only">Reconstruction</span></th>
+            <th><span class="ja-only">セマンティクス</span><span class="en-only">Semantics</span></th>
+            <th><span class="ja-only">オクルージョン対応</span><span class="en-only">Occlusion-Aware</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Gaussian Grouping</td><td><span class="ja-only">高</span><span class="en-only">High</span></td><td><span class="ja-only">連続特徴量（L1損失）</span><span class="en-only">Continuous features (L1)</span></td><td>△</td></tr>
+          <tr><td>LangSplat</td><td><span class="ja-only">高</span><span class="en-only">High</span></td><td>CLIP features</td><td>×</td></tr>
+          <tr class="highlight-row"><td><strong>ObjectGS (Ours)</strong></td><td><strong><span class="ja-only">最高</span><span class="en-only">Best</span></strong></td><td><strong>One-Hot ID (<span class="ja-only">分類損失</span><span class="en-only">CE loss</span>)</strong></td><td><strong>○</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- 主な貢献 -->
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">オブジェクトアウェアなアンカー初期化</span><span class="en-only">Object-Aware Anchor Initialization</span></strong>
+          <p class="ja-only">2Dセグメンテーションで各画素にオブジェクトIDを付与し、多数決戦略で3D点群にラベルを伝播。オブジェクト単位でアンカーを初期化する。</p>
+          <p class="en-only">Assign object IDs to pixels via 2D segmentation, propagate labels to 3D point clouds via majority voting, and initialize anchors per object.</p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">離散的Gaussianセマンティクスモデリング</span><span class="en-only">Discrete Gaussian Semantic Modeling</span></strong>
+          <p class="ja-only">One-Hot ID符号化 $\mathbf{E}_i \in \{0,1\}^N$ により連続特徴量の曖昧性問題を根本解決。分類損失（cross-entropy）で最適化する。</p>
+          <p class="en-only">One-hot ID encoding $\mathbf{E}_i \in \{0,1\}^N$ fundamentally eliminates ambiguity. Optimized with cross-entropy loss instead of L1.</p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">オクルージョン対応セマンティックレンダリング</span><span class="en-only">Occlusion-Aware Semantic Rendering</span></strong>
+          <p class="ja-only">独立レンダリングではなくシーンレベルで一度にセマンティックをレンダリングするため、隠れたオブジェクトでも正確なセグメンテーションが可能。</p>
+          <p class="en-only">Rendering semantics at the scene level (not per-object) makes the system inherently occlusion-aware, handling occluded objects correctly.</p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">可変長フィーチャーラスタライザー</span><span class="en-only">Variable-Length Feature Rasterizer</span></strong>
+          <p class="ja-only">シーン内オブジェクト数 $N$ に応じてGaussian属性の次元数を $N+3$ に動的拡張するCUDA実装。効率的なセマンティックレンダリングを実現。</p>
+          <p class="en-only">CUDA implementation that dynamically extends Gaussian attribute dimensions to $N+3$ based on scene object count, enabling efficient semantic rendering.</p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">5</div>
+        <div>
+          <strong><span class="ja-only">多機能なシーン理解</span><span class="en-only">Versatile Scene Understanding</span></strong>
+          <p class="ja-only">単一フレームワークでopen-vocabulary segmentation・パノプティックセグメンテーション・3Dオブジェクトクエリー・メッシュ抽出・シーン編集に対応。</p>
+          <p class="en-only">A single framework supporting open-vocabulary segmentation, panoptic segmentation, 3D object queries, mesh extraction, and scene editing.</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<!-- 提案手法 -->
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Proposed Method</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="Overall architecture of ObjectGS">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図3.</span><span class="en-only">Figure 3.</span></strong>
+        <span class="ja-only"> ObjectGSの全体アーキテクチャ。2Dセグメンテーションでオブジェクトを識別し3Dに伝播、オブジェクトアウェアなアンカーでNeural Gaussianを生成、分類ベースのセマンティック制約でオブジェクトレベル・シーンレベル再構成を実現する。</span>
+        <span class="en-only"> ObjectGS overall architecture: 2D segmentation assigns object IDs and lifts them to 3D; object-aware anchors generate neural Gaussians; classification-based semantic constraints enable both object-level and scene-level reconstruction.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">3.1 オブジェクトID付与と3Dへの伝播</span><span class="en-only">3.1 Object ID Assignment and 3D Lifting</span></h3>
+    <div class="ja-only">
+      <p>SAM2などの2Dセグメンテーションモデルで各フレームの画素にオブジェクトIDを付与する。
+      SfMで得られた3D点群の各点を可視フレームに投影してIDを収集し、<strong>多数決戦略</strong>で最終的なIDを決定する：</p>
+    </div>
+    <div class="en-only">
+      <p>A 2D segmentation model (e.g., SAM2) assigns object IDs to pixels in each frame. Each 3D point from SfM is projected onto visible frames, and the final object ID is determined by <strong>majority voting</strong>:</p>
+    </div>
+    <div class="math-block">
+      $$\text{ID}_{3D}(p) = \arg\max_{i} \sum_{\text{frame}} \mathbb{1}(\text{ID}_{2D}(\pi(p)) = i)$$
+    </div>
+
+    <h3><span class="ja-only">3.2 One-Hot ID符号化とセマンティックレンダリング</span><span class="en-only">3.2 One-Hot ID Encoding and Semantic Rendering</span></h3>
+    <div class="ja-only">
+      <p>各Gaussianにオブジェクト $i$ のOne-Hot符号化を付与する：
+      $$\mathbf{E}_i = [0,\ldots,\underbrace{1}_{i},\ldots,0]$$
+      アルファブレンディング時に各画素の分類確率ベクトルを計算する：</p>
+    </div>
+    <div class="en-only">
+      <p>Each Gaussian is assigned the one-hot encoding for its object $i$:
+      $$\mathbf{E}_i = [0,\ldots,\underbrace{1}_{i},\ldots,0]$$
+      During rendering, the classification probability vector per pixel is computed as:</p>
+    </div>
+    <div class="math-block">
+      $$\mathbf{P}(\mathbf{x}) = \sum_{k} \alpha_k \cdot T_k \cdot \mathbf{E}_{i_k}$$
+    </div>
+    <div class="ja-only"><p>予測オブジェクトIDは $\text{ID}(\mathbf{x}) = \arg\max_i (P_i(\mathbf{x}))$ で求まり、交差エントロピー損失で最適化する：</p></div>
+    <div class="en-only"><p>Predicted object ID: $\text{ID}(\mathbf{x}) = \arg\max_i (P_i(\mathbf{x}))$, optimized with cross-entropy loss:</p></div>
+    <div class="math-block">
+      $$\mathcal{L}_{\text{semantic}} = -\sum_{\mathbf{x}} \sum_{i=1}^{n} \mathbb{1}(\text{ID}'(\mathbf{x}) = i) \cdot \log(P_i(\mathbf{x}))$$
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="Occlusion handling comparison">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図4.</span><span class="en-only">Figure 4.</span></strong>
+        <span class="ja-only"> 2Dセグメンテーション手法ではオクルージョンしたオブジェクトを独立レンダリングで監督できないが、ObjectGSはシーンレベルのセマンティックレンダリングにより正確に対応する。</span>
+        <span class="en-only"> 2D segmentation methods cannot supervise occluded objects via independent rendering, but ObjectGS handles this correctly through scene-level semantic rendering.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-07.png" alt="Semantic modeling method comparison on 3D object query">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図7.</span><span class="en-only">Figure 7.</span></strong>
+        <span class="ja-only"> セマンティックモデリング手法の比較。Learnable Gaussian semanticsは境界が曖昧、独立制約ではオクルージョン下で失敗するが、提案のOne-Hot IDは両問題を克服する。</span>
+        <span class="en-only"> Comparison of semantic modeling methods. Learnable semantics produce fuzzy boundaries; independence constraints fail under occlusion. Proposed one-hot ID encoding overcomes both problems.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">3.3 総合学習損失</span><span class="en-only">3.3 Training Objective</span></h3>
+    <div class="math-block">
+      $$\mathcal{L} = \mathcal{L}_1 + \lambda_{\text{SSIM}} \mathcal{L}_{\text{SSIM}} + \lambda_{\text{vol}} \mathcal{L}_{\text{vol}} + \lambda_{\text{semantic}} \mathcal{L}_{\text{semantic}}$$
+    </div>
+  </section>
+</div>
+
+<!-- 実験結果 -->
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <h3>Open-Vocabulary Segmentation (LERF-Mask)</h3>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>figurines mIoU</th>
+            <th>ramen mIoU</th>
+            <th>teatime mIoU</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>DEVA</td><td>46.2</td><td>56.8</td><td>54.3</td></tr>
+          <tr><td>LERF</td><td>33.5</td><td>28.3</td><td>49.7</td></tr>
+          <tr><td>LangSplat</td><td>52.8</td><td>50.4</td><td>69.5</td></tr>
+          <tr><td>Gaussian Grouping</td><td>69.7</td><td>77.0</td><td>71.7</td></tr>
+          <tr><td>Gaga</td><td>90.7</td><td>64.1</td><td>69.3</td></tr>
+          <tr class="highlight-row"><td><strong>ObjectGS (Ours)</strong></td><td><strong>88.2</strong></td><td><strong>88.0</strong></td><td><strong>88.9</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="Qualitative comparison of open-vocabulary segmentation">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図5.</span><span class="en-only">Figure 5.</span></strong>
+        <span class="ja-only"> Open-vocabularyセグメンテーションと3Dオブジェクトクエリーの定性的比較。提案手法は多視点一貫なインスタンスセグメンテーションと精確な3D境界を達成する。</span>
+        <span class="en-only"> Qualitative comparison of open-vocabulary segmentation and 3D object queries. ObjectGS achieves multi-view consistent instance segmentation with precise 3D boundaries.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">パノプティックセグメンテーション</span><span class="en-only">Panoptic Segmentation</span></h3>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Dataset</th>
+            <th>PSNR ↑</th>
+            <th>SSIM ↑</th>
+            <th>LPIPS ↓</th>
+            <th>IoU ↑</th>
+            <th>Dice ↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Gaussian Grouping</td><td>Replica</td><td>39.52</td><td>0.9785</td><td>0.0548</td><td>83.36</td><td>91.84</td></tr>
+          <tr class="highlight-row"><td><strong>ObjectGS (Ours)</strong></td><td>Replica</td><td><strong>40.26</strong></td><td><strong>0.9842</strong></td><td><strong>0.0280</strong></td><td><strong>88.39</strong></td><td><strong>92.39</strong></td></tr>
+          <tr><td>Gaussian Grouping</td><td>Scannet++</td><td>28.35</td><td>0.9296</td><td>0.1641</td><td>89.82</td><td>92.91</td></tr>
+          <tr class="highlight-row"><td><strong>ObjectGS (Ours)</strong></td><td>Scannet++</td><td><strong>30.24</strong></td><td><strong>0.9327</strong></td><td><strong>0.1488</strong></td><td><strong>95.38</strong></td><td><strong>97.48</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-11.png" alt="3D panoptic segmentation on Replica">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図11.</span><span class="en-only">Figure 11.</span></strong>
+        <span class="ja-only"> Replicaデータセット上での3Dパノプティックセグメンテーションの定性的比較。</span>
+        <span class="en-only"> Qualitative comparison of 3D panoptic segmentation on the Replica dataset.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-08.png" alt="Ablation on point cloud label initialization">
+      <div class="figure-caption">
+        <strong><span class="ja-only">図8.</span><span class="en-only">Figure 8.</span></strong>
+        <span class="ja-only"> 点群ラベル初期化戦略のアブレーション。多数決戦略は前景で堅牢、確率ベース・対応ベース戦略は背景で優れる。</span>
+        <span class="en-only"> Ablation on point cloud label initialization strategies. Majority voting is robust in foreground regions; probability-based and correspondence-based strategies are stronger in background regions.</span>
+      </div>
+    </div>
+
+    <div class="callout result">
+      <span class="ja-only"><strong>主な結果：</strong> ObjectGSはReplicaとScannet++でGaussian Groupingを全指標で上回る。Scannet++ IoUは89.82→95.38（+5.56pt）、3DインスタンスRecallは66.5→86.1（+19.6pt）と大幅改善。</span>
+      <span class="en-only"><strong>Key results:</strong> ObjectGS outperforms Gaussian Grouping on all metrics for both Replica and Scannet++. Scannet++ IoU improves 89.82→95.38 (+5.56pt); 3D instance Recall improves 66.5→86.1 (+19.6pt).</span>
+    </div>
+  </section>
+</div>
+
+<!-- まとめ -->
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="solution-grid">
+      <div class="solution-card">
+        <h4><span class="ja-only">離散的セマンティクス</span><span class="en-only">Discrete Semantics</span></h4>
+        <p class="ja-only">One-Hot ID符号化により連続特徴量の曖昧性問題を根本解決。分類損失で安定最適化。</p>
+        <p class="en-only">One-hot ID encoding fundamentally eliminates ambiguity. Stable optimization via cross-entropy loss.</p>
+      </div>
+      <div class="solution-card">
+        <h4><span class="ja-only">オクルージョン対応</span><span class="en-only">Occlusion-Aware</span></h4>
+        <p class="ja-only">シーンレベルのセマンティックレンダリングにより、隠れたオブジェクトでも正確なセグメンテーションが可能。</p>
+        <p class="en-only">Scene-level semantic rendering correctly handles occluded objects without extra engineering.</p>
+      </div>
+      <div class="solution-card">
+        <h4><span class="ja-only">再構成品質の維持</span><span class="en-only">Quality Preserved</span></h4>
+        <p class="ja-only">オブジェクトアウェアなアンカー初期化により、セマンティクスを加えても3DGSの再構成能力を向上。</p>
+        <p class="en-only">Object-aware anchor initialization improves reconstruction quality even while adding semantics.</p>
+      </div>
+      <div class="solution-card">
+        <h4><span class="ja-only">多機能な応用</span><span class="en-only">Versatile Applications</span></h4>
+        <p class="ja-only">単一フレームワークでopen-vocabulary・パノプティック・3Dクエリー・メッシュ・編集に対応。</p>
+        <p class="en-only">One framework for open-vocabulary segmentation, panoptic segmentation, 3D queries, mesh extraction, and scene editing.</p>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">今後の課題</span><span class="en-only">Limitations &amp; Future Work</span></h3>
+    <ul>
+      <li class="ja-only">大規模シーンにおけるオブジェクト数スケーラビリティ（One-Hot次元の増大）</li>
+      <li class="en-only">Scalability to large scenes with many objects (growing one-hot dimension)</li>
+      <li class="ja-only">動的シーンへの拡張（時間軸方向のオブジェクトID追跡）</li>
+      <li class="en-only">Extension to dynamic scenes with temporal object ID tracking</li>
+      <li class="ja-only">2Dセグメンテーションの精度依存性の低減</li>
+      <li class="en-only">Reducing dependency on 2D segmentation quality</li>
+    </ul>
+
+    <div class="callout key">
+      <span class="ja-only"><strong>論文・著者：</strong> arXiv:2507.15454 ／ Ruijie Zhu, Yichi Chen, Huajian Huang, Shuhan Shen（中国科学技術大学 / 上海AI Lab / 香港中文大学 / 香港大学）</span>
+      <span class="en-only"><strong>Paper &amp; Authors:</strong> arXiv:2507.15454 · Ruijie Zhu, Yichi Chen, Huajian Huang, Shuhan Shen (USTC / Shanghai AI Lab / CUHK / HKU)</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

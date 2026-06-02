@@ -1,0 +1,68 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1 : Comparison with previous video reasoning methods and VisionCoach . VisionCoach leverages visual-prompt guided RL with self-distillation to internalize improved spatio-temporal grounding behaviors induced by visual guidance.\nDuring inference, it maintains a single forward-pass reasoning while achieving enhanced grounding performance."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2 : Detailed Architecture of VisionCoach . We introduce VisionCoach , a visual-prompt-guided RL framework for training a spatio-temporally grounded reasoner ( Section ˜ 3.2 ).\nThe framework includes Visual Prompt Selector ( VP-Selector ) that predicts optimal visual prompts ( Section ˜ 3.3 ),\nand object-aware spatial grounding rewards that enforce object identity consistency and multiple predicted bounding boxes ( Section ˜ 3.4 )."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3 : Grounding effect on answering."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png",
+      "fig-05.png",
+      "fig-06.png"
+    ],
+    "caption": "Figure 4 : More analysis of VisionCoach . We provide analysis including (a) statistics of visual prompting, (b) inference latency, and (c) the effect of visual prompting on spatial grounding reward."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-07.png"
+    ],
+    "caption": "Figure 5 : Spatio-temporal attention map. Visual prompting (VP) improves grounding in both temporal and spatial dimensions. The green box indicates the key frame, while the red box highlights the corresponding spatial region.\nTemporally, VP increases attention on the correct key frame containing the cowboy.\nSpatially, VP concentrates attention on the region corresponding to the queried visual attributes (e.g., the cowboy wearing specific clothing), while suppressing irrelevant regions."
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-08.png"
+    ],
+    "caption": "Figure 6 : VP-Selector training data generation pipeline. Given a video-question pair, we construct multiple visual prompting candidates, generate grounded reasoning with proxy reasoners, and derive pseudo-labels for selecting the most effective visual prompt."
+  },
+  {
+    "num": 9,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-09.png"
+    ],
+    "caption": "Figure 7 : Distribution selected visual prompting of VP-Selector training datasets."
+  },
+  {
+    "num": 10,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-10.png"
+    ],
+    "caption": "Figure 8 : Comparison of grounding with Open-o3-video and VisionCoach ."
+  }
+]

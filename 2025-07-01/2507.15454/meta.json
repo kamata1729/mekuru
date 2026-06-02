@@ -1,0 +1,18 @@
+{
+  "id": "2507.15454",
+  "title": "ObjectGS: Object-Aware 3D Gaussian Splatting for Scene Understanding",
+  "subtitle_ja": "オブジェクトIDに基づく離散的セマンティクス符号化により、3DGSの再構成とシーン理解を同時に実現",
+  "subtitle_en": "One-hot object ID encoding for discrete Gaussian semantics — unified reconstruction and scene understanding.",
+  "date": "2025-07-01",
+  "date_ja": "2025年7月",
+  "date_en": "Jul 2025",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["3D Gaussian Splatting", "Scene Understanding", "Panoptic Segmentation", "Open-Vocabulary Segmentation", "Object-Aware", "Neural Rendering", "セグメンテーション"],
+  "card_tags": [
+    {"label": "3D Gaussian Splatting"},
+    {"label": "Scene Understanding", "type": "alt"},
+    {"label": "Panoptic Seg", "type": "alt"},
+    {"label": "Object-Aware", "type": "neutral"}
+  ],
+  "search_extra": "ObjectGS オブジェクトID One-Hot ID符号化 離散的セマンティクス 再構成 object aware"
+}

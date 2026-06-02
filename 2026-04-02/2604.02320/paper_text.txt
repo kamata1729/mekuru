@@ -1,0 +1,3381 @@
+Large-scale Codec Avatars:
+The Unreasonable Effectiveness of Large-scale Avatar Pretraining
+Junxuan Li
+∗
+,
+Rawal Khirodkar
+∗
+,
+Chengan He,
+Zhongshi Jiang,
+Giljoo Nam,
+Lingchen Yang,
+Jihyun Lee,
+Egor Zakharov,
+Zhaoen Su,
+Rinat Abdrashitov,
+Yuan Dong,
+Julieta Martinez,
+Kai Li,
+Qingyang Tan,
+Takaaki Shiratori,
+Matthew Hu,
+Peihong Guo,
+Xuhua Huang,
+Ariyan Zarei,
+Marco Pesavento,
+Yichen Xu,
+He Wen,
+Teng Deng,
+Wyatt Borsos,
+Anjali Thakrar,
+Jean-Charles Bazin,
+Carsten Stoll,
+Ginés Hidalgo,
+James Booth,
+Lucy Wang,
+Xiaowen Ma,
+Yu Rong,
+Sairanjith Thalanki,
+Chen Cao,
+Christian Häne,
+Abhishek Kar,
+Sofien Bouaziz,
+Jason Saragih,
+Yaser Sheikh,
+Shunsuke Saito
+†
+Codec Avatars Lab, Meta
+https://junxuan-li.github.io/lca
+Abstract
+High-quality 3D avatar modeling faces a critical trade-off between fidelity and generalization. On the one hand, multi-view studio data enables high-fidelity modeling of humans with precise control over expressions and poses, but it struggles to generalize to real-world data due to limited scale and the domain gap between the studio environment and the real world. On the other hand, recent large-scale avatar models trained on millions of in-the-wild samples show promise for generalization across a wide range of identities, yet the resulting avatars are often of low-quality due to inherent 3D ambiguities. To address this, we present Large-Scale Codec Avatars (LCA), a high-fidelity, full-body 3D avatar model that generalizes to world-scale populations in a feedforward manner, enabling efficient inference. Inspired by the success of large language models and vision foundation models, we present, for the first time, a pre/post-training paradigm for 3D avatar modeling at scale: we pretrain on 1M in-the-wild videos to learn broad priors over appearance and geometry, then post-train on high-quality curated data to enhance expressivity and fidelity. LCA generalizes across hair styles, clothing, and demographics while providing precise, fine-grained facial expressions and finger-level articulation control, with strong identity preservation. Notably, we observe emergent generalization to relightability and loose garment support to unconstrained inputs, and zero-shot robustness to stylized imagery, despite the absence of direct supervision.
+0
+0
+footnotetext:
+∗
+Core contributors
+†
+Project lead
+1
+Introduction
+Photorealistic human avatars
+[
+66
+,
+53
+,
+49
+,
+75
+,
+36
+,
+35
+,
+77
+]
+present the opportunity to transform how humans communicate
+[
+72
+]
+, but broad adoption requires systems that work robustly for everyone. We present an approach that, given a handful of images of a subject, produces an identity-preserving 3D avatar that can be accurately driven by subtle facial expressions, full-body motion, and fine-grained hand poses. Achieving this goal requires preserving two key properties that trade-off against each other:
+(1)
+generalization
+across clothing, hairstyles, accessories, demographics, and environments, and (2)
+fidelity
+preserving precise motion and 3D consistent authenticity.
+Together, these properties are necessary for enabling a true communication service for everyone, as identity must be preserved no matter whom you interact with and the signal embedded in behavior and appearance must be preserved no matter what they do.
+Most existing approaches trade generalization and fidelity against each other. One line of work uses
+high-quality studio data
+, with the number of identities typically in the thousands at most
+[
+10
+,
+53
+,
+70
+,
+35
+,
+39
+,
+22
+]
+, as they use expensive optimization pipelines for personalization. These systems deliver authentic and expressive avatars but they generalize poorly beyond the captured domains. Another line trains on diverse corpora
+[
+50
+,
+51
+,
+25
+]
+from
+in-the-wild data
+. These models generalize more broadly in a feedforward manner but often produce distortions from unobserved views, blur in body parts, and limited expressivity.
+Recently, large-scale pre/post-training has achieved remarkable success in resolving the aforementioned trade-off in language modeling
+[
+1
+,
+62
+,
+60
+]
+, vision models
+[
+56
+,
+6
+,
+32
+]
+and video generation
+[
+63
+,
+4
+,
+34
+]
+. Pretraining learns broad priors for generalization from million-to-billion-scale training data, and the model is post-trained with high-quality curated data to align the learned representation with a target task. Inspired by the success in adjacent domains, we present Large-scale Codec Avatars (LCA), a pre/post-train framework for human avatar creation. LCA first
+pre-trains
+on millions of in-the-wild videos to learn human priors over appearance and geometry for generalization.
+It then
+post-trains
+on high-resolution, multi-view studio captures
+[
+42
+]
+spanning thousands of identities to specialize for precise control and photorealism. We show, for the first time, that this two-stage approach at scale breaks the generalization-fidelity trade-off, yielding avatars that are fully expressive, identity-preserving, and robustly generated under real-world conditions.
+LABEL:figure:teaser
+qualitatively compares the two stages: the pretrained model generalizes across ethnicity, clothing, and hairstyles, but exhibits muted expressions with distorted 3D shapes, whereas the post-training produces more expressive facial animation with faithful 3D structure while preserving the identity.
+Extending the pre/post-training paradigm to human avatar modeling poses a unique challenge: the architecture needs to be scalable, expressive, and efficient. To unify training with studio and in-the-wild data, we adopt a scalable architecture that implicitly associates one or more reference images of a subject with animatable 3D Gaussians
+[
+50
+]
+. Unlike prior methods based on studio data
+[
+35
+,
+22
+]
+, our approach does not require high-quality conditioning data, such as geometry and texture maps, allowing seamless support of pre/post-training. To capture full-body expressivity, LCA uses a two-branch design: one outputs canonical appearance and geometry, and the other decodes correctives to the canonical output driven by body/hand poses of an expressive body model
+[
+47
+]
+and facial expression latent codes learned in a self-supervised manner similar to
+[
+69
+]
+.
+Specifically, we form two token streams: image tokens from off-the-shelf visual extractors
+[
+32
+]
+and geometric tokens from a template body mesh in a canonical pose. A large transformer
+[
+54
+]
+backbone fuses these tokens. To support a variable number of input images, we adopt a hybrid attention scheme that alternates global attention over all tokens with per-image self-attention blocks
+[
+64
+]
+. A canonical MLP branch decodes the output tokens into per-Gaussian canonical attributes (center, rotation, scale, opacity, and color). A corrective MLP branch predicts per-Gaussian attribute offsets conditioned on the output tokens and the driving signals.
+The attributes with correctives are transformed to the target pose via linear blend skinning (LBS), and then rendered with differentiable 3D Gaussian splatting
+[
+31
+]
+.
+The most remarkable characteristic of LCA is its strong generalizability. LCA faithfully reconstructs clothing, hairstyles, and accessories that do not exist in the post-training data (
+e.g
+.
+, eyewear, headwear).
+We also show that LCA can easily incorporate additional features such as loose-garment handling and relighting
+[
+66
+]
+while retaining its generalizability to unconstrained inputs by only modifying the post-training stage. Moreover, LCA generalizes to stylized or fictional characters despite explicitly filtering them out from both pre/post-training.
+Our experiments show that LCA sets a new state-of-the-art in avatar modeling and faithfully captures subtle facial expressions and whole-body motion, including finger-level articulation. Finally, its modular design enables avatar creation in seconds and real-time animation: the pose-dependent residual head is lightweight and runs per frame, while the transformer inference is executed only once during generation.
+In summary, our contributions are as follows:
+•
+We are the first to show that million-scale pre/post-training simultaneously yields broad generalization with high-fidelity outputs for animatable avatar creation.
+•
+We propose a new architecture that supports flexible identity conditioning while supporting faithful facial and whole-body animation.
+•
+Our core design is versatile and efficient: LCA extends to additional features, including loose garment handling and relighting, with minimal modifications, and the avatars can be animated in real-time.
+2
+Related Work
+Studio-Based 3D Avatars.
+3D human avatar modeling has been actively studied over the past decades
+[
+65
+]
+, and the data available for avatar creation has been a key factor affecting the fidelity of the resulting avatars. The line of work achieving the highest quality typically relies on multi-view studio data captured in calibrated, highly controlled environments
+[
+58
+,
+2
+,
+42
+,
+49
+,
+3
+,
+12
+,
+75
+,
+36
+,
+35
+,
+37
+,
+77
+,
+41
+,
+53
+]
+. Such setups provide dense observations of the identity across diverse viewpoints, appearances, and motions, enabling the effective learning of 3D avatar representations (e.g., NeRF
+[
+43
+,
+48
+,
+19
+]
+, 3DGS
+[
+49
+,
+53
+,
+49
+]
+) to achieve high authenticity and expressiveness. Relightability is another core capability that can be effectively learned in studio settings equipped with light stages
+[
+23
+,
+5
+,
+71
+,
+53
+,
+24
+,
+35
+,
+66
+]
+, which are essential for achieving photorealistic appearance under varying illumination. Despite their remarkable quality, acquiring calibrated multi-view captures is impractical for users, and these methods often perform poorly when directly generalized to in-the-wild inputs due to domain gap.
+In-the-Wild 3D Avatars.
+Unlike studio-based avatars, approaches that create avatars from in-the-wild (ITW) data reflect more practical real-world scenarios. Most existing methods either (1) learn a feedforward 3D avatar reconstruction model from large-scale, casually captured images or videos
+[
+50
+,
+76
+,
+67
+]
+, or (2) optimize 3D avatar representations directly from ITW captures
+[
+44
+,
+28
+,
+20
+,
+55
+,
+29
+]
+.
+However, the avatar creation problem in this setting remains highly under-constrained for achieving high
+3D
+fidelity, as ITW captures typically provide only sparse and monocular observations.
+To mitigate this, recent methods attempt to reduce the 3D ambiguity by (1) leveraging image generative models to augment ITW observations
+[
+67
+,
+55
+]
+, or (2) learning a universal prior model additionally trained on multi-view data
+[
+35
+,
+22
+]
+. Nevertheless, these approaches still require expensive test-time fine-tuning on ITW captures to achieve reasonable quality – falling short of the fidelity and authenticity attained by avatars created from studio-captured data. In summary, studio-based avatars achieve high fidelity but lack generalizability, whereas in-the-wild avatars exhibit the opposite trade-off. To bridge this gap, we incorporate pre/post-training for 3D avatar modeling that jointly leverages the advantages of both data regimes.
+Large-Scale Pre/Post-Training.
+Beyond the 3D avatar domain, recent large language models (LLMs)
+[
+61
+,
+15
+,
+59
+,
+1
+,
+62
+,
+60
+,
+27
+,
+7
+]
+and image or video generative models
+[
+63
+,
+4
+,
+34
+,
+8
+]
+have demonstrated remarkable performance, achieving both high fidelity and strong generalization. This success largely stems from a two-stage learning paradigm comprising
+pretraining
+and
+post-training
+. In the
+pretraining stage
+, models are trained on massive, diverse datasets to learn comprehensive inductive priors without focusing on specific downstream objectives. While this stage provides robust generalization, it often yields suboptimal fidelity due to noisy, heterogeneous data. In the subsequent
+post-training stage
+, the model is fine-tuned on smaller, high-quality data to enhance fidelity, alignment, and controllability. For example, recent LLMs
+[
+61
+,
+15
+,
+59
+,
+1
+,
+62
+,
+60
+,
+27
+,
+7
+]
+are pre-trained on trillions of internet-scale text tokens and then post-trained to align with human preferences (e.g., RLHF
+[
+45
+]
+, DPO
+[
+52
+]
+). Similarly, modern image and video generative models
+[
+63
+,
+4
+,
+34
+,
+8
+]
+are first pre-trained on large-scale visual data and later post-trained for higher fidelity or controllability
+[
+13
+,
+26
+,
+33
+]
+.
+Despite its demonstrated effectiveness in other domains, large-scale pre- and post-training have not yet been explored for 3D avatar modeling—a direction we argue is crucial for achieving fidelity and generalization.
+Figure 2
+:
+(
+Left
+)
+Overview.
+Given multiple images of a subject, we extract
+image tokens
+from full-body images and face crops, and
+geometric tokens
+from a template mesh. The LCA encoder alternates image-only, geometry-only, and multimodal attention to fuse information across streams. Our decoders, canonical and pose-dependent, predict Gaussian attributes, which are skinned via linear blend skinning (LBS) and rendered to novel views. Training uses photometric reconstruction losses. (
+Right
+)
+Pretraining vs. Post-Training.
+LCA pretrains on large-scale, unconstrained monocular videos of single subjects with mixed (mid/low) quality, then post-trains on high-quality, multi-view studio captures. Pretraining drives broad generalization whereas post-training improves fidelity and 3D completeness.
+3
+Large-scale Codec Avatars
+In this section, we detail the architecture (
+Section
+3.1
+), objective (
+Section
+3.2
+), data preparation and pre/post-training setup(
+Section
+3.3
+), and feature extensions (
+Section
+3.4
+).
+3.1
+Architecture
+Tokenization.
+Given
+N
+N
+images of the full-body
+𝐈
+i
+body
+=
+{
+𝐈
+i
+∈
+ℝ
+H
+×
+W
+×
+3
+}
+i
+=
+1
+N
+\mathbf{I}_{i}^{\text{body}}=\{\mathbf{I}_{i}\in\mathbb{R}^{H\times W\times 3}\}_{i=1}^{N}
+and face close-up
+𝐈
+i
+face
+\mathbf{I}_{i}^{\text{face}}
+,
+we compute their image features with Sapiens
+[
+32
+]
+, denoted
+ℰ
+sap
+\mathcal{E}_{\mathrm{sap}}
+, and mapped to a
+D
+D
+-dimensional token space by a shared single-layer MLP
+ℱ
+proj
+\mathcal{F}_{\mathrm{proj}}
+:
+𝐓
+i
+body
+=
+ℱ
+proj
+​
+(
+ℰ
+sap
+​
+(
+𝐈
+i
+body
+)
+)
+,
+\displaystyle\mathbf{T}_{i}^{\text{body}}=\mathcal{F}_{\text{proj}}(\mathcal{E}_{\text{sap}}(\mathbf{I}_{i}^{\text{body}})),
+(1)
+𝐓
+i
+face
+=
+ℱ
+proj
+​
+(
+ℰ
+sap
+​
+(
+𝐈
+i
+face
+)
+)
+,
+\displaystyle\mathbf{T}_{i}^{\text{face}}=\mathcal{F}_{\text{proj}}(\mathcal{E}_{\text{sap}}(\mathbf{I}_{i}^{\text{face}})),
+(2)
+where
+𝐓
+i
+body
+,
+𝐓
+i
+face
+∈
+ℝ
+P
+×
+D
+\mathbf{T}_{i}^{\text{body}},\mathbf{T}_{i}^{\text{face}}\in\mathbb{R}^{P\times D}
+with
+P
+P
+denoting the number of patches. In addition, we sample
+G
+G
+anchor points from a template 3D human mesh with positions
+𝐗
+∈
+ℝ
+G
+×
+3
+\mathbf{X}\in\mathbb{R}^{G\times 3}
+, following LHM
+[
+50
+]
+. These are encoded by a positional encoder
+ℱ
+PE
+{\mathcal{F}}_{\text{PE}}
+and projected to the same hidden dimension via
+ℱ
+proj-gs
+\mathcal{F}_{\text{proj-gs}}
+to give
+𝐓
+gs
+∈
+ℝ
+G
+×
+D
+\mathbf{T}^{\text{gs}}\in\mathbb{R}^{G\times D}
+:
+𝐓
+gs
+=
+ℱ
+proj-gs
+​
+(
+ℱ
+PE
+​
+(
+𝐗
+)
+)
+.
+\displaystyle\mathbf{T}^{\text{gs}}=\mathcal{F}_{\text{proj-gs}}(\mathcal{F}_{\text{PE}}(\mathbf{X})).
+(3)
+Together, these form two token streams: (i) image tokens
+{
+𝐓
+i
+body
+,
+𝐓
+i
+face
+}
+i
+=
+1
+N
+\{\mathbf{T}_{i}^{\text{body}},\mathbf{T}_{i}^{\text{face}}\}_{i=1}^{N}
+and (ii) geometric tokens
+𝐓
+gs
+\mathbf{T}^{\text{gs}}
+.
+Transformer.
+To efficiently share information across the two token streams, each LCA encoder layer consists of three stages: (i) image attention—self-attention among the image tokens (ii) geometric attention—self-attention among the geometric tokens and (iii) multimodal attention—self-attention over the concatenated image and geometric tokens to fuse body, face, and geometric cues. For each view
+i
+i
+,
+𝐓
+i
+body
+=
+𝒜
+image
+​
+(
+𝐓
+i
+body
+)
+,
+\displaystyle\mathbf{T}^{\text{body}}_{i}=\mathcal{A}_{\text{image}}(\mathbf{T}^{\text{body}}_{i}),
+(4)
+𝐓
+i
+face
+=
+𝒜
+image
+​
+(
+𝐓
+i
+face
+)
+,
+\displaystyle\mathbf{T}^{\text{face}}_{i}=\mathcal{A}_{\text{image}}(\mathbf{T}^{\text{face}}_{i}),
+(5)
+where
+𝒜
+image
+\mathcal{A}_{\text{image}}
+applies self-attention to the image tokens independently, together with standard operations such as LayerNorm
+[
+68
+]
+, residual connections, and MLPs. Similarly, we apply geometric attention using
+𝒜
+geometry
+\mathcal{A}_{\text{geometry}}
+on
+𝐓
+gs
+=
+𝒜
+geometry
+​
+(
+𝐓
+gs
+)
+.
+\displaystyle\mathbf{T}^{\text{gs}}=\mathcal{A}_{\text{geometry}}(\mathbf{T}^{\text{gs}}).
+(6)
+We then concatenate per-view outputs,
+𝐓
+body
+=
+[
+𝐓
+1
+body
+,
+…
+,
+𝐓
+N
+body
+]
+\mathbf{T}^{\text{body}}=\big[\mathbf{T}^{\text{body}}_{1},\ldots,\mathbf{T}^{\text{body}}_{N}\big]
+,
+𝐓
+face
+=
+[
+𝐓
+1
+face
+,
+…
+,
+𝐓
+N
+face
+]
+\mathbf{T}^{\text{face}}=\big[\mathbf{T}^{\text{face}}_{1},\ldots,\mathbf{T}^{\text{face}}_{N}\big]
+and perform the multimodal attention using
+𝒜
+multimodal
+\mathcal{A}_{\text{multimodal}}
+,
+𝐓
+gs
+,
+𝐓
+body
+,
+𝐓
+face
+=
+𝒜
+multimodal
+​
+(
+𝐓
+gs
+,
+𝐓
+body
+,
+𝐓
+face
+)
+.
+\displaystyle\mathbf{T}^{\text{gs}},\mathbf{T}^{\text{body}},\mathbf{T}^{\text{face}}=\mathcal{A}_{\text{multimodal}}(\mathbf{T}^{\text{gs}},\mathbf{T}^{\text{body}},\mathbf{T}^{\text{face}}).
+(7)
+𝒜
+multimodal
+\mathcal{A}_{\text{multimodal}}
+architecturally resembles the body–face MMDiT
+[
+16
+]
+block of LHM
+[
+50
+]
+, which uses masked attention so that only face geometric tokens attend to face image tokens. Together
+𝒜
+image
+,
+𝒜
+geometry
+,
+𝒜
+multimodal
+\mathcal{A}_{\text{image}},\mathcal{A}_{\text{geometry}},\mathcal{A}_{\text{multimodal}}
+operations constitute a single layer among the
+L
+L
+layers of our encoder. This design supports an arbitrary number of input views
+[
+64
+]
+and enables bidirectional information exchange between image and geometric tokens.
+Gaussian Decoder.
+We decode the geometric tokens into 3D Gaussian attributes – position, rotation, scale, opacity, and color. Our decoder has two heads: a canonical head to capture static features, and a pose-dependent head to model pose-driven effects such as facial expressions, eye gaze, hand pose and clothing deformations.
+Canonical:
+The encoded geometric tokens
+𝐓
+gs
+\mathbf{T}^{\text{gs}}
+are decoded into canonical 3D Gaussians using an MLP head
+ℋ
+cano
+\mathcal{H}_{\text{cano}}
+,
+𝒄
+,
+𝒑
+,
+𝒐
+,
+𝒒
+,
+𝒔
+=
+ℋ
+cano
+​
+(
+𝐓
+gs
+)
+,
+\displaystyle{\bm{c}},{\bm{p}},{\bm{o}},{\bm{q}},{\bm{s}}=\mathcal{H}_{\text{cano}}(\mathbf{T}^{\text{gs}}),
+(8)
+where
+𝒄
+∈
+ℝ
+k
+​
+G
+×
+3
+,
+𝒑
+∈
+ℝ
+k
+​
+G
+×
+3
+,
+𝒐
+∈
+ℝ
+k
+​
+G
+,
+𝒒
+∈
+ℝ
+k
+​
+G
+×
+4
+,
+𝒔
+∈
+ℝ
+k
+​
+G
+×
+3
+{\bm{c}}\in\mathbb{R}^{kG\times 3},{\bm{p}}\in\mathbb{R}^{kG\times 3},{\bm{o}}\in\mathbb{R}^{kG},{\bm{q}}\in\mathbb{R}^{kG\times 4},{\bm{s}}\in\mathbb{R}^{kG\times 3}
+denote the color, position, opacity, quaternion rotation, and scale of each 3D Gaussian, respectively. Note that
+k
+k
+is a Gaussian-to-token ratio: each geometric token is expanded into
+k
+k
+distinct Gaussians by
+ℋ
+cano
+\mathcal{H}_{\text{cano}}
+.
+Pose-Dependent:
+Given body pose
+[
+47
+]
+𝜽
+∈
+ℝ
+138
+\bm{\theta}\in\mathbb{R}^{138}
+, face expression code
+𝜺
+∈
+ℝ
+128
+\bm{\varepsilon}\in\mathbb{R}^{128}
+, and gaze direction
+𝝍
+∈
+ℝ
+6
+\bm{\psi}\in\mathbb{R}^{6}
+, we concatenate these driving signals with the geometric tokens
+𝐓
+gs
+\mathbf{T}^{\text{gs}}
+and pass them to an MLP head
+ℋ
+pose
+\mathcal{H}_{\text{pose}}
+to predict the pose- and expression-dependent deltas of the Gaussian attributes:
+Δ
+​
+𝒄
+,
+Δ
+​
+𝒑
+,
+Δ
+​
+𝒒
+,
+Δ
+​
+𝒔
+=
+ℋ
+pose
+​
+(
+𝑻
+gs
+,
+𝜽
+,
+𝜺
+,
+𝝍
+)
+.
+\displaystyle\Delta{\bm{c}},\Delta{\bm{p}},\Delta{\bm{q}},\Delta{\bm{s}}=\mathcal{H}_{\text{pose}}({\bm{T}}^{\text{gs}},\bm{\theta},\bm{\varepsilon},\bm{\psi}).
+(9)
+We apply these deltas to the canonical attributes
+(
+𝒄
+,
+𝒑
+,
+𝒐
+,
+𝒒
+,
+𝒔
+)
+({\bm{c}},{\bm{p}},{\bm{o}},{\bm{q}},{\bm{s}})
+to obtain pose- and expression-aware Gaussians, while keeping opacities
+𝒐
+{\bm{o}}
+fixed during animation to promote stability across poses and expressions.
+Figure
+2
+illustrates our LCA architecture overview.
+3.2
+Loss
+Our training objective combines a photometric rendering loss with Gaussian regularizations. We transform the canonical and pose-dependent Gaussian attributes to the target view using linear blend skinning (LBS) and render the canonical image
+𝑰
+^
+cano
+\hat{{\bm{I}}}_{\text{cano}}
+and the pose-dependent image
+𝑰
+^
+pose
+\hat{{\bm{I}}}_{\text{pose}}
+. We supervise both renderings with
+ℓ
+1
+\ell_{1}
+and LPIPS
+[
+74
+]
+loss,
+ℒ
+img
+​
+(
+𝑰
+,
+𝑰
+^
+)
+=
+ℒ
+ℓ
+1
+​
+(
+𝑰
+,
+𝑰
+^
+)
++
+ℒ
+LPIPS
+​
+(
+𝑰
+,
+𝑰
+^
+)
+.
+\displaystyle{\mathcal{L}}_{\text{img}}({\bm{I}},\hat{{\bm{I}}})={\mathcal{L}}_{\ell_{1}}({\bm{I}},\hat{{\bm{I}}})+{\mathcal{L}}_{\text{LPIPS}}({\bm{I}},\hat{{\bm{I}}}).
+(10)
+We regularize Gaussian positions
+𝒑
+{\bm{p}}
+and scales
+𝒔
+{\bm{s}}
+as,
+ℒ
+reg
+​
+(
+𝒑
+,
+𝒔
+)
+=
+ℒ
+ACAP
+​
+(
+𝒑
+)
++
+ℒ
+ASAP
+​
+(
+𝒔
+)
+,
+\displaystyle{\mathcal{L}}_{\text{reg}}({\bm{p}},{\bm{s}})={\mathcal{L}}_{\text{ACAP}}({\bm{p}})+{\mathcal{L}}_{\text{ASAP}}({\bm{s}}),
+(11)
+where
+ℒ
+ACAP
+{\mathcal{L}}_{\text{ACAP}}
+and
+ℒ
+ASAP
+{\mathcal{L}}_{\text{ASAP}}
+are position- and scale-regularizers
+[
+50
+]
+. The total loss per training sample is,
+ℒ
+=
+ℒ
+img
+​
+(
+𝑰
+,
+𝑰
+^
+cano
+)
++
+ℒ
+img
+​
+(
+𝑰
+,
+𝑰
+^
+pose
+)
++
+λ
+​
+ℒ
+reg
+​
+(
+𝒑
+,
+𝒔
+)
+,
+\displaystyle{\mathcal{L}}={\mathcal{L}}_{\text{img}}\big({\bm{I}},\hat{{\bm{I}}}_{\text{cano}}\big)+{\mathcal{L}}_{\text{img}}\big({\bm{I}},\hat{{\bm{I}}}_{\text{pose}}\big)+\lambda{\mathcal{L}}_{\text{reg}}({\bm{p}},{\bm{s}}),
+(12)
+where
+λ
+\lambda
+is the regularization weight. We observe that adding the photometric rendering loss explicitly against
+𝑰
+^
+cano
+\hat{{\bm{I}}}_{\text{cano}}
+leads to faster convergence.
+3.3
+Pretraining and Post-Training
+We use distinct data sources for LCA’s two-stage training. Fig.
+2
+(
+Right
+) contrasts the data sources used in each stage.
+Pretraining.
+We curated an in-the-wild dataset of 1 million monocular, human-centric videos. Each video contains a single subject and has a minimum diagonal resolution of
+256
+256
+pixels. In addition, we collect
+40
+,
+000
+40{,}000
+upper-body videos with diverse facial expressions, and full-body videos from
+∼
+1
+,
+000
+\sim\!1{,}000
+subjects performing a broad range of motions, captured from diverse viewpoints. During pretraining, both the encoder and decoder are randomly initialized and trained with a higher learning rate. This stage builds broad generalization to diverse inputs.
+Post-Training.
+We use the term
+post-training
+to refer to supervised fine-tuning on a small, high-quality dataset to improve avatar animatability and visual fidelity. We use a multi-view capture system
+[
+42
+]
+to record dynamic human performances. The setup uses
+200
+200
+calibrated, synchronized cameras capturing 4K images. Participants perform casual motions, yielding on average
+∼
+5
+,
+000
+\sim\!5{,}000
+frames per subject. In total, we collect recordings from
+2
+,
+737
+2{,}737
+participants for model training. During post-training, we start from the pretrained checkpoint and apply layer-wise learning-rate decay to preserve knowledge acquired during pretraining. Training on this high-quality multi-view data refines the model, improving 3D completeness and fine-grained details.
+3.4
+Post-Training Extensions
+LCA architecture is versatile and extends to multiple applications with minimal modifications in the post-training.
+Loose Garment Support.
+Methods that use predefined skinning weights often produce garment-splitting artifacts when animating loose garments (
+e.g
+.
+skirts)
+[
+50
+,
+51
+]
+. Nevertheless,
+we adopt such a conventional approach during pre-training for scalability. Specifically, given a predefined skinning weight field
+𝒲
+\mathcal{W}
+, we deform each Gaussian as
+𝒑
+^
+=
+LBS
+​
+(
+𝜽
+,
+𝒑
++
+Δ
+​
+𝒑
+;
+𝒲
+)
+.
+\displaystyle\hat{{\bm{p}}}=\text{LBS}(\bm{\theta},{\bm{p}}+\Delta{\bm{p}};\mathcal{W}).
+(13)
+Since such fixed skinning weights cannot account for the large variation introduced by clothed humans, we enable loose-garment support in post-training stage. Inspired by
+[
+57
+,
+14
+,
+46
+,
+21
+]
+, we introduce a two-level (coarse-to-fine) learnable deformation module. We define a set of intermediate nodes
+𝒏
+∈
+ℝ
+N
+node
+×
+3
+{\bm{n}}\in\mathbb{R}^{N_{\text{node}}\times 3}
+to encode a low-dimensional deformation subspace articulated by
+𝜽
+\bm{\theta}
+through node-level skinning weights
+𝒲
+′
+\mathcal{W}^{\prime}
+. These nodes drive full-Gaussian deformation via embedded deformation weights
+𝒲
+′′
+\mathcal{W}^{\prime\prime}
+[
+57
+]
+using 4-nearest-neighbors (
+Figure
+3
+). To enable subject-specific variation, we parameterize this subspace using learnable correctives applied on the spatial canonical weights
+[
+38
+]
+:
+𝒲
+′
+=
+𝒲
+​
+(
+𝒏
+)
++
+ℋ
+skin
+​
+(
+𝐓
+node
+)
+,
+\displaystyle\mathcal{W}^{\prime}=\mathcal{W}({\bm{n}})+\mathcal{H}_{\text{skin}}(\mathbf{T}^{\text{node}}),
+(14)
+where
+ℋ
+skin
+\mathcal{H}_{\text{skin}}
+is an MLP head. For simplicity,
+node locations
+𝒏
+{\bm{n}}
+and tokens
+𝐓
+node
+∈
+ℝ
+N
+node
+×
+D
+\mathbf{T}^{\text{node}}\in\mathbb{R}^{N_{\text{node}}\times D}
+are uniformly sub-sampled from the canonical Gaussians.
+To learn
+ℋ
+skin
+\mathcal{H}_{\text{skin}}
+, we add regularizations to encourages smooth yet sparse correctives:
+ℒ
+skin
+=
+ℒ
+ARAP
+​
+(
+𝒑
+^
+,
+𝒑
+)
++
+λ
+skw
+​
+ℒ
+ℓ
+1
+​
+(
+ℋ
+skin
+)
+,
+\displaystyle{\mathcal{L}}_{\text{skin}}={\mathcal{L}}_{\text{ARAP}}(\hat{{\bm{p}}},{\bm{p}})+\lambda_{\text{skw}}{\mathcal{L}}_{\ell_{1}}(\mathcal{H}_{\text{skin}}),
+(15)
+where
+ℒ
+ARAP
+{\mathcal{L}}_{\text{ARAP}}
+is the As-Rigid-As-Possible loss
+[
+30
+]
+, which regularizes the deformation induced by the learned skinning, and
+ℒ
+ℓ
+1
+{\mathcal{L}}_{\ell_{1}}
+promotes sparsity. Despite post-training on only a handful of loose garments data, the model generalizes well across unseen garments and identities (
+Figure
+7
+).
+Figure 3
+:
+Node-Based Deformation Model.
+We use a flexible two-level learnable deformation model to adapt skinning weights learning for post-training.
+Relighting.
+To support relighting of the reconstructed avatars, we use learnable radiance transfer proposed in
+[
+66
+]
+. Adding relightability to LCA only requires the replacement of MLP heads for the canonical decoder and pose-dependent decoder. The model is post-trained with time-multiplexed light stage data
+[
+5
+,
+42
+]
+.
+4
+Experiments
+4.1
+Implementation Details
+Preprocessing.
+We process each training dataset to compute (i) foreground and face segmentation, (ii) a pixel-aligned body mesh, (iii) facial-expression estimates, and (iv) eye-gaze estimates. We use fine-tuned models for all these tasks based on Sapiens
+[
+32
+]
+for both pretraining and post-training data. We primarily use body pose, expressions and eye-gaze to model pose-dependent behaviors, these signals are highest quality in the post-training data.
+Model.
+LCA transformer consists of
+L
+=
+8
+L=8
+layers, each token is
+D
+=
+1024
+D=1024
+dimensional. This results in a model size of
+800
+800
+M parameters. We process all images at a resolution of
+1024
+×
+768
+1024\times 768
+. During training, we randomly sample the number of images
+N
+N
+from
+[
+1
+,
+4
+]
+[1,4]
+. At evaluation, we fix
+N
+=
+4
+N=4
+. We set the Gaussian-to-token ratio
+k
+=
+8
+k=8
+and
+G
+=
+8192
+G=8192
+, resulting in
+65
+,
+536
+65{,}536
+Gaussians per avatar.
+Training.
+We use the AdamW optimizer
+[
+40
+]
+with a learning rate of
+4
+×
+10
+−
+4
+4\times 10^{-4}
+and weight decay of
+0.05
+0.05
+. The learning rate follows a cosine annealing schedule, preceded by a brief linear warm-up. We use mixed-precision training and gradient clipping with a maximum norm of
+‖
+∇
+‖
+2
+=
+1.0
+||\nabla||_{2}=1.0
+. Standard image augmentations like random cropping, scaling, flipping, and photometric distortions are used. For post-training, following
+[
+32
+]
+, we use differential learning rates to maintain generalization, applying lower rates to earlier layers and progressively higher rates to later layers. Specifically, we set the layer-wise decay to
+0.65
+0.65
+. The learning rates for both decoders are unchanged.
+Evaluation.
+We evaluate on two test sets: capture-studio, and in-the-wild. The capture-studio set contains randomly sampled views from a multi-view setup for
+100
+100
+subjects. The in-the-wild set contains monocular videos of
+1000
+1000
+fully held-out subjects captured under unconstrained conditions. We report L1, LPIPS
+[
+74
+]
+, and PSNR
+[
+17
+]
+, computed exclusively on human pixels using segmentation masks.
+Figure 4
+:
+Pretraining vs. Post-Training.
+Qualitative comparison of models trained on multiple data sources and training strategies.
+Train-Source
+Capture-Studio
+In-the-Wild
+L1
+↓
+\downarrow
+LPIPS
+↓
+\downarrow
+PSNR
+↑
+\uparrow
+L1
+↓
+\downarrow
+LPIPS
+↓
+\downarrow
+PSNR
+↑
+\uparrow
+In-the-Wild
+0.0117
+0.0904
+27.464
+0.0099
+0.0507
+27.669
+Capture-Studio
+0.0091
+0.0766
+29.741
+0.0128
+0.0706
+26.632
+Mixed
+0.0087
+0.0724
+30.025
+0.0099
+0.0519
+27.998
+Pre
+→
+\rightarrow
+Post (Ours)
+0.0082
+0.0688
+30.514
+0.0096
+0.0491
+28.175
+Table 1
+:
+Effect of training schemes evaluated across domains.
+Method
+Capture-Studio
+In-the-Wild
+L1
+↓
+\downarrow
+LPIPS
+↓
+\downarrow
+PSNR
+↑
+\uparrow
+L1
+↓
+\downarrow
+LPIPS
+↓
+\downarrow
+PSNR
+↑
+\uparrow
+(a) Multi-view
+ExAvatar
+[
+44
+]
+0.011
+0.065
+23.925
+0.033
+0.120
+18.010
+UP2You
+[
+9
+]
+0.021
+0.085
+19.585
+0.025
+0.086
+19.062
+MV-LHM*
+[
+50
+]
+0.008
+0.043
+26.606
+0.009
+0.040
+25.796
+LCA (Ours)
+0.007
+0.041
+27.483
+0.008
+0.029
+27.802
+(b) Single-view
+LHM
+[
+50
+]
+0.016
+0.072
+21.897
+0.036
+0.109
+18.322
+LCA (Ours)
+0.008
+0.043
+26.878
+0.008
+0.030
+27.685
+Table 2
+:
+Quantitative comparison with state-of-the-art 3D avatar methods. * denotes methods trained by us for multi-view inputs.
+Figure 5
+:
+Qualitative Comparison with State-of-the-Art Methods.
+LCA outperforms in both multi-view and monocular settings.
+4.2
+Pretraining vs. Post-Training
+We study the effectiveness of large-scale pretraining and post-training across diverse data sources.
+Table
+1
+compares models trained only on capture-studio data, only on in-the-wild data, on their mixture, and our proposed pretrain
+→
+\rightarrow
+post-train scheme. Surprisingly, the studio-only model does not perform best even on the studio domain, suggesting that it overfits to identity appearance and viewpoints. In contrast, a model trained on mixed data provides a strong baseline, achieving about
+30.0
+30.0
+PSNR on studio and
+28.0
+28.0
+PSNR on in-the-wild test set, which mirrors the most common training recipe in existing methods
+[
+50
+,
+11
+,
+55
+]
+. Our pretrain
+→
+\rightarrow
+post-train approach, however, outperforms this mixed strategy across domains – reaching
+30.5
+30.5
+PSNR on studio data highlighting improved realism and
+28.2
+28.2
+PSNR on the in-the-wild set showcasing stronger generalization.
+Figure
+4
+qualitatively compares feed-forward avatar creation from eight input images for all methods. We show that the in-the-wild-only model produces blurry avatar with incomplete 3D geometry, whereas the studio-only model is sharper and more 3D-complete but fails to generalize to unseen clothing and accessories such as jackets and eyewear. The mixed-data model behaves similarly to the in-the-wild model with slightly better fidelity. Our approach yields sharper, more 3D-complete avatars that generalize better to diverse clothing and accessories.
+4.3
+Comparison with State-of-the-Art Methods
+Table
+2
+compares LCA with existing state-of-the-art methods
+[
+44
+,
+9
+,
+50
+]
+using their recommended evaluation protocols, in both multi-view and monocular setups. For fairness, we extend monocular baselines to multi-view setting using our data,
+e.g
+.
+, MV-LHM denotes our multi-view extension of LHM
+[
+50
+]
+trained with the mixture of our pretraining and post-training data. LCA consistently outperforms prior methods across setups and data distributions. In the multi-view studio setting, it surpasses ExAvatar
+[
+44
+]
+by
+3.56
+3.56
+dB PSNR, and by
+9.8
+9.8
+dB in the in-the-wild setting. Because ExAvatar
+[
+44
+]
+is optimization-based, it does not generalize well to unseen viewpoints during avatar fitting, leading to lower scores overall.
+We observe the largest gains on faces and extremities such as fingers and legs. When repurposed for monocular (single-view) input, LCA outperforms LHM
+[
+50
+]
+by
+5.0
+5.0
+dB PSNR on studio data and by
+9.3
+9.3
+dB PSNR in the in-the-wild setting. Overall, our method produces sharper local details (
+e.g
+.
+mouth, fingers) and more faithful articulation than the baselines.
+Figure
+5
+provides qualitative comparisons. LCA avatars produce faithful geometry and appearance, whereas other methods often exhibit 3D distortions, especially around the nose and hips. Our avatar also preserves fine appearance details such as shoelaces, benefiting from high-resolution supervision. Despite never being post-trained on examples with eyewear or headwear, LCA generalizes to these, as well as to diverse hairstyles, clothing, ethnicities, and even stylized characters (see
+LABEL:figure:teaser
+). Overall, LCA produces more expressive facial animations with better preservation of subtle changes such as eye gaze, cheek motion, and inner-mouth details.
+We additionally compare with Wan-Animate
+[
+13
+]
+(2D video diffusion) and GUAVA
+[
+73
+]
+(upper-body 3D avatar) in the supplementary material.
+4.4
+Discussion
+Effect on Attention Maps.
+We show that LCA implicitly learns semantic correspondences between mesh vertices and input images.
+Figure
+6
+visualizes the post-training change in last-layer attention between selected geometric token and image patches, shown as heatmaps. For instance, a vertex on the back of the head attends to image regions corresponding to the head, while a hand vertex attends to pixels around the left hand. Compared to pretraining, post-training reduces the noise in the attention maps, yielding cleaner correspondences with human pixels.
+Figure 6
+:
+Attention Map Visualization.
+Post-training yields cleaner semantic correspondences in last-layer attention maps between geometric and image tokens. The selected geometric tokens on the mesh are shown in red.
+# Videos
+Capture-Studio
+In-the-Wild
+L1
+↓
+\downarrow
+LPIPS
+↓
+\downarrow
+PSNR
+↑
+\uparrow
+L1
+↓
+\downarrow
+LPIPS
+↓
+\downarrow
+PSNR
+↑
+\uparrow
+10
+10
+K
+0.0083
+0.0681
+30.393
+0.0109
+0.0536
+27.665
+100
+100
+K
+0.0083
+0.0677
+30.457
+0.0108
+0.0533
+27.755
+1
+1
+M
+0.0082
+0.0688
+30.514
+0.0096
+0.0491
+28.175
+Table 3
+:
+Effect of scaling pretraining data on downstream performance across data distributions.
+Scaling Pretraining Data.
+We study how the pretraining data scale affects performance. To this end, we subsample the data to
+10
+10
+K,
+100
+100
+K, and
+1
+1
+M videos while keeping all other details fixed. All models are pretrained and post-trained using the same hyperparameters.
+Table
+3
+shows that on the studio benchmark, all three settings achieve similar performance, suggesting that, when combined with multi-view post-training, even a relatively small amount of in-the-wild pretraining suffices for the studio domain. In contrast, performance on the in-the-wild test set depends strongly on pretraining scale: increasing from
+10
+10
+K to
+100
+100
+K to
+1
+1
+M videos significantly reduces reconstruction error.
+Figure 7
+:
+Loose Garment Support (LGS).
+(
+Left
+) Frontal view of the input condition. (
+Middle
+) Post-trained LCA avatar without loose garment support, while the general shape is recovered, skirts behave like pants when moving. (
+Right
+) LCA with loose garment support produces plausible animations without splitting garments.
+Loose Garment Support.
+We post-train the LCA model with loose garment support on
+147
+147
+subjects with loose garments in addition to our existing post-train dataset. As shown in
+Figure
+7
+, the original post-trained LCA suffers from splitting leg artifacts due to the predefined skinning weights derived from a minimally clothed body template. In contrast, the modified model more faithfully deforms loose garments without splitting inside the garments even for unseen identities casually captured with a mobile phone.
+Relighting.
+We post-train our relightable LCA extension on multi-view captures with time-multiplex light patterns including fully-lit and partially-lit frames. As shown in
+Figure
+8
+, LCA recovers plausible reflectance and produces consistent, photorealistic relighting across diverse lighting environments, despite being conditioned only on unconstrained phone captures at test time. We also visualize albedo and normal recovered by LCA.
+Input
+Env. Map
+1
+1
+Env. Map
+2
+2
+Point Light
+Intrinsics
+(albedo/normal/diffuse/specular)
+Figure 8
+:
+Relightable LCA.
+We demonstrate relighting under HDRI environment maps and point lights, alongside the recovered intrinsic properties of the avatar.
+Real-Time Drivability.
+Our residual design with separate canonical and pose-dependent decoders enables efficient inference. We process input images once with the transformer and canonical decoder, and driving thereafter uses only the lightweight pose-dependent decoder. This yields real-time performance at
+586
+586
+FPS on an A100 GPU.
+Limitations.
+Finer details, such as clothing with embroidery and intricate textures, remain challenging. Moreover, future work should address secondary motion dynamics such as hair motion and movement of accessories like handbags. The model does not handle heavy occlusions or fast motion blur, which can degrade reconstruction quality.
+5
+Conclusion
+We introduce LCA, a pre/post-training framework for modeling full-body avatars with high-fidelity animation and faithful 3D details. Our experiments show that it is possible to achieve generalization and high-fidelity generation by effectively leveraging large-scale in-the-wild data and high-quality studio data with the proposed two-stage training strategy, similar to frontier language and vision models. Our design is versatile, enabling feature extensions non-trivial to incorporate with large-scale data such as relighting and loose garment handling, and the resulting avatars run in real time. The multi-stage training paves the way for truly scalable high-fidelity avatar creation for everyone.
+Acknowledgments
+We thank Amol Agrawal, Hernan Badino, Chun-Wei Chan, Yueh-Tung Chen, Shen-Chi Chen, Yuhua Chen, Carol Cheng, Tingfang Du, Marco Dal Farra, Ryan Frazier, Sidi Fu, Ke Gao, Liuhao Ge, Chen Guo, Aaqib Habib, Ish Habib, Andrew Hou, Yuta Inoue, Ethan James, Austin James, Fei Jiang, Sam Johnson, Justin Joseph, Anjani Josyula, Song Ju, Kevin Kane, Kai Kang, Thomas Keady, Taylor Koska, Sanjeev Kumar, Jess Kuts, Jianchao Li, Steven Longay, Alex Ma, Kevyn McPhail, Sergiu Munteanu, Conor O’Hollaren, Sam Pepose, Albert Parra Pozo, Wei Pu, David Rogers, Javier Romero, Igor Santesteban, Jake Simmons, Tomas Simon, Nir Sopher, Sam Sussman, Autumn Trimble, Harshita Tupili, Julien Valentin, Carlos Vallespi-Gonzalez, Kiran Vekaria, Kishore Venkateshan, Simon Venshtain, Harsh Vora, Yimu Wang, Yuzhi Wang, Michael Wu, Longhua Wu, Chengxiang Yin, Jiu Xu, Bo Yang, Shoou-I Yu, and Junchen Zhang for data processing and discussion.
+References
+[1]
+J. Achiam, S. Adler, S. Agarwal, L. Ahmad, I. Akkaya, F. L. Aleman, D. Almeida, J. Altenschmidt, S. Altman, S. Anadkat,
+et al.
+(2023)
+Gpt-4 technical report
+.
+arXiv preprint arXiv:2303.08774
+.
+Cited by:
+§1
+,
+§2
+.
+[2]
+O. Alexander, M. Rogers, W. Lambeth, J. Chiang, W. Ma, C. Wang, and P. Debevec
+(2010)
+The digital emily project: achieving a photorealistic digital actor
+.
+IEEE Computer Graphics and Applications
+30
+(
+4
+),
+pp. 20–31
+.
+Cited by:
+§2
+.
+[3]
+T. Bagautdinov, C. Wu, T. Simon, F. Prada, T. Shiratori, S. Wei, W. Xu, Y. Sheikh, and J. Saragih
+(2021)
+Driving-signal aware full-body avatars
+.
+ACM Transactions on Graphics (TOG)
+40
+(
+4
+),
+pp. 1–17
+.
+Cited by:
+§2
+.
+[4]
+O. Bar-Tal, H. Chefer, O. Tov, C. Herrmann, R. Paiss, S. Zada, A. Ephrat, J. Hur, G. Liu, A. Raj,
+et al.
+(2024)
+Lumiere: a space-time diffusion model for video generation
+.
+In
+SIGGRAPH Asia 2024 Conference Papers
+,
+pp. 1–11
+.
+Cited by:
+§1
+,
+§2
+.
+[5]
+S. Bi, S. Lombardi, S. Saito, T. Simon, S. Wei, K. Mcphail, R. Ramamoorthi, Y. Sheikh, and J. Saragih
+(2021)
+Deep relightable appearance models for animatable faces
+.
+ACM Transactions on Graphics (ToG)
+40
+(
+4
+),
+pp. 1–15
+.
+Cited by:
+§2
+,
+§3.4
+.
+[6]
+D. Bolya, P. Huang, P. Sun, J. H. Cho, A. Madotto, C. Wei, T. Ma, J. Zhi, J. Rajasegaran, H. Rasheed,
+et al.
+(2025)
+Perception encoder: the best visual embeddings are not at the output of the network
+.
+arXiv preprint arXiv:2504.13181
+.
+Cited by:
+§1
+.
+[7]
+T. Brown, B. Mann, N. Ryder, M. Subbiah, J. D. Kaplan, P. Dhariwal, A. Neelakantan, P. Shyam, G. Sastry, A. Askell,
+et al.
+(2020)
+Language models are few-shot learners
+.
+Advances in neural information processing systems
+33
+,
+pp. 1877–1901
+.
+Cited by:
+§2
+.
+[8]
+J. Bruce, M. D. Dennis, A. Edwards, J. Parker-Holder, Y. Shi, E. Hughes, M. Lai, A. Mavalankar, R. Steigerwald, C. Apps,
+et al.
+(2024)
+Genie: generative interactive environments
+.
+In
+Forty-first International Conference on Machine Learning
+,
+Cited by:
+§2
+.
+[9]
+Z. Cai, Z. Li, X. Li, B. Li, Z. Wang, Z. Zhang, and Y. Xiu
+(2025)
+UP2You: fast reconstruction of yourself from unconstrained photo collections
+.
+arXiv preprint arXiv:2509.24817
+.
+Cited by:
+§4.3
+,
+Table 2
+.
+[10]
+C. Cao, T. Simon, J. K. Kim, G. Schwartz, M. Zollhoefer, S. Saito, S. Lombardi, S. Wei, D. Belko, S. Yu,
+et al.
+(2022)
+Authentic volumetric avatars from a phone scan
+.
+ACM Transactions on Graphics (TOG)
+41
+(
+4
+),
+pp. 1–19
+.
+Cited by:
+§1
+.
+[11]
+H. Cha, I. Lee, and H. Joo
+(2025)
+PERSE: personalized 3d generative avatars from A single portrait
+.
+In
+IEEE/CVF Conference on Computer Vision and Pattern Recognition,
+CVPR 2025, Nashville, TN, USA, June 11-15, 2025
+,
+pp. 15953–15962
+.
+Cited by:
+§4.2
+.
+[12]
+Y. Chen, Z. Zheng, Z. Li, C. Xu, and Y. Liu
+(2024)
+Meshavatar: learning high-quality triangular human avatars from multi-view videos
+.
+In
+European Conference on Computer Vision
+,
+pp. 250–269
+.
+Cited by:
+§2
+.
+[13]
+G. Cheng, X. Gao, L. Hu, S. Hu, M. Huang, C. Ji, J. Li, D. Meng, J. Qi, P. Qiao,
+et al.
+(2025)
+Wan-animate: unified character animation and replacement with holistic replication
+.
+arXiv preprint arXiv:2509.14055
+.
+Cited by:
+§2
+,
+§4.3
+,
+Figure S2
+,
+Figure S2
+,
+§F
+.
+[14]
+K. G. Der, R. W. Sumner, and J. Popović
+(2006)
+Inverse kinematics for reduced deformable models
+.
+ACM Transactions on graphics (TOG)
+25
+(
+3
+),
+pp. 1174–1179
+.
+Cited by:
+§3.4
+.
+[15]
+J. Devlin, M. Chang, K. Lee, and K. Toutanova
+(2018)
+Bert: pre-training of deep bidirectional transformers for language understanding
+.
+arXiv preprint arXiv:1810.04805
+.
+Cited by:
+§2
+.
+[16]
+P. Esser, S. Kulal, A. Blattmann, R. Entezari, J. Müller, H. Saini, Y. Levi, D. Lorenz, A. Sauer, F. Boesel,
+et al.
+(2024)
+Scaling rectified flow transformers for high-resolution image synthesis
+.
+In
+Forty-first international conference on machine learning
+,
+Cited by:
+§3.1
+.
+[17]
+F. A. Fardo, V. H. Conforto, F. C. De Oliveira, and P. S. Rodrigues
+(2016)
+A formal evaluation of psnr as quality measurement parameter for image segmentation algorithms
+.
+arXiv preprint arXiv:1605.07116
+.
+Cited by:
+§4.1
+.
+[18]
+A. Ferguson, A. A. Osman, B. Bescos, C. Stoll, C. Twigg, C. Lassner, D. Otte, E. Vignola, F. Prada, F. Bogo,
+et al.
+(2025)
+Mhr: momentum human rig
+.
+arXiv preprint arXiv:2511.15586
+.
+Cited by:
+§B.1
+.
+[19]
+G. Gafni, J. Thies, M. Zollhöfer, and M. Nießner
+(2021)
+Dynamic neural radiance fields for monocular 4d facial avatar reconstruction
+.
+In
+IEEE Conference on Computer Vision and Pattern Recognition, CVPR
+2021
+,
+pp. 8649–8658
+.
+Cited by:
+§2
+.
+[20]
+C. Guo, T. Jiang, X. Chen, J. Song, and O. Hilliges
+(2023)
+Vid2avatar: 3d avatar reconstruction from videos in the wild via self-supervised scene decomposition
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 12858–12868
+.
+Cited by:
+§2
+.
+[21]
+C. Guo, T. Jiang, M. Kaufmann, C. Zheng, J. Valentin, J. Song, and O. Hilliges
+(2024)
+Reloo: reconstructing humans dressed in loose garments from monocular video in the wild
+.
+In
+European Conference on Computer Vision
+,
+pp. 21–38
+.
+Cited by:
+§3.4
+.
+[22]
+C. Guo, J. Li, Y. Kant, Y. Sheikh, S. Saito, and C. Cao
+(2025)
+Vid2avatar-pro: authentic avatar from videos in the wild via universal prior
+.
+In
+Proceedings of the Computer Vision and Pattern Recognition Conference
+,
+pp. 5559–5570
+.
+Cited by:
+§1
+,
+§1
+,
+§2
+.
+[23]
+K. Guo, P. Lincoln, P. Davidson, J. Busch, X. Yu, M. Whalen, G. Harvey, S. Orts-Escolano, R. Pandey, J. Dourgarian,
+et al.
+(2019)
+The relightables: volumetric performance capture of humans with realistic relighting
+.
+ACM Transactions on Graphics (ToG)
+38
+(
+6
+),
+pp. 1–19
+.
+Cited by:
+§2
+.
+[24]
+M. He, P. Clausen, A. L. Taşel, L. Ma, O. Pilarski, W. Xian, L. Rikker, X. Yu, R. Burgert, N. Yu,
+et al.
+(2024)
+Diffrelight: diffusion-based facial performance relighting
+.
+In
+SIGGRAPH Asia 2024 Conference Papers
+,
+pp. 1–12
+.
+Cited by:
+§2
+.
+[25]
+Y. He, X. Gu, X. Ye, C. Xu, Z. Zhao, Y. Dong, W. Yuan, Z. Dong, and L. Bo
+(2025)
+LAM: large avatar model for one-shot animatable gaussian head
+.
+In
+Proceedings of the Special Interest Group on Computer Graphics and Interactive Techniques Conference Conference Papers
+,
+pp. 1–13
+.
+Cited by:
+§1
+.
+[26]
+L. Hu
+(2024)
+Animate anyone: consistent and controllable image-to-video synthesis for character animation
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 8153–8163
+.
+Cited by:
+§2
+.
+[27]
+A. Q. Jiang, A. Sablayrolles, A. Mensch, C. Bamford, D. S. Chaplot, D. d. l. Casas, F. Bressand, G. Lengyel, G. Lample, L. Saulnier,
+et al.
+(2023)
+Mistral 7b
+.
+arXiv preprint arXiv:2310.06825
+.
+Cited by:
+§2
+.
+[28]
+T. Jiang, X. Chen, J. Song, and O. Hilliges
+(2023)
+Instantavatar: learning avatars from monocular video in 60 seconds
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 16922–16932
+.
+Cited by:
+§2
+.
+[29]
+W. Jiang, K. M. Yi, G. Samei, O. Tuzel, and A. Ranjan
+(2022)
+Neuman: neural human radiance field from a single video
+.
+In
+European Conference on Computer Vision
+,
+pp. 402–418
+.
+Cited by:
+§2
+.
+[30]
+Y. Jiang, Z. Shen, Y. Hong, C. Guo, Y. Wu, Y. Zhang, J. Yu, and L. Xu
+(2024)
+Robust dual gaussian splatting for immersive human-centric volumetric videos
+.
+ACM Transactions on Graphics (TOG)
+43
+(
+6
+),
+pp. 1–15
+.
+Cited by:
+§3.4
+.
+[31]
+B. Kerbl, G. Kopanas, T. Leimkühler, and G. Drettakis
+(2023)
+3D gaussian splatting for real-time radiance field rendering
+.
+ACM Transactions on Graphics
+42
+(
+4
+),
+pp. 1–14
+.
+Cited by:
+§1
+.
+[32]
+R. Khirodkar, T. Bagautdinov, J. Martinez, S. Zhaoen, A. James, P. Selednik, S. Anderson, and S. Saito
+(2024)
+Sapiens: foundation for human vision models
+.
+In
+European Conference on Computer Vision
+,
+pp. 206–228
+.
+Cited by:
+§1
+,
+§1
+,
+§B.1
+,
+§3.1
+,
+§4.1
+,
+§4.1
+.
+[33]
+B. Kim, H. I. Jeong, J. Sung, Y. Cheng, J. Lee, J. Y. Chang, S. Choi, Y. Choi, S. Shin, J. Kim,
+et al.
+(2025)
+PersonaBooth: personalized text-to-motion generation
+.
+In
+Proceedings of the Computer Vision and Pattern Recognition Conference
+,
+pp. 22756–22765
+.
+Cited by:
+§2
+.
+[34]
+W. Kong, Q. Tian, Z. Zhang, R. Min, Z. Dai, J. Zhou, J. Xiong, X. Li, B. Wu, J. Zhang,
+et al.
+(2024)
+Hunyuanvideo: a systematic framework for large video generative models
+.
+arXiv preprint arXiv:2412.03603
+.
+Cited by:
+§1
+,
+§2
+.
+[35]
+J. Li, C. Cao, G. Schwartz, R. Khirodkar, C. Richardt, T. Simon, Y. Sheikh, and S. Saito
+(2024)
+Uravatar: universal relightable gaussian codec avatars
+.
+In
+SIGGRAPH Asia 2024 Conference Papers
+,
+pp. 1–11
+.
+Cited by:
+§1
+,
+§1
+,
+§1
+,
+§2
+,
+§2
+.
+[36]
+R. Li, J. Tanke, M. Vo, M. Zollhöfer, J. Gall, A. Kanazawa, and C. Lassner
+(2022)
+Tava: template-free animatable volumetric actors
+.
+In
+European Conference on Computer Vision
+,
+pp. 419–436
+.
+Cited by:
+§1
+,
+§2
+.
+[37]
+Z. Li, Z. Zheng, L. Wang, and Y. Liu
+(2024)
+Animatable gaussians: learning pose-dependent gaussian maps for high-fidelity human avatar modeling
+.
+In
+Proceedings of the IEEE/CVF conference on computer vision and pattern recognition
+,
+pp. 19711–19722
+.
+Cited by:
+§2
+.
+[38]
+S. Lin, H. Zhang, Z. Zheng, R. Shao, and Y. Liu
+(2022)
+Learning implicit templates for point-based clothed human modeling
+.
+In
+European Conference on Computer Vision
+,
+pp. 210–228
+.
+Cited by:
+§3.4
+.
+[39]
+D. Liu, T. Deng, G. Nam, Y. Rong, S. Pidhorskyi, J. Li, J. Saragih, D. N. Metaxas, and C. Cao
+(2025)
+LUCAS: layered universal codec avatars
+.
+In
+Proceedings of the Computer Vision and Pattern Recognition Conference
+,
+pp. 21127–21137
+.
+Cited by:
+§1
+.
+[40]
+I. Loshchilov and F. Hutter
+(2017)
+Decoupled weight decay regularization
+.
+arXiv preprint arXiv:1711.05101
+.
+Cited by:
+§4.1
+.
+[41]
+S. Ma, T. Simon, J. Saragih, D. Wang, Y. Li, F. De La Torre, and Y. Sheikh
+(2021)
+Pixel codec avatars
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 64–73
+.
+Cited by:
+§2
+.
+[42]
+J. Martinez, E. Kim, J. Romero, T. Bagautdinov, S. Saito, S. Yu, S. Anderson, M. Zollhöfer, T. Wang, S. Bai,
+et al.
+(2024)
+Codec avatar studio: paired human captures for complete, driveable, and generalizable avatars
+.
+Advances in Neural Information Processing Systems
+37
+,
+pp. 83008–83023
+.
+Cited by:
+§1
+,
+§2
+,
+§3.3
+,
+§3.4
+.
+[43]
+B. Mildenhall, P. P. Srinivasan, M. Tancik, J. T. Barron, R. Ramamoorthi, and R. Ng
+(2021)
+Nerf: representing scenes as neural radiance fields for view synthesis
+.
+Communications of the ACM
+65
+(
+1
+),
+pp. 99–106
+.
+Cited by:
+§2
+.
+[44]
+G. Moon, T. Shiratori, and S. Saito
+(2024)
+Expressive whole-body 3d gaussian avatar
+.
+In
+European Conference on Computer Vision
+,
+pp. 19–35
+.
+Cited by:
+§2
+,
+§4.3
+,
+Table 2
+.
+[45]
+L. Ouyang, J. Wu, X. Jiang, D. Almeida, C. Wainwright, P. Mishkin, C. Zhang, S. Agarwal, K. Slama, A. Ray,
+et al.
+(2022)
+Training language models to follow instructions with human feedback
+.
+Advances in neural information processing systems
+35
+,
+pp. 27730–27744
+.
+Cited by:
+§2
+.
+[46]
+X. Pan, J. Mai, X. Jiang, D. Tang, J. Li, T. Shao, K. Zhou, X. Jin, and D. Manocha
+(2022)
+Predicting loose-fitting garment deformations using bone-driven motion networks
+.
+In
+ACM SIGGRAPH 2022 conference proceedings
+,
+pp. 1–10
+.
+Cited by:
+§3.4
+.
+[47]
+J. Park, J. Romero, S. Saito, F. Prada, T. Shiratori, Y. Xu, F. Bogo, S. Yu, K. Kitani, and R. Khirodkar
+(2025)
+ATLAS: decoupling skeletal and shape parameters for expressive parametric human modeling
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+,
+pp. 6508–6518
+.
+Cited by:
+§1
+,
+§3.1
+.
+[48]
+S. Peng, J. Dong, Q. Wang, S. Zhang, Q. Shuai, X. Zhou, and H. Bao
+(2021)
+Animatable neural radiance fields for modeling dynamic human bodies
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+,
+pp. 14314–14323
+.
+Cited by:
+§2
+.
+[49]
+S. Qian, T. Kirschstein, L. Schoneveld, D. Davoli, S. Giebenhain, and M. Nießner
+(2024)
+Gaussianavatars: photorealistic head avatars with rigged 3d gaussians
+.
+In
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 20299–20309
+.
+Cited by:
+§1
+,
+§2
+.
+[50]
+L. Qiu, X. Gu, P. Li, Q. Zuo, W. Shen, J. Zhang, K. Qiu, W. Yuan, G. Chen, Z. Dong, and L. Bo
+(2025)
+LHM: large animatable human reconstruction model from a single image in seconds
+.
+CoRR
+abs/2503.10625
+.
+Cited by:
+§1
+,
+§1
+,
+§B.2
+,
+§2
+,
+§3.1
+,
+§3.1
+,
+§3.2
+,
+§3.4
+,
+§4.2
+,
+§4.3
+,
+Table 2
+,
+Table 2
+.
+[51]
+L. Qiu, P. Li, Q. Zuo, X. Gu, Y. Dong, W. Yuan, S. Zhu, X. Han, G. Chen, and Z. Dong
+(2025)
+PF-lhm: 3d animatable avatar reconstruction from pose-free articulated human images
+.
+arXiv preprint arXiv:2506.13766
+.
+Cited by:
+§1
+,
+§3.4
+.
+[52]
+R. Rafailov, A. Sharma, E. Mitchell, C. D. Manning, S. Ermon, and C. Finn
+(2023)
+Direct preference optimization: your language model is secretly a reward model
+.
+Advances in neural information processing systems
+36
+,
+pp. 53728–53741
+.
+Cited by:
+§2
+.
+[53]
+S. Saito, G. Schwartz, T. Simon, J. Li, and G. Nam
+(2024)
+Relightable gaussian codec avatars
+.
+In
+Proceedings of the IEEE/CVF conference on computer vision and pattern recognition
+,
+pp. 130–141
+.
+Cited by:
+§1
+,
+§1
+,
+§2
+.
+[54]
+J. Shin, A. Hwang, Y. Kim, D. Kim, and J. Park
+(2025)
+Exploring multimodal diffusion transformers for enhanced prompt-based image editing
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+,
+pp. 19492–19502
+.
+Cited by:
+§1
+.
+[55]
+G. Sim and G. Moon
+(2025)
+PERSONA: personalized whole-body 3d avatar with pose-driven deformations from a single image
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+,
+pp. 12670–12680
+.
+Cited by:
+§2
+,
+§4.2
+.
+[56]
+O. Siméoni, H. V. Vo, M. Seitzer, F. Baldassarre, M. Oquab, C. Jose, V. Khalidov, M. Szafraniec, S. Yi, M. Ramamonjisoa,
+et al.
+(2025)
+Dinov3
+.
+arXiv preprint arXiv:2508.10104
+.
+Cited by:
+§1
+.
+[57]
+R. W. Sumner, J. Schmid, and M. Pauly
+(2007)
+Embedded deformation for shape manipulation
+.
+In
+ACM siggraph 2007 papers
+,
+pp. 80–es
+.
+Cited by:
+§3.4
+.
+[58]
+T. Sun, Z. Xu, X. Zhang, S. Fanello, C. Rhemann, P. Debevec, Y. Tsai, J. T. Barron, and R. Ramamoorthi
+(2020)
+Light stage super-resolution: continuous high-frequency relighting
+.
+ACM Transactions on Graphics (TOG)
+39
+(
+6
+),
+pp. 1–12
+.
+Cited by:
+§2
+.
+[59]
+Y. Tay, M. Dehghani, J. Rao, W. Fedus, S. Abnar, H. W. Chung, S. Narang, D. Yogatama, A. Vaswani, and D. Metzler
+(2021)
+Scale efficiently: insights from pre-training and fine-tuning transformers
+.
+arXiv preprint arXiv:2109.10686
+.
+Cited by:
+§2
+.
+[60]
+G. Team, R. Anil, S. Borgeaud, Y. Wu, J. Alayrac, J. Yu, R. Soricut, J. Schalkwyk, A. M. Dai, A. Hauth,
+et al.
+(2023)
+Gemini: a family of highly capable multimodal models
+.
+arXiv preprint arXiv:2312.11805
+.
+Cited by:
+§1
+,
+§2
+.
+[61]
+H. Touvron, T. Lavril, G. Izacard, X. Martinet, M. Lachaux, T. Lacroix, B. Rozière, N. Goyal, E. Hambro, F. Azhar,
+et al.
+(2023)
+Llama: open and efficient foundation language models
+.
+arXiv preprint arXiv:2302.13971
+.
+Cited by:
+§2
+.
+[62]
+H. Touvron, L. Martin, K. Stone, P. Albert, A. Almahairi, Y. Babaei, N. Bashlykov, S. Batra, P. Bhargava, S. Bhosale,
+et al.
+(2023)
+Llama 2: open foundation and fine-tuned chat models
+.
+arXiv preprint arXiv:2307.09288
+.
+Cited by:
+§1
+,
+§2
+.
+[63]
+T. Wan, A. Wang, B. Ai, B. Wen, C. Mao, C. Xie, D. Chen, F. Yu, H. Zhao, J. Yang,
+et al.
+(2025)
+Wan: open and advanced large-scale video generative models
+.
+arXiv preprint arXiv:2503.20314
+.
+Cited by:
+§1
+,
+§2
+.
+[64]
+J. Wang, M. Chen, N. Karaev, A. Vedaldi, C. Rupprecht, and D. Novotny
+(2025)
+Vggt: visual geometry grounded transformer
+.
+In
+Proceedings of the Computer Vision and Pattern Recognition Conference
+,
+pp. 5294–5306
+.
+Cited by:
+§1
+,
+§B.2
+,
+§3.1
+.
+[65]
+R. Wang, Y. Cao, K. Han, and K. K. Wong
+(2024)
+A survey on 3d human avatar modeling–from reconstruction to generation
+.
+arXiv preprint arXiv:2406.04253
+.
+Cited by:
+§2
+.
+[66]
+S. Wang, T. Simon, I. Santesteban, T. Bagautdinov, J. Li, V. Agrawal, F. Prada, S. Yu, P. Nalbone, M. Gramlich,
+et al.
+(2025)
+Relightable full-body gaussian codec avatars
+.
+In
+Proceedings of the Special Interest Group on Computer Graphics and Interactive Techniques Conference Conference Papers
+,
+pp. 1–12
+.
+Cited by:
+§1
+,
+§1
+,
+§2
+,
+§3.4
+.
+[67]
+Z. Weng, J. Liu, H. Tan, Z. Xu, Y. Zhou, S. Yeung-Levy, and J. Yang
+(2024)
+Template-free single-view 3d human digitalization with diffusion-guided lrm
+.
+arXiv preprint arXiv:2401.12175
+.
+Cited by:
+§2
+.
+[68]
+J. Xu, X. Sun, Z. Zhang, G. Zhao, and J. Lin
+(2019)
+Understanding and improving layer normalization
+.
+Advances in neural information processing systems
+32
+.
+Cited by:
+§3.1
+.
+[69]
+S. Xu, G. Chen, Y. Guo, J. Yang, C. Li, Z. Zang, Y. Zhang, X. Tong, and B. Guo
+(2024)
+Vasa-1: lifelike audio-driven talking faces generated in real time
+.
+Advances in Neural Information Processing Systems
+37
+,
+pp. 660–684
+.
+Cited by:
+§1
+.
+[70]
+Y. Xu, B. Chen, Z. Li, H. Zhang, L. Wang, Z. Zheng, and Y. Liu
+(2024)
+Gaussian head avatar: ultra high-fidelity head avatar via dynamic gaussians
+.
+In
+Proceedings of the IEEE/CVF conference on computer vision and pattern recognition
+,
+pp. 1931–1941
+.
+Cited by:
+§1
+.
+[71]
+H. Yang, M. Zheng, W. Feng, H. Huang, Y. Lai, P. Wan, Z. Wang, and C. Ma
+(2023)
+Towards practical capture of high-fidelity relightable avatars
+.
+In
+SIGGRAPH Asia 2023 Conference Papers
+,
+pp. 1–11
+.
+Cited by:
+§2
+.
+[72]
+K. Yu, G. Gorbachev, U. Eck, F. Pankratz, N. Navab, and D. Roth
+(2021)
+Avatars for teleconsultation: effects of avatar embodiment techniques on user perception in 3d asymmetric telepresence
+.
+IEEE Transactions on Visualization and Computer Graphics
+27
+(
+11
+),
+pp. 4129–4139
+.
+Cited by:
+§1
+.
+[73]
+D. Zhang, Y. Liu, L. Lin, Y. Zhu, Y. Li, M. Qin, Y. Li, and H. Wang
+(2025)
+Guava: generalizable upper body 3d gaussian avatar
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+,
+pp. 14205–14217
+.
+Cited by:
+§4.3
+,
+Figure S2
+,
+Figure S2
+,
+§F
+.
+[74]
+R. Zhang, P. Isola, A. A. Efros, E. Shechtman, and O. Wang
+(2018)
+The unreasonable effectiveness of deep features as a perceptual metric
+.
+In
+Proceedings of the IEEE conference on computer vision and pattern recognition
+,
+pp. 586–595
+.
+Cited by:
+§3.2
+,
+§4.1
+.
+[75]
+Z. Zheng, X. Zhao, H. Zhang, B. Liu, and Y. Liu
+(2023)
+Avatarrex: real-time expressive full-body avatars
+.
+ACM Transactions on Graphics (TOG)
+42
+(
+4
+),
+pp. 1–19
+.
+Cited by:
+§1
+,
+§2
+.
+[76]
+Y. Zhuang, J. Lv, H. Wen, Q. Shuai, A. Zeng, H. Zhu, S. Chen, Y. Yang, X. Cao, and W. Liu
+(2025)
+Idol: instant photorealistic 3d human creation from a single image
+.
+In
+Proceedings of the Computer Vision and Pattern Recognition Conference
+,
+pp. 26308–26319
+.
+Cited by:
+§2
+.
+[77]
+W. Zielonka, T. Bagautdinov, S. Saito, M. Zollhöfer, J. Thies, and J. Romero
+(2025)
+Drivable 3d gaussian avatars
+.
+In
+2025 International Conference on 3D Vision (3DV)
+,
+pp. 979–990
+.
+Cited by:
+§1
+,
+§2
+.
+\thetitle
+Supplementary Material
+A
+Additional Qualitative Results
+Please see supplementary video for additional qualitative results.
+B
+Network Architecture
+In this section, we describe the design of our network architecture in detail.
+B.1
+Tokenization Details
+We use Sapiens-1B
+[
+32
+]
+as our image feature extractor. Face crops are obtained by detecting face keypoints using Sapiens, computing a bounding box from the keypoints, and cropping and resizing to the target resolution. The
+G
+=
+8
+,
+192
+G{=}8{,}192
+geometric tokens are sampled from the surface of a template mesh from MHR
+[
+18
+]
+, with half sampled on the face region and half on the body to provide higher resolution in the face area. The positional encoder
+ℱ
+PE
+{\mathcal{F}}_{\text{PE}}
+uses fixed Fourier features: given a 3D point, we compute
+sin
+\sin
+and
+cos
+\cos
+at
+6
+6
+logarithmically spaced frequency bands (
+2
+0
+,
+2
+1
+,
+…
+,
+2
+5
+2^{0},2^{1},\ldots,2^{5}
+) and concatenate the result with the raw input, yielding a
+39
+39
+-dimensional encoding per point. This encoding is then projected to the token dimension
+D
+=
+1024
+D{=}1024
+via a single MLP layer (
+ℱ
+proj-gs
+\mathcal{F}_{\text{proj-gs}}
+) for use in the subsequent attention layers.
+B.2
+Transformer
+As described in Section 3.1 of the main paper, each LCA Transformer layer comprises three components: (1) self-attention over image tokens, (2) self-attention over geometry tokens, and (3) multimodal attention. All attention modules use
+16
+16
+heads.
+For the image self-attention module
+𝒜
+image
+{\mathcal{A}}_{\text{image}}
+, we follow VGGT
+[
+64
+]
+by augmenting the image token sequence with four additional learned registry tokens, which are discarded after the layer. We also apply 2D Rotary Positional Encoding (2D-RoPE) to preserve spatial information within each image.
+For the multimodal attention module
+𝒜
+multimodal
+{\mathcal{A}}_{\text{multimodal}}
+, we adopt a two-stage design inspired by the Body–Face MM-T block in LHM
+[
+50
+]
+. Specifically, face image tokens attend to face geometry tokens first. The resulting face geometry features are concatenated with body geometry tokens, and this combined set is then attended by body image tokens, enabling bidirectional cross-modal interaction. Formally,
+𝐓
+gs-face
+,
+𝐓
+gs-body
+\displaystyle{\mathbf{T}}^{\text{gs-face}},{\mathbf{T}}^{\text{gs-body}}
+=
+split
+​
+(
+𝐓
+gs
+)
+,
+\displaystyle=\text{split}({\mathbf{T}}^{\text{gs}}),
+(16)
+𝐓
+global
+\displaystyle{\mathbf{T}}^{\text{global}}
+=
+ℱ
+proj
+​
+(
+AvgPool
+​
+(
+𝐓
+body
+)
+)
+,
+\displaystyle={\mathcal{F}}_{\text{proj}}(\text{AvgPool}({\mathbf{T}}^{\text{body}})),
+(17)
+𝐓
+gs-face
+,
+𝐓
+face
+\displaystyle{\mathbf{T}}^{\text{gs-face}},{\mathbf{T}}^{\text{face}}
+=
+𝒜
+MM-T
+​
+(
+𝐓
+gs-face
+,
+𝐓
+face
+;
+𝐓
+global
+)
+,
+\displaystyle={\mathcal{A}}_{\text{MM-T}}({\mathbf{T}}^{\text{gs-face}},{\mathbf{T}}^{\text{face}};{\mathbf{T}}^{\text{global}}),
+(18)
+𝐓
+gs
+\displaystyle{\mathbf{T}}^{\text{gs}}
+=
+concat
+​
+(
+𝐓
+gs-face
+,
+𝐓
+gs-body
+)
+,
+\displaystyle=\text{concat}({\mathbf{T}}^{\text{gs-face}},{\mathbf{T}}^{\text{gs-body}}),
+(19)
+𝐓
+gs
+,
+𝐓
+body
+\displaystyle{\mathbf{T}}^{\text{gs}},{\mathbf{T}}^{\text{body}}
+=
+𝒜
+MM-T
+​
+(
+𝐓
+gs
+,
+𝐓
+body
+;
+𝐓
+global
+)
+.
+\displaystyle={\mathcal{A}}_{\text{MM-T}}({\mathbf{T}}^{\text{gs}},{\mathbf{T}}^{\text{body}};{\mathbf{T}}^{\text{global}}).
+(20)
+We compute the global feature
+𝐓
+global
+∈
+ℝ
+1
+×
+D
+{\mathbf{T}}^{\text{global}}\in\mathbb{R}^{1\times D}
+by first averaging the body image tokens across all spatial locations, followed by a learnable projection through an MLP
+ℱ
+proj
+{\mathcal{F}}_{\text{proj}}
+.
+B.3
+Gaussian Decoder
+Both the canonical decoder
+ℋ
+cano
+{\mathcal{H}}_{\text{cano}}
+and the pose-dependent decoder
+ℋ
+pose
+{\mathcal{H}}_{\text{pose}}
+are lightweight networks, each composed of four fully connected layers. We use LeakyReLU activation functions between layers to improve stability and gradient flow. The hidden dimensionality of all intermediate layers is set to 128. This compact design enables fast inference while maintaining sufficient representational capacity for high-quality Gaussian decoding.
+B.4
+Inference Efficiency
+To achieve real-time performance, we decouple the inference process into a one-time initialization stage and a runtime animation stage. The computationally intensive transformer encoder and canonical decoder are executed once per subject to generate the canonical Gaussian parameters and geometry tokens. This initialization step takes approximately
+2.1
+2.1
+seconds on a single NVIDIA A100 GPU.
+For subsequent animation frames, only the lightweight pose-dependent decoder,
+ℋ
+pose
+\mathcal{H}_{\text{pose}}
+, is evaluated. This component is highly efficient, requiring approximately
+1.7
+1.7
+ms per forward pass. This design ensures that our method allows for high-fidelity, interactive applications such as VR/AR telepresence and real-time character control.
+C
+Training Parameters
+We train our models using 64 NVIDIA A100 GPUs (80GB) via Distributed Data Parallel (DDP). For both training stages, we set the per-GPU batch size to 1, resulting in a total effective batch size of 64. The pretraining stage is conducted for
+1
+×
+10
+5
+1\times 10^{5}
+iterations, taking approximately 100 hours. Subsequently, the post-training stage is fine-tuned for
+1
+×
+10
+4
+1\times 10^{4}
+iterations, which requires approximately 10 hours to converge. For the loss weights, we set the
+ℓ
+1
+\ell_{1}
+and LPIPS coefficients to
+0.1
+0.1
+each, and the regularization weight
+λ
+=
+1.0
+\lambda=1.0
+.
+D
+Analysis of Latent Feature Distribution
+Figure S1
+:
+PCA of Geometric Token Features.
+Visualization of the feature space distributions produced by models trained with different strategies. Green points denote studio-captured subjects, while red points denote in-the-wild subjects.
+We analyze the distribution of the learned geometric token features,
+T
+g
+​
+s
+T^{gs}
+, to understand how different training strategies handle the domain gap between datasets. We extract features for unseen subjects from both the studio-capture and in-the-wild test sets. For each subject, we compute a global feature vector by averaging the geometric tokens and projecting them into 2D space using Principal Component Analysis (PCA). As shown in Figure
+S1
+, models trained on ITW-only or Mixed data form distinct clusters for studio (green) and in-the-wild (red) samples, limiting synergetic improvement of both fidelity and generalization. In contrast, our proposed pre/post-training strategy effectively aligns these distributions, treating inputs from both domains consistently. This suggests that our approach learns a robust, high-fidelity, and domain-agnostic representation of human geometry, effectively leveraging the two distinctive training data sources.
+E
+Additional Ablation Studies
+Configuration
+Capture-Studio
+In-the-Wild
+L1
+↓
+\downarrow
+LPIPS
+↓
+\downarrow
+PSNR
+↑
+\uparrow
+L1
+↓
+\downarrow
+LPIPS
+↓
+\downarrow
+PSNR
+↑
+\uparrow
+Decoder Architecture
+Single-Branch
+0.0088
+0.0742
+30.370
+0.0103
+0.0516
+27.936
+Dual-Branch (Ours)
+0.0082
+0.0688
+30.514
+0.0096
+0.0491
+28.175
+Post-Training Learning Rate Decay (
+γ
+\gamma
+)
+γ
+=
+0.00
+\gamma=0.00
+0.0117
+0.0904
+27.464
+0.0096
+0.0507
+27.669
+γ
+=
+0.30
+\gamma=0.30
+0.0076
+0.0614
+30.609
+0.0096
+0.0482
+28.252
+γ
+=
+0.65
+\gamma=0.65
+(Ours)
+0.0082
+0.0688
+30.514
+0.0096
+0.0491
+28.175
+γ
+=
+1.00
+\gamma=1.00
+0.0085
+0.0694
+30.464
+0.0114
+0.0512
+27.478
+Table S1
+:
+Ablation study on decoder architecture and post-training learning rate decay.
+Our dual-branch residual design outperforms a single-branch variant. The learning rate decay is critical for preserving pretraining knowledge, with
+γ
+=
+0.00
+\gamma{=}0.00
+(no decay) severely degrading studio performance.
+We ablate the decoder architecture and post-training learning rate decay (
+γ
+\gamma
+) in
+Tab.
+S1
+. Our dual-branch residual design outperforms the single-branch non-residual variant, likely due to improved pose-dependent decoupling. For the learning rate decay,
+γ
+=
+0.00
+\gamma{=}0.00
+(no decay, all layers trained at the same rate) severely degrades studio metrics, indicating catastrophic forgetting of pretraining knowledge. Both
+γ
+=
+0.30
+\gamma{=}0.30
+and
+γ
+=
+0.65
+\gamma{=}0.65
+perform well; we use
+γ
+=
+0.65
+\gamma{=}0.65
+in our final model as it offers a good balance across both domains.
+Train Data Size
+Num. Identities
+Capture-Studio
+In-the-Wild
+L1
+↓
+\downarrow
+LPIPS
+↓
+\downarrow
+PSNR
+↑
+\uparrow
+L1
+↓
+\downarrow
+LPIPS
+↓
+\downarrow
+PSNR
+↑
+\uparrow
+Pre-100K + Post-500
+0.0088
+0.0723
+30.398
+0.0130
+0.0606
+26.754
+Pre-1M + Post-2.7K (Ours)
+0.0082
+0.0688
+30.514
+0.0096
+0.0491
+28.175
+Table S2
+:
+Effect of training data scale.
+Pre/post-training benefits persist even at
+10
+×
+10\times
+smaller scale (100K pretraining identities, 500 post-training identities), with consistent trends across both domains.
+We also study the effect of data scale on the pre/post-training paradigm (
+Tab.
+S2
+). Training LCA at
+10
+×
+10\times
+smaller scale (100K pretraining identities and 500 post-training identities) still yields improvements over baselines, confirming that the benefits of our two-stage approach are not solely attributable to data scale.
+Method
+L1
+↓
+\downarrow
+LPIPS
+↓
+\downarrow
+PSNR
+↑
+\uparrow
+No Deformer
+0.0304
+0.2452
+24.538
+LCA (Ours)
+0.0238
+0.2189
+26.013
+Table S3
+:
+Loose garment deformer ablation.
+Quantitative evaluation on loose-garment sequences. The full model with the deformer improves all metrics and reduces splitting artifacts.
+We quantitatively evaluate the effect of the deformer module on loose-garment sequences in
+Tab.
+S3
+. The full model with the deformer improves all metrics and significantly reduces splitting artifacts. We find the deformer benefits from multi-view post-training data to effectively constrain cloth deformation.
+F
+Comparison with Alternative Paradigms
+Figure S2
+:
+Qualitative Comparison with Alternative Paradigms.
+Comparison with Wan-Animate
+[
+13
+]
+(2D video diffusion) and GUAVA
+[
+73
+]
+(upper-body 3D Gaussian avatar).
+We qualitatively compare LCA with Wan-Animate
+[
+13
+]
+, a 2D video diffusion method, and GUAVA
+[
+73
+]
+, an upper-body 3D Gaussian avatar method, in
+Fig.
+S2
+. Relative to video diffusion approaches, LCA is more compute-efficient, enables real-time on-device animation, and exhibits stronger holistic 3D consistency, while diffusion baselines can hallucinate and struggle with long-form generation. Compared to GUAVA, which only supports upper-body reconstruction, LCA produces full-body avatars with higher fidelity.
+G
+Author Contributions
+Project Lead
+Shunsuke Saito.
+Core Contributors
+Junxuan Li and Rawal Khirodkar.
+Loose Garment Support
+Zhongshi Jiang, Lingchen Yang, and Rinat Abdrashitov.
+Relighting
+Giljoo Nam and Chengan He.
+Evaluation & Benchmarking
+Jihyun Lee.
+Research Discussions
+Egor Zakharov, Abhishek Kar, Christian Häne, Sofien Bouaziz, Jason Saragih, Yaser Sheikh, and Chen Guo.
+Data Pipeline & Processing
+Contributors listed alphabetically by last name.
+Pretraining:
+Jean-Charles Bazin, James Booth, Wyatt Borsos, Yuan Dong, Peihong Guo, Ginés Hidalgo, Matthew Hu, Xiaowen Ma, Julieta Martinez, Marco Pesavento, Yu Rong, Takaaki Shiratori, Carsten Stoll, Zhaoen Su, Anjali Thakrar, Sairanjith Thalanki, Lucy Wang, He Wen, Yichen Xu, and Ariyan Zarei.
+Post-Training:
+Amol Agrawal, Hernan Badino, Chen Cao, Chun-Wei Chan, Yueh-Tung Chen, Shen-Chi Chen, Yuhua Chen, Carol Cheng, Teng Deng, Tingfang Du, Marco Dal Farra, Ryan Frazier, Sidi Fu, Ke Gao, Liuhao Ge, Aaqib Habib, Ish Habib, Xuhua Huang, Yuta Inoue, Ethan James, Sam Johnson, Justin Joseph, Anjani Josyula, Song Ju, Kevin Kane, Kai Kang, Thomas Keady, Taylor Koska, Sanjeev Kumar, Jess Kuts, Jianchao Li, Kai Li, Steven Longay, Kevyn McPhail, Sergiu Munteanu, Sam Pepose, Albert Parra Pozo, Wei Pu, David Rogers, Javier Romero, Igor Santesteban, Jake Simmons, Tomas Simon, Nir Sopher, Sam Sussman, Qingyang Tan, Autumn Trimble, Harshita Tupili, Julien Valentin, Carlos Vallespi-Gonzalez, Kiran Vekaria, Kishore Venkateshan, Simon Venshtain, Harsh Vora, Yimu Wang, Yuzhi Wang, Michael Wu, Longhua Wu, Jiu Xu, Bo Yang, Chengxiang Yin, Shoou-I Yu, and Junchen Zhang.
+Evaluation Data:
+Andrew Hou, Austin James, Fei Jiang, Alex Ma, and Conor O’Hollaren.

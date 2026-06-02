@@ -1,0 +1,50 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1 : Optimization-Aware 3D Gaussian Splatting. (a) Standard feed-forward 3DGS models directly predict Gaussian parameters, frequently resulting in blurry novel views. Applying test-time optimization (TTO) to these predictions in sparse-view settings is highly unconstrained, which makes it easily overfits to the input views, trapping the solution in poor local minima with severe visual artifacts. (b) By training through the optimization process via implicit gradients, our method learns an optimization-aware initialization, tailored for 3DGS post-optimization."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2 : Overview of our Uncertainty-Aware Differentiable 3DGS Framework. Given a sparse set of context views (with optional camera parameters), our feed-forward network predicts an initial set of 3D Gaussian parameters ( Θ 0 \\Theta_{0} ). Our proposed differentiable optimization layer refines these parameters via gradient descent to yield the optimized Gaussians ( Θ ∗ \\Theta^{*} ). To train the network end-to-end, we introduce an efficient analytical solution for the backward pass using implicit gradients and a matrix-free PCG solver. Additionally, to make the optimization more robust in sparse-view settings, we predict learnable uncertainty weights ( 𝚲 \\boldsymbol{\\Lambda} ). These weights act as an adaptive proximal bound on the optimization trajectory, preventing the model from overfitting to the context views."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3 : Qualitative results on RE10K dataset with pose-given setting. We compare ours with feed-forward 3DGS methods such as PixelSplat [ charatan2024pixelsplat ] , MVSplat [ chen2024mvsplat ] , and DepthSplat [ xu2025depthsplat ] with two input views. As shown in the zoom-in regions, ours generates sharper result, and is more robust to exposure noises in the input views during optimization thanks to the adaptive regularization."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 4 : Qualitative results on ScanNet++. We compare our pose-free methods against Depth Anything v3 (DA3) [ lin2025depth ] after optimization on ScanNet++ with four input views. Our method is able to reduce the artifacts during optimization and provides sharper renderings."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 5 : Visualization of learned uncertainty weights. We visualize the regularization weights applied to the mean of the per-pixel Gaussians ( Λ mean \\Lambda_{\\text{mean}} ).\nNotably, the network intrinsically learns to predict higher anchoring weights for regions lacking multi-view constraints ( e.g . , the left third of Input 1, which is not visible in Input 2) without explicit supervision. This helps to prevent overfitting during the test-time optimization process."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-06.png"
+    ],
+    "caption": "Figure 6 : More qualitative results on RE10K. Our predicted uncertainty weights implicitly learn to penalize changes ( i.e . , higher values) in non-overlapping regions during post-optimization. Crucially, we show that Diff3R learns a more effective initialization: while the initial predictions may yield worse zero-shot renderings, they result in higher-quality outputs following optimization."
+  }
+]

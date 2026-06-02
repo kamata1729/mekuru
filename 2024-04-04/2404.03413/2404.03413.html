@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: MiniGPT4-Video: Advancing Multimodal LLMs for Video Understanding with Interleaved Visual-Textual Tokens</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2404.03413 | Multimodal LLM / Video Understanding | 2024-04-04</div>
+    <h1>MiniGPT4-Video: Advancing Multimodal LLMs for Video Understanding with Interleaved Visual-Textual Tokens</h1>
+    <div class="subtitle">
+      <span class="ja-only">映像フレームとサブタイトルテキストを交互に並べて LLM に直接入力し、動画理解を大幅に改善した軽量マルチモーダルモデル</span>
+      <span class="en-only">A lightweight multimodal LLM that processes interleaved visual and subtitle tokens per frame, achieving large gains on video QA benchmarks</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Kirolos Ataallah, Xiaoqian Shen, Eslam Abdelrahman, Essam Sleiman, Deyao Zhu, Jian Ding, Mohamed Elhoseiny（KAUST / Harvard University）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Video Understanding</span>
+      <span class="tag">Multimodal LLM</span>
+      <span class="tag">Visual-Textual Tokens</span>
+      <span class="tag">Video QA</span>
+      <span class="tag">EVA-CLIP</span>
+      <span class="tag">LoRA</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2404.03413</span>
+      <div class="paper-info-text">
+        <h3>MiniGPT4-Video: Advancing Multimodal LLMs for Video Understanding with Interleaved Visual-Textual Tokens</h3>
+        <p>KAUST / Harvard University | Multimodal LLM | 2024</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">+20.8%</div>
+        <div class="stat-label"><span class="ja-only">TGIF 精度向上</span><span class="en-only">TGIF Accuracy Gain</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">54.2%</div>
+        <div class="stat-label"><span class="ja-only">TVQA 精度（サブタイトルあり）</span><span class="en-only">TVQA Acc. (w/ subtitles)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">75%</div>
+        <div class="stat-label"><span class="ja-only">トークン数削減率</span><span class="en-only">Token Reduction per Frame</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">90</div>
+        <div class="stat-label"><span class="ja-only">最大フレーム数（Mistral）</span><span class="en-only">Max Frames (Mistral)</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>MiniGPT4-Video は、動画理解に特化したマルチモーダル大規模言語モデルです。MiniGPT-v2 を出発点として、単一画像の理解に留まっていたアーキテクチャを複数フレームの処理へと拡張しました。各フレームに対して EVA-CLIP で視覚トークンを抽出し、隣接する 4 トークンを 1 トークンに結合することでフレームあたりのトークン数を 256 から 64 に削減します。さらに、各フレームのサブタイトルを LLM トークナイザーでトークン化し、視覚トークンとテキストトークンを交互に並べた列を LLM へ入力します。これにより、モデルは映像の時間的な動態と対話的なテキスト情報を統合して理解できます。MSVD、MSRVTT、TGIF、TVQA の各ベンチマークで既存手法を上回る結果を達成しました。</p>
+    </div>
+    <div class="en-only">
+      <p>MiniGPT4-Video is a multimodal LLM designed specifically for video understanding. Built on MiniGPT-v2, it extends single-image processing to sequences of frames. For each frame, EVA-CLIP extracts visual tokens, and every four adjacent tokens are merged into one, reducing per-frame tokens from 256 to 64. Frame subtitles are tokenized and concatenated with visual tokens, forming interleaved visual-textual sequences fed into the LLM. This lets the model jointly reason over temporal visual dynamics and accompanying text. The model outperforms prior state-of-the-art methods on MSVD, MSRVTT, TGIF, and TVQA benchmarks.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">視覚トークンとサブタイトルテキストを 1 フレームごとに交互に並べて LLM へ入力するシンプルな設計で、TGIF ベンチマークで既存手法比 +20.82% の精度向上を達成。</span>
+      <span class="en-only">By directly interleaving visual and subtitle tokens per frame before feeding them into the LLM, MiniGPT4-Video achieves a +20.82% accuracy gain on TGIF over prior methods with a straightforward design.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>動画理解は静止画と比べて時間的な情報を扱う必要があり、LLM への統合が難しいタスクです。既存手法には次の課題がありました。</p>
+    </div>
+    <div class="en-only">
+      <p>Video understanding requires handling temporal information across frames, making LLM integration more challenging than single-image tasks. Prior approaches faced several limitations.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">空間・時間的プーリングによる情報損失</span><span class="en-only">Information Loss via Spatial-Temporal Pooling</span></h4>
+        <p><span class="ja-only">Video-ChatGPT などはフレーム全体を空間・時間方向にプーリングして統合します。この操作でフレーム固有の局所的な視覚情報が失われます。</span><span class="en-only">Video-ChatGPT fuses frames through spatial and temporal pooling, discarding frame-level local visual details in the process.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">過度なトークン圧縮</span><span class="en-only">Extreme Token Compression</span></h4>
+        <p><span class="ja-only">LLaMA-VID はコンテキストウィンドウの制約を回避するため 1 フレームをわずか 2 トークンで表現します。これでは細粒度の視覚情報を保持できません。</span><span class="en-only">LLaMA-VID represents each frame with only two tokens to fit within the LLM context window, sacrificing fine-grained visual details.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">テキスト情報の未活用</span><span class="en-only">Underutilization of Textual Context</span></h4>
+        <p><span class="ja-only">多くの動画には音声から得られるサブタイトルが存在しますが、既存の動画 LLM はこの情報を十分に活用していませんでした。</span><span class="en-only">Many videos contain subtitle tracks derived from audio, but earlier video LLMs did not incorporate this textual signal alongside visual frames.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">長尺動画への対応不足</span><span class="en-only">Limited Support for Long Videos</span></h4>
+        <p><span class="ja-only">LLM のコンテキストウィンドウは有限であり、フレーム数を増やすほどメモリ制約が厳しくなります。モデルとウィンドウサイズの組み合わせを適切に設計する必要があります。</span><span class="en-only">The finite LLM context window makes longer videos harder to process. Balancing frame count against context size requires careful architecture decisions.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Main Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">交互視覚・テキストトークン入力の設計</span><span class="en-only">Interleaved Visual-Textual Token Input Design</span></strong>
+          <p><span class="ja-only">各フレームの視覚トークンとサブタイトルテキストトークンを交互に並べて LLM へ直接入力する手法を提案。プーリングによる情報損失を避けつつ、テキストと映像の対応関係を保持します。</span><span class="en-only">Proposes feeding per-frame visual tokens interleaved with subtitle text tokens directly into the LLM, preserving alignment between visual and textual information without pooling-induced loss.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">隣接 4 トークン結合によるトークン削減</span><span class="en-only">4-Token Merging for Efficient Representation</span></strong>
+          <p><span class="ja-only">EVA-CLIP が出力する各フレーム 256 トークンのうち、隣接する 4 トークンを 1 トークンに結合して 64 トークンへ削減します。情報損失を最小限に抑えながらコンテキストウィンドウを効率的に使用します。</span><span class="en-only">Merges every four adjacent visual tokens into one, reducing per-frame tokens from 256 to 64 (75% reduction) while keeping more information than extreme two-token schemes.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">3 段階学習パイプライン</span><span class="en-only">Three-Stage Training Pipeline</span></strong>
+          <p><span class="ja-only">大規模画像キャプションによる事前学習、大規模動画キャプションによる事前学習、動画 QA データセットを用いた命令ファインチューニングの 3 段階で学習します。LoRA を用いた効率的なファインチューニングで計算コストを抑えます。</span><span class="en-only">Trains through large-scale image captioning pretraining, video captioning pretraining, and video QA instruction fine-tuning using LoRA for efficient adaptation of the LLM weights.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">複数ベンチマークでの最先端性能</span><span class="en-only">State-of-the-Art Results Across Multiple Benchmarks</span></strong>
+          <p><span class="ja-only">MSVD で +4.22%、MSRVTT で +1.13%、TGIF で +20.82%、TVQA で +13.1% の精度向上を 7B パラメータ規模のモデルで達成しました。</span><span class="en-only">Achieves +4.22% on MSVD, +1.13% on MSRVTT, +20.82% on TGIF, and +13.1% on TVQA over prior 7B-parameter state-of-the-art methods.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Proposed Method</span></h2>
+
+    <h3><span class="ja-only">アーキテクチャ</span><span class="en-only">Architecture</span></h3>
+
+    <div class="ja-only">
+      <p>MiniGPT4-Video は MiniGPT-v2 をベースに、動画処理のために拡張されています。処理の流れは以下のとおりです。</p>
+      <ol>
+        <li>LLM のコンテキストウィンドウに収まるよう動画からフレームをサブサンプリングする（Llama 2: 最大 45 フレーム、Mistral: 最大 90 フレーム）</li>
+        <li>各フレームを EVA-CLIP でエンコードし、256 個の視覚トークンを得る</li>
+        <li>隣接する 4 トークンを 1 トークンへ結合し、64 トークンに削減する</li>
+        <li>線形層を通じて視覚トークンを LLM の埋め込み空間に変換する</li>
+        <li>フレームのサブタイトルを LLM トークナイザーでトークン化する（サブタイトルが存在しない場合は Whisper で生成）</li>
+        <li>各フレームの視覚トークンとサブタイトルトークンを結合し、全フレーム分を連結した後、末尾に命令トークンを追加して LLM へ入力する</li>
+      </ol>
+    </div>
+    <div class="en-only">
+      <p>MiniGPT4-Video extends MiniGPT-v2 for video processing. The pipeline works as follows.</p>
+      <ol>
+        <li>Sub-sample frames from the video to fit the LLM context window (up to 45 frames for Llama 2, up to 90 for Mistral)</li>
+        <li>Encode each frame with EVA-CLIP to obtain 256 visual tokens</li>
+        <li>Merge every four adjacent tokens into one, yielding 64 tokens per frame</li>
+        <li>Map visual tokens to the LLM embedding space via a linear projection layer</li>
+        <li>Tokenize frame subtitles with the LLM tokenizer (Whisper generates subtitles when none are available)</li>
+        <li>Concatenate visual and subtitle tokens per frame, chain all frames, append instruction tokens, and feed the full sequence into the LLM</li>
+      </ol>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.jpg" alt="MiniGPT4-Video architecture diagram">
+      <div class="figure-caption">Figure 2: MiniGPT4-Video のアーキテクチャ。各フレームに対して EVA-CLIP で視覚トークンを抽出し、隣接 4 トークンを 1 つに結合した後、線形層で LLM 空間へ変換する。サブタイトルテキストトークンと視覚トークンを結合し、全フレームを連結して LLM に入力する。</div>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">入力テンプレート</span><span class="en-only">Input Template</span></div>
+      <span class="ja-only">各フレームの視覚特徴とサブタイトルを交互に並べるプロンプト構造を使用します。</span>
+      <span class="en-only">The model uses an interleaved prompt structure alternating visual features and subtitles for each frame.</span>
+      <div class="math-block">
+        $$\text{[INST] } \langle\text{Img}\rangle F_1 \langle\text{Sub}\rangle T_1 \cdots \langle\text{Img}\rangle F_N \langle\text{Sub}\rangle T_N \langle\text{Instruction}\rangle \text{ [/INST]}$$
+      </div>
+    </div>
+
+    <h3><span class="ja-only">学習パイプライン</span><span class="en-only">Training Pipeline</span></h3>
+
+    <div class="ja-only">
+      <p>学習は 3 段階で進めます。いずれの段階もバッチサイズ 4、AdamW オプティマイザ、コサイン学習率スケジューラ（学習率 $1 \times 10^{-4}$）を使用します。視覚バックボーン EVA-CLIP の重みは全段階で固定し、線形射影層と LLM の $W_q$、$W_v$ を LoRA（ランク 64、alpha 16）でファインチューニングします。画像解像度は全段階で $224 \times 224$ で統一します。</p>
+    </div>
+    <div class="en-only">
+      <p>Training proceeds in three stages, all using batch size 4, AdamW optimizer, and a cosine learning rate schedule ($1 \times 10^{-4}$). EVA-CLIP weights are frozen throughout. Only the linear projection layer and the LLM's $W_q$, $W_v$ (via LoRA with rank 64, alpha 16) are updated. Image resolution is fixed at $224 \times 224$ across all stages.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">Stage 1: 大規模画像キャプション事前学習</span><span class="en-only">Stage 1: Large-Scale Image-Text Pretraining</span></h4>
+        <p><span class="ja-only">LAION、Conceptual Captions、SBU の画像キャプションデータセットを使い、視覚特徴を LLM の入力空間に整合させます。</span><span class="en-only">Aligns visual features with the LLM input space using LAION, Conceptual Captions, and SBU image captioning datasets.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">Stage 2: 大規模動画キャプション事前学習</span><span class="en-only">Stage 2: Large-Scale Video-Text Pretraining</span></h4>
+        <p><span class="ja-only">CMD（約 15,938 本）と WebVid（200 万本から 1〜2 分の動画を抽出）を使い、複数フレームの入力を処理できるよう LLM を学習させます。</span><span class="en-only">Uses CMD (~15,938 videos) and WebVid (2M videos filtered to 1–2 minutes) to train the model on multi-frame inputs with captioning objectives.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">Stage 3: 動画 QA 命令ファインチューニング</span><span class="en-only">Stage 3: Video QA Instruction Fine-Tuning</span></h4>
+        <p><span class="ja-only">Video-ChatGPT の命令データセット（13,224 本の動画、100,000 QA ペア）を使い、動画への質問に的確に答える能力を強化します。</span><span class="en-only">Fine-tunes on the Video-ChatGPT instruction dataset (13,224 videos, 100,000 QA pairs) to sharpen the model's video question-answering accuracy.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="results">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experimental Results</span></h2>
+
+    <h3><span class="ja-only">Video-ChatGPT ベンチマーク</span><span class="en-only">Video-ChatGPT Benchmark</span></h3>
+
+    <div class="ja-only">
+      <p>Video-ChatGPT ベンチマークは ActivityNet-200 データセットを用い、情報の正確性・詳細への配慮・文脈理解・時間的理解・一貫性の 5 次元でモデルを評価します（GPT-3.5 Turbo が 0〜5 のスコアを付与）。サブタイトルなしの条件では LLaMA-VID-7B と同等程度の性能ですが、サブタイトルを追加すると全 5 次元で最高スコアを記録しました。</p>
+    </div>
+    <div class="en-only">
+      <p>The Video-ChatGPT benchmark evaluates models on five dimensions using ActivityNet-200 videos, with GPT-3.5 Turbo scoring responses from 0 to 5. Without subtitles, MiniGPT4-Video performs comparably to LLaMA-VID-7B. With subtitles, it achieves the highest scores across all five dimensions.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th><span class="ja-only">字幕</span><span class="en-only">Subs</span></th>
+            <th><span class="ja-only">情報正確性</span><span class="en-only">Info. Corr.</span></th>
+            <th><span class="ja-only">詳細配慮</span><span class="en-only">Detail</span></th>
+            <th><span class="ja-only">文脈理解</span><span class="en-only">Context</span></th>
+            <th><span class="ja-only">時間理解</span><span class="en-only">Temporal</span></th>
+            <th><span class="ja-only">一貫性</span><span class="en-only">Consist.</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Video-ChatGPT</td>
+            <td>✗</td>
+            <td>2.40</td>
+            <td>2.52</td>
+            <td>2.62</td>
+            <td>1.98</td>
+            <td>2.37</td>
+          </tr>
+          <tr>
+            <td>LLaMA-VID-7B</td>
+            <td>✗</td>
+            <td>2.96</td>
+            <td>3.00</td>
+            <td>3.53</td>
+            <td>2.46</td>
+            <td>2.51</td>
+          </tr>
+          <tr>
+            <td>Ours Llama 2-7B</td>
+            <td>✗</td>
+            <td>2.93</td>
+            <td>2.97</td>
+            <td>3.45</td>
+            <td>2.47</td>
+            <td>2.60</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>Ours Llama 2-7B</td>
+            <td>✓</td>
+            <td><strong>3.08</strong></td>
+            <td><strong>3.02</strong></td>
+            <td><strong>3.57</strong></td>
+            <td><strong>2.65</strong></td>
+            <td><strong>2.67</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="ja-only">ゼロショット評価（開放型 QA / 多肢選択）</span><span class="en-only">Zero-Shot Evaluation (Open-Ended QA / MCQ)</span></h3>
+
+    <div class="ja-only">
+      <p>MSVD、MSRVTT、TGIF、ActivityNet（開放型 QA）と TVQA（多肢選択）で評価しました。Mistral-7B バックボーンを使用したモデルが全般的に高い精度を示しています。特に TGIF では 51.4%（Video-ChatGPT）から 72.22% へと 20.82 ポイントの大幅な改善です。TVQA でもサブタイトルを追加することで 33.9% から 54.21% へ跳ね上がり、字幕情報がテレビ番組の理解に直結することを示しています。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluated on MSVD, MSRVTT, TGIF, ActivityNet (open-ended QA) and TVQA (MCQ). The Mistral-7B backbone generally delivers higher accuracy. On TGIF, accuracy jumps from 51.4% (Video-ChatGPT) to 72.22%, a gain of 20.82 points. On TVQA, adding subtitles pushes accuracy from 33.9% to 54.21%, underscoring how tightly subtitle information ties to understanding TV shows.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th><span class="ja-only">字幕</span><span class="en-only">Subs</span></th>
+            <th>MSVD Acc.</th>
+            <th>MSRVTT Acc.</th>
+            <th>TGIF Acc.</th>
+            <th>ActivityNet Acc.</th>
+            <th>TVQA Acc.</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Video-ChatGPT</td>
+            <td>✗</td>
+            <td>64.9</td>
+            <td>49.3</td>
+            <td>51.4</td>
+            <td>35.2</td>
+            <td>23.35</td>
+          </tr>
+          <tr>
+            <td>LLaMA-VID-7B</td>
+            <td>✗</td>
+            <td>69.7</td>
+            <td>57.7</td>
+            <td>–</td>
+            <td>47.4</td>
+            <td>–</td>
+          </tr>
+          <tr>
+            <td>Ours Llama 2-7B</td>
+            <td>✗</td>
+            <td>72.93</td>
+            <td>58.83</td>
+            <td>67.9</td>
+            <td>45.85</td>
+            <td>36.45</td>
+          </tr>
+          <tr>
+            <td>Ours Mistral-7B</td>
+            <td>✗</td>
+            <td>73.92</td>
+            <td>58.26</td>
+            <td>72.22</td>
+            <td>44.25</td>
+            <td>33.9</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>Ours Mistral-7B</td>
+            <td>✓</td>
+            <td>N/A</td>
+            <td>58.68</td>
+            <td>N/A</td>
+            <td>44.38</td>
+            <td><strong>54.21</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">サブタイトルの効果</span><span class="en-only">Effect of Subtitles</span></div>
+      <span class="ja-only">TVQA はテレビドラマのセリフに依存する設問が多いため、サブタイトルの追加で精度が 33.9% から 54.21% へ大幅に向上します。一方、MSVD・TGIF は映像のみで回答できる設問が主体であり、サブタイトルによる改善はほとんど見られません。</span>
+      <span class="en-only">TVQA is heavily dialogue-dependent, so subtitles drive accuracy from 33.9% to 54.21%. MSVD and TGIF are vision-only tasks, and subtitles provide no additional benefit there.</span>
+    </div>
+
+    <h3><span class="ja-only">定性的結果</span><span class="en-only">Qualitative Results</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="Holistic qualitative results across five video benchmarks">
+      <div class="figure-caption">Figure 1: MSVD、MSRVTT、TGIF、ActivityNet、TVQA の 5 つのベンチマークにわたる定量的比較。MiniGPT4-Video が各ベンチマークで既存手法を上回っていることを示す。</div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="Qualitative result for general video understanding">
+      <div class="figure-caption">Figure 3: 一般動画理解の定性的結果。MiniGPT4-Video が動画内の人物の行動や文脈を正確に記述している。</div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="Qualitative result of MiniGPT4-video">
+      <div class="figure-caption">Figure 4: MiniGPT4-Video の定性的結果。視覚的な内容と対話形式の質問に正確に回答している。</div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="Qualitative result of MiniGPT4-video">
+      <div class="figure-caption">Figure 5: MiniGPT4-Video の定性的結果。</div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="Qualitative result of MiniGPT4-video">
+      <div class="figure-caption">Figure 6: MiniGPT4-Video の定性的結果。</div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-07.png" alt="Qualitative result of MiniGPT4-video">
+      <div class="figure-caption">Figure 7: MiniGPT4-Video の定性的結果。</div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-08.png" alt="Qualitative result of MiniGPT4-video">
+      <div class="figure-caption">Figure 9: MiniGPT4-Video の定性的結果。</div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>MiniGPT4-Video は、視覚トークンとサブタイトルテキストトークンを 1 フレームごとに交互に並べて LLM に直接入力するというシンプルな設計で、複数の動画 QA ベンチマークで既存手法を大幅に上回りました。特別なフュージョンモジュールや複雑なアーキテクチャを追加することなく、フレームの時間的順序と映像・テキストの対応関係を LLM が直接学習できる点が強みです。</p>
+      <p>現状の制約として、LLM のコンテキストウィンドウに起因するフレーム数の上限があります。Llama 2 版は最大 45 フレーム（0.5 fps 換算で約 1.5 分）、Mistral 版は最大 90 フレーム（約 3 分）に限られます。長尺動画への対応は今後の課題です。</p>
+    </div>
+    <div class="en-only">
+      <p>MiniGPT4-Video achieves substantial gains on multiple video QA benchmarks through a straightforward design: interleaving visual and subtitle tokens per frame before LLM input. No specialized fusion modules or complex architectures are required. The LLM learns temporal frame ordering and visual-textual correspondence directly from the interleaved sequence.</p>
+      <p>The main limitation is the frame count ceiling imposed by the LLM context window: up to 45 frames for Llama 2 (roughly 1.5 minutes at 0.5 fps) and up to 90 frames for Mistral (roughly 3 minutes). Handling longer videos remains an open challenge.</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">成果のまとめ</span><span class="en-only">Summary of Results</span></div>
+      <span class="ja-only">プーリングなしで視覚・テキストトークンを交互入力するだけで、TGIF +20.82%、TVQA +13.1% という大幅な精度向上を 7B モデルで実現。コードとモデルは公開済み。</span>
+      <span class="en-only">Interleaving visual and subtitle tokens without any pooling yields +20.82% on TGIF and +13.1% on TVQA at the 7B model scale. Code and models are publicly available.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

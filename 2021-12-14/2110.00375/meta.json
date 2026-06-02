@@ -1,0 +1,18 @@
+{
+  "id": "2110.00375",
+  "title": "Fully Spiking Variational Autoencoder",
+  "subtitle_ja": "スパイキングニューラルネットワークだけで構成した変分オートエンコーダによる画像生成（AAAI 2022）",
+  "subtitle_en": "A fully spike-based VAE for energy-efficient image generation on neuromorphic hardware. (AAAI 2022)",
+  "date": "2021-12-14",
+  "date_ja": "2021年12月14日",
+  "date_en": "Dec 14, 2021",
+  "thumbnail": "images/fig-012-083.jpg",
+  "tags": ["Spiking Neural Network", "VAE", "生成モデル", "ニューロモルフィックデバイス", "画像生成", "AAAI 2022"],
+  "card_tags": [
+    {"label": "Spiking Neural Network", "type": "alt"},
+    {"label": "VAE", "type": "alt"},
+    {"label": "AAAI 2022", "type": "neutral"},
+    {"label": "生成モデル", "type": "neutral"}
+  ],
+  "search_extra": "FSVAE スパイキングニューラルネットワーク 変分オートエンコーダ MNIST 画像生成"
+}

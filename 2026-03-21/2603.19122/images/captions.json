@@ -1,0 +1,76 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1 : Effect of different token orders on AR-based image\nclassification. Each row presents an image and\nfive different token orders used by the any-order AR model to predict its class.\nToken orders can largely affect the final classification outcome."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png"
+    ],
+    "caption": "Figure 2 : Order-marginalized generative classification framework. i) Input image is tokenized with the VQ-VAE into a sequence of discrete tokens.\nii) Position-instruction tokens are concatenated with the image tokens, and K K randomly permuted sequences are constructed.\niii) Class condition tokens c i c_{i} for each class are appended to every sequence.\niv) The RandAR model predicts log ⁡ p ​ ( 𝐱 | c i ) \\log p(\\mathbf{x}|c_{i}) using Equation 5 .\nv) The predicted class c ∗ c^{*} is obtained as arg ​ max c i ⁡ log ⁡ p ​ ( 𝐱 | c i ) \\operatorname*{arg\\,max}_{c_{i}}\\log p(\\mathbf{x}|c_{i}) ."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 3 : Per-token “discriminative” log-likelihoods, computed as c ​ l ​ i ​ p ​ [ log ⁡ p ​ ( 𝐱 | c t ​ r ​ u ​ e ) − log ⁡ p ​ ( 𝐱 | c f ​ a ​ l ​ s ​ e ) , 0 ] clip[\\log p(\\mathbf{x}|c_{true})-\\log p(\\mathbf{x}|c_{false}),0] , across different orders and K K values. c t ​ r ​ u ​ e c_{true} denotes the correct class; c f ​ a ​ l ​ s ​ e c_{false} refers to a randomly selected incorrect one.\nOrder-marginalized log-likelihood estimates ( K > 1 K>1 ) capture class-specific attributes more accurately."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 4 : Per-token accuracy of the RandAR classifier across different orders and K K values.\nCenter image tokens appear more discriminative, likely due to the center-object bias present in ImageNet.\nIncreasing K K consistently improves accuracy for all tokens."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 5 : Per-token accuracy of the RandAR classifier for K = 20 K{=20} w.r.t. the prefix length."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-06.png",
+      "fig-07.png"
+    ],
+    "caption": "Figure 6 : Comparison of the generative classifiers in terms of top-1 classification accuracy and efficiency across different model sizes.\nEfficiency is reported in seconds per single-image classification."
+  },
+  {
+    "num": 9,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-08.png",
+      "fig-09.png"
+    ],
+    "caption": "Figure 7 : Error analysis. The examples where RandAR-XL is incorrect while DINOv2-XL is correct (Top), and vice versa (Bottom).\nEach example is accompanied by discriminative log-likelihoods produced by RandAR for the correct and incorrect classes.\nBoth models tend to fail on multi-object images or visually similar object categories."
+  },
+  {
+    "num": 10,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-10.png"
+    ],
+    "caption": "Table 7 : Comparison to diffusion classifiers with averaging over N N noise samples per timestep and T T timesteps.\nNoise averaging per timestep does not provide extra gains.\nAlso, it is consistently better to use more timesteps for ELBO estimation under the same budget."
+  },
+  {
+    "num": 11,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-11.png"
+    ],
+    "caption": "Figure 9 : Per-token “discriminative” log-likelihoods, computed as c ​ l ​ i ​ p ​ [ log ⁡ p ​ ( 𝐱 | c t ​ r ​ u ​ e ) − log ⁡ p ​ ( 𝐱 | c f ​ a ​ l ​ s ​ e ) , 0 ] clip[\\log p(\\mathbf{x}|c_{true})-\\log p(\\mathbf{x}|c_{false}),0] , across different orders and K K values. c t ​ r ​ u ​ e c_{true} denotes the correct class; c f ​ a ​ l ​ s ​ e c_{false} refers to a randomly selected incorrect one.\nOrder-marginalized log-likelihood estimates ( K > 1 K>1 ) capture class-specific attributes more accurately."
+  }
+]

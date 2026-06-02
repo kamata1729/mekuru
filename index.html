@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mekuru – arXiv 論文をめくる</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    /* ── サイトヒーロー ── */
+    .site-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1c0e02 55%, #2d1400 100%);
+      color: #fff;
+      padding: 72px 24px 56px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .site-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 65% 15%, rgba(245,158,11,0.22) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .site-hero::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 20% 80%, rgba(251,191,36,0.08) 0%, transparent 50%);
+      pointer-events: none;
+    }
+    .site-logo {
+      font-size: clamp(2.8rem, 7vw, 4.8rem);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      color: #fff;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .site-logo span {
+      background: linear-gradient(135deg, #fcd34d, #f59e0b, #d97706);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .site-tagline {
+      font-size: 1rem;
+      color: #94a3b8;
+      margin-bottom: 32px;
+      line-height: 1.7;
+    }
+    .site-stats {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+    /* ── フィルターバー（sticky）── */
+    .filter-bar {
+      background: rgba(248,250,252,0.95);
+      border-bottom: 1px solid #e2e8f0;
+      padding: 16px 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      backdrop-filter: blur(8px);
+    }
+    .filter-bar .container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .search-wrap { position: relative; }
+    .search-wrap svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8;
+      pointer-events: none;
+    }
+    #search-input {
+      width: 100%;
+      padding: 10px 16px 10px 44px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 0.93rem;
+      background: #fff;
+      box-sizing: border-box;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    #search-input:focus { border-color: #f59e0b; }
+    .tag-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .filter-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-right: 4px;
+    }
+    .filter-tag {
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1.5px solid #e2e8f0;
+      background: #fff;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .filter-tag:hover { border-color: #f59e0b; color: #b45309; }
+    .filter-tag.active { background: #b45309; border-color: #b45309; color: #fff; }
+
+    /* ── 論文一覧 ── */
+    .papers-section { padding: 48px 0 48px; }
+
+    /* 月グループ */
+    .month-group { margin-bottom: 56px; }
+    .month-group-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .month-group-header h2 {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #1e293b;
+      margin: 0;
+      white-space: nowrap;
+    }
+    .date-line { flex: 1; height: 1px; background: #e2e8f0; }
+    .date-count { font-size: 0.75rem; color: #94a3b8; white-space: nowrap; }
+
+    /* 日サブグループ */
+    .day-group { margin-bottom: 32px; }
+    .day-group-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-left: 2px;
+    }
+    .day-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #475569;
+      white-space: nowrap;
+    }
+    .day-line { flex: 1; height: 1px; background: #f1f5f9; }
+    .day-count {
+      font-size: 0.7rem;
+      color: #cbd5e1;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 1px 8px;
+      white-space: nowrap;
+    }
+
+    /* ── ページネーション ── */
+    .pagination-wrap {
+      display: flex;
+      justify-content: center;
+      padding: 24px 0 72px;
+    }
+    .pagination {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .page-btn {
+      min-width: 38px;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1.5px solid #e2e8f0;
+      background: #fff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .page-btn:hover:not(.disabled) { border-color: #f59e0b; color: #b45309; }
+    .page-btn.active {
+      background: #b45309;
+      border-color: #b45309;
+      color: #fff;
+      pointer-events: none;
+    }
+    .page-btn.disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    .page-ellipsis {
+      font-size: 0.88rem;
+      color: #94a3b8;
+      padding: 0 4px;
+      user-select: none;
+    }
+
+    /* ── カード ── */
+    .paper-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+      perspective: 1400px;
+    }
+
+    .paper-card {
+      background: #fff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.25s cubic-bezier(0.2,0,0.1,1),
+                  box-shadow 0.25s ease,
+                  border-color 0.2s ease;
+      transform-origin: top center;
+      will-change: transform;
+    }
+    .paper-card:hover {
+      border-color: #f59e0b;
+      box-shadow: 6px 16px 40px rgba(180,83,9,0.18), -2px 4px 12px rgba(245,158,11,0.08);
+      transform: translateY(-5px) rotateY(2deg) rotateX(-1deg);
+    }
+    .paper-card.hidden { display: none; }
+    .paper-card.flipping {
+      transition: transform 0.32s cubic-bezier(0.4,0,1,1), opacity 0.28s ease !important;
+    }
+
+    .card-thumb {
+      width: 100%;
+      height: 190px;
+      object-fit: cover;
+      object-position: top center;
+      background: #f1f5f9;
+      display: block;
+    }
+    .card-body {
+      padding: 18px 20px 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .card-arxiv-id {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: #d97706;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.4;
+      margin: 0;
+    }
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: #475569;
+      line-height: 1.5;
+      margin: 0;
+    }
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+    .card-tag {
+      font-size: 0.67rem;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+    .card-tag.alt { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+    .card-tag.neutral { background: #f8fafc; color: #475569; border-color: #e2e8f0; }
+
+    .card-footer {
+      padding: 10px 20px 14px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-date { font-size: 0.73rem; color: #94a3b8; }
+    .card-arrow { font-size: 0.78rem; color: #d97706; font-weight: 700; }
+
+    .no-results {
+      text-align: center;
+      padding: 64px 16px;
+      color: #94a3b8;
+      display: none;
+    }
+    .no-results.visible { display: block; }
+
+    /* ── サイトフッター ── */
+    .site-footer {
+      background: #0f172a;
+      color: #475569;
+      text-align: center;
+      padding: 32px 24px;
+      font-size: 0.82rem;
+    }
+    .site-footer a { color: #fcd34d; text-decoration: none; }
+
+    /* ── ダークモード ── */
+    html.dark body { background: #0f172a; color: #f1f5f9; }
+    html.dark .lang-toggle { box-shadow: 0 2px 16px rgba(0,0,0,0.5); }
+    html.dark .lang-btn { background: rgba(20,30,50,0.95); color: #64748b; }
+    html.dark .lang-btn.active { background: #1a2437; color: #f1f5f9; }
+    html.dark .site-hero { background: linear-gradient(135deg, #060c14 0%, #120800 55%, #1a0b00 100%); }
+    html.dark .filter-bar {
+      background: rgba(10,18,30,0.97);
+      border-color: #2d3f5a;
+    }
+    html.dark #search-input {
+      background: #1a2437;
+      border-color: #2d3f5a;
+      color: #f1f5f9;
+    }
+    html.dark #search-input::placeholder { color: #475569; }
+    html.dark #search-input:focus { border-color: #f59e0b; }
+    html.dark .filter-tag {
+      background: #1a2437;
+      border-color: #2d3f5a;
+      color: #94a3b8;
+    }
+    html.dark .filter-tag:hover { border-color: #f59e0b; color: #fcd34d; }
+    html.dark .filter-tag.active { background: #92400e; border-color: #b45309; color: #fef3c7; }
+    html.dark .month-group-header h2 { color: #f1f5f9; }
+    html.dark .day-label { color: #64748b; }
+    html.dark .day-line { background: #1e2d42; }
+    html.dark .day-count { background: #1a2437; border-color: #2d3f5a; color: #475569; }
+    html.dark .date-line { background: #2d3f5a; }
+    html.dark .page-btn { background: #1a2437; border-color: #2d3f5a; color: #94a3b8; }
+    html.dark .page-btn:hover:not(.disabled) { border-color: #f59e0b; color: #fcd34d; }
+    html.dark .page-btn.active { background: #92400e; border-color: #b45309; color: #fef3c7; }
+    html.dark .paper-card {
+      background: #1a2437;
+      border-color: #2d3f5a;
+      color: #f1f5f9;
+    }
+    html.dark .paper-card:hover {
+      border-color: #f59e0b;
+      box-shadow: 6px 16px 40px rgba(180,83,9,0.25), -2px 4px 12px rgba(245,158,11,0.1);
+    }
+    html.dark .card-thumb { background: #1e2d42; }
+    html.dark .card-title { color: #f1f5f9; }
+    html.dark .card-subtitle { color: #94a3b8; }
+    html.dark .card-footer { border-color: #2d3f5a; }
+    html.dark .card-tag     { background: #2d1f08; color: #fbbf24; border-color: #78350f; }
+    html.dark .card-tag.alt { background: #2d2b6b; color: #a5b4fc; border-color: #3730a3; }
+    html.dark .card-tag.neutral { background: #1a2437; color: #94a3b8; border-color: #2d3f5a; }
+    html.dark .card-arxiv-id { color: #fbbf24; }
+    html.dark .card-arrow { color: #fbbf24; }
+    html.dark .no-results { color: #475569; }
+    html.dark .site-footer { background: #060e1a; color: #334155; }
+  </style>
+</head>
+<body>
+
+<!-- 言語切替 + ダークモードボタン -->
+<div class="lang-toggle">
+  <button class="lang-btn dark-btn-inner" aria-label="ダークモード切替" title="ダークモード切替">🌙</button>
+  <button class="lang-btn" data-lang="ja">日本語</button>
+  <button class="lang-btn" data-lang="en">English</button>
+</div>
+
+<!-- サイトヒーロー -->
+<div class="site-hero">
+  <div class="site-logo">
+    <span>Mekuru</span>
+  </div>
+  <p class="site-tagline">
+    <span class="ja-only">arXiv 最新研究を、毎日めくる。</span>
+    <span class="en-only">Flip through the latest arXiv research, daily.</span>
+  </p>
+</div>
+
+<!-- フィルターバー -->
+<div class="filter-bar">
+  <div class="container">
+    <div class="search-wrap">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="text" id="search-input"
+        class="ja-only"
+        placeholder="論文タイトル・キーワードで検索...">
+      <input type="text" id="search-input-en"
+        class="en-only"
+        placeholder="Search by title, keyword, or tag...">
+    </div>
+    <div class="tag-filters">
+      <span class="filter-label ja-only">タグ：</span>
+      <span class="filter-label en-only">Tag:</span>
+      <button class="filter-tag active" data-tag="all">
+        <span class="ja-only">すべて</span><span class="en-only">All</span>
+      </button>
+      <button class="filter-tag" data-tag="3D Gaussian Splatting">3D GS</button>
+      <button class="filter-tag" data-tag="セグメンテーション">
+        <span class="ja-only">セグメンテーション</span><span class="en-only">Segmentation</span>
+      </button>
+      <button class="filter-tag" data-tag="Scene Understanding">Scene Understanding</button>
+      <button class="filter-tag" data-tag="Spiking Neural Network">SNN</button>
+      <button class="filter-tag" data-tag="ベイズ推論">
+        <span class="ja-only">ベイズ推論</span><span class="en-only">Bayesian</span>
+      </button>
+      <button class="filter-tag" data-tag="Training-Free">Training-Free</button>
+    </div>
+  </div>
+</div>
+
+<!-- 論文一覧 -->
+<div class="papers-section">
+  <div class="container" id="papers-container">
+    <!-- JS によって papers.json から動的に生成されます -->
+  </div><!-- /#papers-container -->
+
+  <div class="no-results" id="no-results">
+    <p style="font-size:2.5rem">🔍</p>
+    <p class="ja-only">該当する論文が見つかりませんでした。<br><span style="font-size:0.85rem;color:#94a3b8">別のキーワードやタグをお試しください。</span></p>
+    <p class="en-only">No papers matched your search.<br><span style="font-size:0.85rem;color:#94a3b8">Try different keywords or tags.</span></p>
+  </div>
+
+  <div class="pagination-wrap">
+    <div id="pagination"></div>
+  </div>
+</div>
+
+<div class="site-footer">
+  <strong style="color:#fcd34d">Mekuru</strong> &nbsp;·&nbsp;
+  <span class="ja-only">arXiv 論文を日本語・英語で解説</span>
+  <span class="en-only">arXiv paper explainers in Japanese &amp; English</span>
+</div>
+
+
+<script>
+(function () {
+  var PAPERS_PER_PAGE = 12;
+  var MONTH_NAMES_EN  = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                             'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  var searchJa   = document.getElementById('search-input');
+  var searchEn   = document.getElementById('search-input-en');
+  var filterBtns = document.querySelectorAll('.filter-tag');
+  var noResults  = document.getElementById('no-results');
+  var container  = document.getElementById('papers-container');
+  var paginationEl = document.getElementById('pagination');
+  var activeTag  = 'all';
+  var currentPage = 1;
+  var allCardData = [];
+
+  /* ── HTML エスケープ ── */
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* ── カード1枚のデータ生成 ── */
+  function buildCardData(p) {
+    var tagsStr   = (p.tags || []).join('|');
+    var searchStr = (p.title || '') + ' ' + (p.subtitle_ja || '') + ' ' +
+                    (p.subtitle_en || '') + ' ' + (p.search_extra || '') + ' ' + tagsStr;
+    var cardTagsHtml = (p.card_tags || []).map(function (t) {
+      var cls = t.type ? ' ' + t.type : '';
+      return '<span class="card-tag' + cls + '">' + esc(t.label) + '</span>';
+    }).join('');
+
+    var html = '<a class="paper-card" href="' + esc(p.date) + '/' + esc(p.id) + '/' + esc(p.id) + '.html">' +
+      '<img class="card-thumb" src="' + esc(p.date) + '/' + esc(p.id) + '/' + esc(p.thumbnail || '') +
+        '" alt="' + esc(p.subtitle_en || '') + '" loading="lazy">' +
+      '<div class="card-body">' +
+        '<div class="card-arxiv-id">arXiv:' + esc(p.id) + '</div>' +
+        '<p class="card-title">' + esc(p.title || '') + '</p>' +
+        '<p class="card-subtitle ja-only">' + esc(p.subtitle_ja || '') + '</p>' +
+        '<p class="card-subtitle en-only">'  + esc(p.subtitle_en || '') + '</p>' +
+        '<div class="card-tags">' + cardTagsHtml + '</div>' +
+      '</div>' +
+      '<div class="card-footer">' +
+        '<span class="card-date">' +
+          '<span class="ja-only">' + esc(p.date_ja || '') + '</span>' +
+          '<span class="en-only">' + esc(p.date_en || '') + '</span>' +
+        '</span>' +
+        '<span class="card-arrow ja-only">めくる →</span>' +
+        '<span class="card-arrow en-only">Flip →</span>' +
+      '</div>' +
+      '</a>';
+
+    return { html: html, tags: tagsStr, search: searchStr, paper: p };
+  }
+
+  /* ── データ読み込み時に全カードデータを生成 ── */
+  function loadPapers(papers) {
+    allCardData = papers.map(buildCardData);
+  }
+
+  /* ── フィルタリング ── */
+  function normalize(s) { return (s || '').toLowerCase(); }
+  function getQuery()   { return normalize(searchJa.value || searchEn.value); }
+
+  function getFiltered() {
+    var q = getQuery();
+    return allCardData.filter(function (c) {
+      var matchQ   = !q || normalize(c.search).includes(q);
+      var matchTag = activeTag === 'all' || normalize(c.tags).includes(normalize(activeTag));
+      return matchQ && matchTag;
+    });
+  }
+
+  /* ── URLクエリからページ番号を取得 ── */
+  function getPageFromUrl() {
+    var params = new URLSearchParams(window.location.search);
+    var p = parseInt(params.get('page'), 10);
+    return (p && p > 0) ? p : 1;
+  }
+
+  /* ── URLにページ番号を反映 ── */
+  function setPageInUrl(page) {
+    var params = new URLSearchParams(window.location.search);
+    if (page <= 1) { params.delete('page'); } else { params.set('page', String(page)); }
+    var q = params.toString();
+    history.replaceState(null, '', window.location.pathname + (q ? '?' + q : '') + window.location.hash);
+  }
+
+  /* ── ページネーションHTML生成 ── */
+  function buildPagination(current, total) {
+    if (total <= 1) return '';
+    var html = '<nav class="pagination" aria-label="ページナビゲーション">';
+
+    if (current > 1) {
+      html += '<button class="page-btn page-prev" data-page="' + (current - 1) + '">&#8592;</button>';
+    } else {
+      html += '<button class="page-btn page-prev disabled" disabled>&#8592;</button>';
+    }
+
+    var pages = [];
+    if (total <= 7) {
+      for (var i = 1; i <= total; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (current > 3) pages.push('...');
+      var lo = Math.max(2, current - 1);
+      var hi = Math.min(total - 1, current + 1);
+      for (var j = lo; j <= hi; j++) pages.push(j);
+      if (current < total - 2) pages.push('...');
+      pages.push(total);
+    }
+
+    pages.forEach(function (p) {
+      if (p === '...') {
+        html += '<span class="page-ellipsis">&#8230;</span>';
+      } else {
+        var active = (p === current) ? ' active' : '';
+        html += '<button class="page-btn' + active + '" data-page="' + p + '" ' +
+          (p === current ? 'aria-current="page"' : '') + '>' + p + '</button>';
+      }
+    });
+
+    if (current < total) {
+      html += '<button class="page-btn page-next" data-page="' + (current + 1) + '">&#8594;</button>';
+    } else {
+      html += '<button class="page-btn page-next disabled" disabled>&#8594;</button>';
+    }
+
+    html += '</nav>';
+    return html;
+  }
+
+  /* ── 月→日 2階層グループHTML生成 ── */
+  function buildGroupedHtml(pageCards) {
+    var byMonth = {};
+    var months  = [];
+    pageCards.forEach(function (c) {
+      var date  = c.paper.date || '';
+      var month = date.slice(0, 7) || 'Unknown';
+      if (!byMonth[month]) { byMonth[month] = {}; months.push(month); }
+      var day = date || month;
+      if (!byMonth[month][day]) byMonth[month][day] = [];
+      byMonth[month][day].push(c.html);
+    });
+    months.sort(function (a, b) { return b > a ? 1 : -1; });
+
+    var html = '';
+    months.forEach(function (month) {
+      var parts = month.split('-');
+      var y = parts[0], m = parseInt(parts[1], 10) || 0;
+      var monthJa = m ? y + '年' + m + '月' : month;
+      var monthEn = m ? (MONTH_NAMES_EN[m] + ' ' + y) : month;
+
+      var dayMap = byMonth[month];
+      var days   = Object.keys(dayMap).sort(function (a, b) { return b > a ? 1 : -1; });
+      var total  = days.reduce(function (s, d) { return s + dayMap[d].length; }, 0);
+      var countJa = total + '本';
+      var countEn = total + (total === 1 ? ' paper' : ' papers');
+
+      html += '<div class="month-group">';
+      html += '<div class="month-group-header">';
+      html +=   '<h2><span class="ja-only">' + esc(monthJa) + '</span><span class="en-only">' + esc(monthEn) + '</span></h2>';
+      html +=   '<div class="date-line"></div>';
+      html +=   '<span class="date-count"><span class="ja-only">' + countJa + '</span><span class="en-only">' + countEn + '</span></span>';
+      html += '</div>';
+
+      days.forEach(function (day) {
+        var cards    = dayMap[day];
+        var dp       = day.split('-');
+        var dm       = parseInt(dp[1], 10) || 0;
+        var dd       = parseInt(dp[2], 10) || 0;
+        var dayJa    = (dm && dd) ? dm + '月' + dd + '日' : day;
+        var dayEn    = (dm && dd) ? (MONTH_NAMES_EN[dm] + ' ' + dd) : day;
+
+        html += '<div class="day-group">';
+        html += '<div class="day-group-header">';
+        html +=   '<span class="day-label"><span class="ja-only">' + esc(dayJa) + '</span><span class="en-only">' + esc(dayEn) + '</span></span>';
+        html +=   '<div class="day-line"></div>';
+        html +=   '<span class="day-count">' + cards.length + '</span>';
+        html += '</div>';
+        html += '<div class="paper-cards">' + cards.join('') + '</div>';
+        html += '</div>';
+      });
+
+      html += '</div>';
+    });
+    return html;
+  }
+
+  /* ── ページ描画 ── */
+  function renderPage() {
+    var filtered   = getFiltered();
+    var total      = filtered.length;
+    var totalPages = Math.max(1, Math.ceil(total / PAPERS_PER_PAGE));
+    if (currentPage > totalPages) currentPage = totalPages;
+    setPageInUrl(currentPage);
+
+    /* total-count 要素は削除済みのためスキップ */
+    noResults.classList.toggle('visible', total === 0);
+
+    if (total === 0) {
+      container.innerHTML = '';
+      paginationEl.innerHTML = '';
+      return;
+    }
+
+    var start     = (currentPage - 1) * PAPERS_PER_PAGE;
+    var pageCards = filtered.slice(start, start + PAPERS_PER_PAGE);
+    container.innerHTML = buildGroupedHtml(pageCards);
+
+    paginationEl.innerHTML = buildPagination(currentPage, totalPages);
+    paginationEl.querySelectorAll('.page-btn:not(.disabled)').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        currentPage = parseInt(btn.dataset.page, 10);
+        renderPage();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  }
+
+  /* ── フィルター適用（ページを1に戻す） ── */
+  function applyFilters() {
+    currentPage = 1;
+    renderPage();
+  }
+
+  searchJa.addEventListener('input', function () { searchEn.value = searchJa.value; applyFilters(); });
+  searchEn.addEventListener('input', function () { searchJa.value = searchEn.value; applyFilters(); });
+  filterBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      filterBtns.forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      activeTag = btn.dataset.tag;
+      applyFilters();
+    });
+  });
+
+  /* ── カードクリック: ポストイットをめくるアニメーション ── */
+  document.addEventListener('click', function (e) {
+    var card = e.target.closest('a.paper-card');
+    if (!card) return;
+    e.preventDefault();
+    var href = card.getAttribute('href');
+    card.classList.add('flipping');
+    /* 上端を軸に手前に倒れてくる（ポストイットが剥がれるイメージ） */
+    card.style.transform = 'perspective(500px) rotateX(75deg) translateY(-12px) scaleY(0.6)';
+    card.style.opacity = '0.08';
+    setTimeout(function () { window.location.href = href; }, 330);
+  });
+
+  /* ── 戻るボタン（bfcache）でカードが崩れたまま表示されるのを防ぐ ── */
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) {
+      document.querySelectorAll('a.paper-card').forEach(function (card) {
+        card.classList.remove('flipping');
+        card.style.transform = '';
+        card.style.opacity = '';
+      });
+    }
+  });
+
+  /* ── データ読み込み（fetch → XHR） ── */
+  function onLoaded(text) {
+    var papers;
+    try { papers = JSON.parse(text); } catch (e) { return; }
+    loadPapers(papers);
+    currentPage = getPageFromUrl();
+    renderPage();
+  }
+
+  function xhrLoad() {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', 'papers.json');
+    xhr.onload = function () {
+      if (xhr.status === 200 || (xhr.status === 0 && xhr.responseText)) onLoaded(xhr.responseText);
+    };
+    xhr.send();
+  }
+
+  if (typeof fetch !== 'undefined') {
+    fetch('papers.json').then(function (r) { return r.text(); }).then(onLoaded).catch(xhrLoad);
+  } else {
+    xhrLoad();
+  }
+})();
+</script>
+
+
+<script src="assets/lang.js"></script>
+</body>
+</html>

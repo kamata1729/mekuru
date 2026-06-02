@@ -1,0 +1,17 @@
+{
+  "id": "2404.03413",
+  "title": "MiniGPT4-Video: Advancing Multimodal LLMs for Video Understanding with Interleaved Visual-Textual Tokens",
+  "subtitle_ja": "映像フレームとサブタイトルを交互に入力して動画理解を大幅改善した軽量マルチモーダル LLM",
+  "subtitle_en": "A lightweight multimodal LLM achieving large video QA gains by interleaving visual and subtitle tokens per frame",
+  "date": "2024-04-04",
+  "date_ja": "2024年4月4日",
+  "date_en": "Apr 4, 2024",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Video Understanding", "Multimodal LLM", "Visual-Textual Tokens", "Video QA", "EVA-CLIP", "LoRA"],
+  "card_tags": [
+    {"label": "Video Understanding"},
+    {"label": "Multimodal LLM", "type": "alt"},
+    {"label": "KAUST", "type": "neutral"}
+  ],
+  "search_extra": "MiniGPT4 動画理解 マルチモーダル LLM 視覚テキストトークン LoRA EVA-CLIP サブタイトル MSVD MSRVTT TGIF TVQA ActivityNet video question answering interleaved tokens"
+}

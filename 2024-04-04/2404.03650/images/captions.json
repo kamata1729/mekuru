@@ -1,0 +1,59 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.jpg"
+    ],
+    "caption": "Figure 1: Open-vocabulary 3D semantic segmentation on point clouds. Compared to LERF (Kerr et al., 2023 ) , the segmentation masks of OpenNeRF are more accurate and better localized, while achieving more fine-grained classification than OpenScene (Peng et al., 2023 ) . Zero-shot results on Replica (Straub et al., 2019 ) ."
+  },
+  {
+    "num": 2,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.jpeg"
+    ],
+    "caption": "Figure 2: We propose OpenNeRF, an approach for open-set 3D scene understanding based on neural radiance fields.\nArbitrary concepts can be queried from our representation (left) .\nAs the original camera trajectory (blue, middle) might not capture all interesting scene details,\nwe use NeRFs ability to render novel views (right) and propose a mechanism to obtain relevant novel camera poses (yellow, middle) that focus on scene details from which we can extract additional open-scene features improving the overall open-set scene representation."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-03.png"
+    ],
+    "caption": "Figure 4: Class Frequency Distribution of the Replica Dataset (Straub et al., 2019 ) . We show the number of point annotations for each category.\nThe colors indicate the separation in head (blue), common (yellow) and tail (green) classes from left to right in decreasing order.\nNote that the plot is shown at log-scale."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-04.jpeg"
+    ],
+    "caption": "Figure 5: Qualitative 3D Segmentation Results and Comparison with OpenScene (Peng et al., 2023 ) . The white dashed circles indicate the most noticeable differences between both approaches. Color and ground truth are shown for reference only. Overall, our approach produces less noisy segmentation masks."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-05.jpg"
+    ],
+    "caption": "Figure 6: Open-Set Scene Exploration. We visualize the normalized cosine similarity between the rendered open-set scene features and the encoded text queries shown at the top-right of each example.\nExamples cover a broad range of concepts. Going beyond specific objects ( top ), we show scene properties ( middle ) and various materials ( bottom ). Red is the highest relevancy, green is middle, blue the lowest. Uncolored means the similarity values are under 0.5 0.5 ."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-06.jpg"
+    ],
+    "caption": "Figure 7: In-the-wild Qualitative Results. We capture scenes using the iPhone 3D Scanner App , which provides camera poses from on-board SLAM and query the reconstructed scenes with various search terms."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-07.jpg"
+    ],
+    "caption": "Figure 3: Confidence Estimation. The error e i e_{i} (left) correlates well with the estimated uncertainty u i u_{i} (center) . Our mechanism for selecting novel view points is based on the estimated uncertainty. The plot (right) shows the error-uncertainty correlation r r for room0 of the Replica (Straub et al., 2019 ) dataset.",
+    "source": "eprint:figures/correlation.jpg"
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "id": "2603.19122",
+  "title": "Revisiting Autoregressive Models for Generative Image Classification",
+  "subtitle_ja": "トークン順序の周辺化でAR分類器が拡散モデルを超える",
+  "subtitle_en": "Order-marginalized AR models surpass diffusion classifiers in accuracy and speed",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "images/fig-02.png",
+  "tags": ["Autoregressive Models", "Generative Classifiers", "Image Classification", "RandAR", "Token Order", "ImageNet", "Diffusion Models", "Order Marginalization", "VQ-VAE", "OOD Robustness"],
+  "card_tags": [
+    {"label": "Autoregressive"},
+    {"label": "Generative Classification", "type": "alt"},
+    {"label": "ImageNet", "type": "neutral"},
+    {"label": "25× Faster", "type": "neutral"}
+  ],
+  "search_extra": "生成的分類 自己回帰モデル トークン順序 分類精度 拡散分類器 DINOv2 RandAR order marginalization any-order generation Yandex Research"
+}

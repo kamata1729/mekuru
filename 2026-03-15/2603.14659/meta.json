@@ -1,0 +1,18 @@
+{
+  "id": "2603.14659",
+  "title": "VisionCoach: Reinforcing Grounded Video Reasoning via Visual-Perception Prompting",
+  "subtitle_ja": "視覚プロンプトをコーチに使う入力適応型 RL で時空間グラウンディングを内在化",
+  "subtitle_en": "Input-adaptive RL with visual prompting internalizes spatio-temporal grounding without inference-time tools",
+  "date": "2026-03-15",
+  "date_ja": "2026年3月15日",
+  "date_en": "Mar 15, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Video Reasoning", "Reinforcement Learning", "Visual Prompting", "Spatio-Temporal Grounding", "Self-Distillation"],
+  "card_tags": [
+    {"label": "Video Reasoning"},
+    {"label": "RL", "type": "alt"},
+    {"label": "Grounding"},
+    {"label": "Self-Distillation", "type": "alt"}
+  ],
+  "search_extra": "VisionCoach VP-Selector ST-Reasoner GSPO grounded video QA V-STAR VideoMME WorldSense VideoMMMU PerceptionTest Charades-STA visual prompting darkening red circle bounding box IoU object identity temporal grounding Qwen2.5-VL"
+}

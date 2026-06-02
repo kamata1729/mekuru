@@ -1,0 +1,84 @@
+[
+  {
+    "num": 1,
+    "paper_fig_num": "1",
+    "files": [
+      "fig-01.png"
+    ],
+    "caption": "Figure 1: Examples of video recordings from the CharadesDF dataset. Participants recorded videos in their home environments while performing everyday activities such as drinking from cups, holding objects, stretching, and working at desks. These conditions produce substantial variability in lighting, camera angles, face visibility, and image quality—challenges common in authentic user-generated content but underrepresented in existing deepfake detection benchmarks."
+  },
+  {
+    "num": 3,
+    "paper_fig_num": "2",
+    "files": [
+      "fig-02.png",
+      "fig-03.png"
+    ],
+    "caption": "Figure 2: Distribution of participant-level accuracy for human participants and AI detectors. ( A ) DF40 dataset. ( B ) CharadesDF dataset. Each data point represents one participant’s overall accuracy across all videos they evaluated."
+  },
+  {
+    "num": 4,
+    "paper_fig_num": "3",
+    "files": [
+      "fig-04.png"
+    ],
+    "caption": "Figure 3: Complementary failure patterns between human and AI ensembles. Each point represents a video, plotted by human ensemble probability (x-axis) versus AI ensemble probability (y-axis) of being a deepfake.\nDashed lines indicate the decision threshold (0.5).\nSmall circles show videos without catastrophic failures (teal: real videos; orange: deepfakes).\nSquares indicate videos where only the human ensemble failed catastrophically; triangles indicate videos where only the AI ensemble failed.\nNo videos caused catastrophic failures in both groups simultaneously (no X markers). (A) DF40 dataset. (B) CharadesDF dataset."
+  },
+  {
+    "num": 5,
+    "paper_fig_num": "4",
+    "files": [
+      "fig-05.png"
+    ],
+    "caption": "Figure 4: Catastrophic failure rates across threshold definitions. CFR was computed for threshold values ranging from 0.5 (any probability error ≥ 0.5 \\geq 0.5 is catastrophic) to 1.0 (only complete misclassification with probability error = 1.0).\nDashed lines show mean individual performance; solid lines show ensemble performance.\nQuality-weighted voting was used for all ensembles. (A) DF40 dataset. (B) CharadesDF dataset."
+  },
+  {
+    "num": 6,
+    "paper_fig_num": "5",
+    "files": [
+      "fig-06.png"
+    ],
+    "caption": "Figure 5: Detection accuracy as a function of image quality factors. Smoothed performance curves showing the relationship between quality features and detection accuracy for human individuals (teal, dashed), AI detectors (orange, dashed), human ensembles (teal, solid), AI ensembles (orange, solid), and hybrid ensembles (purple, solid). Shaded regions indicate 95% confidence intervals. We indicate correlations ( ρ \\rho ) in each subplot for both humans ( H H ) and AI detectors ( M M ). Rows correspond to DF40 (top) and CharadesDF (bottom) datasets.\n( A ) Bounding box area ratio.\n( B ) Inter-ocular distance (IOD).\n( C ) Signal-to-noise ratio (SNR).\n( D ) Contrast.\n( E ) Color balance."
+  },
+  {
+    "num": 7,
+    "paper_fig_num": "6",
+    "files": [
+      "fig-07.png"
+    ],
+    "caption": "Figure 6: Reliability diagrams for deepfake detection confidence: humans vs. AI detectors. Calibration curves showing the relationship between mean predicted probability and fraction correct for human participants (dark curves) and AI detectors (orange curves). The dashed line indicates perfect calibration; points above the line indicate underconfidence, points below indicate overconfidence. Error bars show 95% confidence intervals.\n( A ) DF40,\n( B ) CharadesDF."
+  },
+  {
+    "num": 8,
+    "paper_fig_num": "7",
+    "files": [
+      "fig-08.png"
+    ],
+    "caption": "Figure 7: Overconfidence score by performance quartile: humans vs. AI detectors. Overconfidence computed as normalized confidence minus accuracy; positive values (red) indicate overconfidence, negative values (green) indicate underconfidence. Top row: human participants; bottom row: AI detectors. Poor performers (Q1) are overconfident while top performers (Q4) trend toward underconfidence in both groups, consistent with the Dunning-Kruger effect. The effect is more pronounced for AI detectors.\n( A ) DF40 humans: ρ = − 0.405 \\rho=-0.405 , p < 0.001 p<0.001 .\n( B ) CharadesDF humans: ρ = − 0.210 \\rho=-0.210 , p = 0.036 p=0.036 .\n( C ) DF40 AI detectors: ρ = − 0.431 \\rho=-0.431 , p < 0.001 p<0.001 .\n( D ) CharadesDF AI detectors: ρ = − 0.238 \\rho=-0.238 , p = 0.020 p=0.020 ."
+  },
+  {
+    "num": 10,
+    "paper_fig_num": "8",
+    "files": [
+      "fig-09.png",
+      "fig-10.png"
+    ],
+    "caption": "Figure 8: Distribution of video-level accuracy for human participants and AI detectors. ( A ) DF40 dataset. ( B ) CharadesDF dataset. Each data point represents the proportion of correct classifications for a single video, aggregated across all human participants or AI detectors."
+  },
+  {
+    "num": 11,
+    "paper_fig_num": "9",
+    "files": [
+      "fig-11.png"
+    ],
+    "caption": "Figure 9: Detection F1 as a function of quality features. Smoothed performance curves showing the relationship between quality features and F1 for human individuals (teal, dashed), AI detectors (orange, dashed), human ensembles (teal, solid), AI ensembles (orange, solid), and hybrid ensembles (purple, solid). Shaded regions indicate 95% confidence intervals. We indicate correlations ( ρ \\rho ) in each subplot for both humans ( H H ) and AI detectors ( M M ). Rows correspond to DF40 (top) and CharadesDF (bottom) datasets. Dashed vertical lines indicate human-AI crossovers.\n( A ) Bounding box area ratio.\n( B ) Signal-to-noise ratio (SNR).\n( C ) Inter-ocular distance (IOD).\n( D ) Contrast.\n( E ) Color balance."
+  },
+  {
+    "num": 12,
+    "paper_fig_num": "10",
+    "files": [
+      "fig-12.png"
+    ],
+    "caption": "Figure 10: Detection AUC as a function of quality features. Smoothed performance curves showing the relationship between quality features and AUC for human individuals (teal, dashed), AI detectors (orange, dashed), human ensembles (teal, solid), AI ensembles (orange, solid), and hybrid ensembles (purple, solid). Shaded regions indicate 95% confidence intervals. We indicate correlations ( ρ \\rho ) in each subplot for both humans ( H H ) and AI detectors ( M M ). Rows correspond to DF40 (top) and CharadesDF (bottom) datasets. Dashed vertical lines indicate human-AI crossovers.\n( A ) Bounding box area ratio.\n( B ) Signal-to-noise ratio (SNR).\n( C ) Inter-ocular distance (IOD).\n( D ) Contrast.\n( E ) Color balance."
+  }
+]

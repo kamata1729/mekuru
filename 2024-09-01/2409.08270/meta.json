@@ -1,0 +1,18 @@
+{
+  "id": "2409.08270",
+  "title": "FlashSplat: 2D to 3D Gaussian Splatting Segmentation Solved Optimally",
+  "subtitle_ja": "線形計画法で1ステップ・26秒・大域最適な3D-GSセグメンテーションを実現",
+  "subtitle_en": "Globally optimal 3DGS segmentation via linear programming — solved in a single step in ~26 seconds.",
+  "date": "2024-09-01",
+  "date_ja": "2024年9月",
+  "date_en": "Sep 2024",
+  "thumbnail": "images/fig-011-022.jpg",
+  "tags": ["3D Gaussian Splatting", "3D Segmentation", "Linear Programming", "Object Removal", "Inpainting", "セグメンテーション"],
+  "card_tags": [
+    {"label": "3D Gaussian Splatting"},
+    {"label": "セグメンテーション"},
+    {"label": "Linear Programming", "type": "alt"},
+    {"label": "Object Removal", "type": "neutral"}
+  ],
+  "search_extra": "FlashSplat 線形計画法 1ステップ 26秒 大域最適 background bias segmentation"
+}

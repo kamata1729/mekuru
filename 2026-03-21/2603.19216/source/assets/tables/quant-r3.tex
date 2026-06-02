@@ -1,0 +1,33 @@
+\begin{table*}[t!]
+    \centering
+    \setlength{\tabcolsep}{4pt}
+    \caption{\textbf{Quantitative evaluation on 3D object generation.} 
+    Quantitative comparison with state-of-the-art methods on Objaverse, ShapeNet, ABO, and Partverse. 
+    Highlighted \colorbox{CustomLightPurple}{best} and \colorbox{CustomLightLightPurple}{second-best} results.}
+    \label{tab:quant-r3}
+    % \vspace{-0.4cm}
+    \resizebox{0.99\linewidth}{!}{%
+    \begin{tabular}{c c c c @{\hspace{5pt}} c c c @{\hspace{5pt}} c c c @{\hspace{5pt}} c c c}
+        \toprule
+         \multirow{2}{4em}{\textbf{Method}} & \multicolumn{3}{c}{\textbf{Objaverse}}  & \multicolumn{3}{c}{\textbf{ShapeNet}}  & \multicolumn{3}{c}{\textbf{ABO}} & \multicolumn{3}{c}{\textbf{PartRel3D}} \\ 
+         \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13}
+         \addlinespace[2pt]
+        & CD$\downarrow$ & EMD$\downarrow$ & IoU$\downarrow$
+        & CD$\downarrow$ & EMD$\downarrow$ & IoU$\downarrow$
+        & CD$\downarrow$ & EMD$\downarrow$ & IoU$\downarrow$
+        & CD$\downarrow$ & EMD$\downarrow$ & IoU$\downarrow$ \\
+         \hline
+    
+        Trellis & 0.361 & 1.320 & - & 0.549 & 1.482 & - & 0.287 & 0.933 & - & 0.532 & 1.526 & - \\
+        CLAY & 0.318 & 1.245 & - & 0.527 & 1.503 & - & 0.321 & 1.022 & - & 0.410 & 1.646 & - \\
+        HoloPart & 0.334 & 1.298 & 0.494 & 0.478 & 1.354 & 0.542 & 0.269 & \cellcolor{CustomLightLightPurple}0.911 & 0.529 & \cellcolor{CustomLightLightPurple}0.355 & 1.623 & 0.716 \\
+        PartCrafter & \cellcolor{CustomLightLightPurple}0.278 & \cellcolor{CustomLightLightPurple}1.107 & \cellcolor{CustomLightLightPurple}0.453 & \cellcolor{CustomLightLightPurple}0.451 & \cellcolor{CustomLightLightPurple}1.252 & \cellcolor{CustomLightPurple}0.499 & \cellcolor{CustomLightLightPurple}0.266 & 0.905 & \cellcolor{CustomLightLightPurple}0.505 & 0.371 & \cellcolor{CustomLightLightPurple}1.474 & \cellcolor{CustomLightLightPurple}0.700 \\
+        \modelnamegradient & \cellcolor{CustomLightPurple}0.141 & \cellcolor{CustomLightPurple}0.810 & \cellcolor{CustomLightPurple}0.359 &
+        \cellcolor{CustomLightPurple}0.222 & \cellcolor{CustomLightPurple}0.967 & \cellcolor{CustomLightLightPurple}0.503 &
+        \cellcolor{CustomLightPurple}0.101 & \cellcolor{CustomLightPurple}0.531 & \cellcolor{CustomLightPurple}0.404 &
+        \cellcolor{CustomLightPurple}0.081 & \cellcolor{CustomLightPurple}0.412 & \cellcolor{CustomLightPurple}0.304 \\
+
+         \bottomrule
+    \end{tabular}
+    }
+\end{table*}

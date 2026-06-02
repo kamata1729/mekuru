@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: Learning Humanoid Navigation from Human Data</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2604.00416 | ロボット工学・ナビゲーション | 2026-04-01</div>
+    <h1>Learning Humanoid Navigation from Human Data</h1>
+    <div class="subtitle">
+      <span class="ja-only">5時間の人間歩行データだけを学習に使い、ロボットデータなしで二足歩行ロボットの自律ナビゲーションを実現したシステム「EgoNav」</span>
+      <span class="en-only">EgoNav: a humanoid navigation system trained entirely on 5 hours of human walking data, transferring zero-shot to a Unitree G1 robot with no robot data or finetuning.</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Weizhuo Wang, Yanjie Ze, C. Karen Liu, Monroe Kennedy III（Stanford University）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Humanoid Navigation</span>
+      <span class="tag">Diffusion Model</span>
+      <span class="tag">Human Data Transfer</span>
+      <span class="tag">Visual Memory</span>
+      <span class="tag">DINOv3</span>
+      <span class="tag">Zero-shot Deployment</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2604.00416</span>
+      <div class="paper-info-text">
+        <h3>Learning Humanoid Navigation from Human Data</h3>
+        <p>Stanford University | ロボット工学・自律ナビゲーション | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">5h</div>
+        <div class="stat-label"><span class="ja-only">学習データ（人間歩行）</span><span class="en-only">Human Walking Data</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">96–99%</div>
+        <div class="stat-label"><span class="ja-only">実機自律走行率</span><span class="en-only">Autonomous Time</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">10steps</div>
+        <div class="stat-label"><span class="ja-only">リアルタイム推論ステップ数</span><span class="en-only">Inference Steps (Hybrid)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">1,137m</div>
+        <div class="stat-label"><span class="ja-only">実世界走行距離（37.5分）</span><span class="en-only">Real-world Distance</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>EgoNav は、人間の歩行データ（5時間分）のみから学習したナビゲーション事前分布を、ロボットデータや追加学習なしで二足歩行ロボット（Unitree G1）に直接転用するシステムです。</p>
+      <p>拡散モデルが過去の軌跡・360°の視覚的記憶（色・深度・意味論チャネルを融合したパノラマ）・凍結DINOv3バックボーンからの映像特徴量を条件として、将来の6自由度軌跡分布を予測します。推論速度の問題は、DDIMとDDPMを組み合わせたハイブリッドサンプリング（5+5ステップ）で解決しています。実世界展開では「閉じたドアの前で待機して開いたら進む」「ガラス壁を回避する」「歩行者の隙間を抜ける」といった行動が明示的にプログラムされることなく出現しました。</p>
+    </div>
+    <div class="en-only">
+      <p>EgoNav learns a navigation prior entirely from 5 hours of human walking data and deploys it zero-shot on a Unitree G1 humanoid — no robot data, no finetuning. A conditional diffusion model predicts distributions of 6-DoF future trajectories conditioned on past trajectory, a 360° visual memory fusing color, depth, and semantic channels, and patch-level DINOv3 video features. A hybrid DDIM–DDPM sampling scheme (5+5 steps) enables real-time inference at ~2 Hz. In real-world evaluation across 37.5 minutes of operation, the system achieves 96–99% autonomous time, with behaviors such as waiting for doors to open, navigating through crowds, and avoiding glass walls emerging from the learned prior.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">ロボットデータが一切不要。人間が歩くだけで集めたデータから、ガラス壁や群衆・ドアへの対応など多様な行動が自然発生する「ナビゲーション事前分布」を学習し、そのまま実機に転用できる。</span>
+      <span class="en-only">Zero robot data required. A navigation prior learned purely from human walking data transfers directly to a humanoid, with semantically complex behaviors — glass avoidance, crowd navigation, door-waiting — emerging without explicit programming.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>二足歩行ロボットのナビゲーション学習には、これまでロボット自体を使ったデータ収集が前提でした。しかし収集コストが高く、スケールが難しい。人間の歩行データから転用する先行研究も存在しますが、いずれかの障壁に阻まれてきました。</p>
+    </div>
+    <div class="en-only">
+      <p>Humanoid robot navigation has long required on-robot data collection — expensive and hard to scale. Prior efforts at learning from human data faced fundamental barriers that prevented real-world generalization.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">視野の限界</span><span class="en-only">Limited Scene Coverage</span></h4>
+        <p><span class="ja-only">ステレオ深度カメラの視野は約90°しかなく、側方・後方の文脈が失われる。ガラス壁や透明面は深度センサに映らない。</span><span class="en-only">Stereo depth cameras cover only ~90° FOV, missing side paths and context behind the wearer. Glass walls and transparent surfaces are invisible to depth sensors entirely.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">単一軌跡予測の限界</span><span class="en-only">Unimodal Predictions</span></h4>
+        <p><span class="ja-only">人間の動きは本質的に多峰性を持つ。分岐点では複数の経路が同等に妥当だが、既存手法の多くは単一軌跡しか出力しない。</span><span class="en-only">Human motion is inherently multi-modal — at a T-junction multiple paths are equally valid. Most methods output a single trajectory estimate, losing this distributional structure.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">身体依存性の問題</span><span class="en-only">Embodiment-Coupled Representation</span></h4>
+        <p><span class="ja-only">手や目の軌跡を予測するアプローチは身体構造に強く結びついており、人間とロボットの身体差を埋めるために追加のロボットデータが必要になる。</span><span class="en-only">Predicting hand/eye trajectories couples the representation tightly to body morphology, requiring supplementary robot demonstrations to bridge the embodiment gap.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">リアルタイム推論の壁</span><span class="en-only">Real-time Inference Barrier</span></h4>
+        <p><span class="ja-only">拡散モデルは多様な分布を表現できる反面、反復的なノイズ除去プロセスが遅く、クローズドループ制御に必要な数Hzの推論速度を達成できなかった。</span><span class="en-only">Diffusion models capture rich distributions but are too slow for closed-loop control — iterative denoising typically prevents reaching the few-Hz rates required for real-time deployment.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">360° 視覚的記憶（Visual Memory）</span><span class="en-only">360° Visual Memory</span></strong>
+          <p><span class="ja-only">過去フレームのローリングバッファから色・深度・意味論の5チャネルを1枚の360°エゴセントリックパノラマ（180×360×5）に統合。凍結DINOv3 ViT-S/16から抽出した映像特徴量と組み合わせ、深度センサに映らないガラス壁や動的障害物にも対応する。</span><span class="en-only">A rolling buffer of RGBD frames accumulates into a single 360° egocentric panorama (180×360×5 — R,G,B,depth,semantic). Augmented with DINOv3 video features to handle surfaces invisible to depth sensors, such as glass walls and dynamic agents.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">条件付き拡散モデルによる多峰的軌跡予測</span><span class="en-only">Conditional Diffusion Model for Multi-modal Trajectory Prediction</span></strong>
+          <p><span class="ja-only">非自己回帰型UNet拡散モデルが、視覚的記憶・映像特徴・過去軌跡を条件として、5秒先・20Hzの6自由度軌跡を100ステップ同時予測する。Classifier-free guidanceで各条件を確率的にドロップアウトして汎化性を高める。</span><span class="en-only">A non-autoregressive UNet diffusion model predicts all 100 future steps (5 s at 20 Hz) simultaneously, conditioned on visual memory, video features, and past trajectory via classifier-free guidance. Captures the full multi-modal distribution of plausible paths.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">ハイブリッドDDIM–DDPMサンプリング</span><span class="en-only">Hybrid DDIM–DDPM Sampling</span></strong>
+          <p><span class="ja-only">DDIMのスキップステップで軌跡分布の大枠を素早く近似し、続くDDPMの連続ステップで細部を復元する。5+5ステップで完全DDPMと同等の品質を保ちながら100倍高速。JetsonThorで1秒あたり110軌跡を生成し、約1.7Hzでのクローズドループ制御を実現する。</span><span class="en-only">DDIM skip-steps rapidly approximate the trajectory distribution; DDPM consecutive steps recover fine details. The optimal 5+5 configuration matches full-DDPM quality at 100× the speed, generating 110 trajectories/second on Jetson Thor for ~1.7 Hz closed-loop control.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">後退水平制御とゼロショット実機転用</span><span class="en-only">Receding-Horizon Controller and Zero-shot Transfer</span></strong>
+          <p><span class="ja-only">VMの点群へのKD-treeクエリで衝突軌跡をフィルタリングし、K-Means（k=3）でクラスタリングして一貫性を保つモードを選択する後退水平制御器を構築。ロボットデータ一切なしでUnitree G1に直接転用した。</span><span class="en-only">A receding-horizon controller filters collision trajectories via KD-tree queries, clusters remaining candidates with K-Means (k=3), and selects mode-consistent paths with a momentum penalty. Transfers directly to the Unitree G1 with zero robot data.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <h3><span class="ja-only">システム全体像</span><span class="en-only">System Overview</span></h3>
+
+    <div class="ja-only">
+      <p>EgoNavは「人間ネイティブ」「シーン認識」「分布的」「ロボット対応」の4原則で設計されています。数式で表現すると、時刻 $t$ における未来軌跡の分布は次の通りです。</p>
+    </div>
+    <div class="en-only">
+      <p>EgoNav is designed around four principles: Human-native, Scene-aware, Distributional, and Robot-ready. Formally, the predicted future trajectory distribution is:</p>
+    </div>
+
+    <div class="math-block">
+      $$\hat{\tau}_{t:t+T} \sim p_{\theta}(\cdot|\tau_{1:t}, S, F)$$
+    </div>
+
+    <div class="ja-only"><p>ここで $\tau_{1:t}$ は過去軌跡、$S$ は視覚的記憶のエンコーディング、$F$ はDINOv3映像特徴量です。</p></div>
+    <div class="en-only"><p>where $\tau_{1:t}$ is the past trajectory, $S$ is the visual memory encoding, and $F$ is the DINOv3 video feature embedding.</p></div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="EgoNav system overview">
+      <div class="figure-caption">
+        <span class="ja-only">Figure 2: システム全体像。32枚のセグメント済みRGBフレームとクリーニング済み深度フレームを統合して視覚的記憶（VM）を構築。VMを64次元埋め込みにエンコードしてDINOv3映像特徴量と融合し、6D姿勢と連結して拡散モデルへ入力する。</span>
+        <span class="en-only">Figure 2: A rolling buffer of 32 segmented RGB and depth frames forms the Visual Memory (VM), encoded to 64-dim and fused with DINOv3 video features, then concatenated with 6D pose as input to the diffusion model.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">データ収集</span><span class="en-only">Data Collection</span></h3>
+
+    <div class="ja-only">
+      <p>ボディマウントカメラを装着した1名が多様な環境を歩くだけでデータを収集します。IRB承認のもと44シーケンス（約7分・600m/本）を20Hzで記録。Intel RealSense T265でSLAMベースの6自由度位置特定を行い、RealSense D455で整合済みRGBDを取得しました。合計300分・25km以上の歩行データとなります。</p>
+      <p>屋内ラボ・エレベータ・オフィス・階段・屋外横断歩道・オフロード・庭路など多様な環境を網羅。床面（タイル・木・コンクリート・煉瓦・金属グレーチング・荒れ地）、照明（日中〜夜間）、天候（晴れ・雨）、交通量（空き〜スクーターや工事障壁のある混雑）が含まれます。データ拡張で32万件以上の訓練サンプルを生成しています。</p>
+    </div>
+    <div class="en-only">
+      <p>A single person wearing body-mounted cameras gathers data by walking through diverse environments — no robot hardware required. Under IRB approval, 44 sequences (~7 min, 600 m each) were recorded at 20 Hz using a RealSense T265 for SLAM-based 6-DoF localization and a D455 for aligned RGBD. Total: 300 minutes and over 25 km of walking.</p>
+      <p>Environments span indoor labs, elevators, offices, stairwells, outdoor crosswalks, off-road and garden paths. Surface types, lighting conditions, weather, and crowd density are deliberately varied. Data augmentation (overlapping sub-trajectories) yields over 320,000 training samples.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="Dataset diversity">
+      <div class="figure-caption">
+        <span class="ja-only">Figure 3: データセット。天候・道路・照明・交通量が多様に混在している。</span>
+        <span class="en-only">Figure 3: The dataset covers a diverse mix of weather, road surfaces, lighting conditions, and traffic scenarios.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">視覚的記憶（Visual Memory）</span><span class="en-only">Visual Memory</span></h3>
+
+    <div class="ja-only">
+      <p>単一フレームは約90°しかカバーできず、側道・付近の障害物・背後の空間を見逃します。視覚的記憶はRGBDフレームのローリングバッファを3D再投影で蓄積し、180×360×5（R・G・B・深度・意味論；1ピクセル/度）の単一360°エゴセントリックパノラマを構築します。</p>
+      <p>事前学習済み空間VAE（InfoLoss・L1・クロスエントロピーで訓練）が8×20×8の潜在特徴マップにエンコードし、軽量アダプタで64次元埋め込みに圧縮します。VM構築はJetson Orin NX CPUで30ms以内に完了します。</p>
+    </div>
+    <div class="en-only">
+      <p>A single stereo frame covers only ~90° FOV, missing side paths and nearby context. The Visual Memory accumulates a rolling buffer of RGBD frames into a single 360° egocentric panorama (180×360×5 — R,G,B,depth,semantic; 1 pixel/degree) via 3D reprojection.</p>
+      <p>A pretrained spatial VAE encodes it into an 8×20×8 latent feature map, compressed to a 64-dim embedding by a lightweight adapter. VM construction runs in under 30 ms on the Jetson Orin NX CPU.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="Depth frame vs visual memory comparison">
+      <div class="figure-caption">
+        <span class="ja-only">Figure 4: 深度フレームと視覚的記憶の比較。生の深度フレームは約90°の視野しかなく、階段・右折ルート・左壁を捉えられない。黒領域は未観測エリア。</span>
+        <span class="en-only">Figure 4: A raw depth frame has only ~90° FOV and misses the stairs, right-turn path, and left wall. Black regions are unobserved areas.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="Visual Memory channels">
+      <div class="figure-caption">
+        <span class="ja-only">Figure 5: 視覚的記憶のチャネル。深度・色・強度エンコードされた8クラス意味論チャネルを含む（8チャネル中4チャネルを図示）。</span>
+        <span class="en-only">Figure 5: Visual Memory channels include depth, color, and intensity-encoded 8-class semantic channel. 4 of 8 channels shown.</span>
+      </div>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">手法のポイント：DINOv3映像特徴量</span><span class="en-only">Key Design: DINOv3 Video Features</span></div>
+      <span class="ja-only">VMには3つの盲点がある。透明面（深度不可視）、境界部アーティファクト、バッファ更新間隔外の動的障害物です。凍結DINOv3 ViT-S/16が直近のエゴセントリックRGBフレームから15×27のパッチトークン（384次元）を抽出し、軽量アダプタが水平→垂直の順に注意集約して64次元埋め込みを生成します。推論追加レイテンシは約6msです。</span>
+      <span class="en-only">The VM has three blind spots: transparent surfaces, boundary artifacts, and dynamic obstacles. A frozen DINOv3 ViT-S/16 extracts 15×27 patch tokens (384-dim) from the latest RGB frame; a lightweight adapter aggregates them horizontally then vertically into a 64-dim embedding, adding only ~6 ms latency.</span>
+    </div>
+
+    <h3><span class="ja-only">軌跡拡散モデル</span><span class="en-only">Trajectory Diffusion Model</span></h3>
+
+    <div class="ja-only">
+      <p>予測モジュールは非自己回帰型UNet拡散モデルで、20Hz・5秒先の100ステップを同時予測します。ダウンサンプル・アップサンプルブロック間のMulti-head Self-Attention（MHSA）層がVM文脈と軌跡サンプルの関係を学習します。過去軌跡は100ステップのxyz座標＋ortho6D姿勢（9チャネル）で表現します。全3条件（VM・映像特徴・過去軌跡）はadapterモジュールで融合し、Classifier-free guidanceで各条件を10%の確率でドロップアウトしながら訓練します。</p>
+    </div>
+    <div class="en-only">
+      <p>The prediction module is a non-autoregressive UNet diffusion model predicting all 100 future steps (5 s at 20 Hz) simultaneously. MHSA layers between downsample and upsample blocks relate conditioning embeddings to trajectory samples. Past trajectory uses 100 steps of xyz + ortho6D orientation (9 channels). All three conditions are fused by an adapter and injected via classifier-free guidance, each dropped 10% of the time during training. The model has 46M parameters.</p>
+    </div>
+
+    <h3><span class="ja-only">ハイブリッド生成とリアルタイム推論</span><span class="en-only">Hybrid Generation and Real-time Inference</span></h3>
+
+    <div class="ja-only">
+      <p>DDIMのスキップステップで軌跡分布の骨格を素早く近似し、続くDDPMの連続ステップで細部を復元します。線形ノイズスケジュール・スキップステップDDIM・連続ステップDDPP終端の3つすべてが必要です。コサインスケジュールへの変更やどちらかのフェーズの省略は品質を著しく低下させます。</p>
+    </div>
+    <div class="en-only">
+      <p>DDIM skip-steps rapidly approximate the distribution skeleton; DDPM consecutive steps recover fine details. All three choices are necessary: linear noise schedule, skip-step DDIM, and consecutive-step DDPM finishing. Replacing the linear schedule (e.g., cosine) breaks the skip-step assumption, and omitting either phase degrades quality significantly.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-07.png" alt="Hybrid generation step search">
+      <div class="figure-caption">
+        <span class="ja-only">Figure 7: ハイブリッド生成ステップ探索。BoN・衝突・スムーズネスの各スコアを異なるDDIM/DDPMステップ組み合わせで評価。最適は5 DDIM + 5 DDPM。</span>
+        <span class="en-only">Figure 7: BoN, Collision, and Smoothness scores for different DDIM/DDPM step combinations. Optimal configuration: 5 DDIM + 5 DDPM steps.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">後退水平制御器</span><span class="en-only">Receding-Horizon Controller</span></h3>
+
+    <div class="ja-only">
+      <p>各予測サイクルで拡散モデルが64本の候補軌跡（5秒ホライズン）を生成します。VMの点群にKD-treeクエリを実行し、衝突軌跡をフィルタリング。残った候補をK-Means（k=3）で2秒地点の位置をもとにクラスタリングし、各クラスタに「多数決スコア」と「モーメンタムペナルティ」を与えてモード一貫性を保ちます。制御器はシステムレイテンシを動的に推定し、対応する軌跡の先頭部分を破棄した上で前回軌跡とスムーズにブレンドして実行します。</p>
+    </div>
+    <div class="en-only">
+      <p>At each prediction cycle, 64 candidate trajectories are generated over a 5-second horizon. KD-tree queries against the VM point cloud filter colliding trajectories. Remaining candidates are clustered with K-Means (k=3) at the 2-second horizon. Each cluster receives a popularity score and a momentum penalty (distance from the cluster center to the previously selected intention point), favoring large and consistent modes. The controller dynamically estimates system latency, discards the corresponding initial segment, and smoothly blends execution against the previous trajectory.</p>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <h3><span class="ja-only">評価指標</span><span class="en-only">Evaluation Metrics</span></h3>
+
+    <div class="ja-only">
+      <p>3つの指標で評価します。<strong>Collision-free score（CFS）</strong>はVMの点群に対する軌跡の実行可能性を測定（KD-tree、16cm半径内に10点超で衝突）、<strong>Smoothness</strong>は速度・加速度の平均絶対誤差の逆数、<strong>Best of N（minADE-K）</strong>はK本の予測のうち最良と真値の距離で多峰性カバレッジを測定します。</p>
+    </div>
+    <div class="en-only">
+      <p>Three metrics: <strong>Collision-free score (CFS)</strong> measures trajectory feasibility against the VM point cloud (KD-tree, collision if >10 points within 16 cm radius). <strong>Smoothness</strong> is the reciprocal of mean absolute error in speed and acceleration. <strong>Best of N (minADE-K)</strong> measures multi-modal coverage by selecting the closest of K predictions to ground truth.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="Metrics overview">
+      <div class="figure-caption">
+        <span class="ja-only">Figure 6: 指標の概要。Collision-free score（CFS）は選択した意味論クラスを使用。衝突後の全後続ステップが衝突扱いとなる。CFS・Smoothnessは高いほど良く、Best of Nは低いほど良い。</span>
+        <span class="en-only">Figure 6: Metrics overview. CFS uses selected semantics; all subsequent steps after a collision are marked as collided. Higher CFS and Smoothness are better; lower Best of N is better.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">オフライン評価（アブレーション・比較実験）</span><span class="en-only">Offline Evaluation</span></h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">モデル</span><span class="en-only">Model</span></th>
+            <th>Collision ↑</th>
+            <th>Smoothness ↑</th>
+            <th>Best of 1 ↓</th>
+            <th>Best of 15 ↓</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="highlight-row">
+            <td><strong>Ours (Full Data)</strong></td>
+            <td><strong>91.4</strong></td>
+            <td>4.82</td>
+            <td><strong>0.76</strong></td>
+            <td><strong>0.39</strong></td>
+          </tr>
+          <tr>
+            <td>w/o DINOv3 features</td>
+            <td>90.6</td>
+            <td>4.76</td>
+            <td>0.81</td>
+            <td>0.41</td>
+          </tr>
+          <tr>
+            <td>Ours - Pilot</td>
+            <td>89.2</td>
+            <td>2.04</td>
+            <td>0.87</td>
+            <td>0.47</td>
+          </tr>
+          <tr>
+            <td>w/o attention</td>
+            <td>86.6</td>
+            <td>2.78</td>
+            <td>1.00</td>
+            <td>0.49</td>
+          </tr>
+          <tr>
+            <td>w/o semantic</td>
+            <td>84.1</td>
+            <td>4.17</td>
+            <td>0.91</td>
+            <td>0.53</td>
+          </tr>
+          <tr>
+            <td>w/o VM or DINO (Traj only)</td>
+            <td>82.5</td>
+            <td>2.04</td>
+            <td>1.19</td>
+            <td>0.48</td>
+          </tr>
+          <tr>
+            <td>VAE-LSTM</td>
+            <td>84.5</td>
+            <td><strong>9.09</strong></td>
+            <td>1.01</td>
+            <td>N/A</td>
+          </tr>
+          <tr>
+            <td>CXA Transformer</td>
+            <td>80.3</td>
+            <td>3.70</td>
+            <td>1.25</td>
+            <td>N/A</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>視覚入力を完全に除去した場合（Traj only）に衝突スコアが最低（82.5）になり、シーン文脈の重要性が確認されました。意味論チャネルを外すと衝突スコアが5.1低下し、ドアと壁を区別できなくなります。注意機構は衝突スコアを2.6改善します。全データで訓練するとパイロットデータのみより衝突スコアが+2.2、Best of 15が-0.08改善され、データスケールの効果も確認されました。</p>
+    </div>
+    <div class="en-only">
+      <p>Removing all visual input yields the worst collision score (82.5), confirming scene context is essential. Removing the semantic channel drops collision by 5.1 — without it, the model cannot distinguish doors from walls. The attention module improves collision by 2.6. Full-data training improves collision by +2.2 and Best of 15 by -0.08 over the pilot subset, confirming data scalability.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">DINOv3のオフライン vs. 実世界</span><span class="en-only">DINOv3: Offline vs. Real-world Gap</span></div>
+      <span class="ja-only">DINOv3特徴量を推論時にゼロにした場合のオフライン衝突スコアの低下は0.8に留まります。これはオフライン評価が深度ベースの点群を使っているため、ガラスを見逃すためです。実世界のガラス環境では介入率が0.77→2.2回/分とほぼ3倍に跳ね上がり、DINOv3の実質的な貢献が浮き彫りになります。</span>
+      <span class="en-only">Zeroing DINOv3 features at inference reduces offline collision by only 0.8 — because the offline metric relies on depth-based point clouds that miss glass. In real-world glass environments, the intervention rate nearly triples (0.77→2.2/min), revealing the true contribution of DINOv3 features.</span>
+    </div>
+
+    <h3><span class="ja-only">実世界展開</span><span class="en-only">Real-world Deployment</span></h3>
+
+    <div class="ja-only">
+      <p>Unitree G1にカメラを胸部に固定し、VM構築・VAEエンコード・軌跡制御器をオンボードのJetson Orin NXで実行。拡散モデルと意味論セグメンテーションはLAN接続のJetson Thor（ロボットの背部搭載可能）で動作します。完全な予測ループは約2Hzで動作します。</p>
+    </div>
+    <div class="en-only">
+      <p>Cameras are mounted on the G1's chest. VM construction, VAE encoding, and trajectory control run on the onboard Jetson Orin NX. The diffusion model and semantic segmentation run on a Jetson Thor connected via low-latency local network (carriable on the robot's back). The full prediction loop runs at ~2 Hz.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">環境カテゴリ</span><span class="en-only">Environment</span></th>
+            <th><span class="ja-only">時間（分）</span><span class="en-only">Duration (min)</span></th>
+            <th><span class="ja-only">距離（m）</span><span class="en-only">Distance (m)</span></th>
+            <th><span class="ja-only">介入/分</span><span class="en-only">Interventions/min</span></th>
+            <th><span class="ja-only">自律率</span><span class="en-only">Autonomous %</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ja-only">静的屋内</span><span class="en-only">Static Indoor</span></td>
+            <td>16</td>
+            <td>471</td>
+            <td>0.56</td>
+            <td>97.2%</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><span class="ja-only">廊下</span><span class="en-only">Corridor</span></td>
+            <td>7.5</td>
+            <td>240</td>
+            <td><strong>0.13</strong></td>
+            <td><strong>99.3%</strong></td>
+          </tr>
+          <tr>
+            <td><span class="ja-only">ガラス壁（DINOv3あり/なし）</span><span class="en-only">Glass (w/ / w/o DINOv3)</span></td>
+            <td>6.5 (5)</td>
+            <td>225 (120)</td>
+            <td>0.77 (2.2)</td>
+            <td>96.2% (89.0%)</td>
+          </tr>
+          <tr>
+            <td><span class="ja-only">動的シーン（歩行者等）</span><span class="en-only">Dynamic (Pedestrians)</span></td>
+            <td>7.5</td>
+            <td>201</td>
+            <td>0.80</td>
+            <td>96.0%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-08.png" alt="Real-world deployment on Unitree G1">
+      <div class="figure-caption">
+        <span class="ja-only">Figure 8: Unitree G1での実世界展開。ロボットデータなしで多様な未見環境をナビゲート。（A,B）異なる散らかり具合の静的屋内。（C）T字路での多峰的軌跡予測。（D）閉じたドアの前で待機し、開いたら前進。（E）歩行者間の隙間を抜ける。（F）深度センサに映らないガラス壁を、DINOv3特徴量で回避。</span>
+        <span class="en-only">Figure 8: Real-world deployment on Unitree G1 with zero robot training data. (A,B) Static indoor scenes with different clutter levels. (C) T-junction with multi-modal trajectory predictions. (D) Waiting at a closed door, proceeding when it opens. (E) Navigating through a gap between pedestrians. (F) Avoiding a glass wall invisible to depth sensors, enabled by DINOv3 video features.</span>
+      </div>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">実世界で自然発生した行動</span><span class="en-only">Emergent Real-world Behaviors</span></div>
+      <span class="ja-only">明示的なプログラミングなしに出現した行動：閉じたドアの前で待機して開いたら進む、歩行者の隙間を縫うように抜ける、ガラス壁を検出して回避する、キャビネットを全開にした状態でもキッチン内を走行する。これらは人間の歩行データに内在する常識から学習されたものです。</span>
+      <span class="en-only">Behaviors emerging without explicit programming: waiting at a closed door and proceeding when it opens; finding narrow gaps between pedestrians; detecting and avoiding a glass wall invisible to depth; navigating a kitchen with all cabinets open. All learned implicitly from human walking commonsense.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>EgoNavは、人間の歩行データのみから学習した条件付き拡散モデルを使い、ロボットデータや追加訓練なしにUnitree G1での自律ナビゲーションを実現しました。360°視覚的記憶とDINOv3映像特徴量の組み合わせにより、深度センサだけでは対応できないガラス壁や動的障害物への対応が可能になっています。ハイブリッドDDIM–DDPMサンプリングがリアルタイム性と品質を両立させています。</p>
+      <p>今後の課題として、目標条件付き軌跡選択（指向性ナビゲーション）、ステレオカメラ要件を緩和する単眼深度推定、より多様な環境へのスケールアップが挙げられています。この研究が示すのは、「どこを歩けるか」というナビゲーション事前分布が、高レベルタスク計画と低レベル歩行制御の間に欠けていた中間層を補完するという可能性です。</p>
+    </div>
+    <div class="en-only">
+      <p>EgoNav demonstrates that a conditional diffusion model trained entirely on human walking data can transfer zero-shot to a humanoid robot, achieving 96–99% autonomous navigation across diverse unseen environments. The combination of 360° visual memory and DINOv3 video features addresses blind spots that depth alone cannot handle. Hybrid DDIM–DDPM sampling resolves the latency barrier of diffusion-based real-time control.</p>
+      <p>Future directions include goal-conditioned trajectory selection for directed navigation, monocular depth estimation to remove the stereo camera requirement, and scaling to broader environment diversity. The navigation prior learned here represents the missing middle layer between high-level task planning and low-level locomotion control.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="EgoNav overview">
+      <div class="figure-caption">
+        <span class="ja-only">Figure 1: EgoNavは人間の歩行データからナビゲーション事前分布を学習する。過去軌跡（紫）と360°視覚的文脈を入力として、拡散モデルが尤もらしい将来経路の分布（赤いリボン）を生成する。リボン幅が尤度を示す。この事前分布がロボットデータなしでUnitree G1に直接転用される。</span>
+        <span class="en-only">Figure 1: EgoNav learns a navigation prior from human walking data. Given past trajectory (purple) and a 360° visual context, the diffusion model generates plausible future path distributions (red ribbons), with ribbon width indicating likelihood. The prior transfers directly to the Unitree G1 with zero robot data.</span>
+      </div>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">📌 結論</span><span class="en-only">📌 Takeaway</span></div>
+      <span class="ja-only">ロボットハードウェアが一切なくても、1人が歩いて集めた5時間分のデータから、二足歩行ロボットが多様な未見環境を自律走行できる事前分布を学習できることを実証した。スケーラブルな人間データの活用が、ロボットナビゲーションの次のフロンティアとなりうる。</span>
+      <span class="en-only">Five hours of data from one person walking is sufficient to learn a navigation prior that enables a humanoid robot to autonomously traverse diverse unseen environments. Scalable human data collection can be the next frontier for robot navigation — no robot hardware required during training.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

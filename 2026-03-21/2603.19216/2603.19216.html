@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: DreamPartGen: Semantically Grounded Part-Level 3D Generation via Collaborative Latent Denoising</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.19216 | 3D Generation | 2026-03-21</div>
+    <h1>DreamPartGen: Semantically Grounded Part-Level 3D Generation via Collaborative Latent Denoising</h1>
+    <div class="subtitle">
+      <span class="ja-only">テキストからパーツ単位で意味的に整合した3Dオブジェクトを生成するフレームワーク</span>
+      <span class="en-only">A framework for semantically grounded, part-aware text-to-3D generation via collaborative latent denoising</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Tianjiao Yu, Xinzhuo Li, Muntasir Wahed, Jerry Xiong, Yifan Shen, Ying Shen, Ismini Lourentzou（University of Illinois Urbana-Champaign）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Text-to-3D</span>
+      <span class="tag">Part-Aware Generation</span>
+      <span class="tag">Diffusion Model</span>
+      <span class="tag">Relational Semantics</span>
+      <span class="tag">3D Asset Generation</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.19216</span>
+      <div class="paper-info-text">
+        <h3>DreamPartGen: Semantically Grounded Part-Level 3D Generation via Collaborative Latent Denoising</h3>
+        <p>University of Illinois Urbana-Champaign | 3D Generation / Computer Vision | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">↓53%</div>
+        <div class="stat-label"><span class="ja-only">Chamfer距離（幾何精度）</span><span class="en-only">Chamfer Distance</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">↑20%</div>
+        <div class="stat-label"><span class="ja-only">CLIP/ULIPスコア（テキスト整合）</span><span class="en-only">CLIP/ULIP Alignment</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">300K</div>
+        <div class="stat-label"><span class="ja-only">パーツ間関係トリプレット数</span><span class="en-only">Relational Triplets</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">175</div>
+        <div class="stat-label"><span class="ja-only">オブジェクトカテゴリ数</span><span class="en-only">Object Categories</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>3Dオブジェクトをパーツの集合として理解・生成することは、人間の知覚と推論の根幹をなす。しかし既存のテキストto-3D手法の多くは、パーツの意味的・機能的構造を無視し、幾何形状全体をひとつの潜在表現で扱う。パーツを明示的に扱う先行研究も存在するが、形状分解に留まり、パーツ間の意味的関係やテキストとの整合性を適切にモデル化できていない。</p>
+      <p>本研究では <strong>DreamPartGen</strong> を提案する。各パーツを3Dと2Dの潜在系列で表現する <strong>Duplex Part Latents（DPLs）</strong> と、言語から導かれるパーツ間依存関係を符号化する <strong>Relational Semantic Latents（RSLs）</strong> を組み合わせ、協調的なco-denoisingによって幾何・外観・意味的整合性を同時に実現する。複数ベンチマークでChamfer距離53%削減、CLIP/ULIPスコア20%以上向上を達成した。</p>
+    </div>
+    <div class="en-only">
+      <p>Understanding and generating 3D objects as compositions of meaningful parts is fundamental to human perception and reasoning. Yet most text-to-3D methods operate on monolithic latents that entangle geometry, appearance, and semantics, with no explicit representation of part identities or inter-part relations. Part-aware methods improve geometric granularity but remain largely geometry-focused, failing to model how parts align with textual descriptions or their inter-part semantic relations.</p>
+      <p>This paper proposes <strong>DreamPartGen</strong>, a language-grounded collaborative part-latent diffusion framework. It introduces <strong>Duplex Part Latents (DPLs)</strong> that jointly model each part's geometry and appearance, and <strong>Relational Semantic Latents (RSLs)</strong> that capture inter-part dependencies from language. A synchronized co-denoising process enforces mutual geometric and semantic consistency. Across multiple benchmarks, DreamPartGen achieves state-of-the-art performance: ↓53% Chamfer Distance and ≥20% gain in CLIP/ULIP alignment.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">DPLs（幾何＋外観）とRSLs（言語由来のパーツ間関係）を協調的にノイズ除去することで、テキスト指示に忠実でパーツ構造が整合した3Dオブジェクトを生成できる。</span>
+      <span class="en-only">By jointly denoising DPLs (geometry + appearance) and RSLs (language-derived inter-part relations), DreamPartGen produces 3D objects that are faithful to text descriptions and maintain coherent part-level structure.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>テキストによる3D生成では、"ハンドルがマグカップに取り付けられている"や"2枚の翼が対称に配置されている"のように、パーツ同士がどのような関係にあるかを指定するプロンプトが多用される。こうしたパーツ間関係を正確に再現することは、パーツ編集や関節構造の合成など応用上の要件だが、既存手法はこれを三つの観点で適切に扱えていない。</p>
+    </div>
+    <div class="en-only">
+      <p>Text prompts for 3D generation frequently specify not only what parts an object has, but how they relate — e.g., "a handle attached to a mug," "wheels symmetric on a chassis." Capturing these part-level relations is critical for controllable generation and downstream tasks such as part editing and articulated synthesis. Existing methods fall short in three key ways.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">モノリシック潜在表現の限界</span><span class="en-only">Monolithic Latent Representations</span></h4>
+        <p><span class="ja-only">DreamFusionなどの既存手法は幾何・外観・意味論を単一の潜在ベクトルに混在させており、パーツのアイデンティティや相互関係を明示的に表現できない。</span><span class="en-only">Methods like DreamFusion entangle geometry, appearance, and semantics in a single latent, providing no explicit representation of part identities or inter-part relations.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">形状中心のパーツ分解</span><span class="en-only">Geometry-Only Part Decomposition</span></h4>
+        <p><span class="ja-only">Part123やHoloPartなどのパーツ対応手法はバウンディングボックスやセグメンテーションに依存しており、セグメンテーションのノイズに弱く、テキストとの意味的整合を保てない。</span><span class="en-only">Part-aware methods like Part123 and HoloPart rely on bounding boxes or segmentations, making them brittle to segmentation noise and unable to model language-part correspondence.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">言語がワンショット条件付けに留まる</span><span class="en-only">Language as One-Shot Conditioning Only</span></h4>
+        <p><span class="ja-only">既存フレームワークではテキストプロンプトを初期条件として一度だけ注入するに過ぎず、ノイズ除去の各ステップを通じてパーツ間の意味的関係を維持・強制する仕組みがない。</span><span class="en-only">Existing frameworks inject text prompts as a one-shot condition, with no mechanism to maintain and enforce inter-part semantic relations persistently throughout the denoising process.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">大規模な関係アノテーションの欠如</span><span class="en-only">Lack of Relational Supervision Data</span></h4>
+        <p><span class="ja-only">PartNetやObjaverseなどの既存データセットは幾何的多様性を持つが、パーツ間の機能的・空間的関係を明示的に符号化した大規模アノテーションを欠く。</span><span class="en-only">Existing datasets like PartNet and Objaverse offer geometric diversity but lack large-scale annotations encoding functional and spatial inter-part relations explicitly.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">DreamPartGen フレームワーク</span><span class="en-only">DreamPartGen Framework</span></strong>
+          <p><span class="ja-only">幾何・視覚・関係推論を統合した言語グラウンデッドの協調拡散フレームワーク。パーツレベルのテキストto-3D合成を解釈可能かつ整合的に実現する。</span><span class="en-only">A language-grounded collaborative diffusion framework that unifies geometric, visual, and relational reasoning for coherent and interpretable part-level text-to-3D synthesis.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">Duplex Part Latents（DPLs）と Relational Semantic Latents（RSLs）</span><span class="en-only">Duplex Part Latents (DPLs) and Relational Semantic Latents (RSLs)</span></strong>
+          <p><span class="ja-only">各パーツの幾何と外観を3D/2Dのペア潜在系列でモデル化するDPLsと、テキストから抽出したパーツ間関係を符号化するRSLsを新たに導入。両者は協調的なco-denoisingによって同期される。</span><span class="en-only">DPLs encode each part's geometry and appearance as paired 3D/2D latent sequences; RSLs encode text-derived inter-part relations as compact tokens. Both are refined together via synchronized co-denoising.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">PartRel3D データセット</span><span class="en-only">PartRel3D Dataset</span></strong>
+          <p><span class="ja-only">175カテゴリ・約11Kオブジェクト・30万件の正規化関係トリプレットを含む大規模データセット。機能的依存（support, attach, hinge）と空間配置（above, symmetric-with など）の両方を網羅し、パーツ間意味論の明示的な監督を可能にする。</span><span class="en-only">A large-scale dataset of ~11K part-labeled objects across 175 categories, with over 300K canonicalized relational triplets encoding both functional dependencies and spatial arrangements for explicit language-based supervision.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">複数ベンチマークでの最高性能</span><span class="en-only">State-of-the-Art Performance</span></strong>
+          <p><span class="ja-only">Objaverse、ShapeNet、ABO、PartRel3D の全ベンチマークで CD・EMDを大幅削減（平均53%・33%）し、CLIP/ULIPスコアで20%以上の向上を達成。希少パーツや未見の関係述語への汎化においても先行手法を大きく上回る。</span><span class="en-only">Across all benchmarks, DreamPartGen reduces CD/EMD by ↓53%/↓33% on average and improves CLIP/ULIP alignment by ≥20%, with strong generalization to rare parts and held-out relation predicates.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-01.jpg" alt="DreamPartGen の手法概要図">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>図1:</strong> DreamPartGenの概要。3D/2DエンコーダからDPLsを生成し、テキストからRSLsを抽出。パーツ内同期（幾何-外観整合）とパーツ間同期（言語による関係計画）を通じてDPLsとRSLsを協調的にノイズ除去する。</span>
+        <span class="en-only"><strong>Figure 1:</strong> Overview of DreamPartGen. DPLs are produced from 3D and 2D encoders, while RSLs encode text-derived details and global structure. Through intra-part and inter-part synchronization, DPLs and RSLs are co-denoised to produce coherent, semantically grounded part-aware 3D objects.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">Duplex Part Latents（DPLs）</span><span class="en-only">Duplex Part Latents (DPLs)</span></h3>
+
+    <div class="ja-only">
+      <p>オブジェクトを $N$ 個の意味的パーツ $O = \{p_i\}_{i=1}^N$ として表現し、各パーツを三要素で符号化する。</p>
+      <ul>
+        <li><strong>3Dトークン</strong>：パーツメッシュから法線付き表面点をサンプリングし、3D VAEエンコーダに通して潜在系列 $\mathbf{L}^{\text{3D}}_i \in \mathbb{R}^{T_\text{3D} \times d}$ を得る。局所形状と空間構造を捉える。</li>
+        <li><strong>2Dトークン</strong>：各パーツを複数視点からレンダリングし、事前学習済み画像VAEに通して $\mathbf{L}^{\text{2D}}_i \in \mathbb{R}^{T_\text{2D} \times d}$ を得る。色・テクスチャ・シェーディングを符号化する。</li>
+        <li><strong>パーツ識別子</strong>：学習可能な埋め込み $e_i \in \mathbb{R}^d$ を各パーツに割り当て、ノイズ除去ステップをまたいでスロットの同一性を維持する。これによりパーツの並べ替えに対するロバスト性が保たれる。</li>
+      </ul>
+    </div>
+    <div class="en-only">
+      <p>Each object is represented as $N$ semantic parts $O = \{p_i\}_{i=1}^N$, and each part is encoded with three elements.</p>
+      <ul>
+        <li><strong>3D tokens:</strong> Surface points with normals from the part mesh are passed through a 3D VAE encoder to yield $\mathbf{L}^{\text{3D}}_i \in \mathbb{R}^{T_\text{3D} \times d}$, capturing local geometry and spatial structure.</li>
+        <li><strong>2D tokens:</strong> Multi-view renderings of each part are passed through a pretrained image VAE to yield $\mathbf{L}^{\text{2D}}_i \in \mathbb{R}^{T_\text{2D} \times d}$, encoding color, texture, and shading.</li>
+        <li><strong>Part identity:</strong> A learnable identifier embedding $e_i \in \mathbb{R}^d$ is assigned to each part, maintaining slot identity across denoising steps and providing permutation robustness.</li>
+      </ul>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 DPLの利点</span><span class="en-only">🔧 Benefits of DPLs</span></div>
+      <span class="ja-only">パーツ識別子によって入力順序に依存しない表現が実現され、ノイズ除去ステップをまたぐスロット永続性が保たれる。また各パーツが独立したモジュラー表現を持つため、共通機能部品を持つオブジェクト間での潜在転移が自然に可能になる。</span>
+      <span class="en-only">Part-identity embeddings make the representation permutation-robust and provide slot persistence across denoising timesteps. The modular structure of each part's latent triplet naturally supports cross-object generalization via latent transfer between objects with shared functional components.</span>
+    </div>
+
+    <h3><span class="ja-only">Relational Semantic Latents（RSLs）</span><span class="en-only">Relational Semantic Latents (RSLs)</span></h3>
+
+    <div class="ja-only">
+      <p>DPLsだけでは組み立てられたオブジェクトのグローバルな整合性は保証されない。RSLsはその欠落を補う言語由来の潜在トークン群で、二つの役割を持つ。</p>
+      <p><strong>グローバル関係トークン $\mathbf{S}^{\text{glb}}$</strong>：オブジェクト全体の説明からパーツ間関係フレーズ（"座面は脚の上にある"、"プロペラが胴体に取り付けられている"等）を抽出し、$(i, j, \rho)$ 形式のトリプレットに正規化する。ここで $\rho$ は \texttt{support}、\texttt{attach}、\texttt{symmetry}、\texttt{articulation} などの述語。これらを潜在空間に射影してグローバル関係トークンを構成し、拡散プロセス全体を通じて固定された構造的条件として注入する。</p>
+      <p><strong>ローカル意味論トークン $\mathbf{S}^{\text{loc}}$</strong>：パーツレベルの細粒度セマンティクス（"金属製の刃"、"木製のハンドル"等）を符号化し、DPLsと共に拡散・ノイズ除去される。パーツ固有の外観と幾何詳細を意味的制約下で洗練する。</p>
+    </div>
+    <div class="en-only">
+      <p>DPLs alone do not guarantee global assembly coherence. RSLs are compact language-derived latent tokens that serve two roles.</p>
+      <p><strong>Global relational tokens $\mathbf{S}^{\text{glb}}$:</strong> Relational phrases are extracted from object descriptions and canonicalized into triplets $(i, j, \rho)$, where $\rho$ is a predicate such as \texttt{support}, \texttt{attach}, \texttt{symmetry}, or \texttt{articulation}. These are projected into the latent space and persist as fixed structural conditions throughout the diffusion process.</p>
+      <p><strong>Local semantic tokens $\mathbf{S}^{\text{loc}}$:</strong> Fine-grained part-level cues (e.g., "metallic blade," "wooden handle") are encoded as tokens that are diffused and denoised alongside the part latents to refine part-specific geometry and appearance under semantic constraints.</p>
+    </div>
+
+    <h3><span class="ja-only">協調的ノイズ除去（Co-Denoising）</span><span class="en-only">Synchronized Co-Denoising</span></h3>
+
+    <div class="ja-only">
+      <p>ノイズ除去は二段階の同期メカニズムで進行する。</p>
+      <p><strong>パーツ内同期（Intra-Part Synchronization）</strong>：各ステップ $t$ で、パーツ $p_i$ の幾何潜在 $\mathbf{L}^{\text{3D},t}_i$ と外観潜在 $\mathbf{L}^{\text{2D},t}_i$ をクロスアテンションで相互更新し、ノイズ化ローカル意味論トークン $\mathbf{S}^{\text{loc},t}$ でパーツ固有の詳細を洗練する。</p>
+    </div>
+    <div class="en-only">
+      <p>Denoising proceeds through a two-level synchronization mechanism.</p>
+      <p><strong>Intra-Part Synchronization:</strong> At each step $t$, the geometry latent $\mathbf{L}^{\text{3D},t}_i$ and appearance latent $\mathbf{L}^{\text{2D},t}_i$ of part $p_i$ are cross-attended to each other and then refined by the noised local semantic tokens $\mathbf{S}^{\text{loc},t}$.</p>
+    </div>
+
+    <div class="math-block">
+$$\mathbf{L}^{\text{3D},t}_i \leftarrow \mathbf{L}^{\text{3D},t}_i + \alpha_{\text{3D}} \cdot \mathrm{Attn}(\mathbf{L}^{\text{3D},t}_i, \mathbf{L}^{\text{2D},t}_i)$$
+$$\mathbf{L}^{\text{2D},t}_i \leftarrow \mathbf{L}^{\text{2D},t}_i + \alpha_{\text{2D}} \cdot \mathrm{Attn}(\mathbf{L}^{\text{2D},t}_i, \mathbf{L}^{\text{3D},t}_i)$$
+    </div>
+
+    <div class="ja-only">
+      <p><strong>パーツ間同期（Inter-Part Synchronization）</strong>：全パーツの潜在系列間でコンテキストを伝播し、グローバル関係トークン $\mathbf{S}^{\text{glb}}$ による関係的拘束を適用する。さらに各パーツの潜在をプールして $\mathbf{S}^{\text{glb}}$ をボトムアップに更新し、現在の幾何・外観証拠に基づいて関係的計画を洗練する。</p>
+    </div>
+    <div class="en-only">
+      <p><strong>Inter-Part Synchronization:</strong> Context is propagated across all part latents, and relational constraints from persistent global tokens $\mathbf{S}^{\text{glb}}$ are applied. The global tokens are then updated bottom-up from the current part latents, refining the relational plan based on synthesized evidence.</p>
+    </div>
+
+    <div class="math-block">
+$$\mathbf{S}^{\text{glb}} \leftarrow \mathbf{S}^{\text{glb}} + \eta \cdot \mathrm{Attn}\!\Big(\mathbf{S}^{\text{glb}},\, \{\mathrm{Pool}(\mathbf{L}^{\text{3D},t}_i, \mathbf{L}^{\text{2D},t}_i)\}_{i=1}^N\Big)$$
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 学習</span><span class="en-only">💡 Training</span></div>
+      <span class="ja-only">学習は二段階で行われる。第一段階ではRSLsによる意味的条件付けのもとで3D/2DのDPLに対する拡散目的関数を最適化する。第二段階では全体を同時にファインチューニングし、SNRベースのカリキュラムで忠実なノイズ除去から関係的整合へと学習の重点を移行させる。</span>
+      <span class="en-only">Training proceeds in two phases: first optimizing diffusion objectives for 3D/2D DPLs under RSL conditioning, then jointly fine-tuning all components with an SNR-based curriculum that progressively shifts focus from faithful denoising toward relational alignment.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.jpg" alt="PartRel3D データセットの関係トリプレット構造">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>図2:</strong> PartRel3D データセットのパーツ間意味監督に用いられる機能的・空間的トリプレットの構造。</span>
+        <span class="en-only"><strong>Figure 2:</strong> Structured functional and spatial triplets in the PartRel3D dataset for fine-grained inter-part semantic supervision.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="dataset">
+    <h2><span class="ja-only">PartRel3D データセット</span><span class="en-only">PartRel3D Dataset</span></h2>
+
+    <div class="ja-only">
+      <p>PartRel3Dは PartVerse を拡張した大規模関係アノテーション付きデータセットで、パーツ幾何・外観・言語を明示的な機能的・空間的関係によって結びつける。約11Kのパーツラベル付きオブジェクト、175カテゴリ、90K以上の個別パーツ、30万件の正規化関係トリプレットを収録し、オブジェクトあたり平均8.2パーツ・27のパーツ間関係を持つ。</p>
+      <p><strong>機能的トリプレット</strong>は support、attach、hinge、symmetry などの述語で部品間の依存関係を記述する（例：「脚は座面を支持する」→ (legs, seat, support)）。<strong>空間的トリプレット</strong>は above、symmetric-with、touching などの述語で位置・配置関係を記述する。関係の正確さを担保するために、幾何チェックと人手監査（200件 × 20回）を実施し、空間・機能トリプレットでそれぞれ平均92%・88%の正確率を確認している。</p>
+    </div>
+    <div class="en-only">
+      <p>PartRel3D extends PartVerse with large-scale relational annotations, linking part geometry, appearance, and language through explicit functional and spatial relationships. It contains ~11K part-labeled objects across 175 categories, with over 90K individual parts and 300K canonicalized relational triplets—an average of 8.2 parts and 27 inter-part relations per object.</p>
+      <p><strong>Functional triplets</strong> describe dependencies using predicates like support, attach, hinge, and symmetry. <strong>Spatial triplets</strong> encode positional and arrangement relations using predicates like above, symmetric-with, and touching. Quality is validated via geometric checks and human audits (200 triplets × 20 runs), achieving 92% and 88% average correctness for spatial and functional triplets, respectively.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-08.jpg" alt="PartRel3D データセット概要">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>図7:</strong> PartRel3D データセットの全体像。パーツ幾何と言語を明示的関係で結びつける。</span>
+        <span class="en-only"><strong>Figure 7:</strong> Overview of the PartRel3D dataset linking part geometry and language via explicit relational annotations.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <h3><span class="ja-only">定量評価</span><span class="en-only">Quantitative Results</span></h3>
+
+    <div class="ja-only">
+      <p>Objaverse、ShapeNet、ABO、PartRel3D の4ベンチマークで Trellis、CLAY、HoloPart、PartCrafter と比較した。以下の結果はすべて同一評価パイプライン下で公式実装を使用したもの。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluation on Objaverse, ShapeNet, ABO, and PartRel3D against Trellis, CLAY, HoloPart, and PartCrafter using official implementations under a consistent evaluation pipeline.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <caption><span class="ja-only">表1: 3D幾何再構成の定量比較（Objaverse / ShapeNet / ABO / PartRel3D）。↓は低いほど良い。</span><span class="en-only">Table 1: Quantitative geometry reconstruction comparison. ↓ is better.</span></caption>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th colspan="2">Objaverse</th>
+            <th colspan="2">ShapeNet</th>
+            <th colspan="2">ABO</th>
+            <th colspan="2">PartRel3D</th>
+          </tr>
+          <tr>
+            <th></th>
+            <th>CD↓</th><th>EMD↓</th>
+            <th>CD↓</th><th>EMD↓</th>
+            <th>CD↓</th><th>EMD↓</th>
+            <th>CD↓</th><th>EMD↓</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Trellis</td>
+            <td>0.361</td><td>1.320</td>
+            <td>0.549</td><td>1.482</td>
+            <td>0.287</td><td>0.933</td>
+            <td>0.532</td><td>1.526</td>
+          </tr>
+          <tr>
+            <td>CLAY</td>
+            <td>0.318</td><td>1.245</td>
+            <td>0.527</td><td>1.503</td>
+            <td>0.321</td><td>1.022</td>
+            <td>0.410</td><td>1.646</td>
+          </tr>
+          <tr>
+            <td>HoloPart</td>
+            <td>0.334</td><td>1.298</td>
+            <td>0.478</td><td>1.354</td>
+            <td>0.269</td><td>0.911</td>
+            <td>0.355</td><td>1.623</td>
+          </tr>
+          <tr>
+            <td>PartCrafter</td>
+            <td>0.278</td><td>1.107</td>
+            <td>0.451</td><td>1.252</td>
+            <td>0.266</td><td>0.905</td>
+            <td>0.371</td><td>1.474</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>DreamPartGen</strong></td>
+            <td><strong>0.141</strong></td><td><strong>0.810</strong></td>
+            <td><strong>0.222</strong></td><td><strong>0.967</strong></td>
+            <td><strong>0.101</strong></td><td><strong>0.531</strong></td>
+            <td><strong>0.081</strong></td><td><strong>0.412</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>DreamPartGen は全ベンチマークで最低の CD・EMD を記録し、先行手法を平均53%（CD）・33%（EMD）上回る。IoUスコアも平均27.2%低く、パーツが互いに重ならず独立した形状として生成されていることを示す。</p>
+      <p>テキスト-形状整合性評価では、PartVerse テストセットで最強ベースラインに対してオブジェクトレベルで20%以上、パーツレベルで35%以上の CLIP/ULIP スコア向上を達成した。</p>
+    </div>
+    <div class="en-only">
+      <p>DreamPartGen achieves the lowest CD and EMD across all benchmarks, outperforming prior methods by ↓53% CD and ↓33% EMD on average. IoU scores are ↓27.2% lower on average, indicating stronger part disentanglement with less inter-part overlap.</p>
+      <p>On text-shape alignment (Partverse), DreamPartGen improves over the strongest baseline by ≥20% at the object level and ≥35% at the part level across all CLIP/ULIP metrics.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.jpg" alt="パーツレベル3D生成の定性比較">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>図3:</strong> 多様なオブジェクトカテゴリにわたるパーツレベル3D生成の比較。DreamPartGen は明確なパーツ境界と正しいトポロジーを維持する。ベースライン手法では翼や頭部の脱落、車輪の空中浮遊、高接触領域（首・肩・肢接続部）での表面断裂や穴が頻発している。</span>
+        <span class="en-only"><strong>Figure 3:</strong> Qualitative comparison across diverse object categories. DreamPartGen preserves clear part boundaries and correct topology. Baselines exhibit missing/detached parts, spatial drift of small components, and surface tearing around high-contact regions.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">アブレーション</span><span class="en-only">Ablation Study</span></h3>
+
+    <div class="ja-only">
+      <p>各コンポーネントの寄与を PartRel3D テストサブセットで検証した結果を示す。</p>
+    </div>
+    <div class="en-only">
+      <p>Component contributions evaluated on a test subset of PartRel3D.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <caption><span class="ja-only">表2: モデルコンポーネントのアブレーション（PartRel3D）</span><span class="en-only">Table 2: Ablation on model components (PartRel3D)</span></caption>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>CD↓</th>
+            <th>EMD↓</th>
+            <th>IoU↓</th>
+            <th>ULIP-T↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>HoloPart</td>
+            <td>1.482</td><td>0.226</td><td>0.318</td><td>0.112</td>
+          </tr>
+          <tr>
+            <td>PartCrafter</td>
+            <td>1.403</td><td>0.219</td><td>0.341</td><td>0.101</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>DreamPartGen（全コンポーネント）</strong></td>
+            <td><strong>0.771</strong></td><td><strong>0.145</strong></td><td><strong>0.212</strong></td><td><strong>0.158</strong></td>
+          </tr>
+          <tr>
+            <td>w/o $\mathbf{S}^{\text{glb}}$</td>
+            <td>2.892</td><td>0.292</td><td>0.587</td><td>0.084</td>
+          </tr>
+          <tr>
+            <td>w/o $\mathbf{S}^{\text{loc}}$</td>
+            <td>5.764</td><td>0.781</td><td>0.652</td><td>0.089</td>
+          </tr>
+          <tr>
+            <td>w/o Part Identifier</td>
+            <td>1.709</td><td>0.277</td><td>0.438</td><td>0.091</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>グローバル関係トークン $\mathbf{S}^{\text{glb}}$ を除去すると CD が 0.771 → 2.892（+275%）に悪化し、パーツの衝突を防ぎ整合したアセンブリを維持するうえで関係的コンテキストが不可欠であることを示す。ローカル意味論トークン $\mathbf{S}^{\text{loc}}$ の除去は CD を 5.764（+648%）にまで増大させ、パーツと意味論的潜在を共にノイズ除去することの重要性を示す。パーツ識別子の除去も IoU を 0.212 → 0.438 に悪化させ、識別子がアイデンティティ一貫した構造を支えていることを確認できる。</p>
+    </div>
+    <div class="en-only">
+      <p>Removing global relational tokens $\mathbf{S}^{\text{glb}}$ increases CD from 0.771 to 2.892 (+275%), demonstrating that relational context is essential for preventing part collisions and maintaining coherent assembly. Removing local semantic tokens $\mathbf{S}^{\text{loc}}$ degrades CD to 5.764 (+648%), confirming the importance of jointly evolving part and semantic latents. Removing the part identifier raises IoU from 0.212 to 0.438, confirming that identifiers maintain identity-consistent structure.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.jpg" alt="ローカル意味論トークンのアブレーション">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>図4:</strong> ローカル意味論トークン $\mathbf{S}^{\text{loc}}$ のアブレーション。条件付けのみのベースラインでは粗い幾何形状と弱い意味的整合性が生じる。</span>
+        <span class="en-only"><strong>Figure 4:</strong> Ablation on co-denoising with local semantic tokens. The condition-only baseline yields coarser geometry and weaker semantic coherence between parts.</span>
+      </div>
+    </div>
+    <div class="figure">
+      <img src="images/fig-05.jpg" alt="グローバル関係トークンのアブレーション">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>図5:</strong> グローバル関係トークン $\mathbf{S}^{\text{glb}}$ のアブレーション。$\mathbf{S}^{\text{glb}}$ なしではパーツレベルの位置ずれと空間的ドリフトが発生する。</span>
+        <span class="en-only"><strong>Figure 5:</strong> Ablation on global relational tokens. Without $\mathbf{S}^{\text{glb}}$, the model exhibits part-level misalignment and spatial drift.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">下流タスクへの応用</span><span class="en-only">Downstream Applications</span></h3>
+
+    <div class="ja-only">
+      <p><strong>テキストto-3Dシーン生成</strong>：各オブジェクトをマクロパーツとして集約DPLsで表現し、正規化トリプレット $(o_i, o_j, \rho)$ からシーンレベルの関係グラフを構築する。各オブジェクトを独立生成した後、短い同期ステップで最終的なコヒーレントシーンに統合する。</p>
+      <p><strong>パーツ編集</strong>：編集対象パーツのDPLsだけを分離してグローバル関係コンテキストを固定したまま局所的な再ノイズ除去を適用する。部分的なDDIM反転で対象パーツの潜在のみを最適化し、短い同期ステップでオブジェクト全体との整合を回復する。</p>
+    </div>
+    <div class="en-only">
+      <p><strong>Text-to-3D Scene Generation:</strong> Each object is treated as a macro-part with aggregated DPLs, and a scene-level relational graph from canonicalized triplets encodes object-level spatial and functional relations. Objects are first generated independently and then jointly refined in a brief synchronization step.</p>
+      <p><strong>Part Editing:</strong> The DPLs of the target part are isolated while all others are frozen and global relational context is held fixed. Partial DDIM inversion optimizes only the target part's latents, followed by a brief synchronization step to restore coherence with the full object.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-06.jpg" alt="ミニシーン生成の結果">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>図6:</strong> シーンレベルのテキスト記述から、物理的に妥当な空間配置を持つ完全なコヒーレント3Dシーンを生成。オブジェクトおよびパーツレベルの関係が保持されている。</span>
+        <span class="en-only"><strong>Figure 6:</strong> Given a scene-level description, DreamPartGen generates a complete, coherent 3D scene with physically plausible spatial layouts, capturing fine-grained object- and part-level relations.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-07.jpg" alt="パーツ編集の結果">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>図7:</strong> 元のオブジェクト（左）から、頭部の上や周囲にアクセサリを配置する関係的編集プロンプトを実行。幾何形状と空間的整合性を維持しながらクリーンな編集を達成。</span>
+        <span class="en-only"><strong>Figure 7:</strong> From a source object (left), DreamPartGen executes relational edit prompts to place accessories on top of or around the head, while preserving geometry and spatial consistency.</span>
+      </div>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 成果</span><span class="en-only">✅ Result</span></div>
+      <span class="ja-only">DreamPartGen は単一オブジェクト生成にとどまらず、関係的パーツ編集・関節構造生成・コンポジショナルシーン生成をひとつのフレームワークで実現する。構造化されたパーツ潜在を明示的にモデル化することで、これら多様な部品対応アプリケーションをカバーできる。</span>
+      <span class="en-only">Beyond single-object generation, DreamPartGen enables relational part editing, articulated object generation, and compositional scene generation within a single framework, demonstrating the broad utility of explicitly modeling structured, semantically grounded part latents.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-10.jpg" alt="関節構造オブジェクト生成の結果">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>図9:</strong> 関係グラウンデッドなモデルは、異なるモーション状態においても構造的整合性を保つ関節3Dアセットを自然に生成する。</span>
+        <span class="en-only"><strong>Figure 9:</strong> The relationally grounded model naturally produces articulated 3D assets that preserve structural consistency across different motion states.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>DreamPartGen は、Duplex Part Latents（DPLs）と Relational Semantic Latents（RSLs）の協調的ノイズ除去によってパーツレベルのテキストto-3D生成を実現するフレームワークだ。幾何・外観・パーツ間関係をひとつの拡散プロセスで同時にモデル化することで、テキスト記述に忠実でパーツ構造が整合した3Dオブジェクトを生成できる。</p>
+      <p>PartRel3Dデータセット（175カテゴリ、30万件の正規化関係トリプレット）を構築し、大規模な関係的監督を可能にした。複数ベンチマークでChamfer距離53%削減・CLIP/ULIP20%以上向上を達成し、関節構造生成・パーツ編集・シーン生成への応用も示した。</p>
+    </div>
+    <div class="en-only">
+      <p>DreamPartGen frames part-aware text-to-3D generation as a semantically grounded collaborative diffusion process between Duplex Part Latents (DPLs) and Relational Semantic Latents (RSLs). By jointly modeling geometry, appearance, and inter-part relations in a single diffusion process, it produces 3D objects that are faithful to text descriptions and maintain coherent part-level structure.</p>
+      <p>The PartRel3D dataset (175 categories, 300K canonicalized relational triplets) provides large-scale relational supervision. Across benchmarks, DreamPartGen achieves ↓53% Chamfer Distance and ≥20% CLIP/ULIP gains, with demonstrated capabilities in articulated object generation, part editing, and scene generation.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">「パーツが意味的にどう繋がるか」を言語から導いた潜在表現として拡散プロセス全体に保持することが、形状精度・テキスト整合・パーツ分離すべてを同時に改善する鍵だった。</span>
+      <span class="en-only">Maintaining language-derived relational latents persistently throughout the entire diffusion process—rather than as a one-shot condition—is the key to simultaneously improving geometric fidelity, text alignment, and part disentanglement.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

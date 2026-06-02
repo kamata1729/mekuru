@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: DROID-SLAM in the Wild</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.19076 | SLAM / 3D再構成 | 2026-03-21</div>
+    <h1>DROID-SLAM in the Wild</h1>
+    <div class="subtitle">
+      <span class="ja-only">動的物体が混在する実環境でも安定して動作する、不確実性を考慮したリアルタイムSLAMシステム</span>
+      <span class="en-only">A real-time SLAM system with uncertainty-aware bundle adjustment for robust tracking in dynamic real-world environments</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Moyang Li, Zihan Zhu, Marc Pollefeys, Daniel Barath（ETH Zurich / Microsoft）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">SLAM</span>
+      <span class="tag">動的シーン</span>
+      <span class="tag">Bundle Adjustment</span>
+      <span class="tag">DINOv2</span>
+      <span class="tag">3D再構成</span>
+      <span class="tag">リアルタイム</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.19076</span>
+      <div class="paper-info-text">
+        <h3>DROID-SLAM in the Wild</h3>
+        <p>ETH Zurich / Microsoft | SLAM・コンピュータビジョン | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">10 FPS</div>
+        <div class="stat-label"><span class="ja-only">リアルタイム動作</span><span class="en-only">Real-time Speed</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">40×</div>
+        <div class="stat-label"><span class="ja-only">WildGS-SLAMより高速</span><span class="en-only">Faster than WildGS-SLAM</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">2.30 cm</div>
+        <div class="stat-label"><span class="ja-only">Bonn ATE RMSE（最高精度）</span><span class="en-only">Bonn ATE RMSE (SOTA)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0.230 m</div>
+        <div class="stat-label"><span class="ja-only">DROID-W屋外データセット</span><span class="en-only">DROID-W Outdoor ATE</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>DROID-W は、動的物体が存在する実環境向けの RGB SLAMシステムである。カメラポーズ推定と3D再構成を同時に行いながら、ピクセル単位の動的不確実性をリアルタイムで推定する。</p>
+      <p>既存の動的SLAM手法の多くは、事前定義された動的物体クラスに依存するか、NeRF・3D Gaussian Splatting などの品質の高いシーン表現を前提に不確実性を推定するため、複雑な屋外環境では精度が低下する。DROID-W は、DINOv2 特徴量のマルチビュー一致度を利用して動的不確実性を推定することで、シーン表現の品質に依存しない堅牢な追跡を実現している。</p>
+      <p>提案手法は、DROID-SLAM の微分可能な Bundle Adjustment（BA）層を拡張し、不確実性・ポーズ・深度を交互に最適化する仕組みを導入する。さらに Metric3D による単眼深度推定を深度正則化に活用し、高動的な環境での安定性を高めている。Bonn RGB-D、TUM RGB-D、DyCheck の各ベンチマークに加え、独自の屋外データセット DROID-W（7シーケンス）と YouTube 動画 6 本での評価において、既存手法を上回る追跡精度を達成した。</p>
+    </div>
+    <div class="en-only">
+      <p>DROID-W is a robust, real-time RGB SLAM system designed for dynamic environments. It simultaneously estimates camera poses and scene geometry while computing per-pixel dynamic uncertainty on the fly.</p>
+      <p>Existing dynamic SLAM methods rely on predefined object classes or on high-quality scene representations (NeRF / 3DGS) to supervise uncertainty, making them brittle in cluttered outdoor scenes. DROID-W estimates dynamic uncertainty from multi-view DINOv2 feature consistency, bypassing any dependence on scene representation quality.</p>
+      <p>The system extends DROID-SLAM's differentiable Bundle Adjustment (BA) layer with an interleaved optimization strategy that alternates among uncertainty, pose, and depth updates. Monocular depth from Metric3D is incorporated as a depth regularization term. Evaluations on Bonn RGB-D, TUM RGB-D, DyCheck, the newly introduced DROID-W outdoor dataset (7 sequences), and 6 YouTube videos show state-of-the-art tracking accuracy at approximately 10 FPS.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">動的物体の検出や高品質なシーン再構成を前提とせず、フレーム間の視覚特徴量一致度だけで動的不確実性を推定することで、屋外・野外の難環境でも安定した SLAM を実現する。</span>
+      <span class="en-only">By estimating dynamic uncertainty solely from frame-to-frame visual feature consistency—without requiring object detection or high-quality scene reconstruction—the system achieves stable SLAM even in challenging outdoor environments.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>SLAM は自動運転・ロボティクス・身体化インテリジェンスの基盤技術だが、現実の動的な環境では以下の課題が残る。</p>
+    </div>
+    <div class="en-only">
+      <p>SLAM is a core technology for autonomous driving, robotics, and embodied intelligence. However, real-world dynamic environments pose several unresolved challenges.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">静的シーン仮定の崩壊</span><span class="en-only">Static Scene Assumption Breakdown</span></h4>
+        <p><span class="ja-only">多くの従来手法は静的な環境を前提としており、動く物体が存在するとカメラ追跡と 3D 再構成の双方が劣化する。</span><span class="en-only">Most classic methods assume static scenes; the presence of moving objects degrades both camera tracking and 3D reconstruction.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">事前知識への依存</span><span class="en-only">Reliance on Predefined Priors</span></h4>
+        <p><span class="ja-only">物体検出・セグメンテーションを使う動的 SLAM は、事前に既知のクラスのみを扱えるため、未知の動的物体に対して機能しない。</span><span class="en-only">Dynamic SLAM methods relying on detection or segmentation can only handle known object classes and fail on unseen dynamic objects.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">シーン表現との結合</span><span class="en-only">Coupling with Scene Representation</span></h4>
+        <p><span class="ja-only">WildGS-SLAM などの不確実性推定手法は Gaussian マッピングの品質に依存し、複雑な屋外シーンでは Gaussian 再構成が失敗して不確実性推定も崩壊する。</span><span class="en-only">Uncertainty-estimation methods such as WildGS-SLAM depend on Gaussian mapping quality; in complex outdoor scenes, poor reconstruction leads to erroneous uncertainty estimates.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">リアルタイム性能の欠如</span><span class="en-only">Lack of Real-time Performance</span></h4>
+        <p><span class="ja-only">WildGS-SLAM はリアルタイムで動作しない。DROID-W は同等以上の精度を保ちながら約 40 倍高速に動作する。</span><span class="en-only">WildGS-SLAM does not run in real time. DROID-W achieves comparable or superior accuracy at roughly 40× faster speed.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">不確実性を考慮した微分可能 Bundle Adjustment（UBA）</span><span class="en-only">Uncertainty-aware Differentiable Bundle Adjustment (UBA)</span></strong>
+          <p><span class="ja-only">ピクセル単位の動的不確実性 $\mathbf{u}_t$ を BA 層に組み込み、動的物体による再投影残差を自動的に減重する。不確実性・ポーズ・深度を交互に最適化することで、Gauss-Newton アルゴリズムへの過大な計算コストを回避する。</span><span class="en-only">Per-pixel dynamic uncertainty $\mathbf{u}_t$ is integrated into the BA layer to automatically down-weight reprojection residuals from dynamic objects. An interleaved optimization strategy avoids the prohibitive cost of jointly solving for uncertainty, pose, and depth with Gauss-Newton.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">マルチビュー視覚特徴量に基づく不確実性推定</span><span class="en-only">Uncertainty Estimation via Multi-view Visual Feature Consistency</span></strong>
+          <p><span class="ja-only">FiT3D（改良版 DINOv2）特徴量のコサイン類似度を用いてフレーム間の不整合を測定し、動的不確実性を推定する。シーン表現の品質に依存しないため、複雑な屋外環境でも安定して機能する。アフィン写像と Softplus 関数を組み合わせた局所正則化により、空間的に滑らかな不確実性マップを得る。</span><span class="en-only">Multi-view inconsistency is measured via cosine similarity of FiT3D (refined DINOv2) features between frame pairs. Because this does not rely on scene reconstruction quality, it remains stable in complex outdoor environments. A local affine mapping followed by Softplus activation provides spatial regularization for smooth uncertainty maps.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">単眼深度正則化による高動的環境への対応</span><span class="en-only">Monocular Depth Regularization for Highly Dynamic Scenes</span></strong>
+          <p><span class="ja-only">Metric3D で推定した計量的単眼深度 $\mathbf{D}_t$ を BA のコスト関数に加えることで、動的物体が多く占有するシーンでの視差初期化の失敗を補完する。</span><span class="en-only">Metric depth from Metric3D is added to the BA cost function as a depth regularization term, compensating for poor disparity initialization in scenes dominated by moving objects.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">DROID-W 屋外動的データセット</span><span class="en-only">DROID-W Outdoor Dynamic Dataset</span></strong>
+          <p><span class="ja-only">Livox Mid-360 LiDAR と RGB カメラを同期した 7 シーケンス（Downtown 1–7）からなる屋外動的データセットを新たに公開する。解像度 1200×1600、RTK または FAST-LIVO2 による高精度 GT ポーズを提供する。さらに YouTube から取得した 6 動画での評価も実施する。</span><span class="en-only">A new outdoor dynamic dataset of 7 sequences (Downtown 1–7) captured with a Livox Mid-360 LiDAR synchronized with an RGB camera at 1200×1600 resolution is released, with RTK or FAST-LIVO2 ground-truth poses. Evaluation on 6 in-the-wild YouTube videos is also included.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="ja-only">
+      <p>DROID-W は DROID-SLAM を基盤とし、ポーズ・深度・不確実性の三変数を交互に最適化する構造を持つ。</p>
+    </div>
+    <div class="en-only">
+      <p>DROID-W builds on DROID-SLAM and introduces an interleaved three-way optimization over pose, depth, and uncertainty.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="DROID-W システム概要図">
+      <div class="figure-caption">
+        <span class="ja-only">図1: DROID-W のシステム概要。RGB 画像列を入力とし、ポーズ・深度の精緻化と不確実性最適化を交互に繰り返す。DINOv2 特徴量のマルチビュー一致度を利用して動的不確実性マップを更新する。</span>
+        <span class="en-only">Fig. 1: System overview of DROID-W. Given an RGB sequence, pose-depth refinement and uncertainty optimization are performed alternately. Dynamic uncertainty maps are updated using multi-view DINOv2 feature consistency.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">不確実性を考慮した Bundle Adjustment</span><span class="en-only">Uncertainty-aware Bundle Adjustment</span></h3>
+
+    <div class="ja-only">
+      <p>DROID-SLAM の元の BA は、フレームペア $(i, j)$ 間の再投影残差を信頼度マップ $\mathbf{w}_{ij}$ で重み付けして最小化する。動的物体は剛体運動仮定に違反するため、その残差は BA を不安定化させる。</p>
+      <p>DROID-W は、ピクセル単位の動的不確実性 $\mathbf{u}_t$ を導入し、信頼度マップを次のように変更する。</p>
+    </div>
+    <div class="en-only">
+      <p>The original DROID-SLAM BA minimizes reprojection residuals weighted by a confidence map $\mathbf{w}_{ij}$ for each frame pair $(i, j)$. Dynamic objects violate the rigid-motion assumption, making their residuals destabilizing.</p>
+      <p>DROID-W introduces per-pixel dynamic uncertainty $\mathbf{u}_t$ and modifies the weight matrix as follows.</p>
+    </div>
+
+    <div class="math-block">
+      $$\boldsymbol{\Sigma}_{ij}^{\text{uncer}} = \mathrm{diag}\!\left(\mathbf{w}_{ij} \cdot \frac{1}{\mathbf{u}^{\prime}_{i}}\right)$$
+    </div>
+
+    <div class="ja-only">
+      <p>$\mathbf{u}_t$ が大きいほど（動的な画素ほど）BA における重みが小さくなり、ポーズ・深度の更新への寄与が抑制される。深度正則化項を加えたコスト関数は次のとおりである。</p>
+    </div>
+    <div class="en-only">
+      <p>Larger $\mathbf{u}_t$ (more dynamic pixels) reduces the weight in BA, suppressing their contribution to pose and depth updates. The full cost function with depth regularization is:</p>
+    </div>
+
+    <div class="math-block">
+      $$\mathbf{E}^{+}(\mathbf{G}^{\prime},\mathbf{d}^{\prime}) = \sum_{(i,j)\in\mathcal{E}}\left\|\mathbf{p}_{ij}^{*}-\mathbf{p}_{ij}\right\|_{\boldsymbol{\Sigma}^{\text{uncer}}_{ij}}^{2} + \gamma_{d}\sum_{i}\left\|\mathbf{d}_{i}^{\prime}-\mathbf{D}_{i}\right\|^{2}$$
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 不確実性の最適化</span><span class="en-only">🔧 Uncertainty Optimization</span></div>
+      <span class="ja-only">不確実性 $\mathbf{u} = \text{Softplus}(\boldsymbol{\theta} \cdot \mathbf{F})$ は、DINOv2 特徴量 $\mathbf{F}$ に対するアフィン写像のパラメータ $\boldsymbol{\theta}$ を勾配降下法で更新することで求める。直接ピクセルごとに最適化するのではなく、特徴量空間上のアフィン写像を介することで、空間的な一貫性（正則化）を保つ。トリビアル解（$\mathbf{u} \to +\infty$）を防ぐため、対数事前項 $\mathbf{E}_{\text{prior}} = \sum_i \log(\mathbf{u}_i^\prime + 1.0)$ を加える。</span>
+      <span class="en-only">Uncertainty $\mathbf{u} = \text{Softplus}(\boldsymbol{\theta} \cdot \mathbf{F})$ is obtained by updating the affine mapping parameters $\boldsymbol{\theta}$ over DINOv2 features $\mathbf{F}$ with gradient descent. Routing through a feature-space affine mapping rather than optimizing pixels directly enforces spatial consistency. A log prior $\mathbf{E}_{\text{prior}} = \sum_i \log(\mathbf{u}_i^\prime + 1.0)$ prevents the trivial solution $\mathbf{u} \to +\infty$.</span>
+    </div>
+
+    <h3><span class="ja-only">マルチビュー特徴量一致度による不確実性コスト</span><span class="en-only">Uncertainty Cost from Multi-view Feature Consistency</span></h3>
+
+    <div class="ja-only">
+      <p>フレームペア $(i, j)$ それぞれについて、現在のポーズ・深度推定から剛体運動対応点 $\mathbf{p}_{ij}$ を計算する。フレーム $i$ の特徴量 $\mathbf{F}_i$ と、$j$ 上の対応点から双線形補間で得た特徴量 $\mathbf{F}_{ij}$ のコサイン類似度を用いて類似度損失を定義する。</p>
+    </div>
+    <div class="en-only">
+      <p>For each frame pair $(i, j)$, rigid-motion correspondences $\mathbf{p}_{ij}$ are computed from current pose and depth estimates. A similarity loss is defined using the cosine similarity between features $\mathbf{F}_i$ of frame $i$ and bilinearly interpolated features $\mathbf{F}_{ij}$ at the corresponding location in frame $j$.</p>
+    </div>
+
+    <div class="math-block">
+      $$\mathbf{E}_{\text{sim}}(\mathbf{u}^{\prime}) = \sum_{(i,j)\in\mathcal{E}}\frac{1-\dfrac{\mathbf{F}_{i}\cdot\mathbf{F}_{ij}}{\|\mathbf{F}_{i}\|_{2}\|\mathbf{F}_{ij}\|_{2}}}{\mathbf{u}^{\prime}_{i}\cdot\mathbf{u}^{\prime}_{ij}}$$
+    </div>
+
+    <div class="ja-only">
+      <p>双方向の不確実性（$\mathbf{u}_i^\prime$ と $\mathbf{u}_{ij}^\prime$）を分母に置くことで、フレーム間の動的性を分離して推定する。フレーム $i$ 側だけで動いている場合と $j$ 側で動いている場合を区別できる。</p>
+      <p>全不確実性コストは類似度損失と対数事前項の和で表される。</p>
+    </div>
+    <div class="en-only">
+      <p>Placing bidirectional uncertainties ($\mathbf{u}_i^\prime$ and $\mathbf{u}_{ij}^\prime$) in the denominator decouples per-frame dynamics—distinguishing motion originating from frame $i$ versus frame $j$.</p>
+      <p>The total uncertainty cost is the sum of the similarity loss and the log prior.</p>
+    </div>
+
+    <div class="math-block">
+      $$\mathbf{E}_{\text{uncer}}(\mathbf{u}^{\prime}) = \mathbf{E}_{\text{sim}}(\mathbf{u}^{\prime}) + \gamma_{\text{prior}}\,\mathbf{E}_{\text{prior}}(\mathbf{u}^{\prime})$$
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 SLAM システムの流れ</span><span class="en-only">💡 SLAM System Pipeline</span></div>
+      <span class="ja-only">12 キーフレームで初期化した後、スライディングウィンドウ内でローカル BA を実施する。フロントエンド追跡後は全キーフレームに対してグローバル BA を行い、動的不確実性パラメータは凍結する（ローカル正則化のためのアフィン写像を全体スケールに適用しないため）。非キーフレームのポーズは SE(3) 補間で復元する。</span>
+      <span class="en-only">After initialization with 12 keyframes, local BA is performed within a sliding window. After front-end tracking, global BA is run over all keyframes with dynamic uncertainty parameters frozen (the affine mapping is designed for local regularization only). Non-keyframe poses are recovered via SE(3) interpolation.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <div class="ja-only">
+      <p>Bonn RGB-D Dynamic、TUM RGB-D、DyCheck、DROID-W（独自屋外データセット）の 4 ベンチマークで評価した。比較対象は Classic SLAM（DSO, ORB-SLAM2, DROID-SLAM）、Classic 動的 SLAM（ReFusion, DynaSLAM）、NeRF/GS ベースの静的・動的 SLAM（NICE-SLAM, Splat-SLAM, DG-SLAM, RoDyn-SLAM, DDN-SLAM, DynaMoN, UP-SLAM, ADD-SLAM）、フィードフォワード手法（MonST3R, TTT3R）である。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluation was conducted on four benchmarks: Bonn RGB-D Dynamic, TUM RGB-D, DyCheck, and the new DROID-W outdoor dataset. Baselines include classic SLAM (DSO, ORB-SLAM2, DROID-SLAM), classic dynamic SLAM (ReFusion, DynaSLAM), NeRF/GS-based static and dynamic SLAM (NICE-SLAM, Splat-SLAM, DG-SLAM, RoDyn-SLAM, DDN-SLAM, DynaMoN, UP-SLAM, ADD-SLAM), and feed-forward methods (MonST3R, TTT3R).</p>
+    </div>
+
+    <h3><span class="ja-only">Bonn RGB-D Dynamic データセット（ATE RMSE [cm]↓）</span><span class="en-only">Bonn RGB-D Dynamic Dataset (ATE RMSE [cm]↓)</span></h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th>Balloon</th>
+            <th>Balloon2</th>
+            <th>Crowd</th>
+            <th>Crowd2</th>
+            <th>Person</th>
+            <th>Person2</th>
+            <th>Moving</th>
+            <th>Moving2</th>
+            <th>Avg.</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>WildGS-SLAM</td>
+            <td>2.8</td><td>2.4</td><td>1.6</td><td>2.2</td><td>3.9</td><td>3.1</td><td>1.7</td><td>2.5</td><td>2.52</td>
+          </tr>
+          <tr>
+            <td>DROID-SLAM</td>
+            <td>7.5</td><td>4.1</td><td>5.2</td><td>6.5</td><td>4.3</td><td>5.4</td><td>2.3</td><td>4.0</td><td>4.91</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>DROID-W（提案）</strong></td>
+            <td><strong>2.6</strong></td><td><strong>2.5</strong></td><td><strong>1.3</strong></td><td><strong>1.8</strong></td><td><strong>3.3</strong></td><td><strong>2.9</strong></td><td><strong>1.6</strong></td><td><strong>2.3</strong></td><td><strong>2.30</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="ja-only">DROID-W 屋外データセット（ATE RMSE [m]↓）</span><span class="en-only">DROID-W Outdoor Dataset (ATE RMSE [m]↓)</span></h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th>DT1</th><th>DT2</th><th>DT3</th><th>DT4</th><th>DT5</th><th>DT6</th><th>DT7</th><th>Avg.</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>WildGS-SLAM</td>
+            <td>0.10</td><td>0.95</td><td>0.43</td><td>0.36</td><td>0.87</td><td>1.22</td><td>0.53</td><td>0.637</td>
+          </tr>
+          <tr>
+            <td>DROID-SLAM</td>
+            <td>0.26</td><td>7.84</td><td>1.05</td><td>0.33</td><td>0.64</td><td>0.06</td><td>0.05</td><td>1.460</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>DROID-W（提案）</strong></td>
+            <td><strong>0.15</strong></td><td><strong>0.25</strong></td><td><strong>0.15</strong></td><td><strong>0.32</strong></td><td><strong>0.24</strong></td><td><strong>0.43</strong></td><td><strong>0.07</strong></td><td><strong>0.230</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="ja-only">不確実性マップの定性比較</span><span class="en-only">Qualitative Uncertainty Comparison</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="連続フレームの不確実性可視化（YouTube Tomyum 1）">
+      <div class="figure-caption">
+        <span class="ja-only">図2: YouTube Tomyum 1 の連続フレームにおける不確実性可視化。ドアが静止している間は安定した追跡に活用し、人が押してドアが動き始めると高不確実性として検出できている。</span>
+        <span class="en-only">Fig. 2: Uncertainty visualization for consecutive frames of YouTube Tomyum 1. The method exploits stable correspondences on the door while it is static, then correctly assigns high uncertainty once it starts moving.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="鏡などの視点依存効果への不確実性推定（YouTube Tomyum 2）">
+      <div class="figure-caption">
+        <span class="ja-only">図3: YouTube Tomyum 2 の不確実性可視化。鏡などの強い視点依存効果を持つ領域に高不確実性を割り当てている。</span>
+        <span class="en-only">Fig. 3: Uncertainty visualization for YouTube Tomyum 2. High uncertainty is correctly assigned to regions with strong view-dependent effects such as mirrors.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">3D 再構成の比較（YouTube シーケンス）</span><span class="en-only">3D Reconstruction Comparison (YouTube Sequences)</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="4視点からの点群可視化">
+      <div class="figure-caption">
+        <span class="ja-only">図4: 4 視点からの点群可視化。静的点群（上段）と動的点群（下段）。静的点群が高い一貫性を保ちながら、動的領域を適切に分離できている。</span>
+        <span class="en-only">Fig. 4: Point cloud visualization from 4 views. Top: reconstructed static scene. Bottom: reconstructed dynamic point clouds. Static geometry remains consistent while dynamic regions are correctly separated.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>YouTube の難しいシーケンスでは、DROID-SLAM はスケールドリフト（St. Moritz 1）・誤った幾何学（St. Moritz 3）・動的ノイズ（Tokyo Walking 2 & 3）を示した。WildGS-SLAM はほぼすべてのシーケンスで Gaussian 再構成に失敗した。DROID-W は幾何的に正確で時間的に一貫した点群を生成している。</p>
+    </div>
+    <div class="en-only">
+      <p>On challenging YouTube sequences, DROID-SLAM shows scale drift (St. Moritz 1), erroneous geometry (St. Moritz 3), and noisy distractors (Tokyo Walking 2 & 3). WildGS-SLAM fails on almost all sequences. DROID-W produces geometrically accurate and temporally consistent point clouds throughout.</p>
+    </div>
+
+    <h3><span class="ja-only">アブレーション研究（Bonn RGB-D）</span><span class="en-only">Ablation Study (Bonn RGB-D)</span></h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">設定</span><span class="en-only">Setting</span></th>
+            <th>ATE RMSE [cm]</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="ja-only">a. 不確実性考慮 BA なし</span><span class="en-only">a. w/o Uncertainty-aware BA</span></td><td>5.13</td></tr>
+          <tr><td><span class="ja-only">b. 単眼深度なし</span><span class="en-only">b. w/o monocular depth</span></td><td>3.30</td></tr>
+          <tr><td><span class="ja-only">c. 不確実性分離なし</span><span class="en-only">c. w/o uncertainty decouple</span></td><td>2.57</td></tr>
+          <tr><td><span class="ja-only">d. アフィン写像なし</span><span class="en-only">d. w/o affine mapping</span></td><td>2.47</td></tr>
+          <tr><td><span class="ja-only">e. 重み減衰なし</span><span class="en-only">e. w/o weight decay</span></td><td>2.34</td></tr>
+          <tr class="highlight-row"><td><strong><span class="ja-only">Full（提案）</span><span class="en-only">Full (Ours)</span></strong></td><td><strong>2.30</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 成果</span><span class="en-only">✅ Result</span></div>
+      <span class="ja-only">DROID-W は Bonn、TUM、DyCheck、DROID-W 屋外の全 4 ベンチマークで既存手法を上回る平均 ATE を達成した。WildGS-SLAM に対して約 40 倍の高速化を実現しながら、精度でも上回っている。</span>
+      <span class="en-only">DROID-W achieves the lowest average ATE on all four benchmarks (Bonn, TUM, DyCheck, DROID-W outdoor). It runs approximately 40× faster than WildGS-SLAM while achieving superior tracking accuracy.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>DROID-W は、微分可能な Bundle Adjustment 内でフレーム間の DINOv2 特徴量一致度を用いて動的不確実性を推定する単眼 RGB SLAM システムである。既存の不確実性推定手法が依拠していた Gaussian マッピングや事前動的クラスへの依存を排除し、複雑な屋外環境でも安定した追跡と再構成を実現する。</p>
+      <p>アブレーション研究は、不確実性考慮 BA・単眼深度正則化・双方向不確実性分離・アフィン写像正則化・重み減衰のいずれの要素も性能に寄与することを示した。</p>
+      <p>制限として、フレーム間アライメントに依存した不確実性推定は SLAM 初期化段階（ポーズが未収束の状態）で不正確になる場合がある。再構成事前情報を組み込むことが今後の課題として挙げられている。</p>
+    </div>
+    <div class="en-only">
+      <p>DROID-W is a monocular RGB SLAM system that estimates dynamic uncertainty from frame-to-frame DINOv2 feature consistency within a differentiable Bundle Adjustment framework. By removing the dependency on Gaussian mapping quality and predefined dynamic object classes, the system achieves robust tracking and reconstruction in complex outdoor environments.</p>
+      <p>Ablation studies confirm that each component—uncertainty-aware BA, monocular depth regularization, bidirectional uncertainty decoupling, affine mapping regularization, and weight decay—contributes to overall performance.</p>
+      <p>A known limitation is that frame-to-frame alignment-based uncertainty estimation can be inaccurate during SLAM initialization when pose estimates are still converging. Incorporating reconstruction priors is identified as a direction for future work.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 コードとデータセット</span><span class="en-only">💡 Code and Dataset</span></div>
+      <span class="ja-only">コードと DROID-W データセットは <a href="https://github.com/MoyangLi00/DROID-W" target="_blank">https://github.com/MoyangLi00/DROID-W</a> で公開されている。</span>
+      <span class="en-only">Code and the DROID-W dataset are available at <a href="https://github.com/MoyangLi00/DROID-W" target="_blank">https://github.com/MoyangLi00/DROID-W</a>.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

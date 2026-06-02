@@ -1,0 +1,2660 @@
+Vista4D: Video Reshooting with 4D Point Clouds
+Kuan Heng Lin
+1,3
+†
+\dagger
+Zhizheng Liu
+1,4
+†
+\dagger
+Pablo Salamanca
+1,2
+Yash Kant
+1,2
+Ryan Burgert
+1,2,5
+†
+\dagger
+Yuancheng Xu
+1,2
+Koichi Namekata
+1,2,6
+†
+\dagger
+Yiwei Zhao
+2
+Bolei Zhou
+4
+Micah Goldblum
+3
+Paul Debevec
+1,2
+Ning Yu
+1,2
+1
+Eyeline Labs
+2
+Netflix
+3
+Columbia University
+4
+UCLA
+5
+Stony Brook University
+6
+University of Oxford
+Abstract
+We present Vista4D, a robust and flexible video reshooting framework that grounds the input video and target cameras in a 4D point cloud. Specifically, given an input video, our method re-synthesizes the scene with the same dynamics from a different camera trajectory and viewpoint. Existing video reshooting methods often struggle with depth estimation artifacts of real-world dynamic videos, while also failing to preserve content appearance and failing to maintain precise camera control for challenging new trajectories. We build a 4D-grounded point cloud representation with static pixel segmentation and 4D reconstruction to explicitly preserve seen content and provide rich camera signals, and we train with reconstructed multiview dynamic data for robustness against point cloud artifacts during real-world inference. Our results demonstrate improved 4D consistency, camera control, and visual quality compared to state-of-the-art baselines under a variety of videos and camera paths. Moreover, our method generalizes to real-world applications such as dynamic scene expansion and 4D scene recomposition.
+eyeline-labs.github.io/Vista4D
+Figure 1
+:
+4D-grounded video reshooting.
+Given an input video, Vista4D re-synthesizes the scene with the same dynamics from different camera trajectories and viewpoints by grounding the input video and target cameras in a 4D point cloud. Vista4D is robust to point cloud artifacts and generalizes to real-world applications such as 4D scene recomposition and dynamic scene expansion.
+†
+\dagger
+Work done during an internship at Eyeline Labs.
+1
+Introduction
+The camera is the visual portal to the filmmaker’s world, guiding the audience’s gaze as the story unfolds and constructing the narrative’s visual language. While traditional visual effects can dramatically transform a raw film set into an immersive spectacle, the ability to manipulate the camera during post-production introduces another dimension of control over visual storytelling.
+To this end, we synthesize or ‘render’ the dynamic scene specified by an input source video from novel camera trajectories and viewpoints, which we call
+video reshooting
+. Importantly, we must achieve faithful reconstruction of seen content in the source video and photorealistically plausible generation of unseen content, all while maintaining precise, user-definable camera control.
+We will employ video diffusion models since they are powerful priors for generating dynamic content which is geometrically and temporally coherent
+Brooks
+et al.
+[
+2024
+]
+, Wan
+[
+2025
+]
+, Wiedemer
+et al.
+[
+2025
+]
+, Kong and others
+[
+2025
+]
+, NVIDIA
+[
+2025
+]
+, Team
+[
+2024a
+]
+. We will further combine the diffusion models with 4D reconstruction which lifts the monocular source video into a 4D point cloud, providing spatiotemporal grounding for reconstruction and a rich signal for camera control. We present
+Vista4D
+, a video reshooting framework that grounds the source video and target cameras in a 4D point cloud with temporally-persistent static pixels, while leveraging the generative priors of video diffusion models.
+Existing works for video reshooting
+Yu
+et al.
+[
+2025
+]
+, Ren
+et al.
+[
+2025
+]
+, Hu
+et al.
+[
+2025a
+]
+condition video diffusion models on per-frame depth-lifted point clouds rendered in the target cameras. However, they often struggle with geometry artifacts and/or temporal flickering due to imprecise 4D reconstruction of real-world dynamic videos as they are often trained on point cloud renders from precise depth maps. Moreover, they also struggle with accurate camera control and content preservation with challenging target camera trajectories and viewpoints.
+Vista4D introduces the following key designs that not only show state-of-the-art visual quality and robustness to a wide variety of source videos and target cameras but also extend our method with capabilities beyond vanilla video reshooting. First, we build a 4D-grounded point cloud representation where static pixels are visible from any frame via segmentation and 4D reconstruction, as opposed to the per-frame 3D point cloud of baselines. Conditioning with static pixel temporal persistence establishes both explicit preservation of seen content and provides rich camera signals even when the target cameras have little per-frame overlap with the source video. Second, we augment model training with dynamic, 4D-reconstructed multiview video pairs that contain depth estimation artifacts from non-frontal views. Thus, Vista4D is significantly more robust to the quality of real-world point cloud renders while allowing us to additionally condition on the source video to utilize video model priors for geometric coherence. This further enables us to manipulate the 4D point cloud during inference for real-world applications beyond video reshooting.
+Our contributions are as follows:
+•
+We present Vista4D, a video reshooting framework that maintains geometric and physical plausibility with real-world inference, while explicitly preserving seen content by grounding generation in a 4D point cloud.
+•
+Through extensive quantitative and qualitative comparisons, including a user study, we validate the improved content preservation, camera controllability, and visual quality of Vista4D over state-of-the-art baselines for a wide variety of videos and cameras.
+•
+We show that our training extends Vista4D with capabilities that generalize to real-world applications such as dynamic scene expansion, 4D scene recomposition, and long video inference with memory.
+2
+Related work
+Figure 2
+:
+Overview of Vista4D.
+Given an input source video, we build a 4D point cloud where static pixels are temporally persistent via segmentation and 4D reconstruction. We then render the point cloud in the target cameras which users define. Lastly, the source video and point cloud render & alpha mask are jointly processed by the finetuned video diffusion model to generate a video of the same dynamic scene in the target cameras. We provide model architecture details in Supplementary
+B
+.
+Figure 3
+:
+Multiview 4D reconstruction artifacts.
+(a) Double reprojection
+Yu
+et al.
+[
+2025
+]
+first renders the target video point cloud in the source camera, then rerendering it in the target camera to create occluded regions for paired training, thus viewing the target video depth map from its frontal, artifact-free view. (b) In contrast, rendering the source video point cloud from the target camera with dynamic multiview data exposes non-frontal-view artifacts that better match real-world inference. The above source-target video pair is from MultiCamVideo
+Bai
+et al.
+[
+2025
+]
+with 4D reconstruction by STream3R
+Lan
+et al.
+[
+2025
+]
+.
+Video reshooting with
+explicit priors
+.
+For video reshooting, and more broadly novel view synthesis of static scenes, 3D/4D point clouds provide an explicit and rich spatial prior. To this end, video reshooting methods with
+explicit priors
+Ren
+et al.
+[
+2025
+]
+, Yu
+et al.
+[
+2025
+]
+, Hu
+et al.
+[
+2025a
+]
+, Jeong
+et al.
+[
+2025
+]
+, YOU
+et al.
+[
+2025
+]
+, Qian
+et al.
+[
+2025
+]
+use video depth estimators
+Chen
+et al.
+[
+2025
+]
+, Hu
+et al.
+[
+2025b
+]
+, Xu
+et al.
+[
+2025a
+]
+to render per-frame camera-space point clouds as conditioning signals for video diffusion models. Depth estimation priors have also been widely used for static scene novel view synthesis (NVS)
+Kant
+et al.
+[
+2023
+]
+, Müller
+et al.
+[
+2024
+]
+and video motion control
+Xiao
+et al.
+[
+2025
+]
+, Ren
+et al.
+[
+2025
+]
+. However, many of these methods often train on precise depth maps which inhibits generalization to imperfect real-world depth estimation, and their per-frame point cloud conditioning can struggle to preserve seen content and maintain accurate camera control with challenging camera trajectories.
+Video reshooting with
+implicit priors
+.
+Alternatively, video shooting methods can also use
+implicit priors
+for camera control such as camera embeddings
+Bai
+et al.
+[
+2025
+]
+, Van Hoorick
+et al.
+[
+2024
+]
+or video references
+Luo
+et al.
+[
+2025
+]
+by finetuning video diffusion models on time-synchronized synthetic multiview data. Image- and camera-conditioned diffusion models have also been used for static scene NVS
+Zhou
+et al.
+[
+2025
+]
+, Kant
+et al.
+[
+2024
+]
+, Liu and et al.
+[
+2023
+]
+, Shi
+et al.
+[
+2024
+]
+, Voleti
+et al.
+[
+2024
+]
+and camera-controlled video generation
+He
+et al.
+[
+2025b
+]
+, Bahmani
+et al.
+[
+2025
+]
+, Xie
+et al.
+[
+2024
+]
+. However, due to the inherent depth scale ambiguity of monocular videos, camera control from implicit-prior methods is often imprecise and unable to be explicitly ‘previewed’ unlike point clouds.
+4D reconstruction.
+To provide explicit geometric priors for video reshooting, we lift the input video into a world-space point cloud with 4D reconstruction. Traditional structure from motion
+Schönberger and Frahm
+[
+2016
+]
+, Wang
+et al.
+[
+2024a
+]
+, Pan
+et al.
+[
+2024
+]
+rely on multiview geometry constraints but are not robust to dynamic scenes. With the strong performance of learning-based video depth estimation models
+Chen
+et al.
+[
+2025
+]
+, Hu
+et al.
+[
+2025b
+]
+, Xu
+et al.
+[
+2025a
+]
+, Chou
+et al.
+[
+2025
+]
+, Wang
+et al.
+[
+2025d
+]
+, Piccinelli
+et al.
+[
+2025
+]
+, recent works
+Li
+et al.
+[
+2025
+]
+, Yao
+et al.
+[
+2025
+]
+, Huang
+et al.
+[
+2025
+]
+combine these depth priors and camera optimization with SLAM
+Teed and Deng
+[
+2021
+]
+to obtain robust and coherent dynamic scene reconstruction. Followed by recent success in end-to-end 3D reconstruction methods
+Wang
+et al.
+[
+2024b
+,
+2025a
+]
+, Keetha
+et al.
+[
+2025
+]
+, end-to-end 4D reconstruction models
+Wang
+et al.
+[
+2025f
+]
+, Lan
+et al.
+[
+2025
+]
+, Sun and others
+[
+2024
+]
+, Zhuo and others
+[
+2025
+]
+, Jiang
+et al.
+[
+2025
+]
+have also emerged as more efficient alternatives. Some recent methods also predict 4D Gaussians from monocular videos
+Lei
+et al.
+[
+2025
+]
+, Wang
+et al.
+[
+2025b
+,
+e
+]
+, enabling novel view synthesis at small viewpoint deviations from the input videos.
+3
+4D-grounded video reshooting
+Given an input source video
+𝐗
+src
+\mathbf{X}^{\mathrm{src}}
+, we first build a 4D point cloud via 4D reconstruction with temporally-persistent static pixels defined by static pixel masks from segmentation. We then render the point cloud from the target cameras and jointly condition the finetuned video diffusion model on the source video and point cloud render, producing the output video. Section
+3.1
+builds the temporally-persistent point cloud; Section
+3.2
+explains the importance of training with noisily-reconstructed multiview data; Section
+3.3
+discusses joint conditioning of source videos and point cloud renders; and Section
+3.4
+describes data and training details. Our method is illustrated in Figure
+2
+.
+3.1
+Building a temporally-persistent 4D point cloud
+To explicitly preserve seen content in the source video and provide more accurate camera control especially when target cameras have little per-frame overlap with the source video, we build a temporally-persistent 4D point cloud. We first use 4D reconstruction
+Wang
+et al.
+[
+2025f
+]
+, Lan
+et al.
+[
+2025
+]
+to obtain depths
+𝐃
+src
+\mathbf{D}^{\mathrm{src}}
+, camera extrinsics
+𝐓
+src
+\mathbf{T}^{\mathrm{src}}
+, and camera intrinsics
+𝐊
+src
+\mathbf{K}^{\mathrm{src}}
+, and we use segmentation
+Ravi
+et al.
+[
+2024
+]
+, Ren
+et al.
+[
+2024a
+,
+b
+]
+to obtain a static pixel mask
+𝐌
+stc
+\mathbf{M}^{\mathrm{stc}}
+. We then lift the source video into a world-space per-frame 3D point cloud
+𝐏
+=
+Ω
+​
+(
+Φ
+−
+1
+​
+(
+[
+𝐗
+src
+,
+𝐃
+src
+]
+,
+𝐊
+src
+)
+,
+𝐓
+src
+)
+,
+\mathbf{P}=\Omega\left(\Phi^{-1}\left([\mathbf{X}^{\mathrm{src}},\mathbf{D}^{\mathrm{src}}],\mathbf{K}^{\mathrm{src}}\right),\mathbf{T}^{\mathrm{src}}\right),
+(1)
+where
+Φ
+−
+1
+\Phi^{-1}
+and
+Ω
+\Omega
+are the inverse perspective projection and world-space transformation. Since the per-frame point cloud
+𝐏
+\mathbf{P}
+is grounded in world space, we use
+𝐌
+stc
+\mathbf{M}^{\mathrm{stc}}
+to make static pixels persistent across all frames to incorporate explicit 4D context in our point cloud rendering, obtaining the temporally-persistent point cloud
+𝐏
+¯
+\overline{\mathbf{P}}
+. Then, we render
+𝐏
+¯
+\overline{\mathbf{P}}
+from the target cameras, obtaining the point cloud render
+𝐗
+src
+→
+tgt
+\mathbf{X}^{\mathrm{src\to tgt}}
+and its alpha mask
+𝐌
+src
+→
+tgt
+\mathbf{M}^{\mathrm{src\to tgt}}
+as temporally persistent, 4D-grounded priors for the video diffusion model.
+3.2
+Training with noisy multiview data
+So far, generating our 4D point cloud requires source-target video pairs: The source video builds the temporally-persistent point cloud, and the target video defines the target cameras. Because 4D reconstruction methods are imperfect, the point cloud render during inference often contain
+geometric artifacts
+when the target cameras deviate far from the frontal view of the lifted point cloud. This is especially true for dynamic pixels where depth estimators cannot leverage multiview geometry constraints from moving cameras. Existing methods
+Yu
+et al.
+[
+2025
+]
+, Ren
+et al.
+[
+2025
+]
+, Hu
+et al.
+[
+2025a
+]
+instead train with artifact-free point clouds, which essentially simplify video reshooting to inpainting. For example, as illustrated in Figure
+3
+(a), TrajectoryCrafter
+Yu
+et al.
+[
+2025
+]
+applies double-reprojection to monocular videos to obtain paired data of point cloud renders and target videos, which always views the depth maps from their frontal, artifact-free view. In contrast, we train with multiview dynamic-scene videos with 4D-reconstructed depths and cameras, which results in spatially mismatching point clouds artifacts compared to the target video as shown in Figure
+3
+(b). Thus, our method moves beyond inpainting and instead corrects imperfect point cloud geometry.
+As real-world multiview video datasets with dynamic scenes are rare and small in scale, we use synthetic multiview dynamic videos to train our model as in
+Bai
+et al.
+[
+2025
+]
+. Moreover, to ensure the model is generalizable to real-world video inputs while being robust to noisy 4D reconstruction, we train with a mix of multiview synthetic and real-world monocular data. For monocular data, following TrajectoryCrafter
+Yu
+et al.
+[
+2025
+]
+, we first render the point cloud of the target video from heuristic-generated source cameras to produce
+𝐗
+tgt
+→
+src
+\mathbf{X}^{\mathrm{tgt\to src}}
+. Then, we render
+𝐗
+tgt
+→
+src
+\mathbf{X}^{\mathrm{tgt\to src}}
+back to the original target cameras to produce the double-reprojected point cloud render.
+3.3
+Conditioning on source videos and point clouds
+Point cloud artifacts during real-world inference obfuscate not only geometry but also appearance information from the source video. Thus, while some existing methods only condition on point cloud renders
+Ren
+et al.
+[
+2025
+]
+, Hu
+et al.
+[
+2025a
+]
+, we also condition on source videos to utilize video diffusion model priors for transferring geometric and appearance information like implicit-prior methods do
+Bai
+et al.
+[
+2025
+]
+, Luo
+et al.
+[
+2025
+]
+. Unlike TrajectoryCrafter’s cross-attention injection of source videos
+Yu
+et al.
+[
+2025
+]
+, we concatenate the patchified latent tokens of the source video and point cloud render with the noisy target latent tokens along the frame dimension. We find that in-context conditioning best preserves source video content and is thus more robust to point cloud artifacts, which we ablate in Supplementary
+F
+.
+Thus, given the source video
+𝐗
+src
+\mathbf{X}^{\mathrm{src}}
+, point cloud render
+𝐗
+src
+→
+tgt
+\mathbf{X}^{\mathrm{src\to tgt}}
+and its alpha mask
+𝐌
+src
+→
+tgt
+\mathbf{M}^{\mathrm{src\to tgt}}
+, and target cameras
+𝐂
+tgt
+=
+(
+𝐊
+tgt
+,
+𝐓
+tgt
+)
+\mathbf{C}^{\mathrm{tgt}}=\left(\mathbf{K}^{\mathrm{tgt}},\mathbf{T}^{\mathrm{tgt}}\right)
+, we finetune a video diffusion transformer
+ϵ
+θ
+\boldsymbol{\epsilon}_{\theta}
+to generate the target video
+𝐗
+tgt
+\mathbf{X}^{\mathrm{tgt}}
+with the flow matching objective
+ℒ
+=
+‖
+ϵ
+θ
+​
+(
+𝐗
+t
+tgt
+,
+𝐗
+src
+→
+tgt
+,
+𝐌
+src
+→
+tgt
+,
+𝐗
+src
+,
+𝐂
+tgt
+,
+t
+)
+−
+𝐕
+‖
+,
+\mathcal{L}=\left\lVert\boldsymbol{\epsilon}_{\theta}\left(\mathbf{X}^{\mathrm{tgt}}_{t},\mathbf{X}^{\mathrm{src\to tgt}},\mathbf{M}^{\mathrm{src\to tgt}},\mathbf{X}^{\mathrm{src}},\mathbf{C}^{\mathrm{tgt}},t\right)-\mathbf{V}\right\rVert,
+(2)
+where
+𝐕
+=
+𝐗
+tgt
+−
+ϵ
+\mathbf{V}=\mathbf{X}^{\mathrm{tgt}}-\boldsymbol{\epsilon}
+and
+𝐗
+t
+tgt
+\mathbf{X}^{\mathrm{tgt}}_{t}
+is the noisy target video at timestep
+t
+t
+by sampled Gaussian
+ϵ
+\boldsymbol{\epsilon}
+. We inject the target cameras
+𝐂
+tgt
+\mathbf{C}^{\mathrm{tgt}}
+as Plücker embeddings
+Kuang
+et al.
+[
+2024
+]
+, He
+et al.
+[
+2025a
+]
+, Xu
+et al.
+[
+2025b
+]
+via zero-initialized linear projections, with an identity-initialized projection after self-attention, inspired by ReCamMaster
+Bai
+et al.
+[
+2025
+]
+. We provide model architecture details in Supplementary
+B
+.
+Conditioning the model with both the source video and point cloud render allows the model to learn to propagate geometry and appearance information from the source to the output video. For monocular training videos without a ground-truth
+𝐗
+src
+\mathbf{X}^{\mathrm{src}}
+, we condition the model on
+𝐗
+tgt
+→
+src
+\mathbf{X}^{\mathrm{tgt\to src}}
+as an occluded source video with its alpha mask to still learn this propagation.
+Table 1
+:
+Camera control accuracy and 3D consistency.
+Vista4D consistently shows the most accurate camera control compared to baselines with superior rotation, translation, and intrinsics errors. Our method also significantly outperforms baselines in per-frame 3D consistency with the lowest reprojection error under SuperGlue (RE@SG)
+Sarlin
+et al.
+[
+2020
+], DeTone
+et al.
+[
+2018
+], Kant
+et al.
+[
+2025
+]
+.
+Bold
+indicates best results.
+Method
+Translation
+error
+⇓
+\Downarrow
+Rotation
+error
+⇓
+\Downarrow
+Intrinsics
+error
+⇓
+\Downarrow
+RE@SG
+⇓
+\Downarrow
+ReCamMaster
+Bai
+et al.
+[
+2025
+]
+1.574
+12.79
+11.16
+23.66
+CamCloneMaster
+Luo
+et al.
+[
+2025
+]
+2.132
+23.77
+6.422
+23.38
+TrajectoryCrafter
+Yu
+et al.
+[
+2025
+]
+1.434
+6.838
+6.671
+120.5
+EX-4D
+Hu
+et al.
+[
+2025a
+]
+1.325
+5.941
+5.182
+13.11
+GEN3C
+Ren
+et al.
+[
+2025
+]
+1.309
+4.751
+5.085
+12.99
+Vista4D (ours)
+1.251
+4.647
+4.927
+7.504
+Table 2
+:
+Novel-view video synthesis.
+Vista4D shows comparable to superior noel-view video synthesis performance on the
+iphone
+dataset
+Gao
+et al.
+[
+2022
+]
+. EPE (endpoint error) measures optical flow error between the generated and ground truth videos and indicates scene motion reconstruction.
+Bold
+indicates best results.
+Method
+mPSNR
+⇑
+\Uparrow
+mSSIM
+⇑
+\Uparrow
+mLPIPS
+⇓
+\Downarrow
+PSNR
+⇑
+\Uparrow
+SSIM
+⇑
+\Uparrow
+LPIPS
+⇓
+\Downarrow
+EPE
+⇓
+\Downarrow
+ReCamMaster
+Bai
+et al.
+[
+2025
+]
+10.84
+0.444
+0.692
+10.96
+0.262
+0.755
+4.681
+CamCloneMaster
+Luo
+et al.
+[
+2025
+]
+11.14
+0.444
+0.651
+11.17
+0.260
+0.713
+4.318
+TrajectoryCrafter
+Yu
+et al.
+[
+2025
+]
+13.82
+0.492
+0.569
+13.06
+0.320
+0.656
+2.375
+EX-4D
+Hu
+et al.
+[
+2025a
+]
+12.85
+0.479
+0.596
+12.64
+0.305
+0.669
+4.269
+GEN3C
+Ren
+et al.
+[
+2025
+]
+12.19
+0.447
+0.608
+12.06
+0.260
+0.679
+3.019
+Vista4D (ours)
+14.09
+0.480
+0.461
+14.14
+0.310
+0.514
+1.142
+Table 3
+:
+Video fidelity.
+Vista4D consistently outperform point-cloud-conditioned (explicit-prior) baselines for the video fidelity metrics FID, FVD, CLIP-T, and metrics from VBench
+Huang
+et al.
+[
+2024
+]
+and VBench-2.0
+Zheng
+et al.
+[
+2025
+]
+. Implicit-prior methods (ReCamMaster and CamCloneMaster) outperform our method in some metrics due to their low camera control accuracy (Table
+1
+) that result in output videos with similar, usually more static, cameras to the input video which produces better FID, FVD, and VBench consistency metrics.
+Bold
+indicates best results.
+Method
+Camera
+control
+FID
+⇓
+\Downarrow
+FVD
+×
+10
+3
+\times 10^{3}
+⇓
+\Downarrow
+CLIP-T
+⇑
+\Uparrow
+VBench
+Huang
+et al.
+[
+2024
+]
+& VBench-2.0
+Zheng
+et al.
+[
+2025
+]
+Aesthetic
+quality
+⇑
+\Uparrow
+Imaging
+quality
+⇑
+\Uparrow
+Subject
+consistency
+⇑
+\Uparrow
+Background
+consistency
+⇑
+\Uparrow
+Temporal
+style
+⇑
+\Uparrow
+Human
+anatomy
+⇑
+\Uparrow
+ReCamMaster
+Bai
+et al.
+[
+2025
+]
+Extrinsics
+94.15
+1.203
+0.319
+0.552
+0.701
+0.913
+0.934
+0.243
+0.759
+CamCloneMaster
+Luo
+et al.
+[
+2025
+]
+Ref. video
+101.4
+1.406
+0.321
+0.560
+0.709
+0.886
+0.915
+0.247
+0.711
+TrajectoryCrafter
+Yu
+et al.
+[
+2025
+]
+Point cloud
+125.6
+1.640
+0.305
+0.509
+0.650
+0.854
+0.906
+0.241
+0.790
+EX-4D
+Hu
+et al.
+[
+2025a
+]
+Point cloud
+124.6
+1.481
+0.296
+0.480
+0.660
+0.849
+0.894
+0.226
+0.687
+GEN3C
+Ren
+et al.
+[
+2025
+]
+Point cloud
+113.5
+1.441
+0.318
+0.519
+0.660
+0.857
+0.913
+0.245
+0.775
+Vista4D (ours)
+Point cloud
+105.4
+1.418
+0.326
+0.567
+0.716
+0.883
+0.916
+0.253
+0.857
+Table 4
+:
+User study.
+Participants consistently perfer Vista4D over baselines on source video content preservation, camera control accuracy, and overall video fidelity.
+Bold
+indicates best results.
+Method
+Source
+preservation
+⇑
+\Uparrow
+Camera
+accuracy
+⇑
+\Uparrow
+Overall
+fidelity
+⇑
+\Uparrow
+ReCamMaster
+Bai
+et al.
+[
+2025
+]
+9.921%
+1.905%
+4.365%
+CamCloneMaster
+Luo
+et al.
+[
+2025
+]
+15.63%
+6.429%
+11.03%
+TrajectoryCrafter
+Yu
+et al.
+[
+2025
+]
+0.952%
+5.952%
+0.476%
+EX-4D
+Hu
+et al.
+[
+2025a
+]
+1.587%
+6.508%
+0.794%
+GEN3C
+Ren
+et al.
+[
+2025
+]
+4.841%
+11.03%
+5.952%
+Vista4D (ours)
+67.06%
+68.17%
+77.38%
+3.4
+Training details and datasets
+For the base video generation model, we build off of
+Wan2.1-T2V-14B
+Wan
+[
+2025
+]
+, a pretrained text-to-video flow matching
+Lipman
+et al.
+[
+2023
+]
+video diffusion transformer
+Peebles and Xie
+[
+2023
+]
+. We finetune the model at a resolution of
+672
+×
+384
+672\times 384
+for
+30
+,
+000
+30,000
+steps, then at
+1280
+×
+720
+1280\times 720
+for
+300
+300
+steps, both with
+49
+49
+-frame videos, a global batch size of
+8
+8
+, and the AdamW optimizer with a learning rate of
+1
+×
+10
+−
+5
+1\text{\times}{10}^{-5}
+. We train the patchify layers for
+𝐗
+src
+\mathbf{X}^{\mathrm{src}}
+and
+𝐗
+src
+→
+tgt
+\mathbf{X}^{\mathrm{src\to tgt}}
+, self-attention layers, camera encoders, and projectors, while freezing all other parameters.
+Datasets.
+For multiview time-synchronized videos, we adopt the synthetic MultiCamVideo dataset from ReCamMaster
+Bai
+et al.
+[
+2025
+]
+, and we run 4D reconstruction across all views with STream3R
+Lan
+et al.
+[
+2025
+]
+. For real-world monocular videos, we adopt a 60K subset from
+OpenVidHD-0.4M
+Nan
+et al.
+[
+2025
+]
+and run 4D reconstruction with
+π
+3
+\pi^{3}
+Wang
+et al.
+[
+2025f
+]
+. For segmenting static pixels, inspired by Uni4D
+Yao
+et al.
+[
+2025
+]
+, we obtain semantic classes with RAM
+Zhang
+et al.
+[
+2023
+]
+, filter for dynamic subjects/nouns with
+Llama-3.1-8B-Instruct
+Team
+[
+2024b
+]
+, and segment per-frame dynamic pixels with Grounded SAM 2
+Ravi
+et al.
+[
+2024
+]
+, Ren
+et al.
+[
+2024a
+,
+b
+]
+and invert the resulting masks.
+Figure 4
+:
+Qualitative comparison on real-life monocular videos.
+We show two video reshooting examples of Vista4D compared to our baselines, TrajectoryCrafter
+Yu
+et al.
+[
+2025
+]
+, GEN3C
+Ren
+et al.
+[
+2025
+]
+, EX-4D
+Hu
+et al.
+[
+2025a
+]
+, ReCamMaster
+Bai
+et al.
+[
+2025
+]
+, and CamCloneMaster
+Luo
+et al.
+[
+2025
+]
+.
+4
+Experiments
+Baselines.
+We compare Vista4D to state-of-the-art video reshooting methods. For explicit-prior methods, TrajectoryCrafter
+Yu
+et al.
+[
+2025
+]
+introduces the double-reprojection technique to generate training pairs from monocular dynamic videos, EX-4D
+Hu
+et al.
+[
+2025a
+]
+proposes the Depth Watertight Mesh during inference to train on tracking-based inpainting, and GEN3C
+Ren
+et al.
+[
+2025
+]
+builds a 3D cache with pooling-based fusion for sparse-view novel-view synthesis. For implicit-prior methods, ReCamMaster
+Bai
+et al.
+[
+2025
+]
+constructs a synthetic multiview time-synchronized video dataset to train a camera-conditioned model, and CamCloneMaster
+Luo
+et al.
+[
+2025
+]
+replicates camera trajectories from reference videos. We use our
+672
+×
+384
+672\times 384
+checkpoint for all quantitative evaluations and the user study.
+Evaluation dataset.
+For quantitative evaluation, we create an evaluation dataset of high quality, diverse
+110
+110
+video-camera pairs: We select
+51
+51
+videos from DAVIS
+Perazzi
+et al.
+[
+2016
+]
+and the royalty-free stock video website Pexels
+Pexels
+[
+2025
+]
+. Then, we run 4D reconstruction with
+π
+3
+\pi^{3}
+Wang
+et al.
+[
+2025f
+]
+and segmentation with Grounded SAM 2
+Ravi
+et al.
+[
+2024
+]
+, Ren
+et al.
+[
+2024a
+,
+b
+]
+, and we design two to three camera trajectories for each video with our camera design UI, which we show examples of in Supplementary
+D
+.
+4.1
+Quantitative comparisons
+We quantitatively compare Vista4D to baselines and show our method’s superiority on three dimensions: Camera control and 3D consistency, novel-view video synthesis, and video fidelity. We include details of each quantitative evaluation metric in Supplementary
+E
+.
+Camera control accuracy and 3D consistency.
+We compare camera control accuracy and 3D consistency Vista4D to baselines in Table
+1
+on our
+110
+110
+video-camera pair dataset. For camera control accuracy, we measure translation, rotation, and intrinsics error between target cameras from the evaluation dataset and 4D-reconstruction-predicted cameras of generated videos from each method
+Bai
+et al.
+[
+2025
+]
+, Xu
+et al.
+[
+2025b
+]
+. For 3D consistency between the source and output videos, following Pippo
+Kant
+et al.
+[
+2025
+]
+, we adopt the per-frame reprojection error of SuperPoint
+DeTone
+et al.
+[
+2018
+]
+landmarks under SuperGlue (RE@SG)
+Sarlin
+et al.
+[
+2020
+]
+. Our method consistently exhibits more accurate camera control compared to baselines, especially against implicit-prior methods. Moreover, our method significantly outperforms baselines in 3D consistency, showcasing its output geometric plausibility despite noisy real-world 4D reconstruction.
+Figure 5
+:
+Qualitative comparison on novel-view synthesis.
+We show two samples of Vista4D compared our baselines on the
+iphone
+dataset
+Gao
+et al.
+[
+2022
+]
+.
+Novel-view video synthesis.
+We compare novel-view video synthesis quality of Vista4D to baselines in Table
+2
+on the real-world time-synchronized multiview dataset,
+iphone
+Gao
+et al.
+[
+2022
+]
+. We measure masked (indicated by the prefix “m”) and full PSNR, SSIM, and LPIPS for synthesis quality
+Gao
+et al.
+[
+2022
+]
+, along with optical flow endpoint error (EPE) for motion quality
+Burgert
+et al.
+[
+2025
+]
+. Our method outperforms baselines in PSNR and LPIPS, indicating our superior spatial reconstruction quality. We also significantly outperform baselines for EPE, indicating our method’s ability to preserve source video motion. Note that even though we are behind TrajectoryCrafter
+Yu
+et al.
+[
+2025
+]
+for SSIM, viewing the synthesized videos quickly reveal significant artifacts in the latter’s outputs not caught by SSIM, examples of which we show in Figure
+5
+.
+Video fidelity.
+We evaluate video fidelity and quality of Vista4D to baselines in Table
+3
+on our
+110
+110
+video-camera pair dataset. We use FID
+Heusel
+et al.
+[
+2017
+]
+, FVD
+Unterthiner
+et al.
+[
+2019
+]
+, VBench (aesthetic quality, imaging quality, subject consistency, background consistency, and temporal style)
+Huang
+et al.
+[
+2024
+]
+, and VBench-2.0 (human anatomy)
+Zheng
+et al.
+[
+2025
+]
+to evaluate video fidelity, and CLIP-T
+Radford
+et al.
+[
+2021
+]
+for prompt alignment. Our method consistently outperforms point-cloud-conditioned (explicit-prior) baselines, especially in aesthetic quality, imaging quality, and human anatomy due to our robustness to point cloud artifacts. Implicit-prior methods (ReCamMaster and CamCloneMaster) perform better in FID, FVD, subject consistency, and background consistency because they often fail to follow the target cameras, resulting in relatively little camera change from the source video, which results in seemingly better metrics. Qualitative comparisons in
+4
+and Supplementary
+A
+, along with the user study in Table
+4
+, show our method’s clear high video fidelity.
+4.2
+Qualitative comparisons
+We qualitatively compare Vista4D to baselines in Figure
+4
+on two example real-life monocular videos, where we show the point cloud render to illustrate the intended cameras in addition to the written description. Explicit-prior methods (EX-4D, TrajectoryCrafter, and GEN3C) all struggle with point cloud artifacts from target cameras at non-frontal views of the depth maps, resulting in subject and background artifacts (
+e.g
+.
+, TrajectoryCrafter, left video; all three methods, right video) or camera control failure (
+e.g
+.
+, EX-4D and GEN3C, left video). Implicit-prior methods (ReCamMaster and CamCloneMaster) similarly struggle with precise camera control (ReCamMaster, left video; both methods, right video) and subject artifacts (both methods, left video). In contrast, our method produces high-quality outputs that not only faithfully preserves source video content but also follows the target cameras. We include more comprehensive qualitative results and comparisons in Supplementary
+A
+.
+User study.
+We show the results of our user study in Table
+4
+, where we ask participants to compare our method to baselines on three dimensions: Source video content preservation, camera control accuracy, and overall video fidelity. We randomly select a subset of
+30
+30
+video-camera pairs from the
+110
+110
+-pair evaluation dataset and invite
+42
+42
+participants to select their preferred method for each pair and each dimension. Users consistently prefer our method by a wide margin over baselines on all dimensions, especially overall video fidelity due to our method’s robustness to point cloud artifacts and challenging camera trajectories and viewpoints. We include details of our user study in Supplementary
+D
+.
+Figure 6
+:
+Robustness to segmentation failure.
+We simulate segmentation failure by not segmenting the tennis racket as dynamic. Vista4D is generally robust to these point cloud streaks as it utilizes the in-context-conditioned source video to correct the artifacts.
+Robustness to segmentation failure.
+Since Vista4D uses Grounded SAM 2 to segment dynamic pixels, segmentation failures can result in point cloud streaking artifacts. However, Vista4D is generally robust to them. For example, we simulate segmentation failure in Figure
+6
+by deliberately not segmenting the tennis racket, and Vista4D corrects the streaking just like it corrects imperfect point cloud geometry, that is, by utilizing the in-context-conditioned source video. Broadly, we observe that streaking artifacts during inference are rare or inconsequential, especially compared to the improved camera control and 4D consistency from static pixel temporal persistence.
+4.3
+Ablation study
+We study the effects of our data and model conditioning on source video content preservation and robustness to imperfect 4D reconstruction. We perform ablations combinations of the following design choices: No depth artifacts (by always doing double reprojection), no source video, cross-attention source video injection, and no temporal persistence. We find that the combination of training with depth artifacts and the (in-context conditioned) source video enables our model’s ability to be robust to 4D reconstruction artifacts, particularly both spatial artifacts (imprecise depths from non-frontal views) and temporal artifacts (jittering depths). We also find that removing temporal persistence reduces our model’s ability to both preserve static content and maintain accurate camera control when the source video and target cameras have low per-frame overlap. We show examples of both findings in Supplementary
+F
+.
+Figure 7
+:
+Dynamic scene expansion.
+With our 4D-grounded temporally-persistent point cloud, Vista4D can do video reshooting with additional scene information from casual scene captures or alternate angles by doing joint 4D reconstruction of these frames with the source video. Doing so reduces video model hallucinations and provides stronger control beyond the source video.
+Figure 8
+:
+4D scene recomposition.
+By directly editing the 4D point cloud, Vista4D can recompose 4D scenes from the source video or other inserted videos. Importantly, our method synthesizes physically plausible lighting when inserting a rhino lit by sunlight through leaves into an otherwise overcast scene.
+Figure 9
+:
+Long video inference with memory.
+Vista4D can reshoot long videos by doing inference in chunks. By registering static pixels of newly generated chunks back into the temporally-persistent 4D point cloud, Vista4D maintains an explicit, 4D-grounded memory of generated content. We showcase this above as the camera arcs around the scene, indicated with color-matched yellow and pink boxes.
+4.4
+Applications
+Dynamic scene expansion.
+Video reshooting requires the video diffusion models to hallucinate pixels not existent in the source video, even though we often have more visual information of the environment. For example, we may have casual captures of a scene or alternate camera angles on a film set. Vista4D’s explicit context grounding with temporally-persistent 4D point clouds enables us to incorporate this information by doing joint 4D reconstruction of the source video and additional scene frames. Figure
+7
+shows an example of dynamic scene expansion, where the addition of temporally-persistent casual scene captures enables more faithful environment reproduction.
+4D scene recomposition.
+As Vista4D is trained to be robust to point cloud artifacts, we can directly edit and recompose the 4D point cloud to manipulate, duplicate, delete, and even insert new subjects while maintaining their dynamics. Figure
+8
+shows examples of 4D scene recomposition. Notably, the Figure includes an example where we insert the point cloud of a rhino illuminated by sunlight through leaves into an overcast funeral procession scene. Our method naturally blends these differing lighting conditions, generating a region of dappled light around the rhino while keeping the procession in soft shadows under the trees.
+Long-video inference with memory.
+For video reshooting on long videos beyond the video diffusion model’s trained context window, our temporally-persistent 4D point cloud acts as an explicit, compressed context to retain generated static content across camera viewpoint changes. To do so, we autoregressively generate chunks of the video in target cameras that fit within our model’s context window, where we train a variant of our model based on the first-frame-conditioned
+Wan2.1-I2V-14B
+to ensure visual consistency between chunks. Figure
+9
+shows an example of long-video inference that retains memory of generated content.
+5
+Conclusion
+We have presented Vista4D, a video reshooting framework that synthesizes the dynamic scene given by an input source video from novel camera trajectories and viewpoints. By explicitly preserving seen content from the source video with a temporally-persistent 4D point cloud and training a video diffusion model with 4D-reconstructed dynamic multiview data, our method is robust to real-world point cloud artifacts under a wide variety of input videos and target cameras. Extensive quantitative evaluations, qualitative comparisons, and the user study validate our method’s 4D consistency, camera control accuracy, and video fidelity compared to state-of-the-art baselines. Vista4D also generalizes to real-world applications such as dynamic scene expansion, 4D scene recomposition, and long video inference with memory.
+Limitations.
+Though Vista4D is robust to a wide variety of real-world videos and target cameras with 4D reconstruction point cloud artifacts, it lacks user control over how closely to follow a potentially imperfect point cloud as opposed to utilizing its video model prior to correct geometry. A promising extension for our work is to add a control mechanism which ‘interpolates’ between the explicit prior (point cloud) and implicit prior (source video and camera embedding) that users can decide based on their use case.
+Broader impacts.
+As a method building off of a video diffusion model, Vista4D inherits the ethical questions which come with large generative models. Enabling camera control over any video can have a profound effect on the emotional impact and public perception of the video, raising ethical concerns about content ownership and transformative work despite the creative possibilities our method opens.
+Acknowledgements.
+We would like to thank Aleksander Hołyński, Wenqi Xian, Dan Zheng, Mohsen Mousavi, Li Ma, and Lingxiao Li for their technical discussions; Ryan Tabrizi, Tianyi Lorena Yan, and Shreyas Havaldar for appearing in our demo videos; Lukas Lepicovsky, David Rhodes, Nhat Phong Tran, Dacklin Young, and Johnson Thomasson for their production support; Jeffrey Shapiro, Ritwik Kumar, and Hossein Taghavi for their executive support; Jennifer Lao and Lianette Alnaber for their operational support.
+\thetitle
+Supplementary Material
+Appendix A
+More qualitative results on video reshooting
+We show more qualitative results in this section. We recommend viewing the results as videos on our
+project page
+, which also contains more results than the paper does.
+Figure 10
+:
+More qualitative comparison on real-life monocular videos, part 1/2.
+We show two more video reshooting examples of Vista4D compared to baselines: ReCamMaster
+Bai
+et al.
+[
+2025
+]
+, CamCloneMaster
+Luo
+et al.
+[
+2025
+]
+, EX-4D
+Hu
+et al.
+[
+2025a
+]
+, TrajectoryCrafter
+Yu
+et al.
+[
+2025
+]
+, and GEN3C
+Ren
+et al.
+[
+2025
+]
+. We encourage viewing these comparisons as videos on our
+project page
+, which also contains more comparisons.
+Figure 11
+:
+More qualitative comparison on real-life monocular videos, part 2/2.
+We show two more video reshooting examples of Vista4D compared to baselines: ReCamMaster
+Bai
+et al.
+[
+2025
+]
+, CamCloneMaster
+Luo
+et al.
+[
+2025
+]
+, EX-4D
+Hu
+et al.
+[
+2025a
+]
+, TrajectoryCrafter
+Yu
+et al.
+[
+2025
+]
+, and GEN3C
+Ren
+et al.
+[
+2025
+]
+. We encourage viewing these comparisons as videos on our
+project page
+, which also contains more comparisons.
+Comparison to baselines.
+We show more qualitative comparisons of Vista4D to baselines ReCamMaster
+Bai
+et al.
+[
+2025
+]
+, CamCloneMaster
+Luo
+et al.
+[
+2025
+]
+, EX-4D
+Hu
+et al.
+[
+2025a
+]
+, TrajectoryCrafter
+Yu
+et al.
+[
+2025
+]
+, and GEN3C
+Ren
+et al.
+[
+2025
+]
+, in Figures
+10
+and
+11
+. Vista4D consistently has better preservation of the source video, more accurate camera control, and better video fidelity. Even more comparisons to baselines can be found as videos on our
+project page
+.
+Figure 12
+:
+Video reshooting results at 720p.
+We show video reshooting results of Vista4D with our
+1280
+×
+720
+1280\times 720
+finetuned checkpoint. More 720p results of our method can be found as videos on our
+project page
+.
+Video reshooting at 720p.
+Figure
+12
+shows video reshooting results of Vista4D with our
+1280
+×
+720
+1280\times 720
+finetuned checkpoint. More 720p video reshooting results can be found on our
+project page
+.
+A.1
+More application results and details
+Figure 13
+:
+More dynamic scene expansion results.
+We show more dynamic scene expansion results, where we incorporate additional scene information from casual scene captures by doing joint 4D reconstruction of these frames with the source video. We encourage viewing these results (and more) as videos on our
+project page
+.
+Dynamic scene expansion.
+We show more dynamic scene expansion results in Figure
+13
+, where we incorporate additional scene information from casual scene captures by doing joint 4D reconstruction of these frames with the source video. We encourage viewing these results (and more) as videos on our
+project page
+.
+Figure 14
+:
+More 4D scene recomposition results.
+We show more 4D scene recomposition results by directly manipulating the 4D point cloud. To prevent conditioning conflicts between the
+unedited
+source video and render of the
+edited
+point cloud, we instead condition on the
+edited
+source video which is just the edited point cloud rendered from the source cameras. We encourage viewing these results (and more) as videos on our
+project page
+.
+4D scene recomposition.
+We show more 4D scene recomposition results in Figure
+14
+. To prevent conditioning conflicts between the
+unedited
+source video and render of the
+edited
+point cloud, we instead condition on the
+edited
+source video which is just the edited point cloud rendered from the source cameras without static pixel temporal persistence. Since, during training, we still include the source video condition for monocular videos, where the source video is the first render
+𝐗
+tgt
+→
+src
+\mathbf{X}^{\mathrm{tgt\to src}}
+of double reprojection, our model is also robust to holes and slight artifacts in the source video which the
+edited
+source videos can contain. We encourage viewing these results (and more) as videos on our
+project page
+.
+Figure 15
+:
+More long video inference results.
+We show more results of inference on long videos. To do so, we chunk the source video into
+49
+49
+-frame clips and run inference clip-by-clip. To explicitly preserve generated content, we continuously integrate the point cloud from the newly generated video into the existing one after each inference pass, which is visualized in the point cloud renders above. We encourage viewing these results (and more) as videos on our
+project page
+.
+Long video inference.
+We show more long video inference results in Figure
+15
+and on our
+project page
+. To support Vista4D inference on long source videos, we chunk the source video into
+49
+49
+-frame clips and run inference clip-by-clip. To hold explicit memory of generated content across clips, we need a 4D reconstruction method to continuously integrate the dynamic point cloud from the newly generated video clip into the existing one after each inference pass. We find existing autoregressive 4D reconstruction methods
+Wang
+et al.
+[
+2025c
+]
+, Lan
+et al.
+[
+2025
+]
+to suffer from bad accuracy with very long videos, while the more accurate
+π
+3
+\pi^{3}
+Wang
+et al.
+[
+2025f
+]
+model only supports feedforward reconstruction. Therefore, we extend
+π
+3
+\pi^{3}
+to support chunk-autoregressive inference by subsampling a constant number of frames from the existing frames and concatenating them with the newly generated frames for joint reconstruction. We then fit the existing-frame part of the predicted cameras to the known camera parameters using Umeyama alignment
+Umeyama
+[
+2002
+]
+, while registering the new camera poses and point clouds from the generated frames to the 4D reconstruction result.
+Figure 16
+:
+Model architecture.
+The above diagram shows the model architecture for Vista4D. The fire icon indicates trainable parameters. We build upon
+Wan2.1-T2V-14B
+Wan [
+2025
+]
+, and we omit timestep conditioning, text prompt to token embedding, modulation, layer normalization, output unshuffle, and diffusion model denoising in the diagram for simplicity. All patchify layers are initialized from the base video model besides that of the point cloud render alpha mask, which is zero-initialized. The camera encoder is zero-initialized, and the projector after self-attention is initialized as the identity affine transformation.
+Appendix B
+Model architecture details
+The model architecture for Vista4D builds upon a text-to-video (T2V) diffusion model, namely
+Wan2.1-T2V-14B
+Wan
+[
+2025
+]
+. We finetune the T2V model to be additionally conditioned on an input source video, target cameras, point cloud render in said target cameras, and the point cloud render’s alpha mask, where the model produces the output video which synthesizes the dynamic scene represented by the source video from the given target cameras. A diagram of our model architecture can be found in Figure
+16
+.
+We first encode the source video and point cloud render into latents with the VAE, while token shuffling the point cloud render’s alpha mask to match the latent space height and width. We initialize patchify layers for the source video and point cloud render from the base video model, and we zero-initialize the alpha mask’s patchify layer to sum the resulting tokens with that of the point cloud render. We then concatenate the source video and point cloud render tokens with that of the noisy target along the frame dimension.
+For each DiT block, we inject the target cameras as Plücker embeddings
+Kuang
+et al.
+[
+2024
+]
+, He
+et al.
+[
+2025a
+]
+, Xu
+et al.
+[
+2025b
+]
+via a zero-initialized linear camera projection which is summed with the hidden states before self-attention. After self-attention, we additionally project the hidden states with an identity-initialized affine transform before cross-attention and feedforward network (FFN), inspired by ReCamMaster
+Bai
+et al.
+[
+2025
+]
+. We train the camera encoders, self-attention, projector, and all patchify layers besides that of the noisy output latent, while freezing all other parameters.
+Appendix C
+Dataset and training details
+C.1
+Training dataset
+We train with a combination of multiview and monocular video datasets. For multiview videos, MultiCamVideo
+Bai
+et al.
+[
+2025
+]
+is a synthetic time-synchronized dynamic multiview dataset from ReCamMaster. For monocular videos,
+OpenVidHD-0.4M
+Nan
+et al.
+[
+2025
+]
+is a filtered and labeled monocular video dataset of internet videos. The sampling ratio of multiview and monocular videos is
+1
+:
+1
+1:1
+. More details for how we process each dataset are below.
+MultiCamVideo.
+MultiCamVideo renders its scenes at fixed camera intrinsics, and the dataset contains four unique intrinsics. For each of these intrinsics, we select the first
+512
+512
+(out of
+3400
+3400
+) scenes. We run 4D reconstruction with STream3R
+Lan
+et al.
+[
+2025
+]
+with a moving window size of
+128
+128
+so all ten views of MultiCamVideo can fit on a single GPU. Then, we input the frames in a frame-first (
+i.e
+.
+, we stream in all views for the current frame before moving onto the next frame) as opposed to a view-first (
+i.e
+.
+, we stream in all frames for the current view before moving onto the next view) order. Formally, the frame-first order rearranges the tensor from
+v f h w 3
+to
+(f v) h w 3
+, where
+v
+is the view dimension. We do so as we find the frame-first order better ensures rough foreground/dynamic subject depth alignment between different views (as the relative scale of foreground subjects to the background scene is inherently ambiguous) since STream3R is processing different views from the same frame in close proximity due to the moving window. Though this results in temporal jittering of the predicted target cameras, we simply smooth the target camera intrinsics and extrinsics with a Gaussian kernel at the end as MultiCamVideo only renders with smooth cameras. We caption the videos with a combination of
+cogvlm2-video-llama3-chat
+and
+cogvlm2-llama3-caption
+Hong
+et al.
+[
+2024
+]
+, Yang
+et al.
+[
+2025
+]
+.
+OpenVidHD-0.4M
+.
+We select a random 60K subset from the dataset. As OpenVid provides high-level camera movement annotations, we filter for videos that are not labeled
+"static"
+to better learn more dynamic target cameras. We further filter out video cuts in the downloaded videos with
+PySceneDetect
+Castellano
+[
+2025
+]
+. We use captions from the dataset.
+Inspired by Uni4D
+Yao
+et al.
+[
+2025
+]
+, we automatically segment dynamic pixels from our all datasets to produce the static pixel masks for constructing our temporally-persistent point clouds. For each video, we obtain semantic classes with RAM
+Zhang
+et al.
+[
+2023
+]
+and prompt
+Llama-3.1-8B-Instruct
+Team
+[
+2024b
+]
+to filter for subjects/nouns that would reasonably be dynamic in a video. With the list of keywords, we segment per-frame dynamic pixels with Grounded SAM 2
+Ravi
+et al.
+[
+2024
+]
+, Ren
+et al.
+[
+2024a
+,
+b
+]
+and invert the result to obtain our static pixel masks.
+C.2
+Training details
+We finetune
+Wan2.1-T2V-14B
+Wan
+[
+2025
+]
+for our main checkpoint. We do
+10
+%
+10\%
+random drops each for the source video, point cloud render, prompt, and camera conditioning. When dropping the source video and/or the point cloud render, we set their latents as Gaussian noise following ReCamMaster
+Bai
+et al.
+[
+2025
+]
+and zero their corresponding alpha masks.
+Removing the matching-first-frame constraint.
+Most of the baselines that we compare to in this paper assume that the first frame of the source and target cameras (intrinsics and extrinsics) match. Doing so enables most of them to finetune from an image-to-video (I2V) as opposed to text-to-video (T2V) diffusion model to utilize the strong preservation and geometry priors of the first-frame-conditioned model. Additionally, for implicit-prior methods, this enables the camera conditioning to be relative to the first source video frame as opposed to some translation- and scale-invariant world space. We do not have this constraint for Vista4D, which is achieved by both using a text-to-video model and also data processing. Notably, since MultiCamVideo always has matching source and target camera first frames, we do
+50
+%
+50\%
+random time-reversal of the source and target videos together.
+Finetuning I2V diffusion models for long video inference.
+We also finetune
+Wan2.1-I2V-14B
+Wan
+[
+2025
+]
+for long video inference, as we find the first-frame condition helpful for maintaining visual consistency between consecutive inference chunks. We train with the exact same dataset and simply also condition the model on the first frame of the target video, even if said first frame does not match that of the source video. We do
+30
+%
+30\%
+random drop for the image condition to strengthen the point cloud render’s influence, as we otherwise observe poorer camera control during preliminary experiments when the model more heavily relies on the image condition. We also apply noise-augmentation condition on the image latent to reduce quality degradation with more inference chunks. Namely, given the image condition
+𝐗
+img
+\mathbf{X}^{\mathrm{img}}
+, we obtain the augmented
+𝐗
+img
+¯
+=
+(
+1
+−
+α
+)
+​
+𝐗
+img
++
+α
+​
+ϵ
+\overline{\mathbf{X}^{\mathrm{img}}}=(1-\alpha)\mathbf{X}^{\mathrm{img}}+\alpha\boldsymbol{\epsilon}
+where
+α
+=
+0.05
+\alpha=0.05
+and
+ϵ
+∼
+𝒩
+​
+(
+0
+,
+𝐈
+)
+\boldsymbol{\epsilon}\sim\mathcal{N}(0,\mathbf{I})
+. During inference, we use our T2V-finetuned checkpoint for the first
+49
+49
+-frame clip and I2V-finetuned checkpoint for all subsequent clips.
+Appendix D
+Evaluation dataset and user study details
+We construct a
+110
+110
+video-camera pair evaluation dataset for quantitative evaluations and our user study. We select
+13
+13
+videos from DAVIS
+Perazzi
+et al.
+[
+2016
+]
+and
+38
+38
+videos from Pexels
+Pexels
+[
+2025
+]
+which are high quality and contain dynamic scene and/or camera motion. We then design two to three target camera trajectories and zooms for each video with our camera design UI. We reconstruct all videos with
+π
+3
+\pi^{3}
+Wang
+et al.
+[
+2025f
+]
+and manually annotate keywords for segmenting dynamic pixels with Grounded SAM 2
+Ravi
+et al.
+[
+2024
+]
+, Ren
+et al.
+[
+2024a
+,
+b
+]
+. We caption all videos with a combination of
+cogvlm2-llama3-caption
+Yang
+et al.
+[
+2025
+]
+and Gemini 2.5 Pro
+Team
+[
+2025
+]
+. We release the evaluation dataset and our annotations with our public code and weights release, which can be found on our
+project page
+.
+Figure 17
+:
+Camera design UI.
+The above screenshot shows our current camera design UI, built on top of Viser
+Yi
+et al.
+[
+2025
+]
+. Users can set camera intrinsics and extrinsics keyframes and interpolation tension/smoothness, while being able to preview the 4D reconstructed point cloud from their defined target cameras in real time.
+Camera design UI.
+We build an interface for easily defining target cameras given the 4D reconstruction of a source video, built on top of Viser
+Yi
+et al.
+[
+2025
+]
+, and a screenshot of which can be found in Figure
+17
+. Currently, users can set camera intrinsics and extrinsics keyframes and interpolation tension/smoothness, while being able to preview their defined target cameras when playing back the video/4D point cloud. As the UI simply outputs camera intrinsics and extrinsics which are used in a separate point cloud rendering module, this does not affect temporal persistence for our final point cloud render. We release our camera design UI with our public code release, which can be found on our
+project page
+.
+Running the baselines.
+Every baseline that we compare Vista4D to, besides TrajectoryCrafter
+Yu
+et al.
+[
+2025
+]
+, does not support differing first frame source and target cameras due to their data constraints or processing and/or from finetuning an I2V model (where they use the first frame of the source video as the image condition). To run inference for these baselines on video-camera pairs in our evaluation dataset which do not have matching first frame source and target cameras, we follow the following procedure first implemented in TrajectoryCrafter’s codebase as
+infer_direct
+mode
+Yu
+et al.
+[
+2025
+]
+: Freeze the first frame of the point cloud and move the first frame of the source camera to that of the target camera, then unfreeze the point cloud and continue the target cameras from there. In order to fairly compare with several baselines at once, we unify the quantitative evaluation at
+672
+×
+384
+672\times 384
+(though we still run at each baseline’s native resolutions), as several baselines do not have higher native resolutions.
+Table 5
+:
+Preprocessing and inference time.
+With user-defined dynamic keywords, inference preprocessing involves segmentation (Grounding SAM 2) and 4D reconstruction (
+π
+3
+\pi^{3}
+). Model inference are all 50 steps. We run everything on an NVIDIA A100 80GB.
+Method
+Base model
+Resolution
+Segmentation (s)
+4D reconstruction (s)
+Model inference (s)
+ReCamMaster
+Wan2.1-T2V-1.3B
+832
+×
+480
+832\times 480
+-
+Implicit prior,
+no 4D reconstruction
+523.2
+CamCloneMaster
+Wan2.1-T2V-1.3B
+832
+×
+480
+832\times 480
+-
+1062
+TrajectoryCrafter
+CogVideoX-Fun-5B
+672
+×
+384
+672\times 384
+-
+170.1
+EX-4D
+Wan2.1-T2V-14B
+672
+×
+384
+672\times 384
+-
+Explicit prior,
+all using
+π
+3
+\pi^{3}
+with time:
+3.110
+698.9
+GEN3C
+Cosmos1.0Diffusion-7BVideo2World
+1280
+×
+704
+1280\times 704
+-
+1110
+Vista4D (ours)
+Wan2.1-T2V-14B
+672
+×
+384
+672\times 384
+22.75
+1195
+Vista4D (ours)
+Wan2.1-T2V-14B
+1280
+×
+720
+1280\times 720
+9924
+Preprocessing and inference time.
+We show preprocessing and inference time of Vista4D and our baselines in Table
+5
+, where we see that the overhead for preprocessing is negligible compared to model inference. Vista4D is slower than our baselines primarily due to in-context conditioning and our slower base model. The latter may itself also contribute to higher visual quality, but as shown in our ablations in Supplementary
+F
+, our key designs as summarized above are the main contributors for Vista4D’s superior performance at specifically video reshooting.
+Figure 18
+:
+User study.
+The left screenshot shows an example video-camera pair of our user study, where users are asked to select their preferred method/option on three dimensions: Source video preservation (Q1), camera control accuracy (Q2), and overall video fidelity (Q3). The right screenshot shows our user study UI highlighting the source video, point cloud render, and corresponding output video as users hover on each option. We also provide a camera description in addition to the point cloud render to communicate our intended target cameras. There are
+30
+30
+video-camera pairs in total in the user study, which was randomly selected from our
+110
+110
+video-camera pair evaluation dataset.
+User study.
+For our user study, we randomly select
+30
+30
+video-camera pairs from our evaluation dataset and invite
+42
+42
+participants to select their preferred method/option from Vista4D and baseline video reshooting results. For each video-camera pair, we ask for the participants’ preference on three dimensions: Source video content preservation (“Which option best preserves the input video’s content (identity, scene, and motion)?”), camera control accuracy (“Which option’s camera trajectory and zoom best matches the camera visualization?”), and overall video fidelity (“Which option has the best overall quality (video fidelity, geometric coherence, and motion quality)?”). For camera accuracy preference, we provide both the point cloud render and a short description of the intended target camera for each pair. The order of the methods is also randomized and anonymized for each pair. A screenshot of our user study can be found in Figure
+18
+.
+Appendix E
+Quantitative evaluation metric details
+Camera control accuracy.
+We perform camera control accuracy evaluation by comparing the predicted camera parameters
+(
+𝐑
+i
+gen
+,
+𝐭
+i
+gen
+,
+FOV
+i
+gen
+)
+i
+=
+1
+T
+(\mathbf{R}_{i}^{\mathrm{gen}},\mathbf{t}_{i}^{\mathrm{gen}},\mathrm{FOV}_{i}^{\mathrm{gen}})_{i=1}^{T}
+of the generated video and the target cameras
+(
+𝐑
+i
+tgt
+,
+𝐭
+i
+tgt
+,
+FOV
+i
+tgt
+)
+i
+=
+1
+T
+(\mathbf{R}_{i}^{\mathrm{tgt}},\mathbf{t}_{i}^{\mathrm{tgt}},\mathrm{FOV}_{i}^{\mathrm{tgt}})_{i=1}^{T}
+, where
+𝐑
+,
+𝐭
+\mathbf{R},\mathbf{t}
+are the camera extrinsics and
+FOV
+is the vertical field of view from the camera intrinsics. As the target camera parameters are represented in the source video’s coordinate system, we first jointly reconstruct the camera poses of both the source and generated videos and then fit the source video part of the camera poses to the known source camera parameters using Umeyama alignment
+Umeyama
+[
+2002
+]
+.
+As many target videos generated by the baselines lack 3D consistency, traditional SFM and optimization-based methods like GLOMAP
+Pan
+et al.
+[
+2024
+]
+used in prior works
+He
+et al.
+[
+2024
+]
+, Bai
+et al.
+[
+2025
+]
+would fail to reconstruct the source and the target videos jointly. To obtain a fair camera accuracy evaluation, we adopt the learning-based 4D reconstruction method
+π
+3
+\pi^{3}
+Wang
+et al.
+[
+2025f
+]
+for joint reconstruction, which is also the same method used to reconstruct the source camera during inference. The evaluation metrics consist of the translation error, rotation error, and intrinsics error following
+He
+et al.
+[
+2024
+]
+, Huang
+et al.
+[
+2025
+]
+where
+RotErr
+=
+1
+T
+​
+∑
+i
+=
+1
+T
+arccos
+⁡
+(
+tr
+⁡
+(
+𝐑
+i
+tgt
+​
+𝐑
+i
+gen
+⊤
+)
+−
+1
+2
+)
+,
+\displaystyle=\frac{1}{T}\sum_{i=1}^{T}\arccos\!\left(\frac{\operatorname{tr}\!\left(\mathbf{R}_{i}^{\mathrm{tgt}}{\mathbf{R}_{i}^{\mathrm{gen}}}^{\!\top}\right)-1}{2}\right)\,,
+(3)
+TransErr
+=
+1
+T
+​
+∑
+i
+=
+1
+T
+‖
+𝐭
+i
+tgt
+−
+𝐭
+i
+tgt
+‖
+2
+2
+,
+\displaystyle=\frac{1}{T}\sum_{i=1}^{T}\left\|\mathbf{t}_{i}^{\mathrm{tgt}}-\mathbf{t}_{i}^{\mathrm{tgt}}\right\|_{2}^{2}\,,
+(4)
+IntrinsicsErr
+=
+1
+T
+​
+∑
+i
+=
+1
+T
+|
+FOV
+i
+tgt
+−
+FOV
+i
+gen
+|
+.
+\displaystyle=\frac{1}{T}\sum_{i=1}^{T}\left\lvert\text{FOV}_{i}^{\text{tgt}}-\text{FOV}_{i}^{\mathrm{gen}}\right\rvert.
+(5)
+3D consistency via reprojection error (RE@SG).
+Traditional NVS metrics such as PSNR, SSIM, and LPIPS compare the generated images against a fixed-set of ground truth images. However, using them to evaluate a generative model unfairly penalizes plausible generations when they deviate from the ground truth in unseen regions, while being restrictive with evaluation datasets without ground truths. Pippo
+Kant
+et al.
+[
+2025
+]
+proposed the Reprojection Error, which enables the evaluation of the 3D consistency of the generated scene from two given camera viewpoints (
+i.e
+.
+known intrinsics and extrinsics) by utilizing LightGlue
+Lindenberger
+et al.
+[
+2023
+]
+and SuperPoint
+DeTone
+et al.
+[
+2018
+]
+for detecting 2D point matches, then triangulating them in 3D, and computing the re-projection between the 3D points and 2D correspondences. We utilize this metric to compare the 3D consistency of the baselines with that of Vista4D.
+Novel-view synthesis.
+We perform novel-view synthesis evaluation on the
+iphone
+Gao
+et al.
+[
+2022
+]
+dataset. Following TrajectorCrafter
+Yu
+et al.
+[
+2025
+]
+, we evaluate on the five sequence subset without label errors. We use the moving camera as the source video, and the first static camera with continuous frames as the target. We also adopt the camera pose and depth map labels provided by Shape of Motion
+Wang
+et al.
+[
+2025b
+]
+for the point cloud input. For pixel-wise synthesis accuracy, we follow standard protocols
+Mildenhall
+et al.
+[
+2021
+]
+, Kerbl
+et al.
+[
+2023
+]
+and evaluate PSNR, SSIM, and LPIPS. As many pixels in the target video are invisible in the source video, we also compute masked metrics following Dycheck
+Gao
+et al.
+[
+2022
+]
+and evaluate mPSNR, mSSIM, and mLPIPS with covisibility masking to better compare the model’s performance in preserving content in the source video. Finally, the standard novel view synthesis metrics only evaluate the frame-wise metrics without measuring the accuracy of the synthesized motion across frames. Thus, we further evaluate motion quality by comparing the ground-truth optical flow and the generated optical flow using end-point error (EPE). As ground-truth optical flow labels are not available in the
+iphone
+dataset, we use an off-the-shelf model, SEA-RAFT
+Wang
+et al.
+[
+2024c
+]
+, to predict optical flow for both the ground-truth and generated videos.
+Video fidelity.
+We evaluate the video fidelity, visual quality, and prompt alignment of Vista4D and all baselines on our
+110
+110
+video-camera-pair dataset. For fidelity, we compute FID
+Heusel
+et al.
+[
+2017
+]
+and FVD
+Unterthiner
+et al.
+[
+2019
+]
+between the generated videos and their corresponding source videos. We further use VBench
+Huang
+et al.
+[
+2024
+]
+to assess multiple perceptual dimensions: aesthetic quality, predicted by an aesthetic model capturing frame-level layout, color richness, and visual harmony; imaging quality, which measures distortions such as over-exposure, blur, and noise; subject consistency, evaluating how stable the main subject remains across frames; background consistency, computed via CLIP feature similarity across frames to quantify temporal stability of the scene; and temporal style, which measures similarity between video features and a temporal-style description to assess motion-style coherence. In addition, we evaluate human anatomy using VBench-2.0
+Zheng
+et al.
+[
+2025
+]
+, which reports anomaly scores for the human body, hands, and face, reflecting a model’s ability to preserve anatomically consistent humans under novel camera trajectories. Finally, we use CLIP-T
+Radford
+et al.
+[
+2021
+]
+to measure prompt alignment.
+Appendix F
+Ablation study
+We show samples for our ablations on no depth artifacts & source video conditioning and no temporal persistence. Note that all ablations samples, including ones from our full method, are from checkpoints with fewer training steps than the final
+672
+×
+384
+672\times 384
+checkpoint. We encourage viewing the ablation results on our
+project page
+file, as it is difficult to show artifacts like temporal jittering and at times inaccurate camera control through still frames in the paper.
+Figure 19
+:
+Ablation on depth artifacts and source video conditioning.
+We show ablation samples on training with depth artifacts (we simulate training without depth artifacts by always doing double reprojection for point cloud rendering
+Yu
+et al.
+[
+2025
+]
+) and source video conditioning (comparing our in-context/frame-concatenated source video conditioning with no source video and source video injected via cross-attention). Both examples above show 4D reconstruction artifacts carrying over to all ablations, such as on the car (left) or the man’s arm and hand (right, highlighted by yellow boxes). Notably, though injecting the source video via cross-attention can at times correct point cloud artifacts, we find that cross-attention is often not adaptive enough, such as left (b) where the car is abnormally large despite the flying back camera. Both training without depth artifacts and in-context-conditioned source video also result in temporal jittering, but that is difficult to show as still frames in the paper. Thus, we encourage viewing these (and more) ablation samples as videos on our
+project page
+.
+F.1
+Depth artifacts and source video conditioning
+We show samples of our method with ablations in Figure
+19
+on the following design choices:
+a)
+No source video:
+We take away source video conditioning and only condition on the point cloud render.
+b)
+Source video via cross-attention:
+Instead of in-context conditioning (
+i.e
+.
+, self-attention through frame concatenation), we condition the source video via cross-attention following TrajectoryCrafter
+Yu
+et al.
+[
+2025
+]
+, as it is our only explicit-prior baseline which conditions on source videos in addition to point cloud renders.
+c)
+No depth artifacts:
+For the multiview dynamic dataset (MultiCamVideo dataset from ReCamMaster), instead of the point cloud render being rendered the source video in the cameras of the target video, we always do double reprojection to remove depth artifacts so the point cloud render is always spatially aligned with the target video.
+d)
+No depth artifacts + no source video:
+Combination of (b) and (a).
+e)
+No depth artifacts + source cross-attn:
+Combination of (c) and (a).
+We observe two major artifacts/problems when we remove depth artifacts and/or in-context/self-attention source video conditioning during training:
+1.
+Geometry artifacts from imprecise depth estimation:
+The model is unable to correct obvious depth estimation artifacts and thus produce output artifacts.
+2.
+Temporal jittering:
+One artifact of real-world depth estimation/4D reconstruction is temporal jittering of the resulting point cloud. Here, the model is unable to correct this jittering. Note that this is difficult to show as still frames in the paper, so we encourage viewing the ablation samples on our
+project page
+.
+Figure
+19
+, left exemplifies observation 1, where the 4D reconstruction artifacts on the car carried over to all ablations, except (b) where, though there are little depth artifacts, cross-attention was unable to properly transfer the car’s geometry from the source video while ensuring its correct size with the camera flying back. Figure
+19
+, right also shows observation 1, where every ablation (a) to (e) displays artifacts from depth estimation, especially around the man’s right arm and hand. Observation 2 (temporal jittering) is difficult to present as still frames in the paper, so we encourage viewing the ablation samples, along with more ablation results, as videos on our
+project page
+.
+Figure 20
+:
+Ablation on static pixel temporal persistence.
+We show ablation samples on training with and without static pixel temporal persistence. Both examples above show the no-temporal-persistence model struggling to preserve seen content from the source video, such as the snow and rock mountain (left) and the metal fence and the road beyond it (right). The model without temporal persistence also exhibits inaccurate camera control for both samples above, which is difficult to show as still frames in the paper. Thus, we encourage viewing these (and more) ablation samples as videos on our
+project page
+.
+F.2
+Temporal persistence
+We show samples of our method trained with and without point cloud static pixel temporal persistence in Figure
+20
+, and we also show the corresponding point cloud conditioning with or without temporal persistence. We observe two major artifacts/problems when we remove temporal persistence:
+1.
+Not preserving seen (static) content:
+The model struggles to preserve seen content from the source video.
+2.
+Imprecise camera control:
+The model has less accurate camera control during target camera frames which have little overlap with the source video point cloud. Note that this can be difficult to show as still frames in the paper, so we encourage viewing the ablation samples on our
+project page
+.
+Figure
+20
+, left encompasses observation 1, where the no-temporal-persistence model struggles to faithfully synthesize the snow and rock mountain behind the snowboarder as the per-frame point cloud render never explicitly sees it. Figure
+20
+, right also showcases observation 1, where the no-temporal-persistence model struggles to preserve the right side of the scene. Both examples also display observation 2,
+i.e
+.
+, imprecise camera control, but that is difficult to show as still frames in the paper. Thus, we encourage viewing the ablation samples, along with more ablation results, as videos on our
+project page
+.

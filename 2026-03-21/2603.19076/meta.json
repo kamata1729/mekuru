@@ -1,0 +1,18 @@
+{
+  "id": "2603.19076",
+  "title": "DROID-SLAM in the Wild",
+  "subtitle_ja": "動的環境に対応した不確実性考慮バンドル調整によるリアルタイムSLAM",
+  "subtitle_en": "Real-time SLAM with uncertainty-aware bundle adjustment for dynamic environments",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["SLAM", "動的シーン", "Bundle Adjustment", "DINOv2", "3D再構成", "リアルタイム", "不確実性推定", "単眼RGB", "屋外データセット", "ETH Zurich", "dynamic SLAM", "uncertainty estimation", "monocular SLAM", "3D reconstruction"],
+  "card_tags": [
+    {"label": "SLAM"},
+    {"label": "動的シーン", "type": "alt"},
+    {"label": "リアルタイム", "type": "neutral"},
+    {"label": "3D再構成", "type": "neutral"}
+  ],
+  "search_extra": "DROID-W DROID-SLAM WildGS-SLAM DynaSLAM Bonn TUM DyCheck モノキュラー 動的物体 カメラ追跡 点群 Gaussian Splatting NeRF 自律走行 ロボット embodied intelligence ETH Zurich Microsoft Metric3D FiT3D"
+}

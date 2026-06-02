@@ -1,0 +1,18 @@
+{
+  "id": "2603.19157",
+  "title": "ADAPT: Attention Driven Adaptive Prompt Scheduling and Interpolating Orthogonal Complements for Rare Concepts Generation",
+  "subtitle_ja": "アテンション収束で稀少概念画像生成を安定・高精度化するゼロショットフレームワーク",
+  "subtitle_en": "Training-free framework for stable and precise rare compositional concept generation via attention-driven scheduling",
+  "date": "2026-03-21",
+  "date_ja": "2026年3月21日",
+  "date_en": "Mar 21, 2026",
+  "thumbnail": "images/fig-01.png",
+  "tags": ["Text-to-Image", "Stable Diffusion 3", "Rare Concepts", "Prompt Scheduling", "MM-DiT", "Zero-Shot", "Diffusion Models", "CLIP", "Attention", "Orthogonal Projection", "RareBench"],
+  "card_tags": [
+    {"label": "Text-to-Image"},
+    {"label": "Zero-Shot", "type": "alt"},
+    {"label": "Stable Diffusion 3", "type": "neutral"},
+    {"label": "Rare Concepts", "type": "neutral"}
+  ],
+  "search_extra": "拡散モデル 画像生成 稀少概念 プロンプトスケジューリング アテンション 直交補完 CLIP 埋め込み SD3 FLUX RareBench text-to-image generation rare compositional concepts attention maps pooled embeddings latent space manipulation"
+}

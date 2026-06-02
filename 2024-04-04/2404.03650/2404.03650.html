@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: OpenNeRF: Open Set 3D Neural Scene Segmentation with Pixel-Wise Features and Rendered Novel Views</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2404.03650 | 3D Scene Understanding | 2024-04-04</div>
+    <h1>OpenNeRF: Open Set 3D Neural Scene Segmentation with Pixel-Wise Features and Rendered Novel Views</h1>
+    <div class="subtitle">
+      <span class="ja-only">NeRF にピクセル単位の CLIP 特徴量を蒸留し、新規視点レンダリングで 3D オープンセット意味セグメンテーションを実現</span>
+      <span class="en-only">Distilling pixel-aligned CLIP features into NeRF and leveraging novel view rendering for open-set 3D semantic segmentation</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Francis Engelmann, Fabian Manhardt, Michael Niemeyer, Keisuke Tateno, Marc Pollefeys, Federico Tombari（ETH Zurich / Google / Microsoft / TU Munich）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">NeRF</span>
+      <span class="tag">Open-Vocabulary</span>
+      <span class="tag">3D Segmentation</span>
+      <span class="tag">CLIP</span>
+      <span class="tag">Novel View Synthesis</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2404.03650</span>
+      <div class="paper-info-text">
+        <h3>OpenNeRF: Open Set 3D Neural Scene Segmentation with Pixel-Wise Features and Rendered Novel Views</h3>
+        <p>ETH Zurich / Google / Microsoft / TU Munich | 3D Scene Understanding | 2024</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">20.4</div>
+        <div class="stat-label"><span class="ja-only">全クラス mIoU</span><span class="en-only">All-class mIoU</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">+4.5</div>
+        <div class="stat-label"><span class="ja-only">OpenScene 比 mIoU 向上</span><span class="en-only">mIoU gain vs OpenScene</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">51</div>
+        <div class="stat-label"><span class="ja-only">Replica クラス数</span><span class="en-only">Replica classes</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">768</div>
+        <div class="stat-label"><span class="ja-only">特徴量次元数</span><span class="en-only">Feature dimension</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>CLIP のような大規模視覚言語モデル（VLM）は、事前に定義されたクラスに縛られないオープンセット画像セグメンテーションを可能にした。しかし 3D シーンへの適用では、点群やメッシュという表現形式が VLM の画像ベースの性質とかみ合わず、分解能の低さや多視点不整合が課題として残っていた。</p>
+      <p>本論文では <strong>OpenNeRF</strong> を提案する。NeRF の連続的なボリューム表現に OpenSeg から得たピクセル単位の CLIP 特徴量を直接蒸留することで、メッシュ解像度の制約なしに 3D オープンセット特徴フィールドを構築する。さらに、複数視点間での特徴量の不一致を不確実性として定量化し、確認が不十分なシーン領域に向けて NeRF が新規視点をレンダリングする機構を導入した。LERF のように CLIP を複数スケールで計算したり DINO による正則化を加えたりする必要がなく、シンプルな設計でありながら Replica データセット上で OpenScene および LERF を上回った。</p>
+    </div>
+    <div class="en-only">
+      <p>Large visual-language models (VLMs) like CLIP enable open-set image segmentation beyond predefined class sets. However, applying VLMs to 3D scenes poses challenges: point clouds and meshes do not align well with the image-based nature of VLMs, resulting in resolution bottlenecks and multi-view inconsistencies.</p>
+      <p>This paper proposes <strong>OpenNeRF</strong>, which directly distills pixel-aligned CLIP features from OpenSeg into a NeRF-based volumetric representation, bypassing mesh resolution limits. A key novelty is the uncertainty-driven novel view selection: feature disagreement across multiple views identifies underexplored scene regions, and NeRF renders additional views toward those regions to extract supplementary open-set features. The design is simpler than LERF (no multi-scale CLIP, no DINO regularization) yet achieves superior results on the Replica dataset.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">NeRF の新規視点合成能力を「見落としているシーン領域の補完」として活用し、ピクセル単位の CLIP 特徴量を蒸留することで、LERF・OpenScene の両方を全クラスで上回った。</span>
+      <span class="en-only">By treating NeRF's novel-view synthesis as a mechanism to fill in underexplored scene regions, and distilling pixel-aligned CLIP features, OpenNeRF surpasses both LERF and OpenScene across all class subsets.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>3D オープンセット意味セグメンテーションとは、事前に定義されたクラスセットに依存せず、任意のテキストまたは画像クエリに対して 3D 点群の各点にカテゴリを割り当てるタスクである。</p>
+    </div>
+    <div class="en-only">
+      <p>Open-set 3D semantic segmentation assigns a category to each point in a 3D point cloud for arbitrary text or image queries, without relying on a predefined closed set of classes.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">メッシュ解像度の制約</span><span class="en-only">Mesh Resolution Bottleneck</span></h4>
+        <p><span class="ja-only">OpenScene はメッシュや点群を入力とするため、壁スイッチのような小物体の表現が解像度に縛られる。</span><span class="en-only">OpenScene operates on polygon meshes, limiting representation of small objects like wall switches due to mesh resolution.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">グローバル CLIP 特徴量の空間精度不足</span><span class="en-only">Poor Localization of Global CLIP Features</span></h4>
+        <p><span class="ja-only">LERF は画像全体または切り抜き単位で CLIP を計算するため、得られる特徴量の 3D 空間的局在が粗く、セグメンテーション精度が低い。</span><span class="en-only">LERF computes CLIP on full images or crops, yielding poorly localized 3D features and inaccurate segmentation masks.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">観察不足領域の特徴量品質</span><span class="en-only">Feature Quality in Under-Observed Regions</span></h4>
+        <p><span class="ja-only">元カメラ軌跡では撮影されていない領域は特徴量の多視点整合性が低く、信頼性の高い 3D 特徴を得るのが難しい。</span><span class="en-only">Regions not well covered by the original camera trajectory have inconsistent multi-view features, making reliable 3D feature extraction difficult.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">ロングテールクラスの検出</span><span class="en-only">Long-Tail Class Detection</span></h4>
+        <p><span class="ja-only">Replica データセットには 51 クラスのうち出現頻度が極端に少ないクラスが多数あり、既存手法では壁コンセントや時計などが全く検出されない。</span><span class="en-only">The Replica dataset contains many rare classes among its 51 categories; existing methods fail entirely on items like wall-plugs and clocks.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">ピクセル単位 CLIP 特徴量の NeRF への蒸留</span><span class="en-only">Pixel-Aligned CLIP Distillation into NeRF</span></strong>
+          <p><span class="ja-only">OpenSeg から得たピクセル単位の CLIP 特徴量を NeRF に直接蒸留する手法を提案。LERF が必要とする多スケールパッチ計算と DINO 正則化を不要にし、アーキテクチャを単純化した。</span><span class="en-only">Proposes direct distillation of pixel-aligned CLIP features from OpenSeg into NeRF, eliminating the need for multi-resolution CLIP patches and DINO regularization required by LERF.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">不確実性に基づく新規視点選択機構</span><span class="en-only">Uncertainty-Driven Novel View Selection</span></strong>
+          <p><span class="ja-only">複数視点から投影された特徴量の多変量分散（一般化分散）を不確実性指標として定義し、不確実性の高い領域に向けた新規カメラ姿勢を確率的に生成する機構を提案した。</span><span class="en-only">Defines per-point uncertainty as the generalized variance of projected multi-view features and proposes a probabilistic mechanism to generate novel camera poses targeting high-uncertainty regions.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">3D オープンセット意味セグメンテーションの評価プロトコル</span><span class="en-only">Evaluation Protocol for 3D Open-Set Segmentation</span></strong>
+          <p><span class="ja-only">明示的表現（メッシュ・点群）と暗黙的表現（NeRF）を同一条件で比較する最初の評価プロトコルを整備し、Replica データセット上でのベンチマーク基盤を確立した。</span><span class="en-only">Establishes the first evaluation protocol comparing explicit (mesh/point cloud) and implicit (NeRF) representations on the same footing, using the Replica dataset as benchmark.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">Replica データセット上での最高性能</span><span class="en-only">State-of-the-Art on Replica</span></strong>
+          <p><span class="ja-only">OpenScene（Ensemble）に対して全クラスで +4.5 mIoU、テールクラスで +4.3 mIoU を達成し、LERF に対しても大幅に上回った。</span><span class="en-only">Achieves +4.5 mIoU over OpenScene (Ensemble) on all classes and +4.3 mIoU on tail classes, with a large margin over LERF.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-02.jpeg" alt="OpenNeRF の全体概要">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 2.</strong> OpenNeRF の全体概要。左：任意クエリでシーンを探索できる表現。中：元カメラ軌跡（青）と新規視点（黄）。右：NeRF でレンダリングした新規視点画像。</span>
+        <span class="en-only"><strong>Figure 2.</strong> OpenNeRF overview. Left: querying arbitrary concepts. Middle: original trajectory (blue) and novel views (yellow). Right: novel views rendered by NeRF.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">3.1 オープンセット放射場</span><span class="en-only">3.1 Open-Set Radiance Fields</span></h3>
+
+    <div class="ja-only">
+      <p>通常の NeRF は、3D 点 $\mathbf{x}$ と視線方向 $\mathbf{d}$ から体積密度 $\sigma$ と RGB 色 $\mathbf{c}$ を予測する。OpenNeRF はこれに加えて、各 3D 点にオープンセット特徴量 $\mathbf{o} \in \mathbb{R}^D$ を割り当てる追加 MLP ヘッドを設ける。</p>
+    </div>
+    <div class="en-only">
+      <p>Standard NeRF predicts volume density $\sigma$ and RGB color $\mathbf{c}$ from a 3D point $\mathbf{x}$ and viewing direction $\mathbf{d}$. OpenNeRF adds an MLP head that also predicts an open-set feature $\mathbf{o} \in \mathbb{R}^D$ for each 3D point.</p>
+    </div>
+
+    <div class="math-block">
+      $$f_{\theta}(\mathbf{x}, \mathbf{d}) \mapsto (\sigma, \mathbf{c}, \mathbf{o})$$
+    </div>
+
+    <div class="ja-only">
+      <p>外観とデンシティは Mip-NeRF をベースとし、追加の MLP ヘッドがオープンセットフィールドをモデル化する。OpenSeg から得た 640×360×768 次元のピクセル単位特徴マップで open-set ヘッドを直接監督するため、LERF のような多スケールレンダリングが不要になる。</p>
+    </div>
+    <div class="en-only">
+      <p>Appearance and density follow Mip-NeRF; an additional MLP head models the open-set field. Supervision comes from 640×360×768-dimensional pixel-aligned feature maps produced by OpenSeg, removing the need for multi-scale CLIP rendering as in LERF.</p>
+    </div>
+
+    <h3><span class="ja-only">3.2 学習目標</span><span class="en-only">3.2 Training Objectives</span></h3>
+
+    <div class="ja-only">
+      <p>全損失は 3 項で構成される。</p>
+    </div>
+    <div class="en-only">
+      <p>The total loss comprises three terms.</p>
+    </div>
+
+    <div class="math-block">
+      $$\mathcal{L} = \mathcal{L}_{\text{RGB}} + \lambda_{\text{open}} \cdot \mathcal{L}_{\text{open}} + \lambda_{\text{depth}} \cdot \mathcal{L}_{\text{depth}}$$
+    </div>
+
+    <div class="ja-only">
+      <ul>
+        <li><strong>外観損失</strong>（$\mathcal{L}_{\text{RGB}}$）：レンダリング色と正解色の L2 距離。</li>
+        <li><strong>オープンセット損失</strong>（$\mathcal{L}_{\text{open}}$）：レンダリングされた特徴量と OpenSeg 特徴量のコサイン類似度の最大化。</li>
+        <li><strong>深度損失</strong>（$\mathcal{L}_{\text{depth}}$）：RGB-D 利用時に密度分布から算出した平均距離と実測深度の Huber 損失。</li>
+      </ul>
+      <p>2D オープンセット特徴マップは多視点一致性を保証しないため、オープンセットヘッドからデンシティ側への勾配逆伝播は行わない。また画像境界付近 10 ピクセルは OpenSeg のアーティファクトが多いため、学習時のレイサンプリングから除外する。</p>
+    </div>
+    <div class="en-only">
+      <ul>
+        <li><strong>Appearance loss</strong> ($\mathcal{L}_{\text{RGB}}$): L2 distance between rendered and ground-truth colors.</li>
+        <li><strong>Open-set loss</strong> ($\mathcal{L}_{\text{open}}$): Cosine similarity maximization between rendered features and OpenSeg features.</li>
+        <li><strong>Depth loss</strong> ($\mathcal{L}_{\text{depth}}$): Huber loss between rendered mean depth and observed depth, when RGB-D data is available.</li>
+      </ul>
+      <p>Gradients from the open-set head are not backpropagated to the density branch, since 2D open-set feature maps are not multi-view consistent. Rays within a 10-pixel image border margin are excluded during training due to OpenSeg artifacts.</p>
+    </div>
+
+    <h3><span class="ja-only">3.3 新規視点のレンダリング</span><span class="en-only">3.3 Rendering Novel Views</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-07.jpg" alt="不確実性推定と新規視点選択">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 3.</strong> 信頼度推定。予測誤差（左）と推定不確実性（中）が強く相関する（r=0.69）。不確実性の高い点（赤）を目標に新規視点を生成する。</span>
+        <span class="en-only"><strong>Figure 3.</strong> Confidence estimation. The prediction error (left) correlates strongly with the estimated uncertainty (center), with r=0.69. Novel views are generated targeting high-uncertainty points (red).</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>元のカメラ軌跡では撮影不十分な領域が存在する。OpenNeRF ではそうした領域を特定するため、各 3D 点に複数視点から投影された特徴量の<strong>一般化分散</strong>（行列式）を不確実性 $u_i$ として定義する。</p>
+    </div>
+    <div class="en-only">
+      <p>Some scene regions are inadequately observed by the original camera trajectory. OpenNeRF identifies such regions by computing the <strong>generalized variance</strong> (determinant of the covariance matrix) of features projected from multiple views as a per-point uncertainty $u_i$.</p>
+    </div>
+
+    <div class="math-block">
+      $$u_i = \det(\Sigma_i)$$
+    </div>
+
+    <div class="ja-only">
+      <p>Replica 全シーンを通じて、$u_i$ と予測誤差 $\epsilon_i$ の相関係数は平均 $\bar{r} = 0.653$ と強い正の相関を示した。</p>
+      <p>新規カメラ姿勢の生成では、不確実性 $u_i$ を確率として、$x \sim \text{Uniform}[0,1]$ が $x < u_i$ を満たした点を目標 $\mathbf{t}$ として選択する。カメラ位置はその目標から小さなオフセットに配置し、NeRF で密度をサンプリングしてシーン幾何との衝突を回避する。</p>
+    </div>
+    <div class="en-only">
+      <p>Across all Replica scenes, the correlation between $u_i$ and prediction error $\epsilon_i$ is $\bar{r} = 0.653$, confirming that uncertainty is a reliable proxy for prediction error.</p>
+      <p>Novel camera poses are generated by selecting target points $\mathbf{t}$ where $x < u_i$ for $x \sim \text{Uniform}[0,1]$. The camera position $\mathbf{p}$ is placed at a small offset from the target, and NeRF density is sampled to avoid collisions with scene geometry.</p>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">手法のポイント</span><span class="en-only">Method Highlight</span></div>
+      <span class="ja-only">ランダムな新規視点（15.4 mIoU）や元の軌跡に沿った追加視点（19.4 mIoU と同等）と比較して、不確実性ベースの視点選択は 20.4 mIoU を達成した。どこからレンダリングするかが性能を左右する。</span>
+      <span class="en-only">Compared to random novel views (15.4 mIoU) or additional views along the original trajectory (same as without novel views), uncertainty-driven selection achieves 20.4 mIoU — the choice of where to render matters greatly.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <h3><span class="ja-only">4.1 3D 意味セグメンテーション</span><span class="en-only">4.1 3D Semantic Segmentation</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-01.jpg" alt="3D 意味セグメンテーションの定性比較">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 1.</strong> LERF・OpenScene・OpenNeRF の 3D 意味セグメンテーション比較（Replica、ゼロショット）。OpenNeRF はより正確なマスクと細粒度の分類を実現する。</span>
+        <span class="en-only"><strong>Figure 1.</strong> Comparison of 3D semantic segmentation among LERF, OpenScene, and OpenNeRF on Replica (zero-shot). OpenNeRF produces more accurate masks with finer-grained classification.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>Replica データセットの 8 シーン（office0–4, room0–2）で評価した。各 RGB-D 動画は 640×360 ピクセルの 2000 フレームからなり、公平な比較のため 10 フレームに 1 枚を用いる（1 シーン当たり 200 フレーム）。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluation is on 8 Replica scenes (office0–4, room0–2). Each RGB-D video contains 2000 frames at 640×360 pixels; every 10th frame is used (200 frames per scene) for a fair comparison.</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th colspan="2"><span class="ja-only">全クラス</span><span class="en-only">All</span></th>
+            <th colspan="2"><span class="ja-only">ヘッド</span><span class="en-only">Head</span></th>
+            <th colspan="2"><span class="ja-only">コモン</span><span class="en-only">Common</span></th>
+            <th colspan="2"><span class="ja-only">テール</span><span class="en-only">Tail</span></th>
+          </tr>
+          <tr>
+            <th></th>
+            <th>mIoU</th><th>mAcc</th>
+            <th>mIoU</th><th>mAcc</th>
+            <th>mIoU</th><th>mAcc</th>
+            <th>mIoU</th><th>mAcc</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>LERF</td>
+            <td>10.5</td><td>25.8</td>
+            <td>19.2</td><td>28.1</td>
+            <td>10.1</td><td>31.2</td>
+            <td>2.3</td><td>17.3</td>
+          </tr>
+          <tr>
+            <td>OpenScene (Distilled)</td>
+            <td>14.8</td><td>23.0</td>
+            <td>30.2</td><td>41.1</td>
+            <td>12.8</td><td>21.3</td>
+            <td>1.4</td><td>6.7</td>
+          </tr>
+          <tr>
+            <td>OpenScene (Ensemble)</td>
+            <td>15.9</td><td>24.6</td>
+            <td>31.7</td><td>44.8</td>
+            <td>14.5</td><td>22.6</td>
+            <td>1.5</td><td>6.3</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>OpenNeRF (Ours)</strong></td>
+            <td><strong>20.4</strong></td><td><strong>31.7</strong></td>
+            <td><strong>35.4</strong></td><td><strong>46.2</strong></td>
+            <td><strong>20.1</strong></td><td><strong>31.3</strong></td>
+            <td><strong>5.8</strong></td><td><strong>17.6</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>OpenNeRF は全クラスで 20.4 mIoU を達成し、OpenScene（Ensemble）の 15.9 を 4.5 ポイント上回った。特にテールクラスでは OpenScene が 1.5 mIoU にとどまるところ、OpenNeRF は 5.8 mIoU と 4.3 ポイント改善した。OpenScene が全く検出できない壁コンセント・時計・タブレット・布などのクラスを OpenNeRF は正しくセグメントする。</p>
+    </div>
+    <div class="en-only">
+      <p>OpenNeRF achieves 20.4 mIoU overall, surpassing OpenScene (Ensemble) by 4.5 points. On tail classes, OpenScene scores only 1.5 mIoU while OpenNeRF reaches 5.8 mIoU. Notably, OpenNeRF correctly segments categories that OpenScene cannot detect at all, including wall-plugs, clocks, tablets, and cloth.</p>
+    </div>
+
+    <h3><span class="ja-only">4.2 アブレーション実験</span><span class="en-only">4.2 Ablation Study</span></h3>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">設定</span><span class="en-only">Setting</span></th>
+            <th>mIoU</th>
+            <th>mAcc</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>LERF</td><td>10.4</td><td>25.5</td></tr>
+          <tr><td>OpenScene</td><td>15.1</td><td>24.6</td></tr>
+          <tr><td>① Sampled</td><td>16.5</td><td>29.1</td></tr>
+          <tr><td>② Render &amp; Project</td><td>18.5</td><td>29.8</td></tr>
+          <tr><td>③ + depth supervision</td><td>19.4</td><td>30.8</td></tr>
+          <tr class="highlight-row"><td><strong>④ + rendered novel views</strong></td><td><strong>20.4</strong></td><td><strong>31.7</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ja-only">
+      <p>①の直接サンプリングだけで LERF・OpenScene を上回り（16.5 mIoU）、②のレンダリング＆投影が 18.5 に向上する。③の深度監督が 19.4、④の新規視点が最終的に 20.4 を達成する。ランダムな新規視点では 15.4 mIoU に大幅低下するため、不確実性ベースの選択が不可欠であることが確認できる。</p>
+    </div>
+    <div class="en-only">
+      <p>Even direct sampling (①) surpasses both LERF and OpenScene at 16.5 mIoU. Rendering and projecting (②) improves to 18.5; adding depth supervision (③) reaches 19.4; and uncertainty-driven novel views (④) achieves the final 20.4. Random novel views drastically drop to 15.4 mIoU, confirming the importance of targeted view selection.</p>
+    </div>
+
+    <h3><span class="ja-only">4.3 定性結果</span><span class="en-only">4.3 Qualitative Results</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-04.jpeg" alt="OpenScene との定性比較">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 5.</strong> OpenNeRF と OpenScene の 3D セグメンテーション定性比較。白い破線円が最も顕著な差異を示す。OpenNeRF はノイズの少ないマスクを生成する。</span>
+        <span class="en-only"><strong>Figure 5.</strong> Qualitative comparison with OpenScene. White dashed circles highlight the most notable differences. OpenNeRF produces less noisy segmentation masks.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.jpg" alt="オープンセット探索の定性結果">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 6.</strong> オープンセットシーン探索。テキストクエリ（右上）と正規化コサイン類似度を可視化。特定物体（上）、シーン特性（中）、素材（下）まで幅広いコンセプトに対応できる。</span>
+        <span class="en-only"><strong>Figure 6.</strong> Open-set scene exploration. Normalized cosine similarity with text queries (top-right). The method handles specific objects (top), scene properties (middle), and materials (bottom).</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-06.jpg" alt="In-the-wild 定性結果">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Figure 7.</strong> iPhone 3D Scanner App で撮影した in-the-wild シーンへの適用結果。SLAM による姿勢推定のみで動作する。</span>
+        <span class="en-only"><strong>Figure 7.</strong> In-the-wild results on scenes captured with the iPhone 3D Scanner App using on-board SLAM for camera poses.</span>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">クラス分布について</span><span class="en-only">Class Distribution</span></div>
+      <span class="ja-only">Replica の 51 クラスは「ヘッド・コモン・テール」の 3 グループ（各 17 クラス）に分割して評価する。NeRF ベースの表現（LERF・OpenNeRF）はメッシュベース（OpenScene）と比べてテールクラス検出に優れる一方、OpenScene は大規模 3D データで事前学習した幾何学的事前知識でヘッドクラスが競争力を持つ。</span>
+      <span class="en-only">Replica's 51 classes are divided into Head, Common, and Tail groups (17 classes each). NeRF-based methods (LERF, OpenNeRF) outperform mesh-based OpenScene on tail classes, while OpenScene retains competitive performance on head classes due to geometric priors from large-scale 3D pretraining.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>OpenNeRF は、NeRF のボリューム表現にピクセル単位の CLIP 特徴量を直接蒸留し、不確実性に基づく新規視点選択でシーンのカバレッジを補完することで、Replica データセットにおけるオープンセット 3D 意味セグメンテーションの水準を引き上げた。</p>
+      <p>アーキテクチャは LERF より単純でありながら、全クラス・全サブセットにわたって OpenScene と LERF の両方を上回る。特に、既存手法が全く検出できていなかった壁コンセントや時計のような小物体・希少クラスへの対応力が示された点は注目に値する。また iPhone で撮影した in-the-wild シーンへの適用も確認され、実用的な汎用性が示された。</p>
+    </div>
+    <div class="en-only">
+      <p>OpenNeRF advances open-set 3D semantic segmentation on the Replica dataset by directly distilling pixel-aligned CLIP features into a NeRF and using uncertainty-driven novel view selection to supplement scene coverage.</p>
+      <p>The architecture is simpler than LERF yet outperforms both OpenScene and LERF across all class subsets. The ability to detect rare objects like wall-plugs and clocks — which existing methods miss entirely — is a key strength. Results on in-the-wild iPhone captures further demonstrate practical generalizability.</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">成果まとめ</span><span class="en-only">Key Takeaways</span></div>
+      <span class="ja-only">
+        <ul>
+          <li>ピクセル単位 CLIP 特徴量を NeRF に蒸留することで、グローバル CLIP の空間精度不足を解消</li>
+          <li>特徴量の多視点不一致を不確実性として捉え、NeRF の新規視点合成で補完する発想が有効</li>
+          <li>Replica 上で全クラス mIoU 20.4 を達成し、先行手法を +4.5 ポイント上回った</li>
+        </ul>
+      </span>
+      <span class="en-only">
+        <ul>
+          <li>Distilling pixel-aligned CLIP features into NeRF resolves the poor spatial localization of global CLIP</li>
+          <li>Treating multi-view feature disagreement as uncertainty and using NeRF rendering to fill gaps is an effective strategy</li>
+          <li>Achieves 20.4 mIoU on Replica, surpassing prior work by +4.5 points</li>
+        </ul>
+      </span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

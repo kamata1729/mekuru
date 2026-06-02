@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>論文解説: Comparative Analysis of 3D Convolutional and 2.5D Slice-Conditioned U-Net Architectures for MRI Super-Resolution via Elucidated Diffusion Models</title>
+<link href="../../assets/style.css" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" rel="stylesheet"/>
+<script defer="" src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer="" onload="renderMathInElement(document.body, {delimiters: [{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});" src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+<body>
+<article class="paper-article">
+<header class="paper-header">
+<div class="paper-meta-top">
+<span class="arxiv-id">arXiv: 2603.14667</span>
+<span class="paper-date ja-only">2026年3月15日</span>
+<span class="paper-date en-only">Mar 15, 2026</span>
+</div>
+<h1 class="paper-title">
+<span class="ja-only">EDMフレームワークによる脳MRI超解像：3D U-Netと2.5D U-Netの比較研究</span>
+<span class="en-only">Brain MRI Super-Resolution with EDM: Comparing 3D and 2.5D U-Net Architectures</span>
+</h1>
+<p class="paper-authors">Hendrik Chiche, Ludovic Corcos, Logan Rouge（GENCI共同研究）</p>
+<div class="paper-tags">
+<span class="tag">MRI超解像</span>
+<span class="tag alt">拡散モデル</span>
+<span class="tag">3D U-Net</span>
+<span class="tag alt">医用画像</span>
+<span class="tag">EDM</span>
+</div>
+</header>
+<!-- stat-bar ちょうど4枚 -->
+<div class="stats-bar">
+<div class="stats-bar">
+<div class="stat-num">37.75 dB</div>
+<div class="stat-label">
+<span class="ja-only">3D EDMモデルのPSNR（最高値）</span>
+<span class="en-only">3D EDM PSNR (best)</span>
+</div>
+</div>
+<div class="stats-bar">
+<div class="stat-num">0.997</div>
+<div class="stat-label">
+<span class="ja-only">3D EDMモデルのSSIM</span>
+<span class="en-only">3D EDM SSIM</span>
+</div>
+</div>
+<div class="stats-bar">
+<div class="stat-num">0.020</div>
+<div class="stat-label">
+<span class="ja-only">3D EDMモデルのLPIPS（最低値）</span>
+<span class="en-only">3D EDM LPIPS (best)</span>
+</div>
+</div>
+<div class="stats-bar">
+<div class="stat-num">50.7 M</div>
+<div class="stat-label">
+<span class="ja-only">3D U-Netパラメータ数</span>
+<span class="en-only">3D U-Net Parameters</span>
+</div>
+</div>
+</div>
+<!-- callout: 要点 -->
+<div class="callout">
+<div class="callout-title">
+<span class="ja-only">論文のポイント</span>
+<span class="en-only">Key Takeaways</span>
+</div>
+<ul>
+<li>
+<span class="ja-only">EDMフレームワークを脳MRI超解像に応用し、3D体積U-Netと2.5Dスライス条件付きU-Netの2つのアーキテクチャを比較した。</span>
+<span class="en-only">Applied the EDM (Elucidated Diffusion Model) framework to brain MRI super-resolution, comparing 3D volumetric U-Net vs. 2.5D slice-conditioned U-Net architectures.</span>
+</li>
+<li>
+<span class="ja-only">3D EDMモデルはNKIテストセットで37.75 dB PSNR・0.997 SSIM・0.020 LPIPSを達成し、事前学習済みEDSR（35.57 dB）を全指標で上回った。</span>
+<span class="en-only">The 3D EDM model achieved 37.75 dB PSNR, 0.997 SSIM, and 0.020 LPIPS on the NKI test set, surpassing the pretrained EDSR baseline (35.57 dB) on all metrics.</span>
+</li>
+<li>
+<span class="ja-only">2.5Dモデルは1ステップHeun推論で1スライスあたり0.09秒の高速推論を実現し、リアルタイム処理に近い性能を示した。</span>
+<span class="en-only">The 2.5D model achieves near-real-time inference at 0.09 s/slice with one-step Heun sampling, enabling full-volume processing in ~15 seconds.</span>
+</li>
+<li>
+<span class="ja-only">3Dモデルは体積全体の文脈を活用することで2.5Dモデルより+1.93 dB高いPSNRを記録し、解剖学的連続性の再構成に優れる。</span>
+<span class="en-only">The 3D model outperforms the 2.5D variant by +1.93 dB PSNR by leveraging full volumetric context, recovering superior anatomical continuity.</span>
+</li>
+</ul>
+</div>
+<!-- 本文 -->
+<div class="container"><section class="section">
+<h2 class="section-title">
+<span class="ja-only">背景と目的</span>
+<span class="en-only">Background and Motivation</span>
+</h2>
+<p>
+<span class="ja-only">
+        臨床現場で最も普及しているMRIスキャナは1.5 Tであるが、3 Tや7 T機と比べて空間分解能が低い。高磁場スキャナへのアクセスはコスト面から制限されており、特に医療資源の乏しい地域では課題となっている。
+        計算的超解像（SR）は、低分解能取得画像をソフトウェアで高分解能品質に近づける手法であり、高価なスキャナへの代替手段として注目されている。
+      </span>
+<span class="en-only">
+        Clinical MRI scanners at 1.5 T remain the most widely deployed globally, yet they offer lower spatial resolution than 3 T or 7 T systems. High-field scanner access is limited by cost, especially in low-resource settings.
+        Computational super-resolution (SR) provides a software-based pathway to bridge this gap by enhancing low-resolution acquisitions toward high-resolution quality.
+      </span>
+</p>
+<p>
+<span class="ja-only">
+        従来の補間手法（バイキュービック・トリリニア）は過度に滑らかな出力しか生成できず、微細な解剖学的詳細の復元に失敗する。CNNベースの手法（SRCNN、EDSR）は改善をもたらしたが、MRI固有のドメインで学習されたわけではない。
+        近年のデノイジング拡散モデル（DDPM）、特にKarrasらが提案したElucidated Diffusion Model（EDM）フレームワークは、連続ノイズスケジューリングと改善されたコンディショニングにより高品質な画像生成を実現している。
+      </span>
+<span class="en-only">
+        Traditional interpolation methods (bicubic, trilinear) produce overly smooth outputs that fail to recover fine anatomical detail. CNN-based methods (SRCNN, EDSR) improved upon these but were not trained on MRI-specific data.
+        Recent denoising diffusion models, particularly the Elucidated Diffusion Model (EDM) framework by Karras et al., offer state-of-the-art image synthesis with continuous noise conditioning and improved preconditioning.
+      </span>
+</p>
+<p>
+<span class="ja-only">
+        本研究ではEDMフレームワークを脳MRI超解像に適用し、2つのU-Netバックボーンアーキテクチャを比較する。
+        （i）体積パッチを3D畳み込みとマルチヘッド自己注意で処理する完全3D畳み込みU-Net、
+        （ii）隣接スライスを文脈として各スライスを独立して超解像する2.5Dスライス条件付きU-Net。
+      </span>
+<span class="en-only">
+        This work applies the EDM framework to brain MRI SR and compares two U-Net backbone architectures:
+        (i) a full 3D convolutional U-Net processing volumetric patches with 3D convolutions and multi-head self-attention, and
+        (ii) a 2.5D slice-conditioned U-Net super-resolving each slice independently with one adjacent slice as inter-slice context.
+      </span>
+</p>
+</section></div>
+<div class="container"><section class="section">
+<h2 class="section-title">
+<span class="ja-only">関連研究</span>
+<span class="en-only">Related Work</span>
+</h2>
+<p>
+<span class="ja-only">
+<strong>CNNベースのMRI超解像：</strong>SRCNNは深層学習をSRに初めて適用し、EDSRは残差スケーリングで改善した。Chenらは3D高密度接続SR網（mDCSRN）を脳MRIに提案し、Phamらはこれをマルチスケールアーキテクチャに拡張した。3D畳み込みネットワークはスライス間文脈の活用により1〜3 dBのPSNR向上をもたらすことが示されている。
+      </span>
+<span class="en-only">
+<strong>CNN-based MRI SR:</strong> SRCNN first applied deep learning to SR; EDSR improved it with residual scaling. Chen et al. proposed mDCSRN (3D densely connected SR network) for brain MRI, and Pham et al. extended this to multi-scale architectures. 3D convolutional networks demonstrate 1–3 dB PSNR gains by exploiting inter-slice context.
+      </span>
+</p>
+<p>
+<span class="ja-only">
+<strong>拡散ベースの超解像：</strong>SR3はDDPMをLR入力チャンネル結合でコンディショニングし、画像SRで知覚品質の最先端を達成した。Xiaらはより高速な推論のための部分拡散を提案し、Wuらは残差シフトを統合してサブ秒のMRIスライス再構成を実現した。
+      </span>
+<span class="en-only">
+<strong>Diffusion-based SR:</strong> SR3 conditioned a DDPM on LR input via channel concatenation, achieving state-of-the-art perceptual quality. Xia et al. enabled partial diffusion for faster inference, and Wu et al. integrated residual shifting for sub-second MRI slice reconstruction.
+      </span>
+</p>
+<p>
+<span class="ja-only">
+<strong>Elucidated Diffusion Models（EDM）：</strong>Karrasらは離散タイムステップの代わりに連続ノイズレベル$\sigma$を用いて拡散モデルを再定式化し、学習を安定化しサンプル品質を改善する前処理関数$c_{\text{in}}$、$c_{\text{out}}$、$c_{\text{skip}}$、$c_{\text{noise}}$を導入した。本研究ではDIAMONDフレームワーク（Atariゲームのリアルタイム世界モデリング用）のコードベースをMRI超解像に転用する。
+      </span>
+<span class="en-only">
+<strong>Elucidated Diffusion Models (EDM):</strong> Karras et al. reformulated diffusion models using a continuous noise level $\sigma$ instead of discrete timesteps, introducing preconditioning functions $c_{\text{in}}$, $c_{\text{out}}$, $c_{\text{skip}}$, $c_{\text{noise}}$ that stabilize training and improve sample quality. This work repurposes the DIAMOND framework codebase (originally for Atari game world modeling) for MRI super-resolution.
+      </span>
+</p>
+</section></div>
+<div class="container"><section class="section">
+<h2 class="section-title">
+<span class="ja-only">手法</span>
+<span class="en-only">Methods</span>
+</h2>
+<h3 class="subsection-title">
+<span class="ja-only">問題定式化</span>
+<span class="en-only">Problem Formulation</span>
+</h3>
+<p>
+<span class="ja-only">
+        高解像度MRIボリューム $\mathbf{x}_{\text{HR}} \in \mathbb{R}^{D \times H \times W}$ と、その低解像度版 $\mathbf{x}_{\text{LR}} \in \mathbb{R}^{D \times H' \times W'}$（$H'=H/s$、$W'=W/s$、スケール因子$s$；深度次元$D$は保持）を用いて、超解像タスクはマッピング $f_{\theta}: \mathbf{x}_{\text{LR}} \mapsto \hat{\mathbf{x}}_{\text{HR}}$ を学習する。ダウンサンプリングはインプレーン方向にのみ適用される。
+      </span>
+<span class="en-only">
+        Given a high-resolution MRI volume $\mathbf{x}_{\text{HR}} \in \mathbb{R}^{D \times H \times W}$ and its low-resolution counterpart $\mathbf{x}_{\text{LR}} \in \mathbb{R}^{D \times H' \times W'}$ (with $H'=H/s$, $W'=W/s$ for scale factor $s$; depth dimension $D$ preserved), the SR task seeks a mapping $f_{\theta}: \mathbf{x}_{\text{LR}} \mapsto \hat{\mathbf{x}}_{\text{HR}}$. Downsampling is applied in-plane only.
+      </span>
+</p>
+<h3 class="subsection-title">
+<span class="ja-only">EDMノイズコンディショニング</span>
+<span class="en-only">EDM Noise Conditioning</span>
+</h3>
+<p>
+<span class="ja-only">
+        連続ノイズレベル $\sigma$ を用いてノイズ付加観測を定義する：
+      </span>
+<span class="en-only">
+        The noisy observation is defined with continuous noise level $\sigma$:
+      </span>
+</p>
+<p class="math-block">
+      $$\mathbf{x}_{\sigma} = \mathbf{x}_{\text{HR}} + \sigma \cdot \boldsymbol{\epsilon}, \quad \boldsymbol{\epsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$$
+    </p>
+<p>
+<span class="ja-only">
+        デノイザー $D_{\theta}$ は以下のように前処理される：
+      </span>
+<span class="en-only">
+        The denoiser $D_{\theta}$ is preconditioned as:
+      </span>
+</p>
+<p class="math-block">
+      $$D_{\theta}(\mathbf{x}_{\sigma}, \sigma) = c_{\text{skip}}\,\mathbf{x}_{\sigma} + c_{\text{out}}\,F_{\theta}\!\bigl(c_{\text{in}}\,\mathbf{x}_{\sigma},\;c_{\text{noise}},\;\mathbf{x}_{\text{LR}}\bigr)$$
+    </p>
+<p>
+<span class="ja-only">
+        スケーリング関数は次の通り：$c_{\text{in}}(\sigma) = 1/\sqrt{\sigma^2+\sigma_{\text{data}}^2}$、$c_{\text{skip}}(\sigma) = \sigma_{\text{data}}^2/(\sigma^2+\sigma_{\text{data}}^2)$、$c_{\text{out}}(\sigma) = \sigma \cdot \sqrt{c_{\text{skip}}(\sigma)}$、$c_{\text{noise}}(\sigma) = \tfrac{1}{4}\ln\sigma$。学習時は $\ln\sigma \sim \mathcal{N}(P_{\text{mean}}, P_{\text{std}}^2)$（$P_{\text{mean}}=-1.2$、$P_{\text{std}}=1.2$）でノイズレベルをサンプリングし、損失 $\mathcal{L} = \mathbb{E}_{\sigma,\mathbf{x}_{\text{HR}},\boldsymbol{\epsilon}}\bigl[\|D_{\theta}(\mathbf{x}_{\sigma},\sigma)-\mathbf{x}_{\text{HR}}\|^{2}\bigr]$ を最小化する。
+      </span>
+<span class="en-only">
+        Scaling functions are: $c_{\text{in}}(\sigma) = 1/\sqrt{\sigma^2+\sigma_{\text{data}}^2}$, $c_{\text{skip}}(\sigma) = \sigma_{\text{data}}^2/(\sigma^2+\sigma_{\text{data}}^2)$, $c_{\text{out}}(\sigma) = \sigma \cdot \sqrt{c_{\text{skip}}(\sigma)}$, $c_{\text{noise}}(\sigma) = \tfrac{1}{4}\ln\sigma$. During training, noise level is sampled as $\ln\sigma \sim \mathcal{N}(P_{\text{mean}}, P_{\text{std}}^2)$ with $P_{\text{mean}}=-1.2$, $P_{\text{std}}=1.2$, minimizing $\mathcal{L} = \mathbb{E}_{\sigma,\mathbf{x}_{\text{HR}},\boldsymbol{\epsilon}}\bigl[\|D_{\theta}(\mathbf{x}_{\sigma},\sigma)-\mathbf{x}_{\text{HR}}\|^{2}\bigr]$.
+      </span>
+</p>
+<h3 class="subsection-title">
+<span class="ja-only">アーキテクチャA：3D畳み込みU-Net</span>
+<span class="en-only">Architecture A: 3D Convolutional U-Net</span>
+</h3>
+<p>
+<span class="ja-only">
+        3D U-Netは $(B, C, D, H, W)$ の体積テンソルを処理する。エンコーダはチャンネル次元 $[32, 64, 128, 256]$ の4レベルで構成され、各レベルに3D畳み込み（$3\times3\times3$）・適応グループ正規化・SiLU活性化を持つ残差ブロック2つを含む。最深レベルではフラッシュアテンション（<code>scaled_dot_product_attention</code>）によるマルチヘッド自己注意を適用し、デコーダはスキップ接続でエンコーダを反映する。ノイズコンディショニングはFourierフィーチャー埋め込みをMLPで射影する。総パラメータ数：50.7 M。
+      </span>
+<span class="en-only">
+        The 3D U-Net operates on volumetric tensors of shape $(B, C, D, H, W)$. The encoder has four levels with channel dimensions $[32, 64, 128, 256]$, each containing 2 residual blocks with 3D convolutions ($3\times3\times3$), adaptive group normalization, and SiLU activations. Multi-head self-attention with flash attention is applied at the deepest level; the decoder mirrors the encoder with skip connections. Noise conditioning uses Fourier feature embeddings projected through an MLP. Total parameters: 50.7 M.
+      </span>
+</p>
+<p>
+<span class="ja-only">
+        LRボリュームをターゲット解像度にトリリニアアップサンプリングし、チャンネル次元でノイズHRターゲットと結合（計2入力チャンネル）。学習時は$32^3$（LR）および$32\times64\times64$（HR、H/W方向に2倍）のランダム3Dパッチを抽出。推論はオーバーラップブレンディングを伴うスライディングウィンドウパッチ処理と20ステップEulerサンプラーを使用し、1ボリュームあたり約10分（Apple MPS）を要する。
+      </span>
+<span class="en-only">
+        The LR volume is trilinearly upsampled to target resolution and concatenated with the noisy HR target along the channel dimension (2 input channels total). Training uses random 3D patches of size $32^3$ (LR) and $32\times64\times64$ (HR, $2\times$ in H/W). Inference uses sliding-window patch processing with overlap blending and a 20-step Euler sampler, taking approximately 10 minutes per volume on Apple MPS.
+      </span>
+</p>
+<h3 class="subsection-title">
+<span class="ja-only">アーキテクチャB：2.5Dスライス条件付きU-Net</span>
+<span class="en-only">Architecture B: 2.5D Slice-Conditioned U-Net</span>
+</h3>
+<p>
+<span class="ja-only">
+        2.5Dモデルは体積SR問題をスライス間コンディショニング付きのスライスごと2D SRタスクに分解する。インデックス$i$のターゲットスライスに対し、モデルは次の3チャンネルを受け取る：（1）隣接LRスライス（HRにバイキュービックアップサンプリング済み）、（2）ターゲットLRスライス（同様にアップサンプリング）、（3）ノイズHRターゲット。2D U-Netのチャンネル次元は $[64, 64, 128, 256]$ で、各レベルに2残差ブロック、最深レベルに自己注意、同一EDMノイズコンディショニングを持つ。推論は1デノイズステップのHeunソルバーを使用。総パラメータ数：51.1 M。
+      </span>
+<span class="en-only">
+        The 2.5D model decomposes volumetric SR into per-slice 2D SR tasks with inter-slice conditioning. For each target slice at index $i$, the model receives 3 channels: (1) one adjacent LR slice (bicubic-upsampled to HR resolution), (2) the target LR slice (also upsampled), (3) the noisy HR target. The 2D U-Net has channel dimensions $[64, 64, 128, 256]$ with 2 residual blocks per level, self-attention at the deepest level, and the same EDM noise conditioning. Inference uses a one-step Heun solver (order-2 ODE solver). Total parameters: 51.1 M.
+      </span>
+</p>
+<div class="figure">
+<img alt="2つの超解像パイプラインの概要図" src="images/fig-01.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図1：</strong>2つの超解像パイプラインの概要。(a) 2.5DスライスコンディショニングEDMパイプライン：LRボリュームからスライスと隣接スライスを抽出し、2D U-NetとHeun法（1ステップ）で処理してHRスライスを出力。(b) 3D体積EDMパイプライン：LRボリュームから3Dパッチを抽出し、3D U-NetとEuler法（20ステップ）で処理してHRパッチを出力、オーバーラップブレンディングでHRボリュームを再構成。</span>
+<span class="en-only"><strong>Figure 1:</strong> Overview of the two super-resolution pipelines. (a) The 2.5D Slice-Conditioned EDM Pipeline extracts a slice and its neighbor from the LR volume, processes through a 2D U-Net (EDM Denoiser) with 1-step Heun sampling to yield an HR slice. (b) The 3D Volumetric EDM Pipeline extracts 3D patches, processes through a 3D U-Net (EDM Denoiser) with 20-step Euler sampling to yield HR patches, blended to reconstruct the full HR volume.</span>
+</div>
+</div>
+<h3 class="subsection-title">
+<span class="ja-only">学習設定</span>
+<span class="en-only">Training Configuration</span>
+</h3>
+<p>
+<span class="ja-only">
+        両モデルともAdamW（$\text{lr}=10^{-4}$、weight decay $=10^{-2}$）で学習する。2.5Dモデルはバッチサイズ4・8勾配累積ステップ（有効バッチ32）・400オプティマイザ更新/エポックで10エポック学習。3Dモデルはバッチサイズ2・4勾配累積ステップ・ボリュームあたり8パッチで20エポック学習。学習はNVIDIA L4 GPU（22 GB）1枚で実施。
+      </span>
+<span class="en-only">
+        Both models are trained with AdamW ($\text{lr}=10^{-4}$, weight decay $=10^{-2}$). The 2.5D model: batch size 4, 8 gradient accumulation steps (effective batch 32), 400 optimizer updates/epoch, 10 epochs. The 3D model: batch size 2, 4 gradient accumulation steps, 8 patches per volume, 20 epochs. Training is performed on a single NVIDIA L4 GPU (22 GB).
+      </span>
+</p>
+</section></div>
+<div class="container"><section class="section">
+<h2 class="section-title">
+<span class="ja-only">データセット</span>
+<span class="en-only">Dataset</span>
+</h2>
+<p>
+<span class="ja-only">
+        FOMO60Kデータセット（1,300人以上の被験者からなる大規模マルチサイトMRIデータセット）のNKI（Nathan Kline Institute）コホートを使用する。各ボリュームは約1 mm等方性分解能でNIfTI形式で保存されたT1強調構造的脳MRIである。
+      </span>
+<span class="en-only">
+        We use the NKI (Nathan Kline Institute) cohort from the FOMO60K dataset, which provides T1-weighted structural brain MRI volumes from over 1,300 subjects at approximately 1 mm isotropic resolution in NIfTI format.
+      </span>
+</p>
+<p>
+<span class="ja-only">
+<strong>前処理：</strong>ボリュームを1〜99パーセンタイル範囲で $[0, 255]$ に強度正規化し、矢状軸に沿ってスライスする。各2Dスライスをブロック平均でファクター2ダウンサンプリングしてLR入力（$128\times128$ピクセル）を生成、対応するHRスライス（$256\times256$）をグラウンドトゥルースとする。全テンソルは $[-1, 1]$ に正規化。
+      </span>
+<span class="en-only">
+<strong>Preprocessing:</strong> Volumes are intensity-normalized to $[0,255]$ using the 1st–99th percentile range, then sliced along the sagittal axis. Each 2D slice is downsampled by factor 2 via block averaging to produce the LR input ($128\times128$ pixels); the HR slice ($256\times256$) serves as ground truth. All tensors are normalized to $[-1,1]$.
+      </span>
+</p>
+<p>
+<span class="ja-only">
+<strong>学習/テスト分割：</strong>59被験者（100スキャンセッション）を学習用に、5被験者（6セッション、993スライス）をテスト用に保留する。分割は被験者レベルで行い、データ漏洩を防いでいる。
+      </span>
+<span class="en-only">
+<strong>Train/test split:</strong> 59 subjects (100 scanning sessions) for training; 5 subjects (6 sessions, 993 slices) held out for testing. Split is performed at the subject level to prevent data leakage.
+      </span>
+</p>
+</section></div>
+<div class="container"><section class="section">
+<h2 class="section-title">
+<span class="ja-only">結果</span>
+<span class="en-only">Results</span>
+</h2>
+<h3 class="subsection-title">
+<span class="ja-only">定量的評価</span>
+<span class="en-only">Quantitative Results</span>
+</h3>
+<p>
+<span class="ja-only">
+        3つの標準フルリファレンス画像品質指標で評価する：PSNR（ピーク信号対雑音比、高いほど良い）、SSIM（構造的類似度指標、高いほど良い）、LPIPS（学習的知覚画像パッチ類似度、AlexNetフィーチャーを使用、低いほど良い）。
+      </span>
+<span class="en-only">
+        Three standard full-reference image quality metrics are reported: PSNR (Peak Signal-to-Noise Ratio, higher is better), SSIM (Structural Similarity Index, higher is better), and LPIPS (Learned Perceptual Image Patch Similarity using AlexNet features, lower is better).
+      </span>
+</p>
+<div class="table-wrapper">
+<table class="paper-table">
+<caption>
+<span class="ja-only">表I：NKIテストセット（5被験者、993矢状スライス／6ボリューム）における $2\times$ MRI超解像の定量的結果</span>
+<span class="en-only">Table I: Quantitative results for $2\times$ MRI super-resolution on the NKI test set (5 subjects, 993 sagittal slices / 6 volumes)</span>
+</caption>
+<thead>
+<tr>
+<th>
+<span class="ja-only">手法</span>
+<span class="en-only">Method</span>
+</th>
+<th>PSNR ↑</th>
+<th>SSIM ↑</th>
+<th>LPIPS ↓</th>
+<th>
+<span class="ja-only">パラメータ数</span>
+<span class="en-only">Params</span>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<span class="ja-only">バイキュービック補間</span>
+<span class="en-only">Bicubic interpolation</span>
+</td>
+<td>33.89</td><td>0.957</td><td>0.091</td><td>—</td>
+</tr>
+<tr>
+<td>EDSR (DIV2K)</td>
+<td>35.57</td><td>0.977</td><td>0.024</td><td>1.4 M</td>
+</tr>
+<tr>
+<td>Swin2SR (DIV2K)</td>
+<td>35.50</td><td>0.978</td><td>0.024</td><td>1.0 M</td>
+</tr>
+<tr>
+<td>
+<span class="ja-only">2.5D EDM（本研究、10エポック）</span>
+<span class="en-only">2.5D EDM (ours, 10 ep)</span>
+</td>
+<td>35.82</td><td>0.971</td><td>0.040</td><td>51.1 M</td>
+</tr>
+<tr class="highlight-row">
+<td>
+<span class="ja-only"><strong>3D EDM（本研究、20エポック）</strong></span>
+<span class="en-only"><strong>3D EDM (ours, 20 ep)</strong></span>
+</td>
+<td><strong>37.75</strong></td><td><strong>0.997</strong></td><td><strong>0.020</strong></td><td>50.7 M</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="figure">
+<img alt="手法間のPSNR・SSIM・LPIPSの棒グラフ比較" src="images/fig-02.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図2：</strong>NKIテストセットにおける $2\times$ MRI SRの手法別PSNR・SSIM・LPIPS比較。3D EDMモデルはPSNR（37.75 dB）・SSIM（0.997）・LPIPS（0.020）のすべてで最高スコアを達成。バイキュービック（33.89 dB）、EDSR（35.57 dB）、Swin2SR（35.50 dB）、2.5D EDM（35.82 dB）を上回る。</span>
+<span class="en-only"><strong>Figure 2:</strong> PSNR, SSIM, and LPIPS comparison across methods for $2\times$ MRI SR on the NKI test set. The 3D EDM model achieves the strongest PSNR (37.75 dB), SSIM (0.997), and LPIPS (0.020) among all evaluated methods, surpassing Bicubic (33.89 dB), EDSR (35.57 dB), Swin2SR (35.50 dB), and 2.5D EDM (35.82 dB).</span>
+</div>
+</div>
+<h3 class="subsection-title">
+<span class="ja-only">事前学習済みベースラインとの比較</span>
+<span class="en-only">Comparison with Pretrained Baselines</span>
+</h3>
+<p>
+<span class="ja-only">
+        EDSR（DIV2K）とSwin2SR（DIV2K）の2つの最先端事前学習済みSRモデルを、まったく同一のテストセットと同一の劣化パイプラインで評価した。両ベースラインはMRIファインチューニングなしのDIV2K事前学習重みを使用しており、グレースケールスライスはチャンネル複製で3チャンネル入力に変換。ドメインミスマッチにより、このベースライン比較は強い参照点として解釈すべきである。
+      </span>
+<span class="en-only">
+        Two state-of-the-art pretrained SR models—EDSR (DIV2K) and Swin2SR (DIV2K)—were evaluated on the exact same test set with the identical degradation pipeline. Both baselines use pretrained weights from DIV2K without MRI fine-tuning; grayscale slices are converted to 3-channel input via channel replication. The domain mismatch should be noted; this comparison establishes a strong reference point rather than a fully matched training comparison.
+      </span>
+</p>
+<div class="figure">
+<img alt="全手法による中央矢状スライスの視覚的比較" src="images/fig-03.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図3：</strong>被験者sub_2642の中央矢状スライスにおける全手法の視覚的比較。上段：完全スライス、下段：皮質溝と灰白質境界を示す拡大ROI（赤枠）。3D EDMモデルは最も鮮明な解剖学的詳細を復元し、EDSRとSwin2SRはより滑らかな出力を生成、バイキュービック補間は明らかなぼかしを示す。</span>
+<span class="en-only"><strong>Figure 3:</strong> Visual comparison of all methods on a mid-sagittal slice (sub_2642). Top row: full slice. Bottom row: zoomed region of interest (red box) showing cortical folds and gray/white matter boundaries. The 3D EDM model recovers the sharpest anatomical detail, while EDSR and Swin2SR produce smoother outputs. Bicubic interpolation exhibits visible blurring.</span>
+</div>
+</div>
+<h3 class="subsection-title">
+<span class="ja-only">被験者別分析</span>
+<span class="en-only">Per-Subject Analysis</span>
+</h3>
+<p>
+<span class="ja-only">
+        3D EDMモデルはすべての被験者で一貫して最高のPSNRとSSIM、最低のLPIPSを達成した。被験者別の結果（3D EDM / 2.5D EDM / バイキュービック）：sub_2642（37.44 / 35.52 / 33.59 dB）、sub_2952（38.15 / 36.79 / 35.34 dB）、sub_6794 ses1（37.33 / 34.64 / 32.19 dB）、sub_6794 ses2（37.74 / 35.41 / 33.32 dB）、sub_8390（38.10 / 35.97 / 33.87 dB）。
+      </span>
+<span class="en-only">
+        The 3D EDM model consistently achieves the highest PSNR and SSIM and the lowest LPIPS across all subjects. Per-subject PSNR (3D EDM / 2.5D EDM / Bicubic): sub_2642 (37.44 / 35.52 / 33.59 dB), sub_2952 (38.15 / 36.79 / 35.34 dB), sub_6794 ses1 (37.33 / 34.64 / 32.19 dB), sub_6794 ses2 (37.74 / 35.41 / 33.32 dB), sub_8390 (38.10 / 35.97 / 33.87 dB).
+      </span>
+</p>
+<h3 class="subsection-title">
+<span class="ja-only">スライスごとの再構成品質</span>
+<span class="en-only">Per-Slice Reconstruction Quality</span>
+</h3>
+<div class="figure">
+<img alt="被験者sub_2642の矢状軸に沿ったスライスごとのPSNR" src="images/fig-04.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図4：</strong>被験者sub_2642（2.5Dモデル）の矢状軸に沿ったスライスごとのPSNR。2.5Dモデルは比較的均一な品質を維持し、解剖学的複雑さが少なく再構成しやすいボリューム端部でPSNRが高くなる傾向がある。</span>
+<span class="en-only"><strong>Figure 4:</strong> Per-slice PSNR across the sagittal axis for subject sub_2642 (2.5D model). The 2.5D model maintains relatively uniform quality, with higher PSNR near the volume edges where slices contain less complex anatomy and are easier to reconstruct.</span>
+</div>
+</div>
+<h3 class="subsection-title">
+<span class="ja-only">視覚的比較（3D EDMモデル）</span>
+<span class="en-only">Visual Comparison (3D EDM Model)</span>
+</h3>
+<div class="figure">
+<img alt="3D EDMモデルの矢状・軸方向・冠状ビューにわたる視覚的比較" src="images/fig-05.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図5：</strong>3D EDMモデルの矢状・軸方向・冠状ビューにわたる視覚的比較。各パネルは左から右の順に、グラウンドトゥルースHR、3Dモデル予測、トリリニアベースラインを示す。3Dモデルは補間で失われた微細な皮質詳細とスライス間連続性を復元している。</span>
+<span class="en-only"><strong>Figure 5:</strong> 3D EDM model visual comparison across sagittal, axial, and coronal views. Each panel shows (left to right): ground truth HR, 3D model prediction, and trilinear baseline. The 3D model recovers fine cortical detail and inter-slice continuity lost in interpolation.</span>
+</div>
+</div>
+<h3 class="subsection-title">
+<span class="ja-only">ピクセルごとの誤差分析</span>
+<span class="en-only">Per-Pixel Error Analysis</span>
+</h3>
+<div class="figure">
+<img alt="中央矢状スライスのピクセルごとの絶対誤差ヒートマップ" src="images/fig-06.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図6：</strong>中央矢状スライス（スライス85）のピクセルごとの絶対誤差ヒートマップ。暗い領域は低い再構成誤差を示す。EDMモデルはバイキュービック・トリリニア補間と比較して皮質溝と灰白質境界での誤差が低く、3Dモデルが全体的に最低誤差を達成している。最大残余誤差はすべての手法で頭蓋骨境界と気組織界面に集中している。</span>
+<span class="en-only"><strong>Figure 6:</strong> Per-pixel absolute error heatmaps for a mid-sagittal slice (slice 85). Darker regions indicate lower reconstruction error. The EDM models show reduced error in cortical folds and gray/white matter boundaries compared to bicubic and trilinear interpolation; the 3D model achieves the lowest overall error. Highest residual errors concentrate at skull boundary and air-tissue interfaces across all methods.</span>
+</div>
+</div>
+</section></div>
+<div class="container"><section class="section">
+<h2 class="section-title">
+<span class="ja-only">考察</span>
+<span class="en-only">Discussion</span>
+</h2>
+<h3 class="subsection-title">
+<span class="ja-only">3D対2.5Dのパフォーマンスギャップ</span>
+<span class="en-only">3D vs. 2.5D Performance Gap</span>
+</h3>
+<p>
+<span class="ja-only">
+        3Dモデル（20エポック）は2.5Dモデルより+1.93 dB PSNR、+0.026 SSIM優れ、LPIPSは半分（0.020対0.040）になった。このギャップはネイティブ体積処理の優位性を反映している：3D畳み込みは、1つの隣接スライスのみにコンディショニングする2.5Dモデルが完全に活用できないスライス間解剖学的連続性を捉える。3DモデルはEDSRベースラインより+2.18 dB PSNR高く、知覚品質でも上回る（LPIPS 0.020対0.024）。
+      </span>
+<span class="en-only">
+        The 3D model (20 epochs) outperforms the 2.5D variant by +1.93 dB PSNR, +0.026 SSIM, and halves the LPIPS (0.020 vs. 0.040). This gap reflects the advantage of native volumetric processing: 3D convolutions capture inter-slice anatomical continuity that the 2.5D model, conditioned on only one neighboring slice, cannot fully exploit. The 3D model also surpasses the EDSR baseline by +2.18 dB PSNR with better perceptual quality (LPIPS 0.020 vs. 0.024).
+      </span>
+</p>
+<h3 class="subsection-title">
+<span class="ja-only">EDMフレームワークの利点</span>
+<span class="en-only">EDM Framework Advantages</span>
+</h3>
+<p>
+<span class="ja-only">
+        元のDDPMではなくEDM定式化を採用することで複数の実用的利点が得られる：（i）連続シグマパラメタリゼーションがノイズスケジュール設計を簡略化、（ii）前処理関数が学習を安定化、（iii）フレームワークが可変数のサンプリングステップを自然にサポート、2.5Dモデルへの1ステップHeun推論と3Dモデルへの20ステップEuler推論を実現する。
+      </span>
+<span class="en-only">
+        Adopting the EDM formulation rather than the original DDPM offers several practical benefits: (i) the continuous-sigma parameterization simplifies noise schedule design, (ii) preconditioning functions stabilize training, (iii) the framework naturally supports variable numbers of sampling steps—enabling one-step Heun inference for the 2.5D model and 20-step Euler inference for the 3D model.
+      </span>
+</p>
+<h3 class="subsection-title">
+<span class="ja-only">推論効率</span>
+<span class="en-only">Inference Efficiency</span>
+</h3>
+<p>
+<span class="ja-only">
+        2.5Dモデルは1ステップHeunサンプリングでApple MPSにおいて1スライスあたり0.09秒を達成し、完全ボリューム（170スライス）の近リアルタイム処理（約15秒）を可能にする。3Dモデルはオーバーラップブレンディングを伴うパッチベース推論が必要で、MPSで1ボリュームあたり約10分を要し、オフライン処理には適しているがリアルタイムアプリケーションには不向きである。
+      </span>
+<span class="en-only">
+        The 2.5D model with one-step Heun sampling achieves 0.09 s per slice on Apple MPS, enabling near-real-time processing of full volumes (~15 s for 170 slices). The 3D model requires patch-based inference with overlap blending, taking approximately 10 minutes per volume on MPS—suitable for offline processing but not real-time applications.
+      </span>
+</p>
+<h3 class="subsection-title">
+<span class="ja-only">限界</span>
+<span class="en-only">Limitations</span>
+</h3>
+<p>
+<span class="ja-only">
+        評価は画像ドメインダウンサンプリングによる単一データセット（NKI/FOMO60K）に限定されており、臨床MRIの劣化（k空間切断、ノイズ、動きアーティファクト）はモデル化されていない。また、5被験者のみのテストセットは統計的制限があり、大規模評価が望ましい。EDSRとSwin2SRのベースラインはMRIデータでのファインチューニングなしのDIV2K事前学習重みを使用しているため、ドメインミスマッチにより本質的に不利である。完全公平な比較には、すべての手法を同一MRI学習データで再学習する必要があり、これは今後の課題とする。
+      </span>
+<span class="en-only">
+        The evaluation is conducted on a single dataset (NKI/FOMO60K) with image-domain downsampling. Clinical MRI degradation involving k-space truncation, noise, and motion artifacts is not modeled. The 5-test-subject evaluation limits statistical conclusions; larger-scale evaluation would strengthen them. The EDSR and Swin2SR baselines are inherently disadvantaged by domain mismatch (DIV2K weights vs. MRI domain); a fully fair comparison would require training all methods on the same MRI training set, which is left to future work.
+      </span>
+</p>
+</section></div>
+<div class="container"><section class="section">
+<h2 class="section-title">
+<span class="ja-only">結論</span>
+<span class="en-only">Conclusion</span>
+</h2>
+<p>
+<span class="ja-only">
+        本研究では、EDMベースのMRI超解像における2つのU-Netアーキテクチャを比較した：ネイティブ3D畳み込みU-NetとDIAMONDフレームワークのEDMコードベースを基盤とする2.5Dスライス条件付きアプローチ。
+      </span>
+<span class="en-only">
+        We presented a comparative study of two U-Net architectures for EDM-based MRI super-resolution: a native 3D convolutional U-Net and a 2.5D slice-conditioned approach, both building on the EDM codebase provided by the DIAMOND framework.
+      </span>
+</p>
+<p>
+<span class="ja-only">
+        3D EDMモデルはNKIテストセットで37.75 dB PSNR・0.997 SSIM・0.020 LPIPSを達成し、59被験者での20エポック学習のみで事前学習済みEDSRとSwin2SRベースラインを全3指標で上回った。2.5Dモデルは1ステップ推論による近リアルタイム処理（35.82 dB PSNR）という軽量な代替手段を提供するが、体積的一貫性が低下する。
+      </span>
+<span class="en-only">
+        The 3D model achieves 37.75 dB PSNR, 0.997 SSIM, and 0.020 LPIPS on the NKI test set, outperforming off-the-shelf pretrained EDSR and Swin2SR baselines across all three metrics with only 20 epochs of training on 59 subjects. The 2.5D model offers a lightweight alternative with near-real-time one-step inference (35.82 dB PSNR) at the cost of reduced volumetric consistency.
+      </span>
+</p>
+<p>
+<span class="ja-only">
+        今後の方向性：（1）完全なFOMO60Kデータセット（約60,000被験者）へのスケールアップとHCP・IXIベンチマークでの評価、（2）全3解剖学的軸での2.5Dモデル学習とアンサンブル予測、（3）専門放射線科医による臨床検証、（4）現実的なk空間劣化のモデリング、（5）学習率スケジューリングによる多段階学習の実装。
+      </span>
+<span class="en-only">
+        Future directions include: (1) scaling to the full FOMO60K dataset (~60,000 subjects) and evaluating on standard benchmarks (HCP, IXI); (2) training the 2.5D model on all three anatomical axes and ensembling predictions; (3) clinical validation with expert radiologist assessment; (4) modeling realistic k-space degradation; and (5) enabling multi-stage training with learning rate scheduling.
+      </span>
+</p>
+<p>
+<span class="ja-only">
+        ソースコード：<a href="https://github.com/Magic-Solutions/MRI-Super-Resolution" target="_blank">GitHub</a>、事前学習済み重み：<a href="https://huggingface.co/Chichonnade/Comparative-Analysis-3D-2.5D-MRI-Super-Resolution-EDM" target="_blank">HuggingFace</a>
+</span>
+<span class="en-only">
+        Source code: <a href="https://github.com/Magic-Solutions/MRI-Super-Resolution" target="_blank">GitHub</a>, Pretrained weights: <a href="https://huggingface.co/Chichonnade/Comparative-Analysis-3D-2.5D-MRI-Super-Resolution-EDM" target="_blank">HuggingFace</a>
+</span>
+</p>
+</section></div>
+</article>
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

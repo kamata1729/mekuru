@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>論文解説: EviATTA: Evidential Active Test-Time Adaptation for Medical Segment Anything Models</title>
+<link href="../../assets/style.css" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" rel="stylesheet"/>
+<script defer="" src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer="" onload="renderMathInElement(document.body, {delimiters: [
+      {left:'$$', right:'$$', display:true},
+      {left:'$', right:'$', display:false}
+    ]});" src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+<body>
+<article class="paper-article">
+<!-- ヘッダー -->
+<header class="paper-header">
+<div class="paper-meta-top">
+<span class="arxiv-id">arXiv: 2603.14666</span>
+<span class="paper-date ja-only">2026年3月15日</span>
+<span class="paper-date en-only">Mar 15, 2026</span>
+</div>
+<h1 class="paper-title">EviATTA: Evidential Active Test-Time Adaptation for Medical Segment Anything Models</h1>
+<p class="paper-subtitle ja-only">Dirichlet 不確実性分解で医療 SAM の適応信頼性を最小アノテーションで向上</p>
+<p class="paper-subtitle en-only">Improving Medical SAM Adaptation Reliability with Minimal Annotations via Dirichlet Uncertainty Decomposition</p>
+<p class="paper-authors">Jiayi Chen, Yasmeen George, Winston Chong, Jianfei Cai</p>
+<p class="paper-affiliation ja-only">Monash University / Alfred Health</p>
+<p class="paper-affiliation en-only">Monash University / Alfred Health</p>
+<div class="paper-tags">
+<span class="tag">Medical Image Segmentation</span>
+<span class="tag">Test-Time Adaptation</span>
+<span class="tag">Active Learning</span>
+<span class="tag">Segment Anything Model</span>
+<span class="tag">Uncertainty Estimation</span>
+</div>
+</header>
+<!-- stat-bar 4枚 -->
+<div class="stat-bar-container">
+<div class="stats-bar">
+<div class="stat-num">6</div>
+<div class="stat-label ja-only">評価データセット数</div>
+<div class="stat-label en-only">Datasets Evaluated</div>
+</div>
+<div class="stats-bar">
+<div class="stat-num">+6.92%</div>
+<div class="stat-label ja-only">Dice スコア向上（BraTS-SSA）</div>
+<div class="stat-label en-only">Dice Improvement (BraTS-SSA)</div>
+</div>
+<div class="stats-bar">
+<div class="stat-num">LoRA r=4</div>
+<div class="stat-label ja-only">パラメータ効率的適応ランク</div>
+<div class="stat-label en-only">Parameter-Efficient Adaptation Rank</div>
+</div>
+<div class="stats-bar">
+<div class="stat-num">5 pts</div>
+<div class="stat-label ja-only">サンプルあたりアノテーション数</div>
+<div class="stat-label en-only">Annotations per Sample</div>
+</div>
+</div>
+<!-- callout: 概要 -->
+<div class="callout">
+<p class="ja-only">
+      医療用 Segment Anything Model（SAM）をテスト時適応（TTA）によりデプロイする際、大きな分布シフト下では自己教師あり信号が不信頼になりやすい。EviATTA は、Dirichlet ベースの証拠的モデリングにより予測不確実性を分布不確実性とデータ不確実性に分解し、階層的サンプリングと双対一致正則化を組み合わせた、医療 SAM 向け初の能動的テスト時適応フレームワークである。6 データセットにわたる大規模実験で最小限の専門家フィードバックで一貫して最高性能を達成した。
+    </p>
+<p class="en-only">
+      Deploying medical Segment Anything Models (SAMs) via test-time adaptation (TTA) is challenging under large distribution shifts where self-supervision becomes unreliable. EviATTA, the first active TTA framework tailored for medical SAMs, decomposes predictive uncertainty into distribution and data components via Dirichlet-based evidential modeling, combining hierarchical evidential sampling and dual consistency regularization to leverage minimal expert annotations. Extensive experiments across six datasets demonstrate consistently superior performance over state-of-the-art methods.
+    </p>
+</div>
+<!-- 本文 -->
+<div class="container"><section class="section">
+<h2 class="ja-only">1. 背景と問題設定</h2>
+<h2 class="en-only">1. Background and Problem Setting</h2>
+<p class="ja-only">
+      SAM-Med2D や MedSAM などの医療基盤モデルはプロンプトベースの柔軟なインタラクションにより臓器・病変のゼロショットセグメンテーションで高い汎化能力を示している。しかし、撮像モダリティの違いや患者集団のばらつきといった分布シフトが生じると性能が著しく低下する。TTA はラベルなしテストサンプルを用いて推論中にモデルを適応させる手法だが、エントロピー最小化や一致正則化などの自己教師あり信号は分布シフト下では雑音が多くなりやすく、誤差累積や負の適応を招くことがある。
+    </p>
+<p class="en-only">
+      Medical foundation models like SAM-Med2D and MedSAM demonstrate strong zero-shot generalization via prompt-based interaction. However, their performance degrades under distribution shifts from modality variations and patient population differences. While TTA adapts models during inference without labels, self-supervised signals such as entropy minimization and consistency regularization become noisy under large shifts, leading to error accumulation and even negative adaptation.
+    </p>
+<p class="ja-only">
+      能動的テスト時適応（ATTA）は能動学習を TTA に統合し、少数の情報量の多いテストサンプルやピクセルをアノテーションすることで誤差累積を軽減する。既存の ATTA は主に画像分類を対象としており、医療 SAM への適用には以下の2つの課題がある。
+    </p>
+<p class="en-only">
+      Active test-time adaptation (ATTA) integrates active learning into TTA by annotating a limited number of informative samples or pixels to reduce error accumulation. Existing ATTA methods primarily target image classification, and applying them to medical SAMs faces two key challenges:
+    </p>
+<ul>
+<li class="ja-only"><strong>不信頼な不確実性推定：</strong>予測エントロピーやソフトマックス信頼度は分布シフト下でモデルが過信頼になりやすく、信頼できるサンプル選択が困難になる。</li>
+<li class="en-only"><strong>Unreliable uncertainty estimation:</strong> Predictive entropy and softmax confidence become miscalibrated under distribution shifts, making reliable sample selection difficult.</li>
+<li class="ja-only"><strong>スパースアノテーションの非効率な活用：</strong>分類指向の手法は画像レベルアノテーションに依存し空間粒度が不足する。セグメンテーション指向の手法はプロンプタブルでないアーキテクチャに基づいており、スパースピクセルラベルを密なプロンプト誘導型指導に変換できない。</li>
+<li class="en-only"><strong>Inefficient use of sparse annotations:</strong> Classification-oriented methods lack spatial granularity; segmentation-oriented methods use non-promptable architectures and cannot convert sparse pixel labels into dense prompt-driven guidance in SAM.</li>
+</ul>
+</section></div>
+<!-- Figure 1 -->
+<div class="figure">
+<img alt="TTA, vanilla ATTA, EviATTA の比較" src="images/fig-01.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図1:</strong> TTA・vanilla ATTA・EviATTA の比較。(a) TTA は信頼性の低い自己教師あり信号により不安定な適応を招く。(b) Vanilla ATTA は部分的に改善するが、不信頼な不確実性推定とスパースアノテーションの非効率な利用が残る。(c) EviATTA は分離不確実性による信頼性の高い不確実性推定と双対一致正則化によるスパースアノテーション活用を実現する。</span>
+<span class="en-only"><strong>Fig. 1:</strong> Comparison of TTA, vanilla ATTA, and EviATTA. (a) TTA suffers from unreliable adaptation due to unreliable self-supervision. (b) Vanilla ATTA partially improves but struggles with unreliable uncertainty estimation and inefficient sparse annotation utilization. (c) EviATTA employs decoupled uncertainty for more reliable estimation and leverages dual consistency regularization to exploit sparse annotations.</span>
+</div>
+</div>
+<div class="container"><section class="section">
+<h2 class="ja-only">2. EviATTA の全体設計</h2>
+<h2 class="en-only">2. EviATTA Overview</h2>
+<p class="ja-only">
+      EviATTA は3つのコンポーネントから構成される。(1) Dirichlet ベースの証拠的モデリングによる不確実性分解、(2) 階層的証拠的サンプリングによる情報量の多いサンプル・ピクセルの選択、(3) 双対一致正則化によるスパースアノテーションの有効活用と適応安定化。医療 SAM はイメージエンコーダ $E_I$、プロンプトエンコーダ $E_P$、マスクデコーダ $D$ の3つのモジュールで構成される。
+    </p>
+<p class="en-only">
+      EviATTA comprises three components: (1) Dirichlet-based evidential modeling for uncertainty decomposition, (2) hierarchical evidential sampling for informative sample and pixel selection, and (3) dual consistency regularization for exploiting sparse annotations and stabilizing adaptation. The medical SAM consists of an image encoder $E_I$, a prompt encoder $E_P$, and a mask decoder $D$.
+    </p>
+<p class="ja-only">
+      テスト時適応では未ラベルのテストサンプルがミニバッチ $\mathcal{B}=\{(\boldsymbol{x}_i, \boldsymbol{g}_i^0)\}_{i=1}^N$ として逐次処理される。Dirichlet 証拠的モデリングにより不確実性を分解した後、上位 $K$ サンプルを分布不確実性で選択し、各サンプルについて $M$ ピクセルをデータ不確実性でアノテーションする。アノテーション済みサンプルはスパースラベル付きセット $\mathcal{B}_L$、残りはラベルなしセット $\mathcal{B}_U$ を形成し、双対一致正則化でモデルを最適化する。
+    </p>
+<p class="en-only">
+      During active test-time adaptation, unlabeled test samples are processed sequentially in mini-batches $\mathcal{B}=\{(\boldsymbol{x}_i, \boldsymbol{g}_i^0)\}_{i=1}^N$. After uncertainty decomposition via Dirichlet evidential modeling, the top-$K$ samples are selected by distribution uncertainty, and $M$ pixels per selected sample are annotated using data uncertainty. Annotated samples form $\mathcal{B}_L$ and the rest form $\mathcal{B}_U$, which are optimized via dual consistency regularization.
+    </p>
+</section></div>
+<!-- Figure 2 -->
+<div class="figure">
+<img alt="EviATTA フレームワーク全体図" src="images/fig-02.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図2:</strong> EviATTA フレームワーク。(a) Dirichlet ベースの証拠的モデリングにより予測をディリクレ分布として定式化、(b) 階層的証拠的サンプリングにより分布・データ不確実性を分解して情報量の多いサンプルとピクセルを選択、(c) 双対一致正則化によりスパースアノテーションを活用して適応を安定化する。</span>
+<span class="en-only"><strong>Fig. 2:</strong> EviATTA framework comprising: (a) Dirichlet-based Evidential Modeling formulating prediction as a Dirichlet distribution; (b) Hierarchical Evidential Sampling decomposing uncertainty into distribution and data components for sample/pixel selection; (c) Dual Consistency Regularization enforcing progressive prompt consistency and variational feature consistency.</span>
+</div>
+</div>
+<div class="container"><section class="section">
+<h2 class="ja-only">3. Dirichlet ベースの証拠的モデリング</h2>
+<h2 class="en-only">3. Dirichlet-based Evidential Modeling</h2>
+<p class="ja-only">
+      通常の SAM はソフトマックス/シグモイドで決定論的確率を出力するが、分布シフト下で過信頼になりやすい。証拠的モデリングでは予測確率 $\boldsymbol{\rho}$ をディリクレ分布に従う確率変数として定式化する。確率密度関数は以下で与えられる。
+    </p>
+<p class="en-only">
+      Standard SAM outputs deterministic probabilities via softmax/sigmoid, prone to overconfidence under distribution shifts. Evidential modeling formulates the categorical prediction $\boldsymbol{\rho}$ as a random variable following a Dirichlet distribution with probability density function:
+    </p>
+
+    $$p(\boldsymbol{\rho}|\boldsymbol{x},\boldsymbol{g},\Theta) = \frac{\Gamma\!\left(\sum_{c=1}^C \alpha_c\right)}{\prod_{c=1}^C \Gamma(\alpha_c)} \prod_{c=1}^C \rho_c^{\alpha_c - 1}$$
+
+    <p class="ja-only">
+      ディリクレパラメータは $\boldsymbol{\alpha} = \exp(\hat{\boldsymbol{y}}) + 1$ と導出される。クラス $c$ の事後確率は $P(\boldsymbol{y}=c|\boldsymbol{x},\boldsymbol{g},\Theta) = \alpha_c / S$ と表され、$S = \sum_{c=1}^C \alpha_c$ はディリクレ強度を示す。
+    </p>
+<p class="en-only">
+      The Dirichlet parameter is derived as $\boldsymbol{\alpha} = \exp(\hat{\boldsymbol{y}}) + 1$. The posterior probability for class $c$ is $P(\boldsymbol{y}=c|\boldsymbol{x},\boldsymbol{g},\Theta) = \alpha_c / S$ where $S = \sum_{c=1}^C \alpha_c$ is the Dirichlet strength.
+    </p>
+</section></div>
+<div class="container"><section class="section">
+<h2 class="ja-only">4. 階層的証拠的サンプリング</h2>
+<h2 class="en-only">4. Hierarchical Evidential Sampling</h2>
+<h3 class="ja-only">4.1 不確実性の分解</h3>
+<h3 class="en-only">4.1 Uncertainty Decomposition</h3>
+<p class="ja-only">
+      全体予測不確実性 $\boldsymbol{U} = -\sum_{c=1}^C \bar{\rho}_c \log \bar{\rho}_c$ を分布不確実性とデータ不確実性に分解する。データ不確実性はすべての可能な予測のエントロピーの期待値として推定される。
+    </p>
+<p class="en-only">
+      The overall predictive uncertainty $\boldsymbol{U} = -\sum_{c=1}^C \bar{\rho}_c \log \bar{\rho}_c$ is decomposed into distribution and data uncertainties. Data uncertainty is estimated as the expected entropy of all possible predictions:
+    </p>
+
+    $$\boldsymbol{U}_{data} = \sum_{c=1}^C \bar{\rho}_c \left( \psi(S+1) - \psi(\alpha_c + 1) \right)$$
+
+    <p class="ja-only">
+      分布不確実性はカテゴリラベルと予測確率の相互情報量として定式化され、全体不確実性とデータ不確実性の差分として求められる。
+    </p>
+<p class="en-only">
+      Distribution uncertainty is formulated as mutual information between the categorical label and probability, computed as the difference between overall and data uncertainties:
+    </p>
+
+    $$\boldsymbol{U}_{dis} = \boldsymbol{U} - \boldsymbol{U}_{data} = \sum_{c=1}^C \bar{\rho}_c \left( \psi(\alpha_c + 1) - \psi(S+1) - \log \bar{\rho}_c \right)$$
+
+    <p class="ja-only">
+      ここで $\psi(\cdot)$ はディガンマ関数である。
+    </p>
+<p class="en-only">
+      where $\psi(\cdot)$ is the Digamma function.
+    </p>
+<h3 class="ja-only">4.2 サンプリング戦略</h3>
+<h3 class="en-only">4.2 Sampling Strategy</h3>
+<p class="ja-only">
+      画像レベルの分布不確実性 $\bar{U}_{dis}$ を空間集約により算出し、上位 $K$ サンプルを選択する。選択サンプルに対してはデータ不確実性マップを大津法でバイナリ化し、距離変換を適用して距離考慮データ不確実性マップを得る。次のアノテーション点は以下で選択される。
+    </p>
+<p class="en-only">
+      Image-level distribution uncertainty $\bar{U}_{dis}$ is computed by spatial aggregation, and the top-$K$ samples are selected. For selected samples, the data uncertainty map is binarized via Otsu's thresholding, and a distance-aware uncertainty map is computed. The next annotation pixel is:
+    </p>
+
+    $$(h^*, w^*) = \arg\max_{h,w} \; d^{h,w} \cdot U_{data}^{h,w}$$
+
+    <p class="ja-only">
+      この反復手続きにより予算 $M$ ピクセルに達するまで点が追加される。高い情報量と広い空間カバレッジを同時に確保できるという利点がある。
+    </p>
+<p class="en-only">
+      This iterative procedure continues until the budget of $M$ pixels is reached, ensuring both high informativeness and broad spatial coverage for effective supervision.
+    </p>
+</section></div>
+<!-- Figure 3 -->
+<div class="figure">
+<img alt="不確実性マップの可視化" src="images/fig-03.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図3:</strong> 不確実性マップの可視化。$U$ は全体予測不確実性、$U_{dis}$ は分布不確実性、$U_{data}$ はデータ不確実性をそれぞれ示す。分解された不確実性は異なる領域に焦点を当てており、$U_{data}$ がエラー領域をより精確に局所化する。</span>
+<span class="en-only"><strong>Fig. 3:</strong> Visualization of uncertainty maps. $U$ is predictive uncertainty; $U_{dis}$ and $U_{data}$ represent distribution and data uncertainties. Decomposed uncertainties focus on different regions, with $U_{data}$ more precisely localizing erroneous regions for sparse annotation.</span>
+</div>
+</div>
+<div class="container"><section class="section">
+<h2 class="ja-only">5. 双対一致正則化</h2>
+<h2 class="en-only">5. Dual Consistency Regularization</h2>
+<h3 class="ja-only">5.1 プログレッシブプロンプト一致（リプレイ付き）</h3>
+<h3 class="en-only">5.1 Progressive Prompt Consistency with Replay</h3>
+<p class="ja-only">
+      スパースラベル付きサンプルに対して、段階的に精緻化されたプロンプトから得られる予測間の一致を強制する。弱プロンプト予測が強プロンプト予測に近づくよう KL ダイバージェンスで最小化する。
+    </p>
+<p class="en-only">
+      For sparsely labeled samples, consistency is enforced across predictions from progressively refined prompts. Weak-prompt predictions are distilled toward stronger-prompt predictions via KL divergence:
+    </p>
+
+    $$\mathcal{L}_{prompt} = \sum_{m=0}^{M-1} \mathbb{I}_{conf}(\hat{\boldsymbol{y}}_i^{m+1}, \hat{\boldsymbol{y}}_i^m) \cdot KL\!\left(\boldsymbol{sg}(\hat{\boldsymbol{y}}_i^{m+1}) \| \hat{\boldsymbol{y}}_i^m\right)$$
+
+    <p class="ja-only">
+      $\mathbb{I}_{conf}$ はより高い信頼度を持つピクセルを特定する指標、$\boldsymbol{sg}(\cdot)$ は勾配停止演算子である。さらにスパースラベル付きサンプルを格納するリプレイバッファにより、最小限の専門家フィードバックから得た知識を統合する。
+    </p>
+<p class="en-only">
+      $\mathbb{I}_{conf}$ is an indicator identifying pixels with higher confidence, and $\boldsymbol{sg}(\cdot)$ is the stop-gradient operator. A replay buffer stores sparsely labeled samples to consolidate knowledge from minimal expert feedback.
+    </p>
+<h3 class="ja-only">5.2 変分特徴一致</h3>
+<h3 class="en-only">5.2 Variational Feature Consistency</h3>
+<p class="ja-only">
+      ラベルなしサンプルに対して、画像特徴を潜在ガウス分布 $\mathcal{N}(\mu(\boldsymbol{x}_j), \sigma^2(\boldsymbol{x}_j))$ としてモデル化する。再パラメータ化トリックで摂動特徴をサンプリングし、摂動出力 $\hat{\boldsymbol{y}}_j'$ と元の決定論的予測 $\hat{\boldsymbol{y}}_j$ との一致を強制する。
+    </p>
+<p class="en-only">
+      For unlabeled samples, the image feature is modeled as a latent Gaussian distribution $\mathcal{N}(\mu(\boldsymbol{x}_j), \sigma^2(\boldsymbol{x}_j))$. A perturbed feature is sampled via the reparameterization trick, and consistency is enforced between the perturbed output $\hat{\boldsymbol{y}}_j'$ and the original prediction $\hat{\boldsymbol{y}}_j$:
+    </p>
+
+    $$\mathcal{L}_{var} = \mathbb{I}_{conf}(\hat{\boldsymbol{y}}_j, \hat{\boldsymbol{y}}_j') \cdot KL\!\left(\boldsymbol{sg}(\hat{\boldsymbol{y}}_j) \| \hat{\boldsymbol{y}}_j'\right)$$
+
+    <p class="ja-only">
+      全体損失関数は $\mathcal{L} = \mathcal{L}_{prompt} + \mathcal{L}_{replay} + \mathcal{L}_{var}$ と定義される。
+    </p>
+<p class="en-only">
+      The overall loss function is $\mathcal{L} = \mathcal{L}_{prompt} + \mathcal{L}_{replay} + \mathcal{L}_{var}$.
+    </p>
+</section></div>
+<div class="container"><section class="section">
+<h2 class="ja-only">6. 実験</h2>
+<h2 class="en-only">6. Experiments</h2>
+<h3 class="ja-only">6.1 実験設定</h3>
+<h3 class="en-only">6.1 Experimental Setup</h3>
+<p class="ja-only">
+      6つの医療画像セグメンテーションデータセットで評価を行った。BraTS-SSA（成人神経膠腫 mpMRI、3695 スライス）、BraTS-PED（小児腫瘍 mpMRI、3739 スライス）、FHPsAOP（胎児頭部超音波、4000 画像）、REFUGE（網膜眼底、800 画像）、RUNMC（前立腺 T2 MRI、420 スライス）、PANTHER（膵臓 MR-Linac、1906 スライス）。評価指標は Dice、Jaccard、ASD（平均表面距離）、HD95（95パーセンタイルハウスドルフ距離）。バックボーンは SAM-Med2D を採用し全画像を 256×256 にリサイズ。LoRA モジュール（ランク $r=4$）をイメージエンコーダの各自己注意モジュールの出力射影重みに挿入する。
+    </p>
+<p class="en-only">
+      Evaluation covers six datasets: BraTS-SSA (3,695 adult glioma MRI slices), BraTS-PED (3,739 pediatric tumor MRI slices), FHPsAOP (4,000 fetal head ultrasound images), REFUGE (800 retinal fundus images), RUNMC (420 prostate MRI slices), and PANTHER (1,906 pancreas MR-Linac slices). Metrics include Dice, Jaccard, ASD, and HD95. SAM-Med2D serves as the backbone with images resized to 256×256. LoRA modules (rank $r=4$) are inserted into output projection weights of each self-attention module in the image encoder.
+    </p>
+<h3 class="ja-only">6.2 バッチ適応の結果</h3>
+<h3 class="en-only">6.2 Results under Batch-wise Adaptation</h3>
+<p class="ja-only">
+      EviATTA は全6データセットにわたって Dice・Jaccard・ASD・HD95 のすべての指標で最高性能を達成した。BraTS-SSA ではゼロショット SAM-Med2D 比で Dice が 6.92%、Jaccard が 9.78% 向上し、次点 ATTA 手法（Entropy）を Dice で 3.32% 上回った。分布シフトの大きい BraTS-PED でも Dice +5.56%、Jaccard +7.72% を達成。既存 ATTA が約 5% の Dice 改善に留まる FHPsAOP では EviATTA が 16.5% の大幅改善を実現した。アノテーション予算を 10% から 20% に増やすと平均 Dice はさらに 0.57% 向上する。
+    </p>
+<p class="en-only">
+      EviATTA achieves best performance across all six datasets on all metrics. On BraTS-SSA, Dice improves by 6.92% and Jaccard by 9.78% over the zero-shot baseline, outperforming the second-best ATTA method by 3.32% in Dice. On BraTS-PED, Dice and Jaccard gains of 5.56% and 7.72% are achieved. On FHPsAOP where existing ATTA achieves only ~5% Dice gains, EviATTA achieves a substantially larger 16.5% improvement. Increasing annotation budget from 10% to 20% yields a further average Dice improvement of 0.57%.
+    </p>
+<h3 class="ja-only">6.3 インスタンス適応の結果</h3>
+<h3 class="en-only">6.3 Results under Instance-wise Adaptation</h3>
+<p class="ja-only">
+      インスタンス適応設定では TTA ベースラインの不安定性が顕著になりゼロショットを下回ることも多い。EviATTA はゼロショット比で平均 Dice を 10.46% 改善し、平均 HD95 を 9.56 ボクセル削減した。次点 ATTA を平均 Dice で 2.27% 上回った。特に REFUGE では EviATTA がゼロショット比で Dice +13.54%、HD95 -23.16 ボクセルを達成している。
+    </p>
+<p class="en-only">
+      In the instance-wise setting, TTA baselines exhibit significant instability, frequently underperforming the zero-shot baseline. EviATTA achieves an average Dice improvement of 10.46% and HD95 reduction of 9.56 voxels over the zero-shot baseline, and yields an additional average Dice gain of 2.27% over the second-best ATTA method. On REFUGE, Dice improves by 13.54% and HD95 decreases by 23.16 voxels.
+    </p>
+</section></div>
+<div class="container"><section class="section">
+<h2 class="ja-only">7. アブレーションスタディ</h2>
+<h2 class="en-only">7. Ablation Studies</h2>
+<h3 class="ja-only">7.1 各コンポーネントの効果（BraTS-SSA）</h3>
+<h3 class="en-only">7.1 Component Analysis (BraTS-SSA)</h3>
+<p class="ja-only">
+      スパースアノテーションのみ（プロンプトとして扱う）は Dice を 82.34% から 83.25% へと微小改善にとどまる。プログレッシブプロンプト一致 $\mathcal{L}_{prompt}$ を加えると Dice が 88.02% へ大幅向上（HD95: 13.10 → 11.35 ボクセル）。リプレイ損失 $\mathcal{L}_{replay}$ の追加でさらに 0.27% 改善。変分特徴一致 $\mathcal{L}_{var}$ を加えた完全 EviATTA が最高性能の 89.26% Dice、10.61 ボクセル HD95 を達成する。
+    </p>
+<p class="en-only">
+      Sparse annotation alone (as prompts) improves Dice marginally from 82.34% to 83.25%. Adding $\mathcal{L}_{prompt}$ markedly boosts Dice to 88.02% (HD95: 13.10 → 11.35). Adding $\mathcal{L}_{replay}$ further improves by 0.27%. The full EviATTA with $\mathcal{L}_{var}$ achieves best performance of 89.26% Dice and 10.61 HD95.
+    </p>
+<h3 class="ja-only">7.2 サンプリング戦略の分析</h3>
+<h3 class="en-only">7.2 Sampling Strategy Analysis</h3>
+<p class="ja-only">
+      サンプルレベルに分布不確実性 $U_{dis}$、ピクセルレベルにデータ不確実性 $U_{data}$ を用いる非対称構成が最高性能を達成した（Dice: 89.26%、HD95: 10.61 ボクセル）。全体不確実性のみを用いた設定より Dice で 3.32%、HD95 で 1.75 ボクセル優れており、分布シフト捕捉にはサンプルレベルの $U_{dis}$、データ曖昧さ解消にはピクセルレベルの $U_{data}$ を用いる設計の有効性を確認した。
+    </p>
+<p class="en-only">
+      The asymmetric configuration ($U_{dis}$ for sample selection, $U_{data}$ for pixel annotation) achieves best performance (Dice: 89.26%, HD95: 10.61), outperforming the overall uncertainty setting by 3.32% in Dice and 1.75 voxels in HD95. This confirms that distribution uncertainty should guide sample selection while data uncertainty guides pixel annotation to resolve inherent ambiguities.
+    </p>
+<h3 class="ja-only">7.3 LoRA 配置の効果</h3>
+<h3 class="en-only">7.3 Effect of LoRA Placement</h3>
+<p class="ja-only">
+      出力射影重み $\boldsymbol{W}_O$ への LoRA 適用が最高性能を示した（Dice +6.01%、HD95 -2.54 ボクセル、LoRA なし比）。クエリ・キー射影への適用よりバリュー・出力射影への適用が約 2% Dice で効果的。複数射影の同時適応は累積的な利得をもたらさないことも確認された。
+    </p>
+<p class="en-only">
+      Applying LoRA to the output projection $\boldsymbol{W}_O$ achieves best performance (Dice +6.01%, HD95 -2.54 voxels vs. no LoRA). Applying LoRA to value/output projections is ~2% more effective than query/key projections. Simultaneously adapting multiple projections does not yield cumulative gains.
+    </p>
+</section></div>
+<!-- Figure 4 -->
+<div class="figure">
+<img alt="ピクセルアノテーション予算の影響" src="images/fig-04.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図4:</strong> BraTS-SSA におけるピクセルアノテーション予算の影響。アノテーション点数が増えるほど性能が向上し、EviATTA は異なる予算設定で既存 ATTA を一貫して上回る。コストとのバランスを考慮し本研究では選択サンプルあたり5点を採用する。</span>
+<span class="en-only"><strong>Fig. 4:</strong> Effect of pixel annotation budgets on BraTS-SSA. Segmentation performance improves with more annotated pixels, and EviATTA consistently outperforms existing ATTA methods. Five annotation points per selected sample is adopted to balance performance and cost.</span>
+</div>
+</div>
+<!-- Figure 5 -->
+<div class="figure">
+<img alt="バッファサイズの影響" src="images/fig-05.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図5:</strong> BraTS-SSA におけるリプレイバッファサイズの影響。バッファなし（87.89% Dice / 11.51 HD95）からバッファサイズ 128（89.26% / 10.61）で最高性能を達成。リプレイバッファがスパースアノテーションの効果的な活用に寄与することを示す。</span>
+<span class="en-only"><strong>Fig. 5:</strong> Effect of replay buffer size on BraTS-SSA. Peak performance is achieved with buffer size 128 (89.26% Dice, 10.61 HD95) compared to no buffer (87.89%, 11.51), demonstrating the replay buffer's effective utilization of limited sparse annotations.</span>
+</div>
+</div>
+<!-- Figure 6 -->
+<div class="figure">
+<img alt="6データセットにわたる定性的セグメンテーション結果" src="images/fig-06.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図6:</strong> 6つの医療画像セグメンテーションデータセットにわたる各手法の定性的結果。ゼロショット SAM-Med2D は不完全な構造と境界エラーを示す。TTA 手法は部分的にしか改善しない。EviATTA は多様な解剖学的構造と撮像モダリティにわたってより完全な構造とクリーンな境界を一貫して生成する。</span>
+<span class="en-only"><strong>Fig. 6:</strong> Qualitative segmentation results across six medical image segmentation datasets. Zero-shot SAM-Med2D shows incomplete structures and boundary errors. TTA methods only partially improve. EviATTA consistently generates more complete structures and cleaner boundaries across diverse anatomical structures and imaging modalities.</span>
+</div>
+</div>
+<!-- Figure 7 -->
+<div class="figure">
+<img alt="初期プロンプト品質の影響" src="images/fig-07.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図7:</strong> 6データセットにおける初期プロンプト品質の影響（完全プロンプト vs. 摂動プロンプト）。プロンプト摂動によりゼロショット SAM-Med2D の性能は大きく低下するが、EviATTA はスパース専門家アノテーションによる修正的監督を活かして両プロンプト設定で最高性能を維持し、プロンプト品質のばらつきに対するロバスト性を示す。</span>
+<span class="en-only"><strong>Fig. 7:</strong> Effect of initial prompt quality on six datasets (perfect vs. perturbed prompts). While prompt perturbation causes clear performance degradation for zero-shot SAM-Med2D, EviATTA achieves best performance under both settings, demonstrating robustness via corrective sparse expert supervision during adaptation.</span>
+</div>
+</div>
+<!-- Figure 8 -->
+<div class="figure">
+<img alt="異なるポイント数でのセグメンテーション結果" src="images/fig-08.png"/>
+<div class="figure-caption">
+<span class="ja-only"><strong>図8:</strong> 異なるポイント数（1・2・3点）でのセグメンテーション結果の比較。緑点は正プロンプト、赤点は負プロンプト。EviATTA は既存 ATTA が影響力の低いピクセルを選択する傾向があるのに対し、より情報量が多く構造的に重要な点を選択することで同じアノテーション予算で最も正確なマスクを生成する。</span>
+<span class="en-only"><strong>Fig. 8:</strong> Segmentation results under different numbers of point prompts (1, 2, 3 points). Green and red points denote positive and negative prompts. While conventional ATTA methods tend to query low-impact pixels, EviATTA selects more informative and structurally critical points, producing the most accurate masks under the same annotation budget.</span>
+</div>
+</div>
+<div class="container"><section class="section">
+<h2 class="ja-only">8. 結論と今後の展望</h2>
+<h2 class="en-only">8. Conclusion and Future Work</h2>
+<p class="ja-only">
+      EviATTA は医療 SAM 向け初の能動的テスト時適応フレームワークである。Dirichlet ベースの証拠的モデリングによる不確実性分解、階層的証拠的サンプリング、双対一致正則化の3要素を統合することで、最小限のアノテーションコストで適応信頼性を大幅に改善する。6つの医療画像セグメンテーションベンチマークにわたる広範な実験が最先端手法に対する一貫した優位性を実証した。今後の方向性として、3D ボリューメトリックデータおよびビデオデータへの拡張により、医療基盤セグメンテーションモデルのための統一 ATTA フレームワークの構築を目指す。
+    </p>
+<p class="en-only">
+      EviATTA is the first active test-time adaptation framework for medical SAMs, integrating Dirichlet-based evidential uncertainty decomposition, hierarchical evidential sampling, and dual consistency regularization to substantially improve adaptation reliability with minimal annotation cost. Extensive experiments across six benchmarks demonstrate consistent superiority over state-of-the-art methods. Future work will extend EviATTA to 3D volumetric and video data to build a unified ATTA framework for medical foundation segmentation models.
+    </p>
+</section></div>
+</article>
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

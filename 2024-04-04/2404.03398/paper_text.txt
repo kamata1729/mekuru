@@ -1,0 +1,2257 @@
+Scaling Up Video Summarization Pretraining with Large Language Models
+Dawit Mureja Argaw
+1,2
+Seunghyun Yoon
+2
+Fabian Caba Heilbron
+2
+Hanieh Deilamsalehy
+2
+Trung Bui
+2
+Zhaowen Wang
+2
+Franck Dernoncourt
+2
+Joon Son Chung
+1
+1
+KAIST
+2
+Adobe Research
+Abstract
+Long-form video content constitutes a significant portion of internet traffic, making automated video summarization an essential research problem. However, existing video summarization datasets are notably limited in their size, constraining the effectiveness of state-of-the-art methods for generalization. Our work aims to overcome this limitation by capitalizing on the abundance of long-form videos with dense speech-to-video alignment and the remarkable capabilities of recent large language models (LLMs) in summarizing long text. We introduce an automated and scalable pipeline for generating a large-scale video summarization dataset using LLMs as Oracle summarizers. By leveraging the generated dataset, we analyze the limitations of existing approaches and propose a new video summarization model that effectively addresses them. To facilitate further research in the field, our work also presents a new benchmark dataset that contains 1200 long videos each with high-quality summaries annotated by professionals. Extensive experiments clearly indicate that our proposed approach sets a new state-of-the-art in video summarization across several benchmarks.
+1
+Introduction
+In the current era of information, long-form video content constitutes a significant portion of internet traffic. Consequently, developing models for automated
+video summarization
+has become an essential research topic
+[
+5
+,
+20
+,
+45
+,
+14
+,
+25
+,
+49
+,
+47
+,
+10
+,
+9
+,
+35
+,
+46
+]
+. Video summarization involves automatically creating a condensed summary video from a longer input video, highlighting the key information. This task is highly practical as it allows users to selectively filter the content they wish to explore in greater detail (
+e.g.
+promotional trailers) or obtain concise summaries of the content they intend to consume (
+e.g.
+recap videos).
+Learning to summarize videos, however, is a very ill-posed problem. This is mainly because of the diverse nature of video content and the subjective nature of what constitutes a meaningful summary.
+Therefore, an intuitive, data-driven approach to developing a
+robust
+video summarizer would involve exposing the model to a large set of video-summary pairs during training.
+However, obtaining such a dataset is a daunting and resource-intensive task, primarily due to the manual labor required for annotating summary videos.
+This challenge is reflected in existing video summarization datasets like TVSum
+[
+36
+]
+and SumMe
+[
+7
+]
+which are characterized by a notably small number of video-summary pairs, with only 50 and 25 pairs, respectively. Consequently, state-of-the-art video summarization methods
+[
+25
+,
+9
+,
+8
+,
+26
+]
+tend to overfit to a specific video domain and their ability to generalize effectively is significantly limited.
+The main focus of this work is to address these limitations. Motivated by the abundance of long-form videos with dense
+speech-to-video
+alignment
+[
+23
+]
+and the recent achievements of large language models (LLMs)
+[
+27
+,
+38
+,
+22
+]
+in comprehending and summarizing extensive textual content, we propose an
+automatic
+and
+scalable
+pipeline for large-scale video summarization pretraining. Our key idea is to leverage LLMs as Oracle summarizers to transfer their capabilities from text to the video domain. This enables the scaling up of visual summarization datasets, facilitating the training of video summarizers for scenarios where narration or text is not available.
+Given a long narrated video, we first use a speech-to-text model
+[
+32
+,
+2
+]
+to obtain the textual transcription of the video. Next, we input the text into the LLM in a format where each sentence in the transcript is accompanied by its corresponding timestamp. We then
+prompt
+the LLM to output an extractive summary of the video transcript by selecting only the most critical and informative moments from the video while maintaining the timestamp and original wording of the selected sentences. The main reason for providing this particular instruction is to guarantee that the extracted textual summary can be seamlessly associated with the corresponding video segments. Finally, we carefully map the extracted textual summary back to the relevant video segments. This process results in a sequence of clips that, when aggregated, form a pseudo-ground truth visual summary. Following this methodology, we create a large-scale dataset, named
+Long-form Video Summarization Pretraining
+(
+LfVS-P
+) dataset, consisting of 250K video-summary pairs for training a robust video summarization model.
+Leveraging the extensive dataset we have generated, our work conducts an analysis of various video summarization baselines. A common approach in most existing works is to frame video summarization as a binary classification
+[
+25
+]
+where each moment is classified as summary or not, or as frame importance prediction
+[
+26
+,
+9
+,
+8
+]
+, estimating the likelihood of each frame being part of a summary. However, these approaches present two key limitations. Firstly, they suffer from a long-tail distribution problem, characterized by a significant class imbalance, as the number of summary moments in a video is considerably smaller compared to non-summary moments. Secondly, the decision of whether a video segment at a given time step is a summary or not happens independently, without consideration of what was previously classified as a summary, as predictions are made in parallel. This eventually leads to numerous repetitive moments being categorized as summary.
+To address these limitations, our work proposes a new video summarization model. We adopt a regression-based approach in which the model decodes continuous feature representations of the summary moments, as opposed to predicting discrete binary classes or importance scores, in order to mitigate the long-tail distribution problem. Furthermore, we utilize an autoregressive decoding process, where the decoding at a given time step
+t
+𝑡
+t
+italic_t
+is conditioned on the summary moments decoded up to time
+t
+−
+1
+𝑡
+1
+t-1
+italic_t - 1
+and the input video. This sequential scheme enables the network to learn intricate contextual dependencies between summary moments during the generation of a summary.
+We design a Transformer-based
+[
+39
+]
+encoder-decoder architecture that takes a long video as input and autoregressively generates a short summary video. We approach video summarization as a multi-modal problem integrating both visual and textual (transcribed speech) cues, from the input video to guide the prediction of summary videos. Recognizing the prevalence of videos without narration or language cues, we train our framework to depend solely on visual cues when textual information is absent. Consequently, during inference, our model is versatile and can be deployed on videos, whether or not they come with accompanying text.
+We conduct comprehensive experiments covering aspects such as problem formulation, network design, and scaling effects. Our results clearly indicate the benefits of large-scale pretraining using the collected dataset for robust cross-dataset generalization. Furthermore, to assess the effectiveness of video summarization models and to encourage ongoing research in this field, we introduce a new benchmark known as
+Long-form Video Summarization Testing
+(
+LfVS-T
+). This benchmark comprises a collection of 1,200 diverse videos, each paired with carefully annotated ground truth summaries produced by professional human annotators. We evaluate our model and existing approaches
+[
+25
+,
+26
+,
+10
+,
+8
+]
+using various metrics. Our autoregressive approach outperforms previous works, establishing a new state-of-the-art across multiple benchmarks.
+Contributions.
+Our work brings three main contributions to video summarization research:
+(1)
+We introduce an automatic and scalable mechanism that leverages publicly available long-form videos and LLMs as oracle summarizers to curate the LfVS-P dataset for large-scale video summarization pretraining.
+(2)
+We present a new video summarization model that effectively addresses the limitations of previous works and achieves state-of-the-art performance across several benchmarks.
+(3)
+To facilitate further research in the field, we introduce a new benchmark dataset named LfVS-T which contains 1,200 publicly available long videos with high-quality summaries annotated by humans.
+Figure 1
+:
+Scalable Dataset for Video Summarization
+. Given a long-form video with dense speech-to-video alignment, we first use a speech-to-text model
+[
+2
+]
+to transcribe the video. Next, we preprocess the text so that each sentence in the transcript is accompanied by its corresponding start timestamp. We then prompt an LLM
+[
+27
+,
+38
+]
+to extract the most critical and informative moments from the video along with their timestamp. After extracting the textual summary, we map it back to the relevant video segments to compose a pseudo-ground truth summary. Following this pipeline, we generate a large-scale dataset of video-summary pairs for video summarization pretraining.
+2
+Related Works
+Text Summarization.
+Text summarization is a fundamental NLP task that aims to generate concise and informative summaries of texts
+[
+1
+,
+6
+]
+. Extractive summarization extracts important sentences from the original text
+[
+24
+,
+17
+]
+, while abstractive summarization generates new summaries that convey the main points
+[
+15
+,
+41
+]
+. Early works on extractive summarization include TextRank
+[
+24
+]
+, an unsupervised graph-based algorithm. Liu
+et al.
+[
+17
+]
+enhanced it with contextualized word embeddings
+[
+17
+]
+. The advent of Transformers
+[
+39
+]
+has greatly advanced abstractive summarization, exemplified by models like BART
+[
+15
+]
+and Pegasus
+[
+41
+]
+. Recent progress in text summarization has been driven by the development of large language models (LLMs)
+[
+27
+,
+38
+,
+22
+]
+. These models are able to learn the semantics of the original text and generate summaries that are more informative and comprehensive than traditional summarization models
+[
+44
+,
+40
+]
+. Additionally, LLMs have been shown to be capable of generating summaries in a variety of different formats, such as bullet points, paragraphs, and even code
+[
+29
+,
+48
+]
+. Our work leverages the power of LLMs to create an extensive dataset for video summarization.
+Video Summarization.
+Video summarization is the task of generating a concise representation of a video that captures the main events and ideas. Existing approaches can be broadly categorized as supervised and unsupervised. Many early works focused on unsupervised video summarization
+[
+5
+,
+20
+,
+45
+,
+14
+,
+11
+,
+21
+]
+partly due to a lack of labeled training datasets. With the emergence of video summarization benchmarks such as SumMe
+[
+7
+]
+and TVSum
+[
+36
+]
+several supervised approaches
+[
+25
+,
+49
+,
+47
+,
+10
+,
+9
+,
+35
+,
+46
+,
+42
+,
+43
+]
+have been proposed. Most works focus on generic video summarization
+[
+10
+,
+46
+,
+9
+]
+where the most informative moments of an input video are temporally aggregated to compose a summary video. Few other works have explored query-based summarization
+[
+35
+,
+25
+,
+12
+,
+34
+]
+, where user-defined natural language queries are used to customize the summaries. Other works have explored a multi-modal setup
+[
+26
+,
+8
+,
+16
+,
+30
+]
+where a text input in the form of video captions or transcribed speech was incorporated along with the video input to guide video summarization. Our work follows a similar formulation and proposes a new video summarization model that attempts to mitigate the limitations of previous approaches.
+3
+Scalable Dataset for Video Summarization
+Text summarization has undergone significant advancements in recent years, driven by the exceptional capabilities of large language models (LLMs)
+[
+27
+,
+38
+,
+22
+]
+in comprehending large textual content. In contrast, progress in video summarization has been notably constrained, primarily due to the challenge of obtaining a substantial annotated dataset for the task. Our work aims to bridge this gap by harnessing the power of LLMs to generate a scalable dataset for visual summarization pretraining. The overview of our proposed approach is shown in Fig.
+1
+.
+Source Data.
+Generating a precise pseudo-ground truth summary from a given video using LLMs as oracle summarizers hinges on the presence of a strong speech-to-visual alignment within the video. For this reason, we make use of the HowTo100M dataset
+[
+23
+]
+which contains more than 1.2M narrated web videos. Given that our work focuses on summarizing long-form videos, we only select videos that are 8 minutes or longer in duration. We then use a state-of-the-art speech-to-text model, Whisper
+[
+2
+,
+32
+]
+, to transcribe the video. To address potential issues with noisy data curation, we use CLIP embeddings
+[
+31
+]
+to measure the similarity between the video frames and their corresponding text in the transcript. We subsequently remove videos where the narration lacks sufficient alignment with the visual content in the video.
+Figure 2
+:
+Prompt Engineering
+. We formulate a prompt instructing an LLM to perform an
+extractive text summarization task
+. We explicitly emphasize not paraphrasing the wording in the extracted sentences and retaining their timestamps. This ensures seamless matching of the text summary back to the input video.
+Prompting LLMs for Extractive Text Summarization.
+After obtaining the transcript of a video, we perform text summarization using highly capable LLMs with a large context size
+[
+27
+,
+38
+]
+. We first preprocess the transcript into a format where each sentence in the text is preceded by its start timestamp, as depicted in Fig.
+1
+. This step provides temporal context to the text corpus when feeding it into the LLM, facilitating efficient prompting. We then instruct the LLM to generate an
+extractive
+summary of the input text by selecting the most crucial and informative moments from the video. Additionally, we instruct the LLM to preserve the original wording of the selected sentences in the summary, along with their corresponding timestamps. This ensures that the extracted textual summary can be seamlessly matched with the respective video segments. The prompt template employed in our work is illustrated in Fig.
+2
+. We predominantly use GPT-3.5-16K
+[
+27
+]
+for large-scale dataset curation. Moreover, we conduct experimental analysis using GPT-4
+[
+27
+]
+and Llama 2-13B
+[
+38
+]
+as summarizers.
+Pseudo-Ground Truth Video Summary.
+We obtain the video segment corresponding to each sentence in the text summary using the
+start
+and
+end
+timestamp of the sentence in the transcript. To ensure the accurate selection of video segments that correspond to the text in the summary, thus mitigating any potential timestamp misalignments from the transcription model, we employ a CLIP embedding-based nearest neighborhood search for nearby frames within each summary video segment. Subsequently, the resulting video segments are temporally aggregated to construct a pseudo-ground truth (pGT) summary. Following the pipeline depicted in Fig.
+2
+, we create
+LfVS-P
+, a large-scale dataset containing 250K videos and their associated pseudo-ground truth summaries, for video summarization pretraining. In Table
+1
+, we compare our dataset with existing video summarization datasets. The proposed pretraining dataset stands out for its notable scale and diversity across a wide range of tasks. The longer average video duration in our dataset also facilitates robust training for summarizing videos of varying lengths.
+LfVS-T Benchmark.
+In addition to introducing a large-scale video summarization pretraining dataset, our work establishes a new benchmark, named Long-form Video Summarization Testing (
+LfVS-T
+), for evaluating models.
+LfVS-T consists of 1200 videos, each accompanied by manually annotated, high-quality ground truth summaries from professional human annotators. The dataset is sourced from publicly available YouTube content, featuring both narrated and non-narrated videos. The video durations range from 8 to 33 minutes, covering a wide spectrum of 392 distinct categories.
+The size and diversity of LfVS-T (see Table
+1
+) make it a valuable benchmark for video summarization models, facilitating further research in the field.
+4
+Methodology
+Figure 3
+:
+Video Summarization Network.
+We use a pretrained CLIP
+[
+31
+]
+model to represent an input video as a sequence of visual tokens. Similarly, we use a pretrained sentence encoder
+[
+18
+]
+to encode the long text corpus. In the absence of associated text, we utilize a special
+MASK
+token as the text input. We then use a stack of transformer encoders to contextualize the visual and textual features. Next, we incorporate multi-modal cues from the contextualized features via cross-modal attention. Finally, a summary decoder takes the multi-modal features as input and autoregressively decodes the visual representation of the segments that will compose a video summary.
+Problem Formulation.
+Video summarization can be purely formulated as a video-to-video problem. However, our experimental observations have indicated a significant performance enhancement when language signal is incorporated.
+Therefore, we approach the task as a multi-modal problem, where we take into account both the video content and the text corpus obtained from audio transcription to generate a summary video. Let
+V
+𝑉
+V
+italic_V
+denote a video represented as a sequence of frames uniformly sampled every
+t
+𝑡
+t
+italic_t
+seconds,
+i.e.
+V
+=
+{
+X
+1
+,
+X
+2
+,
+…
+,
+X
+n
+}
+𝑉
+subscript
+𝑋
+1
+subscript
+𝑋
+2
+…
+subscript
+𝑋
+𝑛
+V=\{X_{1},X_{2},\ldots,X_{n}\}
+italic_V = { italic_X start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_X start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_X start_POSTSUBSCRIPT italic_n end_POSTSUBSCRIPT }
+, where
+X
+n
+subscript
+𝑋
+𝑛
+X_{n}
+italic_X start_POSTSUBSCRIPT italic_n end_POSTSUBSCRIPT
+denotes a frame at time step
+t
+n
+subscript
+𝑡
+𝑛
+t_{n}
+italic_t start_POSTSUBSCRIPT italic_n end_POSTSUBSCRIPT
+and
+T
+𝑇
+T
+italic_T
+denote the text data associated with the video represented as a sequence of sentences,
+i.e.
+T
+=
+{
+S
+1
+,
+S
+2
+,
+…
+,
+S
+k
+}
+𝑇
+subscript
+𝑆
+1
+subscript
+𝑆
+2
+…
+subscript
+𝑆
+𝑘
+T=\{S_{1},S_{2},\ldots,S_{k}\}
+italic_T = { italic_S start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_S start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_S start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT }
+, where
+S
+k
+subscript
+𝑆
+𝑘
+S_{k}
+italic_S start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT
+denotes the
+k
+th
+superscript
+𝑘
+th
+k^{\mathrm{th}}
+italic_k start_POSTSUPERSCRIPT roman_th end_POSTSUPERSCRIPT
+sentence. Given
+{
+V
+,
+T
+}
+𝑉
+𝑇
+\{V,T\}
+{ italic_V , italic_T }
+as input, our model outputs a summary video
+v
+=
+{
+Y
+1
+,
+…
+,
+Y
+m
+}
+𝑣
+subscript
+𝑌
+1
+…
+subscript
+𝑌
+𝑚
+v=\{Y_{1},\ldots,Y_{m}\}
+italic_v = { italic_Y start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , … , italic_Y start_POSTSUBSCRIPT italic_m end_POSTSUBSCRIPT }
+, where
+v
+⊂
+V
+𝑣
+𝑉
+v\subset V
+italic_v ⊂ italic_V
+and
+m
+≪
+n
+much-less-than
+𝑚
+𝑛
+m\ll n
+italic_m ≪ italic_n
+. We train our network by optimizing the predicted summary
+v
+𝑣
+v
+italic_v
+with respect to the pseudo-ground truth summary video
+v
+pGT
+subscript
+𝑣
+pGT
+v_{\mathrm{pGT}}
+italic_v start_POSTSUBSCRIPT roman_pGT end_POSTSUBSCRIPT
+. Our approach is designed to be flexible to effectively summarize videos, whether they include speech (text) or not, at inference time (refer to Sec.
+4.1
+).
+Table 1
+:
+Comparison with different video summarization datasets.
+Dataset
+#
+#
+\#
+#
+of Videos
+#
+#
+\#
+#
+of Tasks
+Avg. Dur. (min)
+Annotation
+TVSum
+[
+36
+]
+50
+10
+4.2
+Manual
+SumMe
+[
+7
+]
+25
+25
+2.4
+Manual
+TL:DW?
+[
+26
+]
+12.1K
+185
+3.1
+Automatic
+LfVS-P (Ours)
+250K
+6.7K
+13.3
+Automatic
+LfVS-T (Ours)
+1.2K
+392
+12.2
+Manual
+4.1
+Video Summarization Network
+We design a Transformer-based
+[
+39
+]
+encoder-decoder network for video summarization. Fig.
+3
+shows the overview of the proposed model. Our approach consists of four key components: long video encoding, long text encoding, cross-modal attention, and summary video decoding, which are detailed as follows.
+Long Video Encoding.
+Learning directly from the pixel-space of long videos in an end-to-end manner is often computationally infeasible. Therefore, we opt for using state-of-the-art visual encoders for base feature extraction. Given a long-form video represented as a sequence of frames (sampled every
+t
+𝑡
+t
+italic_t
+seconds), we use a pretrained CLIP
+[
+31
+]
+encoder to obtain a visual embedding for each video frame (see Eq. (
+1
+)). This step is equivalent to visual tokenization, wherein we transform an input video into a sequence of feature representations,
+i.e.
+{
+x
+1
+,
+x
+2
+,
+…
+,
+x
+n
+}
+subscript
+𝑥
+1
+subscript
+𝑥
+2
+…
+subscript
+𝑥
+𝑛
+\{x_{1},x_{2},\ldots,x_{n}\}
+{ italic_x start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_x start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_x start_POSTSUBSCRIPT italic_n end_POSTSUBSCRIPT }
+. As shown in Fig.
+3
+, we augment the visual tokens with special start-of-sequence (
+SOS
+) and end-of-sequence (
+EOS
+) tokens to mark the beginning and end of the input sequence, respectively. Next, we feed the resulting sequence into a positional encoding layer
+[
+39
+]
+to embed information regarding the relative positions of each token in the sequence.
+{
+x
+1
+,
+x
+2
+,
+…
+,
+x
+n
+}
+=
+CLIP
+⁢
+(
+{
+X
+1
+,
+X
+2
+,
+…
+,
+X
+n
+}
+)
+subscript
+𝑥
+1
+subscript
+𝑥
+2
+…
+subscript
+𝑥
+𝑛
+CLIP
+subscript
+𝑋
+1
+subscript
+𝑋
+2
+…
+subscript
+𝑋
+𝑛
+\{x_{1},x_{2},\ldots,x_{n}\}=\mathrm{\textbf{CLIP}}\big{(}\{X_{1},X_{2},\ldots%
+,X_{n}\}\big{)}
+{ italic_x start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_x start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_x start_POSTSUBSCRIPT italic_n end_POSTSUBSCRIPT } = CLIP ( { italic_X start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_X start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_X start_POSTSUBSCRIPT italic_n end_POSTSUBSCRIPT } )
+(1)
+After this stage, we pass the resulting sequence to a video encoder (referred to as
+V-Encoder
+in Eq. (
+2
+)), which consists of a stack of transformer encoder layers
+[
+39
+]
+. The purpose of the video encoder is to perform temporal reasoning over the input video sequence. In this process, each video moment within the sequence, represented by a visual token, interacts with and attends to every other video moment via a self-attention mechanism. Consequently, the video encoder outputs a sequence of contextualized visual representations,
+i.e.
+{
+x
+^
+0
+,
+x
+^
+1
+,
+x
+^
+2
+,
+…
+,
+x
+^
+n
++
+1
+}
+subscript
+^
+𝑥
+0
+subscript
+^
+𝑥
+1
+subscript
+^
+𝑥
+2
+…
+subscript
+^
+𝑥
+𝑛
+1
+\{\hat{x}_{0},\hat{x}_{1},\hat{x}_{2},\ldots,\hat{x}_{n+1}\}
+{ over^ start_ARG italic_x end_ARG start_POSTSUBSCRIPT 0 end_POSTSUBSCRIPT , over^ start_ARG italic_x end_ARG start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , over^ start_ARG italic_x end_ARG start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , over^ start_ARG italic_x end_ARG start_POSTSUBSCRIPT italic_n + 1 end_POSTSUBSCRIPT }
+.
+{
+x
+^
+i
+}
+i
+=
+0
+n
++
+1
+=
+V-Encoder
+⁢
+(
+{
+SOS
+,
+x
+1
+,
+…
+,
+x
+n
+,
+EOS
+}
+)
+superscript
+subscript
+subscript
+^
+𝑥
+𝑖
+𝑖
+0
+𝑛
+1
+V-Encoder
+SOS
+subscript
+𝑥
+1
+…
+subscript
+𝑥
+𝑛
+EOS
+\big{\{}\hat{x}_{i}\big{\}}_{i=0}^{n+1}=\mathrm{\textbf{V-Encoder}}\big{(}\{%
+\mathrm{\texttt{SOS}},x_{1},\ldots,x_{n},\mathrm{\texttt{EOS}}\}\big{)}\vspace%
+{-2.5mm}
+{ over^ start_ARG italic_x end_ARG start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT } start_POSTSUBSCRIPT italic_i = 0 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_n + 1 end_POSTSUPERSCRIPT = V-Encoder ( { SOS , italic_x start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , … , italic_x start_POSTSUBSCRIPT italic_n end_POSTSUBSCRIPT , EOS } )
+(2)
+Long Text Encoding.
+Given a transcribed text associated with an input video, we use a pretrained language model to obtain an encoded representation of the raw text. Considering the text corpus in long videos, where the number of tokens often exceeds the context size of most token-based large language models
+[
+4
+,
+18
+]
+, we employ a state-of-the-art sentence-based language model, SRoBERTa
+[
+33
+]
+, for convenience (Eq. (
+3
+)).
+{
+s
+1
+,
+s
+2
+,
+…
+,
+s
+k
+}
+=
+SRoBERTa
+⁢
+(
+{
+S
+1
+,
+S
+2
+,
+…
+,
+S
+k
+}
+)
+subscript
+𝑠
+1
+subscript
+𝑠
+2
+…
+subscript
+𝑠
+𝑘
+SRoBERTa
+subscript
+𝑆
+1
+subscript
+𝑆
+2
+…
+subscript
+𝑆
+𝑘
+\{s_{1},s_{2},\ldots,s_{k}\}=\mathrm{\textbf{SRoBERTa}}\big{(}\{S_{1},S_{2},%
+\ldots,S_{k}\}\big{)}
+{ italic_s start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_s start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_s start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT } = SRoBERTa ( { italic_S start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_S start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_S start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT } )
+(3)
+where
+{
+s
+1
+,
+s
+2
+,
+…
+,
+s
+k
+}
+subscript
+𝑠
+1
+subscript
+𝑠
+2
+…
+subscript
+𝑠
+𝑘
+\{s_{1},s_{2},\ldots,s_{k}\}
+{ italic_s start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_s start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_s start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT }
+denote a sequence of extracted sentence embeddings. To further facilitate text-based contextual learning for video summarization, we pass the extracted sentence embeddings through a text encoder (denoted as
+T-Encoder
+in Eq. (
+4
+)), which comprises a stack of transformer encoder layers
+[
+39
+]
+.
+{
+s
+^
+1
+,
+s
+^
+2
+,
+…
+,
+s
+^
+k
+}
+=
+T-Encoder
+⁢
+(
+{
+s
+1
+,
+s
+2
+,
+…
+,
+s
+k
+}
+)
+subscript
+^
+𝑠
+1
+subscript
+^
+𝑠
+2
+…
+subscript
+^
+𝑠
+𝑘
+T-Encoder
+subscript
+𝑠
+1
+subscript
+𝑠
+2
+…
+subscript
+𝑠
+𝑘
+\{\hat{s}_{1},\hat{s}_{2},\ldots,\hat{s}_{k}\}=\mathrm{\textbf{T-Encoder}}\big%
+{(}\{s_{1},s_{2},\ldots,s_{k}\}\big{)}\vspace{-1mm}
+{ over^ start_ARG italic_s end_ARG start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , over^ start_ARG italic_s end_ARG start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , over^ start_ARG italic_s end_ARG start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT } = T-Encoder ( { italic_s start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_s start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_s start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT } )
+(4)
+where
+{
+s
+^
+1
+,
+s
+^
+2
+,
+…
+,
+s
+^
+k
+}
+subscript
+^
+𝑠
+1
+subscript
+^
+𝑠
+2
+…
+subscript
+^
+𝑠
+𝑘
+\{\hat{s}_{1},\hat{s}_{2},\ldots,\hat{s}_{k}\}
+{ over^ start_ARG italic_s end_ARG start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , over^ start_ARG italic_s end_ARG start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , over^ start_ARG italic_s end_ARG start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT }
+represent the encoded textual representations derived from the text encoder. We aim to design a video summarization framework capable of handling videos with or without corresponding text. To achieve this, we train our model by randomly masking the input text with a special
+MASK
+token, using a masking ratio ranging from 0 to 100 percent. This approach allows the network to learn to rely solely on video input when text input is unavailable. At inference, if the input video does not have a corresponding text, we simply use the
+MASK
+token as a text input.
+Cross-Modal Attention.
+To capture inter-modal relationships between video and text inputs, thereby incorporating multi-modal cues for video summarization, we use a cross-modal attention module. Specifically, we adopt the multi-head attention mechanism proposed in
+[
+39
+]
+with minor modifications, where we use the encoded visual features as query (
+Q
+) vector and the encoded text features as key (
+K
+) and value (
+V
+) vectors. Let
+x
+^
+^
+𝑥
+\hat{x}
+over^ start_ARG italic_x end_ARG
+and
+s
+^
+^
+𝑠
+\hat{s}
+over^ start_ARG italic_s end_ARG
+denote the outputs of the video encoder (Eq. (
+2
+)) and text encoder (Eq. (
+4
+)), respectively. The attention mechanism within each head is then defined as follows:
+head
+=
+Att
+.
+(
+x
+^
+⁢
+W
+Q
+,
+s
+^
+⁢
+W
+K
+,
+s
+^
+⁢
+W
+V
+)
+formulae-sequence
+head
+Att
+^
+𝑥
+superscript
+𝑊
+𝑄
+^
+𝑠
+superscript
+𝑊
+𝐾
+^
+𝑠
+superscript
+𝑊
+𝑉
+\small\mathrm{head}=\mathrm{Att.}(\hat{x}W^{Q},\hat{s}W^{K},\hat{s}W^{V})
+roman_head = roman_Att . ( over^ start_ARG italic_x end_ARG italic_W start_POSTSUPERSCRIPT italic_Q end_POSTSUPERSCRIPT , over^ start_ARG italic_s end_ARG italic_W start_POSTSUPERSCRIPT italic_K end_POSTSUPERSCRIPT , over^ start_ARG italic_s end_ARG italic_W start_POSTSUPERSCRIPT italic_V end_POSTSUPERSCRIPT )
+(5)
+Att
+.
+(
+Q
+,
+K
+,
+V
+)
+=
+softmax
+⁢
+(
+Q
+⁢
+K
+T
+d
+k
+)
+⁢
+V
+formulae-sequence
+Att
+𝑄
+𝐾
+𝑉
+softmax
+𝑄
+superscript
+𝐾
+𝑇
+subscript
+𝑑
+𝑘
+𝑉
+\small\mathrm{Att.}(Q,K,V)=\mathrm{softmax}(\frac{QK^{T}}{\sqrt{d_{k}}})V
+roman_Att . ( italic_Q , italic_K , italic_V ) = roman_softmax ( divide start_ARG italic_Q italic_K start_POSTSUPERSCRIPT italic_T end_POSTSUPERSCRIPT end_ARG start_ARG square-root start_ARG italic_d start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT end_ARG end_ARG ) italic_V
+(6)
+where
+W
+Q
+superscript
+𝑊
+𝑄
+W^{Q}
+italic_W start_POSTSUPERSCRIPT italic_Q end_POSTSUPERSCRIPT
+,
+W
+K
+superscript
+𝑊
+𝐾
+W^{K}
+italic_W start_POSTSUPERSCRIPT italic_K end_POSTSUPERSCRIPT
+, and
+W
+V
+superscript
+𝑊
+𝑉
+W^{V}
+italic_W start_POSTSUPERSCRIPT italic_V end_POSTSUPERSCRIPT
+denote learned parameter matrices and
+d
+k
+subscript
+𝑑
+𝑘
+d_{k}
+italic_d start_POSTSUBSCRIPT italic_k end_POSTSUBSCRIPT
+is the size of
+K
+𝐾
+K
+italic_K
+. The cross-modal attention module (denoted as
+CM-Att
+in Eq. (
+7
+)) produces text-conditioned visual features. These features are subsequently utilized as context in a decoder network to generate the video summary.
+{
+x
+^
+i
+s
+^
+}
+i
+=
+0
+n
++
+1
+=
+CM-Att
+⁢
+(
+{
+x
+^
+i
+}
+i
+=
+0
+n
++
+1
+,
+{
+s
+^
+j
+}
+j
+=
+1
+k
+)
+superscript
+subscript
+superscript
+subscript
+^
+𝑥
+𝑖
+^
+𝑠
+𝑖
+0
+𝑛
+1
+CM-Att
+superscript
+subscript
+subscript
+^
+𝑥
+𝑖
+𝑖
+0
+𝑛
+1
+superscript
+subscript
+subscript
+^
+𝑠
+𝑗
+𝑗
+1
+𝑘
+\big{\{}\hat{x}_{i}^{\hat{s}}\big{\}}_{i=0}^{n+1}=\mathrm{\textbf{CM-Att}}\big%
+{(}\big{\{}\hat{x}_{i}\big{\}}_{i=0}^{n+1},\big{\{}\hat{s}_{j}\big{\}}_{j=1}^{%
+k}\big{)}\vspace{-1mm}
+{ over^ start_ARG italic_x end_ARG start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT start_POSTSUPERSCRIPT over^ start_ARG italic_s end_ARG end_POSTSUPERSCRIPT } start_POSTSUBSCRIPT italic_i = 0 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_n + 1 end_POSTSUPERSCRIPT = CM-Att ( { over^ start_ARG italic_x end_ARG start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT } start_POSTSUBSCRIPT italic_i = 0 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_n + 1 end_POSTSUPERSCRIPT , { over^ start_ARG italic_s end_ARG start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT } start_POSTSUBSCRIPT italic_j = 1 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_k end_POSTSUPERSCRIPT )
+(7)
+Summary Video Decoding.
+The summary decoder takes the multi-modal features from the cross-modal attention module as input and generates the visual embeddings of the segments that will compose a video summary in an autoregressive fashion. It comprises a series of transformer decoder layers
+[
+39
+]
+. Similar to next-word prediction in NLP, we implement a next-summary moment prediction scheme in our model. During the training phase, to decode the feature representation of a summary moment at time step
+t
+𝑡
+t
+italic_t
+(
+i.e.
+y
+^
+t
+subscript
+^
+𝑦
+𝑡
+\hat{y}_{t}
+over^ start_ARG italic_y end_ARG start_POSTSUBSCRIPT italic_t end_POSTSUBSCRIPT
+), the summary decoder takes the output of the cross-modal attention module as context and the target pGT summary video sequence up to time step
+t
+−
+1
+𝑡
+1
+t-1
+italic_t - 1
+as input as shown in Eq. (
+9
+). This design choice accounts for previously selected moments in the summary when choosing the next summary moment from the video. In testing, the summary decoder initiates with the context from the cross-modal attention and the
+SOS
+token. It proceeds to generate the feature representation of the summary video sequence in an autoregressive manner, using the previously generated sequence as input, until the
+EOS
+token is decoded.
+{
+y
+1
+,
+y
+2
+,
+…
+,
+y
+m
+}
+=
+CLIP
+⁢
+(
+{
+Y
+1
+,
+Y
+2
+,
+…
+,
+Y
+m
+}
+)
+subscript
+𝑦
+1
+subscript
+𝑦
+2
+…
+subscript
+𝑦
+𝑚
+CLIP
+subscript
+𝑌
+1
+subscript
+𝑌
+2
+…
+subscript
+𝑌
+𝑚
+\vspace{-1mm}\{y_{1},y_{2},\ldots,y_{m}\}=\mathrm{\textbf{CLIP}}\big{(}\{Y_{1}%
+,Y_{2},\ldots,Y_{m}\}\big{)}
+{ italic_y start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_y start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_y start_POSTSUBSCRIPT italic_m end_POSTSUBSCRIPT } = CLIP ( { italic_Y start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_Y start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_Y start_POSTSUBSCRIPT italic_m end_POSTSUBSCRIPT } )
+(8)
+y
+^
+t
+=
+S-Decoder
+⁢
+(
+{
+x
+^
+i
+s
+^
+}
+i
+=
+0
+n
++
+1
+,
+{
+SOS
+,
+y
+1
+,
+…
+,
+y
+t
+−
+1
+}
+)
+subscript
+^
+𝑦
+𝑡
+S-Decoder
+superscript
+subscript
+superscript
+subscript
+^
+𝑥
+𝑖
+^
+𝑠
+𝑖
+0
+𝑛
+1
+SOS
+subscript
+𝑦
+1
+…
+subscript
+𝑦
+𝑡
+1
+\hat{y}_{t}=\mathrm{\textbf{S-Decoder}}\big{(}\big{\{}\hat{x}_{i}^{\hat{s}}%
+\big{\}}_{i=0}^{n+1},\{\mathrm{\texttt{SOS}},y_{1},\ldots,y_{t-1}\}\big{)}%
+\vspace{-2mm}
+over^ start_ARG italic_y end_ARG start_POSTSUBSCRIPT italic_t end_POSTSUBSCRIPT = S-Decoder ( { over^ start_ARG italic_x end_ARG start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT start_POSTSUPERSCRIPT over^ start_ARG italic_s end_ARG end_POSTSUPERSCRIPT } start_POSTSUBSCRIPT italic_i = 0 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_n + 1 end_POSTSUPERSCRIPT , { SOS , italic_y start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , … , italic_y start_POSTSUBSCRIPT italic_t - 1 end_POSTSUBSCRIPT } )
+(9)
+Training and Inference.
+We train our network by optimizing the feature reconstruction loss between the predicted video summary (
+y
+^
+1
+,
+y
+^
+2
+,
+…
+,
+y
+^
+m
+subscript
+^
+𝑦
+1
+subscript
+^
+𝑦
+2
+…
+subscript
+^
+𝑦
+𝑚
+{\hat{y}_{1},\hat{y}_{2},\ldots,\hat{y}_{m}}
+over^ start_ARG italic_y end_ARG start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , over^ start_ARG italic_y end_ARG start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , over^ start_ARG italic_y end_ARG start_POSTSUBSCRIPT italic_m end_POSTSUBSCRIPT
+) and the pseudo-ground truth summary (
+y
+1
+,
+y
+2
+,
+…
+,
+y
+m
+subscript
+𝑦
+1
+subscript
+𝑦
+2
+…
+subscript
+𝑦
+𝑚
+{y_{1},y_{2},\ldots,y_{m}}
+italic_y start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_y start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_y start_POSTSUBSCRIPT italic_m end_POSTSUBSCRIPT
+) as follows,
+ℒ
+=
+∑
+i
+=
+1
+m
++
+1
+|
+y
+^
+i
+−
+y
+i
+|
+2
+ℒ
+superscript
+subscript
+𝑖
+1
+𝑚
+1
+superscript
+subscript
+^
+𝑦
+𝑖
+subscript
+𝑦
+𝑖
+2
+{\mathcal{L}}=\sum_{i=1}^{m+1}\big{|}\hat{y}_{i}-y_{i}\big{|}^{2}\vspace{-1mm}
+caligraphic_L = ∑ start_POSTSUBSCRIPT italic_i = 1 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_m + 1 end_POSTSUPERSCRIPT | over^ start_ARG italic_y end_ARG start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT - italic_y start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT | start_POSTSUPERSCRIPT 2 end_POSTSUPERSCRIPT
+(10)
+where
+y
+m
++
+1
+subscript
+𝑦
+𝑚
+1
+y_{m+1}
+italic_y start_POSTSUBSCRIPT italic_m + 1 end_POSTSUBSCRIPT
+denotes the
+EOS
+token. In inference, we utilize nearest neighbor retrieval to match the decoded summary video representations with the CLIP embeddings of the input video sequence. This process selects relevant video moments, which are then temporally aggregated to form the video summary.
+5
+Experiment
+Implementation Details.
+We sample videos at a rate of 1 frame per second (1 fps) to represent input videos and pseudo-ground truth summaries as a sequence of frames. We use CLIP-ViT-L/14
+[
+31
+]
+for visual tokenization and SRoBERTa-NLI-large
+[
+33
+]
+for sentence embedding extraction. Our architecture consists of a video encoder with 6 transformer encoder layers
+[
+39
+]
+, a text encoder with 3 transformer encoder layers, a single cross-modal attention layer, and a summary video decoder with 6 transformer decoder layers
+[
+39
+]
+. Each encoder and decoder layer has a hidden dimension of 1024, 8 attention heads, and a feed-forward dimension of 2048. We train our model using the AdamW optimizer
+[
+19
+]
+with a cosine learning rate annealing strategy
+[
+37
+]
+, starting from an initial learning rate of
+3
+⁢
+e
+−
+4
+3
+𝑒
+4
+3e-4
+3 italic_e - 4
+. The training utilizes a mini-batch size of 64 and runs for 100 epochs on 4 NVIDIA A6000 GPUs.
+Evaluation Datasets and Metrics.
+We evaluate our approach, along with state-of-the-art video summarization models
+[
+25
+,
+26
+,
+10
+,
+8
+]
+, on established benchmarks such as TVSum
+[
+36
+]
+and SumMe
+[
+7
+]
+, in addition to the newly introduced LfVS-T benchmark. To measure video summarization performance, we follow established practices
+[
+26
+,
+10
+,
+8
+]
+and utilize three different metrics: F1-score, Kendall’s
+τ
+𝜏
+\tau
+italic_τ
+[
+13
+]
+, and Spearman’s
+ρ
+𝜌
+\rho
+italic_ρ
+[
+50
+]
+metrics.
+Table 2
+:
+Experimental comparison with SoTA approaches
+. We train each model on the LfVS-P dataset and evaluate their performance using the proposed LfVS-T benchmark.
+Method
+F1 Score
+τ
+𝜏
+\tau
+italic_τ
+[
+13
+]
+Metric
+ρ
+𝜌
+\rho
+italic_ρ
+[
+50
+]
+Metric
+CLIP-It
+[
+25
+]
+62.87
+0.129
+0.225
+TL:DW?
+[
+26
+]
+66.25
+0.138
+0.233
+iPTNet
+[
+10
+]
+65.80
+0.140
+0.237
+A2Summ
+[
+8
+]
+66.04
+0.143
+0.246
+Ours
+68.11
+0.158
+0.277
+5.1
+Experimental Results
+We evaluate our approach against several state-of-the-art video summarization models, including CLIP-It
+[
+25
+]
+, TL:DW?
+[
+26
+]
+, iPTNet
+[
+10
+]
+, A2Summ
+[
+8
+]
+. For a fair comparison, we evaluate all methods using the same experimental settings, adhering to their official implementations
+1
+1
+1
+We reimplement CLIP-It
+[
+25
+]
+and iPTNet
+[
+10
+]
+as their official code is not publicly available.
+. To adapt previous models
+[
+25
+,
+26
+,
+10
+,
+8
+]
+formulated for predicting the importance score of each frame (segment) in a video sequence to our experiment setup, we generate ground truth importance scores as follows: we compute the cosine similarity between the CLIP embedding of each video frame
+X
+i
+subscript
+𝑋
+𝑖
+X_{i}
+italic_X start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+(
+i.e.
+x
+i
+subscript
+𝑥
+𝑖
+x_{i}
+italic_x start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+) in the input sequence and the CLIP embedding of every frame in the summary sequence (
+i.e.
+{
+y
+1
+,
+y
+2
+,
+…
+,
+y
+m
+}
+subscript
+𝑦
+1
+subscript
+𝑦
+2
+…
+subscript
+𝑦
+𝑚
+\{y_{1},y_{2},\ldots,y_{m}\}
+{ italic_y start_POSTSUBSCRIPT 1 end_POSTSUBSCRIPT , italic_y start_POSTSUBSCRIPT 2 end_POSTSUBSCRIPT , … , italic_y start_POSTSUBSCRIPT italic_m end_POSTSUBSCRIPT }
+), and assign the maximum value as the importance score
+z
+i
+subscript
+𝑧
+𝑖
+z_{i}
+italic_z start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+for
+X
+i
+subscript
+𝑋
+𝑖
+X_{i}
+italic_X start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+as shown in Eq. (
+11
+).
+{
+z
+i
+}
+i
+=
+1
+n
+=
+max
+j
+⁡
+s
+i
+,
+j
+,
+where
+⁢
+s
+i
+,
+j
+=
+x
+i
+⋅
+y
+j
+‖
+x
+i
+‖
+⁢
+‖
+y
+j
+‖
+,
+formulae-sequence
+superscript
+subscript
+subscript
+𝑧
+𝑖
+𝑖
+1
+𝑛
+subscript
+𝑗
+subscript
+𝑠
+𝑖
+𝑗
+where
+subscript
+𝑠
+𝑖
+𝑗
+⋅
+subscript
+𝑥
+𝑖
+subscript
+𝑦
+𝑗
+norm
+subscript
+𝑥
+𝑖
+norm
+subscript
+𝑦
+𝑗
+\{z_{i}\}_{i=1}^{n}=\max_{j}~{}s_{i,j},~{}~{}~{}\mathrm{where}~{}s_{i,j}=\frac%
+{x_{i}\cdot y_{j}}{\|x_{i}\|\|y_{j}\|},
+{ italic_z start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT } start_POSTSUBSCRIPT italic_i = 1 end_POSTSUBSCRIPT start_POSTSUPERSCRIPT italic_n end_POSTSUPERSCRIPT = roman_max start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT italic_s start_POSTSUBSCRIPT italic_i , italic_j end_POSTSUBSCRIPT , roman_where italic_s start_POSTSUBSCRIPT italic_i , italic_j end_POSTSUBSCRIPT = divide start_ARG italic_x start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ⋅ italic_y start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT end_ARG start_ARG ∥ italic_x start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT ∥ ∥ italic_y start_POSTSUBSCRIPT italic_j end_POSTSUBSCRIPT ∥ end_ARG ,
+(11)
+A high value of
+z
+i
+subscript
+𝑧
+𝑖
+z_{i}
+italic_z start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+indicates that a video frame
+X
+i
+subscript
+𝑋
+𝑖
+X_{i}
+italic_X start_POSTSUBSCRIPT italic_i end_POSTSUBSCRIPT
+is considered important and included in the summary, while a low value suggests that the video moment is dissimilar to any frames in the summary, implying low importance.
+Comparison with State-of-the-Art.
+We train our approach and existing video summarization methods on the LfVS-P dataset and evaluate their performances on the proposed LfVS-T benchmark. The results are summarized in Table
+2
+. As evident from the table, video summarization approaches that integrate text information, such as TL:DW?
+[
+26
+]
+, A2Summ
+[
+8
+]
+, and ours, generally outperform video-only methods like iPTNet
+[
+10
+]
+. This is intuitive, as the addition of text information provides extra context, confirming the benefit of framing video summarization as a multi-modal problem.
+As shown in Table
+2
+, our approach achieves a notably better performance compared to state-of-the-art models across all metrics. For instance, on the F1-score metric, our model outperforms TL:DW? and A2Summ by 2.8% and 3.1%, respectively. While previous works predict discrete importance scores for each frame in the input video sequence, our model is designed to decode continuous feature representations of the summary moments. This approach offers benefits in mitigating the inherent class imbalance in video summarization tasks as it allows flexibility in determining how to represent and generate the summary rather than being confined to discrete classes (refer to Sec.
+5.3
+). More importantly, unlike existing approaches that predict importance scores for all input frames in parallel, our autoregressive model enables conditional generation. Each summary moment is generated based on both the input context and previously generated summary moments, a crucial aspect in video summarization where context is essential for generating subsequent summary moments, contributing to the superior results observed in Table
+2
+. Please refer to the supplementary for further qualitative analysis.
+Table 3
+:
+Results on SumMe and TVSum datasets
+. We compare our work and previous methods using the canonical train/test split of SumMe and TVSum datasets. We also conduct cross-dataset generalization experiments by training our model on the LfVS-P dataset and evaluating it on the two datasets.
+SumMe
+[
+7
+]
+TVSum
+[
+36
+]
+Method
+F1 Score
+τ
+𝜏
+\tau
+italic_τ
+[
+13
+]
+ρ
+𝜌
+\rho
+italic_ρ
+[
+50
+]
+F1 Score
+τ
+𝜏
+\tau
+italic_τ
+[
+13
+]
+ρ
+𝜌
+\rho
+italic_ρ
+[
+50
+]
+Human
+[
+28
+]
+54.00
+0.205
+0.213
+78.00
+0.177
+0.204
+CLIP-It
+[
+25
+]
+54.47
+0.109
+0.120
+66.49
+0.116
+0.159
+TL:DW?
+[
+26
+]
+56.46
+0.111
+0.128
+65.84
+0.143
+0.167
+iPTNet
+[
+10
+]
+56.61
+0.114
+0.131
+66.16
+0.148
+0.174
+A2Summ
+[
+8
+]
+57.09
+0.121
+0.143
+66.10
+0.150
+0.178
+Ours
+56.94
+0.130
+0.152
+66.04
+0.155
+0.186
+Cross-dataset
+Ours (zero-shot)
+56.72
+0.125
+0.148
+65.76
+0.151
+0.182
+Ours (fine-tuned)
+60.42
+0.147
+0.171
+72.38
+0.169
+0.203
+Results on SumMe and TVSum Datasets.
+In Table
+3
+, we evaluate our approach and state-of-the-art methods on SumMe
+[
+7
+]
+and TVSum
+[
+36
+]
+benchmarks. Following previous works
+[
+25
+,
+10
+,
+8
+]
+, we evaluate all methods under canonical train-test splits, conducting experiments five times and reporting the averaged results. As shown in Table
+3
+, our approach demonstrates highly competitive, if not superior, performance on both SumMe and TV-Sum datasets. In particular, our approach notably outperforms previous works on Kendall’s
+τ
+𝜏
+\tau
+italic_τ
+[
+13
+]
+, and Spearman’s
+ρ
+𝜌
+\rho
+italic_ρ
+[
+50
+]
+metrics, which gauge the correlation between predicted and ground truth video summary sequences. These results highlight the benefits of the proposed decoding approach which enables our model to capture sequential dependencies between summary moments when generating a video summary.
+We also conduct cross-dataset generalization experiments, where we train our model on the LfVS-P dataset and evaluate it on SumMe
+[
+7
+]
+and TV-Sum
+[
+36
+]
+test sets in both zero-shot and fine-tuned settings. As can be seen from Table
+3
+, our model, pretrained on pseudo-ground truth summaries, achieves a competitive zero-shot performance on both datasets despite the domain gap. Fine-tuning our pretrained model on the training splits of SumMe and TV-Sum leads to a substantial improvement, establishing a new state-of-the-art in video summarization on both datasets. For instance, on the F1-score metric, our fine-tuned model surpasses the performance of the model trained from scratch by 6.1% and 9.1% on the SumMe and TVSum datasets, respectively. This underscores the benefits of our proposed dataset curation framework, which is designed to achieve robust video summarization through large-scale pretraining.
+Table 4
+:
+Ablation studies
+on LfVS-T benchmark.
+Method
+F1 Score
+τ
+𝜏
+\tau
+italic_τ
+[
+13
+]
+Metric
+ρ
+𝜌
+\rho
+italic_ρ
+[
+50
+]
+Metric
+Video (w/o Text Input)
+66.59
+0.152
+0.268
+w/o Text & Video Encoder
+62.77
+0.133
+0.231
+w/o Video Encoder
+63.54
+0.141
+0.240
+w/o Text Encoder
+67.49
+0.154
+0.272
+w/o Cross-Attention
+67.72
+0.155
+0.274
+Full Model
+68.11
+0.158
+0.277
+5.2
+Ablation Studies
+In Table
+4
+, we conduct ablation experiments on various network components in our video summarization network. Each model variant is trained on the LfVS-P dataset, and its performance is evaluated on the LfVS-T benchmark.
+Text Input.
+To investigate the significance of incorporating text for video summarization training, we input the contextualized output from the video encoder directly into the summary decoder, omitting the use of a text encoder and cross-modal attention (refer to Fig.
+3
+). This method frames video summarization as a video-to-video problem, focusing solely on visual information. The results are summarized in Table
+4
+. As evident from the table, our video (without text input) baseline performs reasonably well. However, incorporating text input during pretraining to guide video summary generation results in notable improvements. For instance, on the F1 score metric, the baseline trained with text input outperforms the text-less baseline by 2.3%. The results highlight the benefit of approaching video summarization training as a multi-modal problem, rather than adhering to a pure video-to-video formulation.
+Video Encoder.
+Here, we explore the importance of the video encoder in our framework by directly inputting the sequence visual tokens extracted from a pretrained CLIP
+[
+31
+]
+model into the cross-modal attention module. As can be inferred from Table
+4
+, a baseline without a video encoder significantly underperforms compared to the full model. A similar pattern is observed with a baseline lacking both text and video encoders. This is mainly because the input visual tokens are extracted independently, and feeding them directly to the summary decoder without learning their contextual dependencies via the video encoder provides a much less meaningful context to the summary decoder. Consequently, this leads to a subpar video summarization performance, as shown in Table
+4
+.
+Text Encoder.
+To evaluate the effectiveness of text-based contextual learning for video summarization through the text encoder, we train our network by directly inputting the sentence embeddings extracted from a pretrained SRoBERTa
+[
+33
+]
+model into the cross-modal attention network. While the baseline performs reasonably well, as shown in Table
+4
+, it is evident that a network trained with a text encoder achieves superior performance. This result aligns with our intuition that the text encoder enables the network to learn additional context from the text input for video summarization.
+Cross-Modal Attention.
+Here, we analyze the benefit of incorporating text and video cues via a cross-modal attention module for decoding video summaries. To achieve this, we concatenate the output of the video and text encoders and input it into the summary decoder. It can be inferred from Table
+4
+that concatenating contextualized text and video features yields competitive performance. This is expected as the decoder attends the different positions in the context sequence when generating each summary moment. However, explicitly performing cross-attention between the video and text features before feeding them to the decoder improves performance.
+5.3
+Experimental Analyses
+Problem Formulation.
+Our approach frames video summarization as an autoregressive problem, sequentially decoding continuous representations for the summary video. We explore the benefits of this formulation by contrasting it with a classification-based baseline. In the baseline, we substitute the summary decoder in Fig.
+3
+with a classification layer that categorizes each moment in the input video sequence as a summary or not. This involves feeding the output of the cross-modal attention module into a linear layer and training the network using a cross-entropy loss. The corresponding results are presented in Table
+5
+. The classification-based baseline, as seen in the table, significantly underperforms compared to its autoregressive counterpart. Similar to the frame importance score prediction baselines discussed in Sec.
+5.1
+, the classification model predicts summary and non-summary moments concurrently, neglecting the sequential dependencies of summary moments. This accounts for its lower performance compared to the autoregressive model in Table
+5
+.
+Table 5
+:
+Experimental analyses
+on LfVS-T benchmark.
+Method
+F1 Score
+τ
+𝜏
+\tau
+italic_τ
+[
+13
+]
+Metric
+ρ
+𝜌
+\rho
+italic_ρ
+[
+50
+]
+Metric
+Problem formulation
+Classification
+63.31
+0.132
+0.229
+Autoregressive
+68.11
+0.158
+0.277
+Dataset Scale
+10%
+53.44
+0.101
+0.169
+50%
+64.58
+0.145
+0.248
+100%
+68.11
+0.158
+0.277
+LLM (50K samples)
+Llama-2-13B
+44.89
+0.088
+0.137
+GPT-3.5-16K
+53.44
+0.101
+0.169
+GPT-4
+55.96
+0.123
+0.181
+Dataset Scale.
+We investigate the impact of scaling video summarization pretraining by training our network with different amounts of video-pseudo-ground truth summary pairs. Our experiments include using 25K and 125K training samples, accounting for 10% and 50%, respectively, of LfVS-P. As evident from Table
+5
+, model performance expectedly increases proportionally to the size of the pretraining data. The automatic dataset curation pipeline can introduce noise, affecting the robustness of a model when trained on a small-scale dataset. On the other hand, training on a large-scale dataset provides exposure to diverse samples, contributing to a more robust model, as reflected in the results in Table
+5
+.
+LLM (50K Samples).
+The prompt-tuned extractive text summarization using LLMs, illustrated in Fig.
+1
+and Fig.
+2
+, is a crucial step in our pseudo-ground truth video summary curation process.
+Here, we examine how employing different LLMs as oracle summarizers for generating pretraining data influences video summarization performance. We utilize three state-of-the-art LLMs, Llama 2-13B
+[
+38
+]
+, GPT-3.5-16K
+[
+27
+]
+, and GPT-4
+[
+27
+]
+, to generate 50K training samples (with the same set of input videos for each case) and subsequently train our model. The results are shown in Table
+5
+. As can be inferred from the table, a model trained on a dataset obtained using GPT-4 as a summarizer achieves the best performance. This is expected, as GPT-4 has demonstrated superior capabilities in comprehending and summarizing long text corpora
+[
+3
+]
+, resulting in the generation of high-quality pseudo-ground truth summaries. In contrast, a model trained on a dataset generated using Llama-2-13B
+[
+38
+]
+exhibits subpar performance. Our experimental observations indicate that the Llama-2-13B model struggles to precisely follow prompt instructions, leading to the generation of low-quality summaries.
+6
+Conclusion
+This work introduces an automatic, scalable mechanism using long-form videos and LLMs to create the LfVS-P dataset for large-scale video summarization pretraining. We also propose an autoregressive video summarization model that effectively addresses previous limitations. Additionally, we present the LfVS-T benchmark, comprising 1,200 long videos with human-annotated high-quality summaries. Our extensive comparisons with previous methods demonstrate that our work establishes a new state-of-the-art in video summarization across several benchmarks.

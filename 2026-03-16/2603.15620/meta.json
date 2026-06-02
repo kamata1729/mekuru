@@ -1,0 +1,18 @@
+{
+  "id": "2603.15620",
+  "title": "Towards Generalizable Robotic Manipulation in Dynamic Environments",
+  "subtitle_ja": "動的マニピュレーションのDOMINOベンチマーク（117K軌跡・35タスク）と光学フロー＋未来予測VLA「PUMA」でSOTA達成",
+  "subtitle_en": "DOMINO benchmark (117K trajectories, 35 tasks) + PUMA dynamics-aware VLA with optical flow & future prediction achieves SOTA on dynamic manipulation.",
+  "date": "2026-03-16",
+  "date_ja": "2026年3月16日",
+  "date_en": "Mar 16, 2026",
+  "thumbnail": "images/fig-01.jpg",
+  "tags": ["Dynamic Manipulation", "Vision-Language-Action", "Embodied AI", "Optical Flow", "Robot Benchmark", "World Model", "ロボット操作"],
+  "card_tags": [
+    {"label": "Dynamic Manipulation"},
+    {"label": "VLA"},
+    {"label": "Optical Flow", "type": "alt"},
+    {"label": "Robot Benchmark", "type": "neutral"}
+  ],
+  "search_extra": "DOMINO PUMA 117K軌跡 35タスク 光学フロー 未来予測 動的操作 VLA ロボット"
+}

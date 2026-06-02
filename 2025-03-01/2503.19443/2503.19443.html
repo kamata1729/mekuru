@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: COB-GS: Clear Object Boundaries in 3DGS Segmentation</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-light: #3b82f6;
+      --hero-from: #1e3a8a;
+      --hero-to: #1e40af;
+    }
+  </style>
+</head>
+<body>
+
+<!-- 言語切替 -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2503.19443 | cs.CV | 2025年3月</div>
+    <h1>COB-GS: Clear Object Boundaries in 3DGS Segmentation Based on Boundary-Adaptive Gaussian Splitting</h1>
+    <div class="subtitle">
+      <span class="ja-only">マスク勾配統計による境界ガウシアン分割で、3DGSセグメンテーションの境界精度とビジュアル品質を同時に向上させる</span>
+      <span class="en-only">Boundary-Adaptive Gaussian Splitting using mask gradient statistics — sharper object boundaries and better visual quality for 3DGS segmentation simultaneously</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Jiaxin Zhang, Junjun Jiang*, Youyu Chen, Kui Jiang, Xianming Liu（哈爾濱工業大学）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">3D Gaussian Splatting</span>
+      <span class="tag">3D Segmentation</span>
+      <span class="tag">Boundary-Adaptive Splitting</span>
+      <span class="tag">SAM2</span>
+      <span class="tag">Joint Optimization</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  </div>
+
+<!-- 概要 -->
+<div class="container">
+  <section class="section" id="abstract">
+    <h2>概要</h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2503.19443</span>
+      <div class="paper-info-text">
+        <h3>COB-GS: Clear Object Boundaries in 3DGS Segmentation Based on Boundary-Adaptive Gaussian Splitting</h3>
+        <p>哈爾濱工業大学 | cs.CV | CVPR 2025</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">92.1%</div>
+        <div class="stat-label">mIoU（NVOSデータセット、SOTA）</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0.46分</div>
+        <div class="stat-label">総処理時間（SAGA比 約49倍高速）</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">2.7 GB</div>
+        <div class="stat-label">最大VRAM（SAGA比 約1/3）</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">δ = 0.5</div>
+        <div class="stat-label">最適な境界閾値（ほぼ全シーンで有効）</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">3DGS初</div>
+        <div class="stat-label">意味・外観の同時最適化セグメンテーション</div>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-10.jpg" alt="COB-GS の概要：3DGSシーンから高精度に前景・背景を分離する5段階のプロセス">
+      <div class="figure-caption"><strong>図1.</strong> COB-GS による 3DGS セグメンテーションの課題と解決プロセス。（a）既存手法の不明瞭な境界 → （b）境界ガウシアンのぼかし → COB-GS の同時最適化を経て → （d）微小ガウシアンの除去 → （e）鮮明な前景・背景分離を実現。</div>
+    </div>
+
+    <p>
+      3D Gaussian Splatting（3DGS）を用いた3Dセグメンテーションでは、Gaussian primitive が物体エッジをまたいで配置されるため<strong>オブジェクト境界が不明瞭</strong>になるという根本的な問題がある。既存手法はセマンティクスと外観を別々に最適化するため、どちらかを犠牲にせざるをえなかった。
+    </p>
+    <p>
+      本論文では <strong>COB-GS</strong>（Clear Object Boundaries in 3DGS Segmentation）を提案する。マスクラベルの<strong>勾配符号一致度</strong>を指標として境界ガウシアンを自動検出・分割し、セマンティクスとテクスチャを交互最適化することで、精確な境界と高いビジュアル品質を同時に達成する。
+    </p>
+
+    <div class="callout key">
+      <strong>一言まとめ：</strong>マスク勾配の符号一致度（mask sig）で意味的に曖昧な境界ガウシアンを識別・分割し、テクスチャを交互最適化することで両者を相乗的に向上させる、3DGS初の意味・外観同時最適化セグメンテーション手法。
+    </div>
+  </section>
+</div>
+
+<!-- 問題設定 -->
+<div class="container">
+  <section class="section" id="problem">
+    <h2>問題設定</h2>
+
+    <p>
+      3DGS はリアルタイムレンダリング性能と明示的な表現の利点を持つが、セグメンテーション精度において根本的な課題を抱える。Gaussian primitive は RGB 損失のみで学習されるため、物体エッジをまたぐ大きな楕円体が形成されやすく、意味的な境界情報が欠如する。
+    </p>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <div class="problem-icon">⚠️</div>
+        <h3>境界ガウシアンの曖昧性</h3>
+        <p>Gaussian primitive が前景・背景にまたがって配置されるため境界が不明瞭。RGB 監督だけでは意味的な境界を学習できない。</p>
+      </div>
+      <div class="problem-card">
+        <div class="problem-icon">⚠️</div>
+        <h3>意味最適化によるビジュアル劣化</h3>
+        <p>マスクラベルのみを最適化するとシーンのテクスチャ品質が著しく低下する。既存手法は精度とビジュアル品質のトレードオフを解決できていない。</p>
+      </div>
+      <div class="problem-card">
+        <div class="problem-icon">⚠️</div>
+        <h3>不正確なマスクへの脆弱性</h3>
+        <p>2D基盤モデル（SAM2等）の予測マスクは異なるビューで不整合が生じる。これにより境界ガウシアンが収束せず小さなアーティファクトが残存する。</p>
+      </div>
+    </div>
+
+    <h3>既存手法との比較</h3>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>手法</th>
+            <th>アプローチ</th>
+            <th>境界精度</th>
+            <th>ビジュアル品質</th>
+            <th>処理時間</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>SAGD [16]</td>
+            <td>マスクベース</td>
+            <td>低（tiny artifacts）</td>
+            <td>低（境界ガウシアン残存）</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>SA3D-GS [5]</td>
+            <td>マスクベース</td>
+            <td>中（ぼかしあり）</td>
+            <td>低（背景劣化）</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>FlashSplat [36]</td>
+            <td>マスクベース</td>
+            <td>中（構造損失）</td>
+            <td>中（除去過剰）</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>SAGA [4]</td>
+            <td>特徴ベース</td>
+            <td>低（高次元特徴の曖昧性）</td>
+            <td>中</td>
+            <td>22.42分</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>COB-GS（提案）</strong></td>
+            <td>マスク＋同時最適化</td>
+            <td><strong>高（境界ガウシアン分割）</strong></td>
+            <td><strong>高（テクスチャ同時最適化）</strong></td>
+            <td><strong>0.46分</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- 主な貢献 -->
+<div class="container">
+  <section class="section" id="contributions">
+    <h2>主な貢献</h2>
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong>3DGS 初の意味・外観同時最適化セグメンテーション</strong><br>
+          マスクラベルの最適化（意味）と幾何・テクスチャの最適化（外観）を交互に実行し、精確な境界構造が高品質なテクスチャ学習を促進するという相乗効果を実現する。
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong>Boundary-Adaptive Gaussian Splitting（BAGS）</strong><br>
+          マスク勾配の符号一致度（mask sig）を新たな指標として導入。前向き投票不要で、逆伝播のみで意味的に曖昧な境界ガウシアンを効率的に自動検出・分割する。
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong>Boundary-Guided Texture Restoration（BGTR）</strong><br>
+          精密化された境界構造上でシーンテクスチャを再最適化し、ガウシアン分割後のビジュアル品質低下を修復。境界精度とテクスチャ品質が互いを強化し合う。
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong>SAM2 ベースの二段階マスク生成</strong><br>
+          Grounding-DINO と SAM2 を粗・細の二段階で組み合わせ、長いシーケンスのオクルージョンにも頑健な一貫したバイナリマスクをテキストプロンプトのみで自動生成する。
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<!-- 提案手法 -->
+<div class="container">
+  <section class="section" id="method">
+    <h2>提案手法</h2>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="COB-GS のパイプライン：左に二段階マスク生成、右にマスクとテクスチャの交互最適化ループ">
+      <div class="figure-caption"><strong>図2.</strong> COB-GS のパイプライン概要。左：テキストプロンプトから SAM2 を用いた二段階マスク生成。右：マスク最適化（BAGS による境界ガウシアン分割）とテクスチャ最適化（BGTR）の交互ループ。マスク勾配フロー（緑）・RGB 勾配フロー（黒）が互いを強化する。</div>
+    </div>
+
+    <h3>3D Gaussian Splatting の基礎</h3>
+    <p>
+      3DGS では各 Gaussian を $G_i = \{x_i, s_i, q_i, o_i, c_i\}$ として表現する。レンダリングはアルファ合成で行われる：
+    </p>
+    <div class="math-block">
+      $$P = \sum_{i=1}^{N} p_i \alpha_i T_i, \quad T_i = \prod_{j=1}^{i-1}(1 - \alpha_j)$$
+    </div>
+
+    <h3>マスクラベルの導入</h3>
+    <p>
+      各 Gaussian に連続マスクラベル $m_i \in (0, 1)$ を付与し、同様のアルファ合成でマスクをレンダリングする：
+    </p>
+    <div class="math-block">
+      $$M_{\text{render}} = \sum_{i=1}^{N} m_i \alpha_i T_i$$
+    </div>
+
+    <h3>Boundary-Adaptive Gaussian Splitting（BAGS）</h3>
+    <p>
+      マスク損失の Gaussian $G_i$ に対する勾配の符号は、監督信号のカテゴリ（前景/背景）を直接反映する。各ビューポイントにおける<strong>符号一致度</strong>を定義する：
+    </p>
+    <div class="math-block">
+      $$\text{mask\_sig}_{v,i} = \frac{N^+_{v,i} - N^-_{v,i}}{N^+_{v,i} + N^-_{v,i} + \epsilon}$$
+    </div>
+    <p>
+      $\text{mask\_sig}$ が 0 に近いほど、その Gaussian は前景・背景両方の矛盾した信号で監督されており、意味的に曖昧な<strong>境界ガウシアン</strong>であることを示す。全ビューの平均が閾値 $\delta$ 未満の Gaussian を分割する：
+    </p>
+    <div class="math-block">
+      $$\{G_i\}^B = \left\{G_i \;\middle|\; \frac{1}{V}\sum_{v=1}^{V} |\text{mask\_sig}_{v,i}| < \delta \right\}$$
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="テクスチャ監督のみ vs マスク監督の比較：境界ガウシアンの分割挙動">
+      <div class="figure-caption"><strong>図3.</strong> テクスチャ監督のみでは類似テクスチャによる大きなガウシアンが形成される（左）。マスク監督を加えることで、オブジェクトエッジに沿ってガウシアンが分割され（中）、境界構造が精密化されるとともにテクスチャの正確な復元が促進される（右）。</div>
+    </div>
+
+    <h3>処理フェーズの可視化</h3>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="3段階の最適化フェーズ：分割なし → 同時最適化 → 微小ガウシアン除去">
+      <div class="figure-caption"><strong>図4.</strong> 各処理フェーズの可視化。（a）ガウシアン分割なし：不明瞭な境界が残存。（b）同時最適化：大きな境界ガウシアンを削減するが微小なものが残る。（c）微小境界ガウシアンの抽出・精密化：ビジュアル品質への影響は小さいが、3Dセグメンテーション精度を向上させる。</div>
+    </div>
+
+    <h3>Boundary-Guided Texture Restoration（BGTR）</h3>
+    <p>
+      マスク最適化後、精密化された境界構造上でテクスチャを再学習する：
+    </p>
+    <div class="math-block">
+      $$L_{\text{rgb}} = (1 - \lambda) L_1 + \lambda L_{\text{D-SSIM}}$$
+    </div>
+    <p>
+      $L_{\text{mask}}$（マスク最適化）と $L_{\text{rgb}}$（テクスチャ最適化）の交互最適化により、正確な境界が高品質なテクスチャ学習を促し、高品質なテクスチャが境界精度をさらに向上させる好循環を形成する。
+    </p>
+
+    <h3>二段階マスク生成（SAM2 ベース）</h3>
+    <p>
+      テキストプロンプトのみから高品質なバイナリマスクを生成する：
+    </p>
+    <ul>
+      <li><strong>粗い段階：</strong>低信頼度の Grounding-DINO でシーケンス全体の初期マスクを生成</li>
+      <li><strong>細かい段階：</strong>マスク予測が途切れたサブシーケンスに対し、高信頼度で精度の高いボックスプロンプトを適用して最終マスクを補完</li>
+    </ul>
+  </section>
+</div>
+
+<!-- 実験結果 -->
+<div class="container">
+  <section class="section" id="experiments">
+    <h2>実験結果</h2>
+
+    <h3>定量的評価（NVOS データセット）</h3>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>カテゴリ</th>
+            <th>手法</th>
+            <th>mIoU (%)</th>
+            <th>mAcc (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td rowspan="4">NeRF ベース</td>
+            <td>NVOS [35]</td><td>70.1</td><td>92.0</td>
+          </tr>
+          <tr><td>ISRF [14]</td><td>83.8</td><td>96.4</td></tr>
+          <tr><td>SA3D [5]</td><td>90.3</td><td>98.2</td></tr>
+          <tr><td>OmniSeg3D [45]</td><td>91.7</td><td>98.4</td></tr>
+          <tr>
+            <td rowspan="5">3DGS ベース</td>
+            <td>SAGD [16]</td><td>90.4</td><td>98.2</td>
+          </tr>
+          <tr><td>SA3D-GS [5]</td><td>90.7</td><td>98.3</td></tr>
+          <tr><td>SAGA [4]</td><td>90.9</td><td>98.3</td></tr>
+          <tr><td>FlashSplat [36]</td><td>91.8</td><td>98.6</td></tr>
+          <tr class="highlight-row">
+            <td><strong>COB-GS（提案）</strong></td>
+            <td><strong>92.1</strong></td>
+            <td><strong>98.6</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>ビジュアル品質評価（CLIP-IQA）</h3>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>手法</th>
+            <th>Clear / Unclear Boundary ↑</th>
+            <th>Smooth / Noisy Boundary ↑</th>
+            <th>Complete / Mutilated Object ↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>SAGD [16]</td><td>0.621</td><td>0.631</td><td>0.788</td></tr>
+          <tr><td>SA3D-GS [5]</td><td>0.658</td><td>0.718</td><td>0.835</td></tr>
+          <tr><td>FlashSplat [36]</td><td>0.626</td><td>0.644</td><td>0.829</td></tr>
+          <tr class="highlight-row">
+            <td><strong>COB-GS（提案）</strong></td>
+            <td><strong>0.682</strong></td>
+            <td><strong>0.731</strong></td>
+            <td><strong>0.859</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>定性的評価：シングルオブジェクトセグメンテーション</h3>
+    <div class="figure">
+      <img src="images/fig-04.png" alt="シングルオブジェクト比較：Truck シーンと Lego Bulldozer シーン（GT / SA3D-GS / SAGD / FlashSplat / Ours）">
+      <div class="figure-caption"><strong>図5.</strong> シングルオブジェクトセグメンテーションの定性比較（T&T Truck シーン・MIP-360 Kitchen シーン）。SA3D-GS は境界にぼかしと背景劣化、SAGD は tiny edge artifacts、FlashSplat はサイドミラーや Lego バケット部分の過剰除去が見られる。COB-GS は明瞭な境界と高品質な背景を両立する。</div>
+    </div>
+
+    <h3>定性的評価：マルチオブジェクトセグメンテーション</h3>
+    <div class="figure">
+      <img src="images/fig-05.png" alt="マルチオブジェクト比較：LERF Figurines シーン（GT / SAGA / FlashSplat / Ours）">
+      <div class="figure-caption"><strong>図6.</strong> LERF Figurines シーンでのマルチオブジェクトセグメンテーション比較。テキストプロンプトで指定した複数オブジェクト（Green apple / Pink bags / Red toy chair / Blue elephant）を順次セグメンテーション。SAGA・FlashSplat は不明瞭な境界とぼかし背景が残るが、COB-GS は明確なオブジェクト境界と高品質背景を実現する。</div>
+    </div>
+
+    <h3>アブレーション：処理フェーズの貢献</h3>
+    <div class="figure">
+      <img src="images/fig-06.png" alt="Trex シーンでの各コンポーネントのアブレーション可視化">
+      <div class="figure-caption"><strong>図7.</strong> Trex シーンでのアブレーション可視化。Vanilla（元シーン）、M.O（マスク最適化のみ）、T.O（テクスチャ最適化のみ）、M+T（同時最適化）の比較。マスク最適化のみではテクスチャが劣化し、テクスチャのみでは境界が不明瞭なままとなる。同時最適化（M+T）が最高の品質を達成する。</div>
+    </div>
+
+    <h3>アブレーション：閾値 δ の影響</h3>
+    <div class="figure">
+      <img src="images/fig-07.png" alt="Fortress シーンでの閾値 δ のアブレーション：δ=0, 0.2, 0.5, 0.8">
+      <div class="figure-caption"><strong>図8.</strong> Fortress シーンでの閾値 $\delta$ アブレーション。$\delta$ が大きいほど境界ガウシアンが減少（GS+ 数の変化: 0→118→662→3996）し境界が鮮明になるが、追加ガウシアン数が急増する。<strong>$\delta = 0.5$</strong> がほぼ全シナリオで最適なバランスを実現。</div>
+    </div>
+
+    <div class="callout result">
+      <strong>実験結果の要点：</strong>
+      COB-GS は NVOS で mIoU 92.1%（SOTA）を達成しつつ、CLIP-IQA 全指標で最高スコアを記録。処理時間 0.46 分は SAGA（22.42 分）の約 49 倍高速で、VRAM も 2.7 GB と大幅削減。セグメンテーション精度・ビジュアル品質・処理効率のすべてで既存手法を上回る。
+    </div>
+
+    <h3>オープン語彙セグメンテーション</h3>
+    <div class="figure">
+      <img src="images/fig-08.png" alt="LERF-mask データセット：ラーメン鉢とテーブルシーンでのテキストプロンプト指定セグメンテーション">
+      <div class="figure-caption"><strong>図9.</strong> LERF-mask データセット [44] でのオープン語彙セグメンテーション。テキストプロンプト指定で複数オブジェクトを同時に精確にセグメンテーション。Gaussian Grouping と比較して境界が明瞭で背景品質が高い。</div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-09.png" alt="多様なデータセット（LLFF, MIP-360, IN2N, NeRF）での 3DGS セグメンテーション結果">
+      <div class="figure-caption"><strong>図10.</strong> Horns・Orchids・Fortress（LLFF）、Garden（MIP-360）、Bear（IN2N）、Pinecone（NeRF）など多様なシーンでの可視化。テキストプロンプトで前景を指定し、高精度な前景抽出と背景維持を示す。</div>
+    </div>
+  </section>
+</div>
+
+<!-- まとめ -->
+<div class="container">
+  <section class="section" id="summary">
+    <h2>まとめ</h2>
+
+    <div class="solution-grid">
+      <div class="solution-card">
+        <h3>勾配統計による自動境界検出</h3>
+        <p>マスク勾配の符号一致度（mask sig）を新たな指標として導入。前向き投票なしの効率的な逆伝播ベースで、意味的に曖昧な境界ガウシアンを自動検出・分割する。</p>
+      </div>
+      <div class="solution-card">
+        <h3>意味・外観の相乗的最適化</h3>
+        <p>マスク最適化とテクスチャ最適化を交互実行することで、精確な境界がテクスチャ学習を促進し、高品質テクスチャが境界精度をさらに向上させる好循環を実現。</p>
+      </div>
+      <div class="solution-card">
+        <h3>誤りマスクへの独立した頑健性</h3>
+        <p>最終段階で微小な境界ガウシアン（マスク誤りによる非収束）を個別に特定・除去。SAGD・FlashSplat が一括処理するのに対し、独立したステップで精度を追求。</p>
+      </div>
+      <div class="solution-card">
+        <h3>超高速・低メモリ動作</h3>
+        <p>全シーン特徴量学習が不要なため、SAGA 比で約 49 倍高速（0.46 分）、VRAM 1/3（2.7 GB）。単一オブジェクト追加には 1 ラウンドの迅速なマスクラベル学習のみ。</p>
+      </div>
+    </div>
+
+    <h3>今後の課題</h3>
+    <ul>
+      <li>3D シーン再構築時のフローティングアーティファクト問題（セグメンテーション後に顕在化）の解消</li>
+      <li>意味情報を活用したフローティングアーティファクトの効果的な除去手法の開発</li>
+      <li>動的シーン（4D Gaussian Splatting）への拡張</li>
+      <li>より少ないビュー数での頑健なセグメンテーション</li>
+    </ul>
+
+    <div class="callout key">
+      <strong>論文：</strong> <a href="https://arxiv.org/abs/2503.19443" target="_blank">arXiv:2503.19443</a>　／
+      <strong class="ja-only">著者：</strong><strong class="en-only">Authors:</strong>
+      Jiaxin Zhang, Junjun Jiang*, Youyu Chen, Kui Jiang, Xianming Liu (Harbin Institute of Technology)
+    </div>
+
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

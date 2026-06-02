@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: OmniGS: Fast Radiance Field Reconstruction using Omnidirectional Gaussian Splatting</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2404.03202 | cs.CV | 2024-04-04</div>
+    <h1>OmniGS: Fast Radiance Field Reconstruction using Omnidirectional Gaussian Splatting</h1>
+    <div class="subtitle">
+      <span class="ja-only">360度カメラ画像を直接3D Gaussian Splattingで処理し、25分で高品質な全方位シーン再構築とリアルタイムレンダリングを実現</span>
+      <span class="en-only">Omnidirectional Gaussian Splatting that directly processes 360-degree images for high-quality scene reconstruction in 25 minutes with real-time rendering</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Longwei Li, Huajian Huang, Sai-Kit Yeung, Hui Cheng (Sun Yat-sen Univ. / HKUST)</span>
+    </div>
+    <div class="tags">
+      <span class="tag">3D Gaussian Splatting</span>
+      <span class="tag">360-degree Imaging</span>
+      <span class="tag">Novel View Synthesis</span>
+      <span class="tag">Radiance Field</span>
+      <span class="tag">Real-time Rendering</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2404.03202</span>
+      <div class="paper-info-text">
+        <h3>OmniGS: Fast Radiance Field Reconstruction using Omnidirectional Gaussian Splatting</h3>
+        <p>Sun Yat-sen University / HKUST | cs.CV | 2024</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">121 FPS</div>
+        <div class="stat-label"><span class="ja-only">360Roam レンダリング速度</span><span class="en-only">360Roam Render Speed</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">25 min</div>
+        <div class="stat-label"><span class="ja-only">学習時間（EgoNeRF）</span><span class="en-only">Training Time (EgoNeRF)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">+5.1 dB</div>
+        <div class="stat-label"><span class="ja-only">PSNR 向上（室内）</span><span class="en-only">PSNR Gain (Indoor)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">57x</div>
+        <div class="stat-label"><span class="ja-only">FPS 向上（EgoNeRF 比）</span><span class="en-only">FPS vs EgoNeRF (Indoor)</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>3D Gaussian Splatting（3DGS）はNeRFの速度問題を解決した一方で、歪みのない透視投影画像にしか対応していない。VRや自律ロボットで多用される360度カメラ（全方位カメラ）画像を直接扱えない点が実用上の制約となっていた。</p>
+      <p>OmniGS はこの制約を取り除くため、球面カメラモデルの微分を理論的に導出し、3D Gaussians を正距円筒図法（equirectangular）のスクリーン空間に直接スプラットする GPU 加速ラスタライザを新たに実装した。キューブマップへの変換や接平面近似を必要とせず、全方位放射輝度場を微分可能に最適化できる。</p>
+      <p>360Roam（室内ローミング）と EgoNeRF（自己中心シーン）のデータセットで評価し、360Roam では PSNR 25.46、SSIM 0.806、LPIPS 0.141、121 FPS を達成。EgoNeRF 室内シーンでは SOTA の EgoNeRF と比べて PSNR +5.10 dB、FPS 57.5 倍という結果を得た。</p>
+    </div>
+    <div class="en-only">
+      <p>3D Gaussian Splatting (3DGS) solved NeRF's speed bottleneck but only supports undistorted perspective images. This limits its use with omnidirectional cameras commonly used in VR and robotics.</p>
+      <p>OmniGS derives the spherical camera model derivatives theoretically and implements a new GPU-accelerated omnidirectional rasterizer that directly splats 3D Gaussians onto equirectangular screen space — no cube-map rectification or tangent-plane approximation required.</p>
+      <p>On 360Roam, it achieves PSNR 25.46, SSIM 0.806, LPIPS 0.141 at 121 FPS. On EgoNeRF indoor scenes, it outperforms state-of-the-art EgoNeRF by +5.10 dB PSNR and 57.5× FPS, training in just 25 minutes.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">球面カメラモデルの微分を理論的に導出し、360度画像を直接3D GS最適化に使えるラスタライザを実装。25分の学習で SOTA の EgoNeRF を PSNR +5.1 dB、FPS 57倍以上で上回る。</span>
+      <span class="en-only">Theoretical derivation of spherical camera model enables a direct omnidirectional rasterizer. Achieves +5.1 dB PSNR and 57× FPS over state-of-the-art EgoNeRF, training in just 25 minutes.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only">
+      <p>360度カメラはロボット、VR、自律走行など多くの分野で使われるが、これを NeRF や 3DGS で活用するには課題がある。</p>
+    </div>
+    <div class="en-only">
+      <p>Omnidirectional cameras are widely used in robotics, VR, and autonomous driving, but integrating them with NeRF or 3DGS presents specific challenges.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">NeRF の速度問題</span><span class="en-only">NeRF Speed Bottleneck</span></h4>
+        <p><span class="ja-only">360Roam や PanoGRF など既存の全方位 NeRF 手法は、レイサンプリングに数百万回の MLP 推論が必要で、学習に数時間かかる。360Roam でも 30 FPS 未満。</span><span class="en-only">Existing omnidirectional NeRF methods like 360Roam require millions of MLP ray samples, taking hours to train and achieving under 30 FPS.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">3DGS の透視投影限定</span><span class="en-only">3DGS Limited to Perspective Cameras</span></h4>
+        <p><span class="ja-only">3DGS の EWA スプラッティングは透視投影カメラを前提としており、全方位カメラの正距円筒図法には直接適用できない。</span><span class="en-only">3DGS's EWA splatting assumes perspective projection and cannot be directly applied to equirectangular omnidirectional images.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">既存の全方位 GS の限界</span><span class="en-only">Limitations of Prior Omnidirectional GS</span></h4>
+        <p><span class="ja-only">並行研究の 360-GS は接平面近似による2段階射影を使い FPS 60 にとどまる。また室内レイアウト推定ネットワークに依存するため屋外や複数部屋のシーンに汎化できない。</span><span class="en-only">Concurrent 360-GS uses tangent-plane approximation with two-stage projection, achieving only 60 FPS. Its reliance on single-room layout networks limits generalization to multi-room or outdoor scenes.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">球面モデルの微分非自明性</span><span class="en-only">Non-trivial Spherical Derivatives</span></h4>
+        <p><span class="ja-only">正距円筒投影（緯度・経度座標）のヤコビアンはアークタンジェントやアークサインを含む非線形関数であり、透視投影と異なり導出が非自明。これをGPUカーネルで実装する必要がある。</span><span class="en-only">The Jacobian of equirectangular projection involves arctangent and arcsin, making backpropagation non-trivial compared to perspective projection, requiring custom CUDA kernel implementation.</span></p>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="OmniGS の概要">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 1</strong> — OmniGS のシステム概要。較正済み単眼360度画像と疎な SfM 点群を入力とし、リアルタイム全方位新規視点合成を実現する3D Gaussian 表現を高速に復元する。</span>
+        <span class="en-only"><strong>Fig. 1</strong> — OmniGS system overview. Takes calibrated monocular 360-degree images and sparse SfM point clouds as input to quickly recover 3D Gaussians for real-time omnidirectional novel view synthesis.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contribution">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">全方位 Gaussian Splatting の理論的導出</span><span class="en-only">Theoretical Analysis of Omnidirectional GS</span></strong>
+          <p><span class="ja-only">球面カメラモデルにおける3D Gaussian Splatting の微分（ヤコビアン）を理論的に導出。正距円筒スクリーン空間への直接スプラッティングを可能にする。</span><span class="en-only">Full theoretical derivation of 3D Gaussian Splatting derivatives for the spherical camera model, enabling direct splatting onto equirectangular screen space.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">GPU加速全方位ラスタライザの実装</span><span class="en-only">GPU-accelerated Omnidirectional Rasterizer</span></strong>
+          <p><span class="ja-only">カスタム CUDA カーネルで実装した新しい全方位ラスタライザにより、キューブマップ変換や接平面近似なしに微分可能な全方位放射輝度場の最適化を実現。LibTorch（PyTorchのC++版）上に構築。</span><span class="en-only">Custom CUDA kernel-based rasterizer enables differentiable omnidirectional radiance field optimization without cube-map rectification or tangent-plane approximation. Built on LibTorch.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">シーン仮定なしの汎用システム</span><span class="en-only">Scene-agnostic System</span></strong>
+          <p><span class="ja-only">深いネットワークや室内レイアウト仮定に依存せず、360Roam（大規模屋内ローミング）と EgoNeRF（自己中心シーン）の両方で SOTA を達成。</span><span class="en-only">Without relying on deep networks or indoor layout priors, achieves state-of-the-art on both 360Roam (large-scale indoor roaming) and EgoNeRF (egocentric scenes).</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="ja-only">
+      <p><strong>球面カメラモデル</strong> — 3Dカメラ空間の点 $\mathbf{t} = [t_x, t_y, t_z]^\text{T}$ を正距円筒スクリーン座標 $[s_x, s_y]$ に射影するため、緯度・経度を介した2段の変換を使う：</p>
+      <div class="math-block">$$\begin{bmatrix}lon\\lat\end{bmatrix} = \begin{bmatrix}\mathrm{arctan2}(t_x/t_z)\\\arcsin(t_y/t_r)\end{bmatrix}, \quad \begin{bmatrix}s_x\\s_y\end{bmatrix} = \begin{bmatrix}lon/\pi\\ 2\,lat/\pi\end{bmatrix}$$</div>
+      <p>ここで $t_r = \sqrt{t_x^2 + t_y^2 + t_z^2}$ は球の中心から3D Gaussianまでの距離。</p>
+      <p><strong>ヤコビアンの導出</strong> — 微分可能な最適化のため、上記射影関数の $t_x, t_y, t_z$ に関するヤコビアンを解析的に導出し、GPU カーネルに組み込む。透視投影では $\partial p / \partial t$ が単純な式で表せたが、全方位では逆三角関数の微分が入るため扱いが複雑になる。</p>
+      <p><strong>最適化フロー</strong> — 3DGS と同様に、入力の360度画像とレンダリング結果の間の $L_1$ + SSIM 損失を最小化することで3D Gaussianパラメータ（位置・色・回転・スケール・不透明度）を最適化。SfM の疎な点群を初期値とする。</p>
+    </div>
+    <div class="en-only">
+      <p><strong>Spherical camera model</strong> — 3D camera-space point $\mathbf{t} = [t_x, t_y, t_z]^\text{T}$ is projected to equirectangular screen coordinate $[s_x, s_y]$ via latitude/longitude:</p>
+      <div class="math-block">$$\begin{bmatrix}lon\\lat\end{bmatrix} = \begin{bmatrix}\mathrm{arctan2}(t_x/t_z)\\\arcsin(t_y/t_r)\end{bmatrix}, \quad \begin{bmatrix}s_x\\s_y\end{bmatrix} = \begin{bmatrix}lon/\pi\\ 2\,lat/\pi\end{bmatrix}$$</div>
+      <p>where $t_r = \sqrt{t_x^2 + t_y^2 + t_z^2}$ is the distance from the sphere center to the 3D Gaussian.</p>
+      <p><strong>Jacobian derivation</strong> — The Jacobian of this projection w.r.t. $t_x, t_y, t_z$ is analytically derived and embedded in the GPU kernel. Unlike perspective projection, the inverse trigonometric functions introduce non-trivial partial derivatives.</p>
+      <p><strong>Optimization</strong> — 3D Gaussian parameters are optimized by minimizing $L_1$ + SSIM loss between rendered and input omnidirectional images, initialized from sparse SfM point clouds.</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="OmniGS 最適化フロー">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 3</strong> — OmniGS の最適化フロー。全方位レンダリング画像と入力正解画像の損失を最小化することで3D Gaussian 表現を最適化する。</span>
+        <span class="en-only"><strong>Fig. 3</strong> — OmniGS optimization flow: minimizes loss between rendered omnidirectional images and ground-truth input images to optimize the 3D Gaussian representation.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="座標系の説明">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 2</strong> — OmniGS で使用する座標系。SLAM 慣例のカメラ空間から緯度・経度座標、均一スクリーン空間座標へと変換される様子を示す。</span>
+        <span class="en-only"><strong>Fig. 2</strong> — Coordinate systems used in OmniGS: from SLAM-convention camera space to latitude-longitude and uniform screen-space coordinates.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <div class="ja-only">
+      <p><strong>360Roam データセット（Table 1）</strong> — 360度カメラを搭載した移動ロボットで撮影した10室内シーン。OmniGS は SOTA の 360Roam（2048 MLP 使用、数時間の学習）を PSNR 25.46（vs. 25.06）で上回り、SSIM 0.806（vs. 0.760）、LPIPS 0.141（vs. 0.202）と品質も改善。レンダリング FPS は 121 と少なくともベースライン比 4 倍以上。</p>
+      <p><strong>EgoNeRF データセット（Table 2）</strong> — 11 OmniBlender シミュレーションシーンと11 Ricoh360 実世界シーンで評価。室内シーンで EgoNeRF に対し PSNR +5.10 dB、FPS 57.5 倍、LPIPS −0.176 を達成。屋外・実世界シーンでも同様に優位。25分の学習に対し、EgoNeRF は 30分（10k反復）、Mip-NeRF 360 は 2時間以上を要する。</p>
+    </div>
+    <div class="en-only">
+      <p><strong>360Roam dataset (Table 1)</strong> — 10 indoor scenes from a mobile robot with omnidirectional camera. OmniGS achieves PSNR 25.46 (vs. 25.06 for 360Roam), SSIM 0.806 (vs. 0.760), LPIPS 0.141 (vs. 0.202), at 121 FPS — at least 4× faster than any baseline. Training takes under 25 minutes vs. hours for NeRF-based methods.</p>
+      <p><strong>EgoNeRF dataset (Table 2)</strong> — 11 OmniBlender + 11 Ricoh360 scenes. Outperforms state-of-the-art EgoNeRF on indoor scenes by PSNR +5.10 dB, FPS 57.5×, LPIPS −0.176. OmniGS trains in 25 minutes vs. 30+ minutes (EgoNeRF) or 2+ hours (Mip-NeRF 360).</p>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-07.png" alt="360Roam データセットの定性的比較">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 4</strong> — 360Roam データセットでの新規視点合成の定性的比較。OmniGS は細かい構造をより明確に再構築し、カフェシーンで見られるような穴やぼやけが生じない。</span>
+        <span class="en-only"><strong>Fig. 4</strong> — Qualitative comparison on 360Roam. OmniGS reconstructs finer detail structures and is free from holes or blurs seen in baseline results.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-08.png" alt="EgoNeRF データセットの定性的比較">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 5</strong> — 自己中心シーンでの全方位新規視点合成の定性的比較。OmniGS はより鮮明かつ正確に詳細を再構築し、学習時間は25分。</span>
+        <span class="en-only"><strong>Fig. 5</strong> — Qualitative comparisons in egocentric scenes. OmniGS reconstructs details more sharply and precisely with only 25 minutes of training.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-09.png" alt="透視レンダリングとの比較">
+      <div class="figure-caption">
+        <span class="ja-only"><strong>Fig. 6</strong> — 透視レンダリングの定性的評価例。透視 3DGS は視野角の制限で細部損失とアーティファクトが生じるのに対し、OmniGS は全方位から正確な新規視点を生成し、クロップした透視画像も高品質。</span>
+        <span class="en-only"><strong>Fig. 6</strong> — Perspective rendering comparison. Perspective 3DGS suffers detail loss and artifacts from limited FoV utilization; OmniGS renders correct omnidirectional views that yield better perspective crops.</span>
+      </div>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 成果まとめ</span><span class="en-only">✅ Results Summary</span></div>
+      <span class="ja-only">360Roam と EgoNeRF の両データセットで SOTA を達成。EgoNeRF 室内シーンでは PSNR +5.1 dB・57倍高速レンダリング・25分学習を実現。シーン仮定なしで屋内外・ローミング・自己中心の多様なシナリオに対応。コードは <a href="https://github.com/liquorleaf/OmniGS" target="_blank">github.com/liquorleaf/OmniGS</a> で公開予定。</span>
+      <span class="en-only">State-of-the-art on both 360Roam and EgoNeRF datasets. On EgoNeRF indoor scenes: +5.1 dB PSNR, 57× faster rendering, 25-minute training. Works across diverse scenarios (indoor/outdoor, roaming, egocentric) without scene-specific assumptions. Code at <a href="https://github.com/liquorleaf/OmniGS" target="_blank">github.com/liquorleaf/OmniGS</a>.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="summary">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Summary</span></h2>
+
+    <div class="ja-only">
+      <p>OmniGS は、3D Gaussian Splatting を360度カメラに拡張するための理論的基盤（球面カメラモデルのヤコビアン導出）を提示し、それを GPU カーネルに実装することで、既存の全方位 NeRF・GS 手法を品質・速度の両面で上回るシステムを実現した。</p>
+      <p>深いネットワークや特定シーン構造への依存を排除したシンプルな設計は、ロボティクス、VR、ドローン測量など360度カメラを使う幅広い実応用への移植性が高い。</p>
+    </div>
+    <div class="en-only">
+      <p>OmniGS establishes the theoretical foundation for extending 3DGS to omnidirectional cameras — deriving the spherical camera model Jacobian and implementing it as a GPU kernel — surpassing all omnidirectional NeRF and GS baselines in both quality and speed.</p>
+      <p>Its design, free from deep networks and scene-specific assumptions, transfers naturally to robotics, VR, drone surveying, and other applications using 360-degree cameras.</p>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

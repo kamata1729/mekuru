@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論文解説: WorldCam: Interactive Autoregressive 3D Gaming Worlds with Camera Pose as a Unifying Geometric Representation</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ]
+    });"></script>
+</head>
+<body>
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">arXiv:2603.16871 | Computer Vision | 2026-03-17</div>
+    <h1>WorldCam: Interactive Autoregressive 3D Gaming Worlds with Camera Pose as a Unifying Geometric Representation</h1>
+    <div class="subtitle">
+      <span class="ja-only">カメラ姿勢を統一的幾何表現として用い、精密なアクション制御・長時間生成・3D一貫性を同時に実現したインタラクティブゲームワールドモデル</span>
+      <span class="en-only">An interactive gaming world model that unifies precise action control, long-horizon generation, and 3D consistency through camera pose as a shared geometric anchor</span>
+    </div>
+    <div class="hero-meta">
+      <span>👤 Jisu Nam, Yicong Hong, Chun-Hao Paul Huang, Feng Liu, Seungryong Kim, Yang Zhou ほか（KAIST・Adobe Research・MAUM AI）</span>
+    </div>
+    <div class="tags">
+      <span class="tag">Video Generation</span>
+      <span class="tag">World Model</span>
+      <span class="tag">Camera Control</span>
+      <span class="tag">Lie Algebra</span>
+      <span class="tag">3D Consistency</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <section class="section" id="abstract">
+    <h2><span class="ja-only">概要</span><span class="en-only">Abstract</span></h2>
+
+    <div class="paper-info">
+      <span class="arxiv-badge">arXiv<br>2603.16871</span>
+      <div class="paper-info-text">
+        <h3>WorldCam: Interactive Autoregressive 3D Gaming Worlds with Camera Pose as a Unifying Geometric Representation</h3>
+        <p>KAIST / Adobe Research / MAUM AI | Computer Vision | 2026</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num">0.086</div>
+        <div class="stat-label"><span class="ja-only">RPE_camera（SOTA）</span><span class="en-only">RPE_camera (SOTA)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0.844</div>
+        <div class="stat-label"><span class="ja-only">VBench平均スコア</span><span class="en-only">VBench Avg. Score</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0.888</div>
+        <div class="stat-label"><span class="ja-only">DINO類似度（3D一貫性）</span><span class="en-only">DINO Similarity (3D)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">50h</div>
+        <div class="stat-label"><span class="ja-only">WorldCam-50hデータセット</span><span class="en-only">WorldCam-50h Dataset</span></div>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>ビデオ拡散トランスフォーマー（DiT）の進歩により、インタラクティブなゲームワールドモデルの研究が急速に進んでいる。しかし、既存手法はユーザーアクションを抽象的な条件信号として扱うため、精密なアクション制御と長時間の3D一貫性に課題を抱えていた。</p>
+      <p>本研究では<strong>WorldCam</strong>を提案する。WorldCamは、カメラ姿勢をアクション制御と3D一貫性の両方を統一的に担う幾何学的表現として確立する。まず、物理ベースの連続アクション空間を定義し、ユーザー入力をLie代数で表現することで精密な6自由度（6-DoF）カメラ姿勢を導出する。次に、グローバルカメラ姿勢を空間インデックスとして用いて過去の観測を検索し、長時間ナビゲーション中の幾何学的に一貫した場所の再訪を実現する。さらに、3,000分（約50時間）の本物の人間のゲームプレイからなる大規模データセット WorldCam-50h も公開する。大規模な実験により、本手法がアクション制御性、長時間視覚品質、3D空間一貫性のすべてにおいて最先端を大幅に凌駕することを示す。</p>
+    </div>
+    <div class="en-only">
+      <p>Recent advances in video diffusion transformers (DiTs) have enabled interactive gaming world models, but existing approaches struggle with precise action control and long-horizon 3D consistency because they treat user actions as abstract conditioning signals.</p>
+      <p>We introduce <strong>WorldCam</strong>, which establishes camera pose as a unifying geometric representation to jointly ground immediate action control and long-term 3D consistency. First, we define a physics-based continuous action space and represent user inputs in the Lie algebra to derive precise 6-DoF camera poses. Second, global camera poses serve as spatial indices to retrieve relevant past observations, enabling geometrically consistent revisiting during long-horizon navigation. We also release WorldCam-50h, a 3,000-minute dataset of authentic human gameplay. Extensive experiments show substantial improvements over state-of-the-art methods in action controllability, visual quality, and 3D spatial consistency.</p>
+    </div>
+
+    <div class="callout key">
+      <div class="callout-title"><span class="ja-only">📌 ポイント</span><span class="en-only">📌 Key Point</span></div>
+      <span class="ja-only">カメラ姿勢という単一の幾何表現で「アクション→カメラ動作」と「長距離3D一貫性」を同時に解決。Lie代数により従来の線形近似では捉えられなかったスクリュー運動などの複雑な動作も正確にモデル化。</span>
+      <span class="en-only">By grounding both action control and 3D geometry in a shared camera space, WorldCam achieves precise action alignment and long-horizon 3D consistency simultaneously—something no prior work could do.</span>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="problem">
+    <h2><span class="ja-only">問題設定</span><span class="en-only">Problem Setting</span></h2>
+
+    <div class="ja-only"><p>インタラクティブゲームワールドモデルには3つの根本的な課題が存在する。これらはすべて、既存手法がアクションの幾何学的意味を無視していることに起因する。</p></div>
+    <div class="en-only"><p>Interactive gaming world models face three fundamental challenges, all rooted in existing methods ignoring the geometric meaning of user actions.</p></div>
+
+    <div class="problem-grid">
+      <div class="problem-card">
+        <h4><span class="ja-only">不正確なアクション制御</span><span class="en-only">Imprecise Action Control</span></h4>
+        <p><span class="ja-only">既存手法はキーボード・マウス入力を抽象的な条件信号として直接モデルに注入する。幾何学的制約がないため、キーボードとマウスが同時入力された場合のスクリュー運動などを正確に表現できない。</span><span class="en-only">Existing methods inject raw keyboard/mouse inputs directly as abstract signals. Without geometric constraints, complex motions like screw motion from coupled keyboard–mouse inputs cannot be accurately represented.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">長時間3D非一貫性</span><span class="en-only">Long-Horizon 3D Inconsistency</span></h4>
+        <p><span class="ja-only">既存モデルはデノイジングウィンドウを超えた場所を再訪した際に、過去の視点との幾何学的整合性を保てない。カメラ軌跡の空間的な累積記録がないため、同じ場所が異なる見え方になってしまう。</span><span class="en-only">When revisiting locations beyond the denoising window, prior models cannot maintain geometric consistency with past viewpoints—lacking a spatial accumulation of the camera trajectory.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">高品質データの不足</span><span class="en-only">Lack of High-Quality Data</span></h4>
+        <p><span class="ja-only">従来研究はMinecraftのような単純な幾何を持つデータセットか、再現性のないクローズドライセンスデータセットに依存していた。多様な3D環境と本物の人間の動作を含む大規模オープンデータが存在しない。</span><span class="en-only">Prior works rely on Minecraft (limited geometry) or closed-licensed datasets (no reproducibility). Large-scale open data with diverse 3D environments and authentic human motion did not exist.</span></p>
+      </div>
+      <div class="problem-card">
+        <h4><span class="ja-only">エラーの蓄積</span><span class="en-only">Error Accumulation</span></h4>
+        <p><span class="ja-only">自己回帰的な長時間生成では、フレームごとの小さな誤差が蓄積し、視覚品質の劣化（飽和・UI崩れ）を引き起こす。既存の段階的ノイズスケジューリングだけでは不十分だった。</span><span class="en-only">In long-horizon autoregressive generation, small per-frame errors accumulate into visual degradation (saturation, distorted UI). Progressive noise scheduling alone was insufficient.</span></p>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-01.png" alt="WorldCam Teaser">
+      <div class="figure-caption">
+        <span class="ja-only">図1：WorldCamのティーザー。複雑なキーボード・マウス入力への精密なアクション制御（上段）、長時間インタラクション（中段）、複数視点にわたる一貫した3D幾何（下段）を示す。</span>
+        <span class="en-only">Fig.1: WorldCam teaser. Precise action control under challenging inputs (top), long-horizon interactions (middle), consistent 3D geometry across viewpoints (bottom).</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="contributions">
+    <h2><span class="ja-only">主な貢献</span><span class="en-only">Contributions</span></h2>
+
+    <ul class="contrib-list">
+      <li>
+        <div class="contrib-num">1</div>
+        <div>
+          <strong><span class="ja-only">カメラ姿勢を統一的幾何表現として確立</span><span class="en-only">Camera Pose as Unifying Geometric Representation</span></strong>
+          <p><span class="ja-only">アクション制御と長時間3D一貫性の両方を、カメラ姿勢という単一の幾何学的表現で統一的に解決するフレームワークを初めて提案した。</span><span class="en-only">First framework to unify both action control and long-horizon 3D consistency under a single geometric representation — camera pose.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">2</div>
+        <div>
+          <strong><span class="ja-only">Lie代数によるアクション→カメラマッピング</span><span class="en-only">Lie Algebra-Based Action-to-Camera Mapping</span></strong>
+          <p><span class="ja-only">ユーザーアクションをLie代数 $\mathfrak{se}(3)$ 上のツイストベクトルとして表現し、行列指数写像で6-DoF相対姿勢を厳密に導出。線形近似では捉えられないスクリュー運動も正確にモデル化できる。</span><span class="en-only">User actions are represented as twist vectors in $\mathfrak{se}(3)$ and mapped to 6-DoF relative poses via the matrix exponential, accurately capturing screw motions missed by linear approximations.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">3</div>
+        <div>
+          <strong><span class="ja-only">姿勢アンカー長期メモリ検索</span><span class="en-only">Pose-Anchored Long-Term Memory Retrieval</span></strong>
+          <p><span class="ja-only">グローバルカメラ姿勢を空間インデックスとして用い、カメラ位置と向きの両方で階層的に過去のラテントを検索。デノイジングウィンドウを越えた場所の再訪でも3D一貫性を維持する。</span><span class="en-only">Global camera poses index a long-term memory pool, retrieving past latents hierarchically by camera position and orientation to maintain 3D consistency beyond the denoising window.</span></p>
+        </div>
+      </li>
+      <li>
+        <div class="contrib-num">4</div>
+        <div>
+          <strong><span class="ja-only">WorldCam-50hデータセットの公開</span><span class="en-only">WorldCam-50h Dataset Release</span></strong>
+          <p><span class="ja-only">3種類のゲーム（Counter-Strike・Xonotic・Unvanquished）から収集した3,000分（約50時間）の本物の人間のゲームプレイ映像。カメラ軌跡とテキストキャプションを付与し、オープンライセンス部分を公開予定。</span><span class="en-only">3,000 minutes of authentic human gameplay from three games, annotated with camera trajectories and text captions; open-licensed portions will be publicly released.</span></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="method">
+    <h2><span class="ja-only">提案手法</span><span class="en-only">Method</span></h2>
+
+    <div class="figure">
+      <img src="images/fig-02.png" alt="WorldCam Overall Architecture">
+      <div class="figure-caption">
+        <span class="ja-only">図2：WorldCamの全体アーキテクチャ。ユーザーアクションをLie代数のカメラ姿勢に変換し、プログレッシブ自己回帰ビデオトランスフォーマーに条件として与える。長期メモリプールと短期メモリが3D一貫性と長時間安定性をそれぞれ担う。</span>
+        <span class="en-only">Fig.2: WorldCam overall architecture. User actions are converted to camera poses in Lie algebra and condition a progressive autoregressive video transformer. Long-term memory enforces 3D consistency; short-term memory stabilizes long-horizon generation.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">3.1 ベースライン：Video Diffusion Transformer</span><span class="en-only">3.1 Baseline: Video Diffusion Transformer</span></h3>
+    <div class="ja-only"><p>WorldCamはWan-2.1-T2V（1.3Bパラメータ）を映像DiTバックボーンとして構築する。空間解像度は480×832、VAEによる時間圧縮率 $r$ でラテント列 $\mathbf{z}_0 \in \mathbb{R}^{f \times h \times w \times c}$ を扱う。フローマッチング目的関数で速度場を学習する：</p></div>
+    <div class="en-only"><p>WorldCam is built on Wan-2.1-1.3B-T2V as the video DiT backbone, with spatial resolution 480×832. The model learns a velocity field via flow matching:</p></div>
+    <div class="math-block">$$\boldsymbol{L}_{\text{FM}}=\mathbb{E}_{\mathbf{z}_{0},c_{\text{text}},t}\Bigl[\bigl\|{v}_{\theta}(\mathbf{z}_{t},c_{\text{text}},t)-\frac{\mathbf{z}_{0}-\mathbf{z}_{t}}{1-t}\bigr\|_{2}^{2}\Bigr]$$</div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 アクション→カメラマッピング（Lie代数）</span><span class="en-only">🔧 Action-to-Camera Mapping (Lie Algebra)</span></div>
+      <span class="ja-only">フレーム $i$ のユーザーアクションを6次元ツイストベクトル $A_i = [\mathbf{v}_i; \boldsymbol{\omega}_i] \in \mathbb{R}^6$ として表現。行列指数写像で相対カメラ姿勢を導出する：<br>$\Delta P_i = \exp(\hat{A}_i) \in SE(3)$<br>これにより、並進と回転が密結合したスクリュー運動も幾何学的に正確にモデル化できる。線形近似（GameCraft等）と比べてRPE_cameraが16.3%改善。</span>
+      <span class="en-only">Each user action is a twist vector $A_i = [\mathbf{v}_i; \boldsymbol{\omega}_i] \in \mathbb{R}^6$. The relative camera pose is derived via the matrix exponential: $\Delta P_i = \exp(\hat{A}_i) \in SE(3)$. This geometrically accurate formulation captures screw motions missed by linear approximations, improving RPE_camera by 16.3% over GameCraft.</span>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 カメラ条件付きビデオ生成</span><span class="en-only">🔧 Camera-Controlled Video Generation</span></div>
+      <span class="ja-only">相対カメラ姿勢列をグローバル姿勢に累積し、Plücker埋め込み $\hat{P} \in \mathbb{R}^{F \times 6}$ に変換。軽量なMLPベースのカメラ埋め込みモジュール $c_\phi$ でエンコードし、各self-attention層後にDiT特徴へ加算：$\mathbf{d} \leftarrow \mathbf{d} + c_\phi(\hat{\mathbf{p}})$</span>
+      <span class="en-only">Relative poses are accumulated into global poses and converted to Plücker embeddings $\hat{P} \in \mathbb{R}^{F \times 6}$. A lightweight MLP camera embedder $c_\phi$ adds camera embeddings to DiT features after each self-attention layer: $\mathbf{d} \leftarrow \mathbf{d} + c_\phi(\hat{\mathbf{p}})$</span>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 姿勢アンカー長期メモリ</span><span class="en-only">🔧 Pose-Anchored Long-Term Memory</span></div>
+      <span class="ja-only">生成済みラテントと対応するグローバルカメラ姿勢をメモリプール $\mathcal{M}$ に蓄積。現在の位置に近い上位K件を取得後（位置距離で選択）、さらにそのうち向きが最も一致するL件を選択（回転行列のトレースで選択）。取得したラテントを現在の入力ラテント列に連結し、カメラ姿勢埋め込みで幾何的対応を確立する。</span>
+      <span class="en-only">Generated latents and their global poses are stored in a memory pool $\mathcal{M}$. Top-K candidates by position proximity are retrieved, then top-L by rotational alignment (trace of relative rotation). Retrieved latents are concatenated with the current sequence, and their realigned camera embeddings establish geometric correspondences.</span>
+    </div>
+
+    <div class="callout method">
+      <div class="callout-title"><span class="ja-only">🔧 プログレッシブ自己回帰推論</span><span class="en-only">🔧 Progressive Autoregressive Inference</span></div>
+      <span class="ja-only">ウィンドウ内の各フレームに単調増加ノイズレベルを割り当てることで、低ノイズのアンカーフレームと高ノイズの将来フレームを共存させる。さらに<strong>アテンションシンク</strong>として初期フレームをアテンションアンカーとして保持し、フレーム品質・シーンスタイル・UI一貫性を維持する。短期メモリは生成済みラテント数と同数を保持。</span>
+      <span class="en-only">Monotonically increasing noise levels are assigned within each denoising window. An <strong>attention sink</strong> retains initial global frames as anchors to preserve frame fidelity and scene style. Short-term memory size equals the number of generated latents for stability.</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-07.png" alt="Linear vs Lie algebra action-to-camera mapping">
+      <div class="figure-caption">
+        <span class="ja-only">図7：線形近似とLie代数に基づくアクション→カメラマッピングの比較。Lie代数による定式化がより正確なカメラ軌跡を生成することを示す。</span>
+        <span class="en-only">Fig.7: Comparison of linear and Lie algebra-based action-to-camera mappings. The Lie algebra formulation produces geometrically more accurate camera trajectories.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">3.4 WorldCam-50hデータセット</span><span class="en-only">3.4 WorldCam-50h Dataset</span></h3>
+
+    <div class="figure">
+      <img src="images/fig-03.png" alt="WorldCam-50h Dataset samples and statistics">
+      <div class="figure-caption">
+        <span class="ja-only">図3：データセットのサンプルと統計。(a) カメラ軌跡とキャプション付きのゲームプレイフレーム例。(b) 動画長分布。(c) 線速度分布。(d) 角速度分布。</span>
+        <span class="en-only">Fig.3: Dataset samples and statistics. (a) Gameplay frames with camera trajectories and captions. (b) Video duration distribution. (c) Linear velocity distribution. (d) Angular velocity distribution.</span>
+      </div>
+    </div>
+
+    <div class="ja-only">
+      <p>WorldCam-50hは3種類のゲームから収集した3,000分（約50時間）の本物の人間のゲームプレイ映像からなる大規模データセットである：</p>
+      <ul>
+        <li><strong>Counter-Strike</strong>（クローズドライセンス）</li>
+        <li><strong>Xonotic</strong>（オープンライセンス）</li>
+        <li><strong>Unvanquished</strong>（オープンライセンス）</li>
+      </ul>
+      <p>各ゲームから100本以上の動画（平均8分）を収録。多様な行動（ナビゲーション・複合キーボード・マウス入力・急速カメラ回転・場所の再訪）を記録。Qwen2.5-VL-7Bによるテキストキャプションと、ViPEによるカメラ姿勢注釈が付与されている。</p>
+    </div>
+    <div class="en-only">
+      <p>WorldCam-50h comprises 3,000 minutes of authentic human gameplay from three games: Counter-Strike (closed-license), Xonotic and Unvanquished (open-license). Over 100 videos per game (avg. 8 min each) capture diverse behaviors including navigation, combined keyboard–mouse inputs, rapid camera movements, and revisiting. Annotated with Qwen2.5-VL-7B captions and ViPE camera poses.</p>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="experiments">
+    <h2><span class="ja-only">実験結果</span><span class="en-only">Experiments</span></h2>
+
+    <h3><span class="ja-only">定量的比較</span><span class="en-only">Quantitative Comparison</span></h3>
+
+    <div class="ja-only">
+      <p>200フレームの長時間生成シーケンスで評価。比較手法：Yume、Matrix-Game 2.0、GameCraft（インタラクティブゲームワールドモデル）、CameraCtrl、MotionCtrl（カメラ制御映像生成）。</p>
+    </div>
+    <div class="en-only">
+      <p>Evaluated on 200-frame long-horizon sequences. Baselines: Yume, Matrix-Game 2.0, GameCraft (gaming world models), CameraCtrl, MotionCtrl (camera-controlled video generation).</p>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th>RPE_trans ↓</th>
+            <th>RPE_rot(°) ↓</th>
+            <th>RPE_camera ↓</th>
+            <th>VBench Avg. ↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Yume</td>
+            <td>0.111</td>
+            <td>2.222</td>
+            <td>0.137</td>
+            <td>0.774</td>
+          </tr>
+          <tr>
+            <td>Matrix-Game 2.0</td>
+            <td>0.098</td>
+            <td>1.656</td>
+            <td>0.119</td>
+            <td>0.766</td>
+          </tr>
+          <tr>
+            <td>GameCraft</td>
+            <td>0.086</td>
+            <td>1.146</td>
+            <td>0.100</td>
+            <td>0.781</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>WorldCam (Ours)</strong></td>
+            <td><strong>0.080</strong></td>
+            <td><strong>0.696</strong></td>
+            <td><strong>0.086</strong></td>
+            <td><strong>0.844</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th>PSNR ↑</th>
+            <th>LPIPS ↓</th>
+            <th>MEt3R ↓</th>
+            <th>DINO Sim. ↑</th>
+            <th>Sharpness ↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Yume</td>
+            <td>16.03</td>
+            <td>0.5629</td>
+            <td>0.0905</td>
+            <td>0.4545</td>
+            <td>95</td>
+          </tr>
+          <tr>
+            <td>Matrix-Game 2.0</td>
+            <td>13.66</td>
+            <td>0.4997</td>
+            <td>0.0662</td>
+            <td>0.6153</td>
+            <td>179</td>
+          </tr>
+          <tr>
+            <td>GameCraft</td>
+            <td>14.27</td>
+            <td>0.5749</td>
+            <td>0.0489</td>
+            <td>0.5960</td>
+            <td>201</td>
+          </tr>
+          <tr>
+            <td>Real Videos</td>
+            <td>—</td>
+            <td>—</td>
+            <td>—</td>
+            <td>—</td>
+            <td>577</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>WorldCam (Ours)</strong></td>
+            <td><strong>16.69</strong></td>
+            <td><strong>0.3277</strong></td>
+            <td><strong>0.0342</strong></td>
+            <td><strong>0.8884</strong></td>
+            <td><strong>656</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 定量結果のハイライト</span><span class="en-only">✅ Quantitative Highlights</span></div>
+      <span class="ja-only">アクション制御性（RPE_camera）でGameCraft比16.3%改善、映像品質（VBench平均）でGameCraft比8.1%改善、3D一貫性（DINO類似度）でMatrix-Game比44.4%改善。シャープネス（656）は実動画（577）を超える鮮明さを達成。</span>
+      <span class="en-only">Action controllability (RPE_camera): 16.3% better than GameCraft. Visual quality (VBench avg): 8.1% better than GameCraft. 3D consistency (DINO Sim.): 44.4% better than Matrix-Game 2.0. Sharpness (656) even exceeds real videos (577).</span>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-04.png" alt="Qualitative comparison">
+      <div class="figure-caption">
+        <span class="ja-only">図4：既存手法との定性比較。WorldCamはユーザーアクションに忠実に従いながら、長時間にわたって高い映像品質と一貫した3D幾何を維持する。</span>
+        <span class="en-only">Fig.4: Qualitative comparison. WorldCam faithfully follows user actions and maintains high visual fidelity and coherent 3D structure over long horizons.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-05.png" alt="Qualitative results - action control and long-horizon">
+      <div class="figure-caption">
+        <span class="ja-only">図5：定性的結果。(a) 同時キーボード・マウス入力への細粒度アクション制御。(b) エラードリフトなしで10秒超（20FPS）の長時間映像生成。</span>
+        <span class="en-only">Fig.5: Qualitative results. (a) Fine-grained action control under simultaneous keyboard and mouse inputs. (b) Long-horizon generation exceeding 10 seconds without error drift.</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <img src="images/fig-06.png" alt="Qualitative results - 3D consistency">
+      <div class="figure-caption">
+        <span class="ja-only">図6：3D一貫性の定性的結果。デノイジングウィンドウを超えた長時間にわたって、基礎となる3Dシーンの一貫性を保持する。赤枠は再訪した視点における一貫した3D幾何を強調。</span>
+        <span class="en-only">Fig.6: 3D consistency results. The model preserves the underlying 3D scene over long-horizons beyond the denoising window. Red boxes highlight consistent 3D geometry in revisited views.</span>
+      </div>
+    </div>
+
+    <h3><span class="ja-only">アブレーション研究</span><span class="en-only">Ablation Study</span></h3>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 Lie代数 vs 線形近似</span><span class="en-only">💡 Lie Algebra vs. Linear Approximation</span></div>
+      <span class="ja-only">WorldCam（線形）はRPE_camera=0.102でGameCraft（0.100）と同等だが、WorldCam（Lie）はRPE_camera=0.086で全指標最高を達成。Lie代数の定式化が複雑なカメラ動作のモデル化に本質的に重要であることが示された。</span>
+      <span class="en-only">WorldCam (Linear) achieves RPE_camera=0.102 (comparable to GameCraft's 0.100), while WorldCam (Lie) reaches 0.086, best on all metrics. This confirms that Lie algebra formulation is essential for accurately modeling complex camera motions.</span>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 メモリ検索戦略の比較</span><span class="en-only">💡 Memory Retrieval Strategy Comparison</span></div>
+      <span class="ja-only">ランダム検索（PSNR=15.76）・時間的最近傍検索（PSNR=15.18）と比較して、カメラ姿勢ベースの検索（PSNR=16.42）が最良。時間的最近傍より姿勢ベースが有効な理由は、3D空間的に関連する過去フレームを直接特定できるため。</span>
+      <span class="en-only">Camera pose-based retrieval (PSNR=16.42) outperforms random (15.76) and temporal (15.18) retrieval. Pose-based retrieval directly identifies spatially relevant past frames, unlike temporal recency.</span>
+    </div>
+
+    <h3><span class="ja-only">ユーザースタディ</span><span class="en-only">Human Evaluation</span></h3>
+    <div class="ja-only"><p>30名の参加者が20件のテストケースを1〜5のスケールで評価（盲検・ランダム化）：</p></div>
+    <div class="en-only"><p>30 participants rated 20 test cases each on a 1–5 scale (blind, randomized):</p></div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ja-only">手法</span><span class="en-only">Method</span></th>
+            <th><span class="ja-only">アクション制御性 ↑</span><span class="en-only">Action Control ↑</span></th>
+            <th><span class="ja-only">映像品質 ↑</span><span class="en-only">Visual Quality ↑</span></th>
+            <th><span class="ja-only">3D一貫性 ↑</span><span class="en-only">3D Consistency ↑</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Yume</td>
+            <td>2.47</td>
+            <td>2.83</td>
+            <td>1.44</td>
+          </tr>
+          <tr>
+            <td>Matrix-Game 2.0</td>
+            <td>3.78</td>
+            <td>3.42</td>
+            <td>2.75</td>
+          </tr>
+          <tr>
+            <td>GameCraft</td>
+            <td>2.55</td>
+            <td>3.34</td>
+            <td>3.36</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>WorldCam (Ours)</strong></td>
+            <td><strong>4.31</strong></td>
+            <td><strong>4.44</strong></td>
+            <td><strong>4.36</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div class="container">
+  <section class="section" id="conclusion">
+    <h2><span class="ja-only">まとめ</span><span class="en-only">Conclusion</span></h2>
+
+    <div class="ja-only">
+      <p>WorldCamは、カメラ姿勢を統一的幾何アンカーとして用い、精密なアクション制御・長時間生成・一貫した3Dワールドモデリングを同時に実現するインタラクティブゲームワールドモデルの基盤モデルである。</p>
+      <p>主なコンポーネントは（1）Lie代数によるアクション→カメラマッピング、（2）姿勢アンカー長期メモリ、（3）プログレッシブ自己回帰推論（アテンションシンク＋短期メモリ）の3つ。また、WorldCam-50hデータセットの公開により研究再現性の向上にも貢献する。</p>
+    </div>
+    <div class="en-only">
+      <p>WorldCam is a foundational interactive gaming world model that uses camera pose as a unifying geometric anchor to simultaneously achieve precise action control, long-horizon generation, and consistent 3D world modeling.</p>
+      <p>Key components: (1) Lie algebra action-to-camera mapping, (2) pose-anchored long-term memory, (3) progressive autoregressive inference with attention sinks and short-term memory. The WorldCam-50h dataset release further supports research reproducibility.</p>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-title"><span class="ja-only">✅ 本研究の意義</span><span class="en-only">✅ Significance</span></div>
+      <span class="ja-only">「アクション制御」「長時間映像品質」「3D一貫性」の3課題を単一の幾何学的フレームワーク（カメラ姿勢）で統一的に解決した初の手法。Lie代数の適用によりゲームワールドの物理的正確性が大幅に向上し、実動画に匹敵するシャープネスを達成。今後のインタラクティブ3D世代生成の基盤技術となる可能性がある。</span>
+      <span class="en-only">First method to unify the three challenges of action control, long-horizon quality, and 3D consistency under a single geometric framework (camera pose). Lie algebra enables physical accuracy rivaling real videos in sharpness, laying the groundwork for future interactive 3D world generation.</span>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title"><span class="ja-only">💡 限界と今後の課題</span><span class="en-only">💡 Limitations & Future Work</span></div>
+      <span class="ja-only">現時点では動的オブジェクトや複数プレイヤーを含むシーンは対象外（単一プレイヤーの静的環境探索のみ）。カメラ姿勢推定の精度はViPEに依存しており、複雑なシーンでの誤差が残る。FOVオーバーラップベースの検索は深度マップが必要なため採用せず、姿勢距離ベースの近似検索を使用している。</span>
+      <span class="en-only">Currently limited to single-player static environments (no dynamic objects or other players). Camera pose estimation relies on ViPE and may have errors in complex scenes. FOV-overlap retrieval was not adopted due to the need for depth maps; lightweight pose-distance retrieval is used instead.</span>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/layout.js"></script>
+</body>
+</html>

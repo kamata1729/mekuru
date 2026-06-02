@@ -1,0 +1,72 @@
+{
+  "arxiv_id": "2404.03836",
+  "date": "2024-04-04",
+  "paper_dir": "/Users/Hiromichi.Kamata/arxiv_claude/2024-04-04/2404.03836",
+  "images_dir": "/Users/Hiromichi.Kamata/arxiv_claude/2024-04-04/2404.03836/images",
+  "paper_text_path": "/Users/Hiromichi.Kamata/arxiv_claude/2024-04-04/2404.03836/paper_text.txt",
+  "source_type": "html",
+  "license": {
+    "url": "http://creativecommons.org/licenses/by/4.0/",
+    "type": "CC BY 4.0",
+    "status": "free",
+    "display": "本論文は CC BY 4.0 ライセンスのもとで公開されています（商用・改変・再配布可）。"
+  },
+  "images": [
+    "fig-01.png",
+    "fig-02.png",
+    "fig-03.png",
+    "fig-04.png",
+    "fig-05.png",
+    "fig-06.png"
+  ],
+  "captions": [
+    {
+      "num": 1,
+      "paper_fig_num": "1",
+      "files": [
+        "fig-01.png"
+      ],
+      "caption": "Figure 1 : Capabilities of PARIS3D. Parts of 3D objects are segmented based on reasoning, shape, location, material, colour, and concept instructions. Additionally, for the segmentations, PARIS3D can explain why it chose that region, or describe 3D objects with respect to their parts. The original point clouds are on the left. The segmented parts are shown to the right, highlighted in golden colour."
+    },
+    {
+      "num": 2,
+      "paper_fig_num": "2",
+      "files": [
+        "fig-02.png"
+      ],
+      "caption": "Figure 2 : Examples of the annotated object-instruction pairs for training with two types of queries. On the left is one view of the rendered image from the original point cloud. On the right is the corresponding ground truth segmentation mask, shown in green."
+    },
+    {
+      "num": 3,
+      "paper_fig_num": "3",
+      "files": [
+        "fig-03.png"
+      ],
+      "caption": "Figure 3 : Preparing the instructions of RPSeg3D. Simple templates are provided to GPT-3.5, which populates them with part information-related segmentation instructions. In parallel, colour, shape, location, and dimension-related data is extracted from 3D point clouds. Enriching the instructions with this information and manually checking them for inaccuracies, we obtain the RPSeg3D dataset for part segmentation."
+    },
+    {
+      "num": 4,
+      "paper_fig_num": "4",
+      "files": [
+        "fig-04.png"
+      ],
+      "caption": "Figure 4 : Overview of the proposed reasoning-based 3D part segmentation approach named PARIS3D. It comprises four subsequent steps: (i) The 3D point cloud is rendered into K multi-view images x i ⁢ m ⁢ g subscript 𝑥 𝑖 𝑚 𝑔 x_{img} italic_x start_POSTSUBSCRIPT italic_i italic_m italic_g end_POSTSUBSCRIPT using a renderer. (ii) These images are passed through a frozen vision backbone ( F e ⁢ n ⁢ c subscript 𝐹 𝑒 𝑛 𝑐 F_{enc} italic_F start_POSTSUBSCRIPT italic_e italic_n italic_c end_POSTSUBSCRIPT ) and multimodal large language model ( F ) of the reasoning module. F also accepts the text query x t ⁢ x ⁢ t subscript 𝑥 𝑡 𝑥 𝑡 x_{txt} italic_x start_POSTSUBSCRIPT italic_t italic_x italic_t end_POSTSUBSCRIPT , and produces text outputs corresponding to each view. (iii) The decoder decodes the final layer embedding which contains the extra token, thus producing K segmentation masks. (iv) Finally, a mask to 3D segmentation algorithm lifts the projections back into 3D and a view-guided scoring module is used to obtain the final text response."
+    },
+    {
+      "num": 5,
+      "paper_fig_num": "5",
+      "files": [
+        "fig-05.png"
+      ],
+      "caption": "Figure 5 : Qualitative results of PARIS3D’s performance . We showcase examples from three tasks: reasoning 3D object part segmentation, object description, and reasoning question-answering, demonstrating its capabilities in offering in-depth reasoning, 3D understanding, part segmentation, and conversational abilities."
+    },
+    {
+      "num": 6,
+      "paper_fig_num": "6",
+      "files": [
+        "fig-06.png"
+      ],
+      "caption": "Figure 6 : Qualitative results on real-world examples of point clouds. The input point cloud is shown on the left and the segmentation mask is in yellow on the right. Our model generalizes to point clouds with a significant domain gap from those it was trained on and displays impressive results with segmenting small object parts such as the furniture’s knob in this example."
+    }
+  ]
+}

@@ -1,0 +1,1711 @@
+DarkDriving: A Real-World Day and Night Aligned Dataset for Autonomous Driving in the Dark Environment
+Wuqi Wang
+1,∗
+, Haochen Yang
+2,∗
+, Baolu Li
+2
+, Jiaqi Sun
+1
+, Xiangmo Zhao
+1
+, Zhigang Xu
+1
+, Qing Guo
+3
+,
+Haigen Min
+1,†
+, Tianyun Zhang
+2,†
+, Hongkai Yu
+2,†
+1
+Chang’an University.
+2
+Cleveland State University.
+3
+A*STAR.
+∗
+Equal contribution.
+†
+Co-corresponding authors: hgmin@chd.edu.cn, t.zhang85@csuohio.edu, h.yu19@csuohio.edu.
+Abstract
+The low-light conditions are challenging to the vision-centric perception systems for autonomous driving in the dark environment. In this paper, we propose a new benchmark dataset (named DarkDriving) to investigate the low-light enhancement for autonomous driving. The existing real-world low-light enhancement benchmark datasets can be collected by controlling various exposures only in small-ranges and static scenes. The dark images of the current nighttime driving datasets do not have the precisely aligned daytime counterparts. The extreme difficulty to collect a real-world day and night aligned dataset in the dynamic driving scenes significantly limited the research in this area. With a proposed automatic day-night Trajectory Tracking based Pose Matching (TTPM) method in a large real-world closed driving test field (area: 69 acres), we collected the first real-world day and night aligned dataset for autonomous driving in the dark environment. The DarkDriving dataset has 9,538 day and night image pairs precisely aligned in location and spatial contents, whose alignment error is in just several centimeters. For each pair, we also manually label the object 2D bounding boxes. DarkDriving introduces four perception related tasks, including low-light enhancement, generalized low-light enhancement, and low-light enhancement for 2D detection and 3D detection of autonomous driving in the dark environment. The experimental results show that our DarkDriving dataset provides a comprehensive benchmark for evaluating low-light enhancement for autonomous driving and it can also be generalized to enhance dark images and promote detection in some other low-light driving environment, such as nuScenes.
+I
+Introduction
+(a)
+(b)
+(c)
+Figure 1
+:
+Data examples of our DarkDriving and other representative low-light enhancement and nighttime driving datasets
+: (a) our DarkDriving with precisely aligned location and spatial contents (error: centimeters) of day and night, (b) low-light enhancement dataset by controlling exposures, and (c) nighttime driving dataset with roughly aligned daytime location (error: meters) and unaligned spatial contents using the GPS signal.
+TABLE I
+:
+Comparison of our DarkDriving dataset and other low-light enhancement and nighttime driving datasets.
+Dataset
+Year
+Real/
+Simulated
+Independent of
+Exposure Control
+RGB
+Images
+Scene
+Day and Night
+Paired Images
+Pair Alignment
+Error
+LOL
+[
+30
+]
+2018
+Real
+×
+\times
+1,000
+Static
+✓
+-
+SCIE
+[
+6
+]
+2018
+Real
+×
+\times
+4,413
+Static
+✓
+-
+SID
+[
+8
+]
+2018
+Real
+×
+\times
+5,094
+Static
+✓
+-
+BBD100K-dark
+[
+33
+]
+2020
+Real
+✓
+14K
+Driving
+×
+\times
+-
+NuScenes-night
+[
+5
+]
+2020
+Real
+✓
+4.6K
+Driving
+×
+\times
+-
+Dark Zurich
+[
+22
+]
+2020
+Real
+✓
+8,779
+Driving
+✓
+Meters
+NightCity
+[
+26
+]
+2021
+Real
+✓
+4,297
+Driving
+×
+\times
+-
+SHIFT
+[
+25
+]
+2022
+Simulated
+✓
+2.5M
+Driving
+×
+\times
+-
+DarkDriving (Ours)
+2026
+Real
+✓
+19,076
+Driving
+✓
+Centimeters
+The vision-centric perception systems are widely used on the intelligent vehicles due to the effective cost of camera sensors compared to the expensive cost of LiDAR sensors, such as the Tesla’s Full Self-Driving (FSD) system. The vision-centric perception systems are reliable to perceive the nearby environment in most of driving scenarios, however the low-light conditions in the dark environment might result in the significant challenges to the camera based vision-perception systems. For example, the nighttime fatal rate is 18% higher than the daytime fatal rate
+[
+2
+]
+, and an Uber self-driving vehicle failed to detect a
+pedestrian and killed that pedestrian in Arizona at one dark night of 2018
+[
+20
+]
+. These statistical data and driving fatalities during nighttime increase the demands to investigate autonomous driving in the dark environment.
+One recent study
+[
+14
+]
+has demonstrated that advanced low-light enhancement methods can improve the robustness of vision-centric perception systems for autonomous driving at night. However, there is currently no real-world dataset providing day and night paired data specifically for investigating low-light enhancement in autonomous driving. Existing real-world low-light enhancement datasets typically acquire paired images either by varying camera exposures or by capturing static scenes under different lighting conditions within small regions,
+e.g.
+, the LOL dataset
+[
+30
+]
+. Nighttime driving datasets can provide approximate daytime counterparts using GPS signals (error: meters), but they fail to ensure spatial content alignment due to moving objects and pose variations,
+e.g.
+, the Dark Zurich dataset
+[
+22
+]
+. Due to these limitations, some studies resort to synthetic datasets by artificially darkening daytime images
+[
+14
+]
+, yet such methods do not realistically simulate dynamic nighttime conditions, including vehicle and street lighting variations. The lack of a real-world dataset with precisely aligned day and night image pairs presents a significant challenge in this field.
+This paper introduces a real-world benchmark dataset, called DarkDriving, to advance research on low-light enhancement for autonomous driving. Leveraging the large-scale closed driving test field (69 acres) at Chang’an University, we develop a novel Trajectory Tracking based Pose Matching (TTPM) method to automatically collect day and night image pairs under real-world driving conditions. The TTPM method ensures that the autonomous vehicle precisely follows the same trajectory at night as it did during the day, achieving fine-grained alignment in both location and spatial content, with an alignment error within centimeters. The proposed DarkDriving dataset consists of 9,538 precisely aligned day and night image pairs, with manually annotated objects. A comparative analysis with other representative datasets is presented in Fig.
+1
+and Table
+I
+. To further explore autonomous driving in low-light conditions, we extend our study to include four perception tasks for autonomous driving in dark environments, namely: low light enhancement, generalized low-light enhancement, and low-light enhancement for 2D detection and 3D detection. Our contributions are summarized as follows.
+•
+We propose the first real-world benchmark dataset (DarkDriving) for studying low-light enhancement in autonomous driving, containing 9,538 day and night aligned image pairs collected from a large-scale closed driving test field (69 acres).
+•
+We design a novel automatic Trajectory Tracking based Pose Matching (TTPM) method, which ensures precise location and spatial content alignment for each day and night image pair with an alignment error of just a few centimeters.
+•
+Using the proposed DarkDriving dataset, we investigate four perception tasks,
+i.e.
+, low-light enhancement, generalized low-light enhancement, and low-light enhancement for 2D detection and 3D detection, to advance research on nighttime autonomous driving.
+II
+Related Work
+II-A
+Datasets for Low-light Enhancement
+The task of low-light image enhancement focuses on recovering obscured details in poorly illuminated regions, thereby improving the image visibility. In supervised learning approaches, paired datasets play a crucial role. Several publicly available datasets provide such paired images for low-light enhancement
+[
+1
+,
+4
+,
+27
+,
+30
+,
+6
+,
+8
+]
+. The LOL dataset
+[
+30
+]
+was the first to introduce real-scene low/normal-light image pairs for enhancement tasks. SCIE
+[
+6
+]
+and SID
+[
+8
+]
+offer images captured at different exposure levels. However, these datasets only cover small static scenes not designed for autonomous driving, so they are not suitable for investigating the dark driving problem.
+II-B
+Datasets for Nighttime Driving
+Several datasets have been developed to support nighttime autonomous driving research. NuScenes-night
+[
+5
+]
+was the first dataset collected from an autonomous vehicle operating on public roads at night, including LiDAR, cameras, and radar data. BDD100K
+[
+33
+]
+contains a subset of nighttime driving scenes (BDD100K-dark) to benchmark image recognition algorithms in low-light conditions. Dark Zurich
+[
+22
+]
+offers a collection of images captured at different times, including roughly matched day-and-night image pairs aligned using GPS data. However, because of the coarse alignment and the lack of precisely paired images, these datasets are not ideal for supervised low-light enhancement training. Although simulation-based approaches
+[
+25
+]
+offer the advantage of generating paired day-night images, they cannot accurately capture the complexities of real-world
+nighttime driving. Despite these efforts, no existing dataset provides precisely aligned real-world day-and-night images for autonomous driving in dark.
+III
+DarkDriving Dataset
+Figure 2
+:
+Setup of sensors on the automated vehicle and their coordinate systems.
+TABLE II
+:
+Specification of sensors on automated vehicle.
+Sensors
+Details
+1×Camera
+RGB, 2,448×2,048 resolution, 41° FOV
+1×LiDAR
+128 channels, 200m capturing range,
+-25° to +15° vertical FOV, Range
+Precision: ±2cm error
+GPS & IMU
+Xsens MTi-680G, 400 Hz SDI
+Figure 3
+:
+Details of the large real-world closed driving test field at Chang’an University.
+From top to bottom: satellite image of driving test field, local and global demos of its High-Precision Point Cloud Map.
+III-A
+Automated Vehicle and Sensor Setup
+We collect the DarkDriving dataset using one automated vehicle and multiple background vehicles. The Fig.
+2
+shows the automated vehicle (moving) used for our data collection. The background vehicles (static in the defined locations during day and night) consist of several normal vehicles, which are employed to simulate diverse urban traffic scenarios. The automated vehicle is equipped with 128-channel LiDAR, an industrial front-facing camera, and an integrated navigation system. The layout of the automated vehicle sensors is also illustrated in Fig.
+2
+, and the detailed sensor specification is provided in Table
+II
+. Theses sensor measurements use the same integrated navigation system for time synchronization, ensuring that the point cloud, camera data, and integrated navigation data within the same sequence are time-synchronized at the hardware level.
+III-B
+Large Real-world Closed Driving Test Field
+Figure 4
+:
+The pipeline of the automatic day-and-night Trajectory Tracking based Pose Matching (TTPM) method for data collection.
+One example of the desired trajectories is shown here. Best view in color.
+To collect the day and night data of the consistent dynamic driving scenarios, an automated vehicle is used to collect the data in a large real-world closed driving test field. There are several advantages to use this driving test field for our DarkDriving data collection. The driving test field spans a large-scale area of 69 acres and includes over 40 typical vehicle driving scenarios in the real world, such as multi-lane road, curved road, intersection, streetlight and so on, which could well represents the real-world driving scenes in the dark environment. Because this driving test field is closed, we could avoid the inconsistency of moving objects in day and night and also pre-define and control the location and lighting conditions of the static background vehicles and streetlights to represent diverse nighttime driving scenarios. This driving test field provides us a High-Precision Point Cloud Map (constructed based on the LIO-SAM method
+[
+23
+]
+before) that built a digital-twin version of the real-world driving test field, whose mapping error is in just centimeters. Fig.
+3
+shows the satellite image of the test field and the local, global demonstrations of its High-Precision Point Cloud Map.
+III-C
+Data Acquisition by TTPM
+The pipeline of our TTPM method is shown in Fig.
+4
+. Let us introduce the details of each module in this section.
+III-C
+1
+High-Precision Map based Robust Localization
+Since GNSS is prone to the multipath effects in some complex driving environments, DarkDriving uses the available High-Precision Point Cloud Map (defined as
+𝐌
+\mathbf{M}
+) of the real-world closed driving test field for robust vehicle pose estimation. We provide continuous and accurate localization by associating the LiDAR-based point cloud data with the High-Precision Map using the Normal Distributions Transform (NDT)
+[
+3
+]
+. First of all, we uniformly divide the High-Precision Point Cloud Map
+𝐌
+\mathbf{M}
+into local grids, where each local grid can be represented as a Gaussian distribution
+𝐆
+i
+\mathbf{G}_{i}
+. For each frame, the total
+m
+m
+points
+𝐜
+∈
+ℝ
+4
+×
+m
+\mathbf{c}\in\mathbb{R}^{4\times m}
+of the automated vehicle can be obtained via its LiDAR sensor, where each point is a 4D coordinate vector
+[
+X
+,
+Y
+,
+Z
+,
+I
+]
+[X,Y,Z,I]
+. Then, NDT fits
+𝐜
+\mathbf{c}
+into the different local Gaussian distributions
+{
+𝐆
+i
+∣
+i
+=
+1
+,
+2
+,
+…
+,
+k
+}
+\{\mathbf{G}_{i}\mid i=1,2,...,k\}
+via a Homogeneous Transformation Matrix (HTM)
+𝐡
+∈
+ℝ
+4
+×
+4
+\mathbf{h}\in\mathbb{R}^{4\times 4}
+to find the Mahalanobis Distance based association error:
+𝐄
+​
+(
+𝐡
+)
+=
+∑
+i
+=
+1
+k
+(
+𝐡𝐜
+−
+μ
+𝐢
+)
+T
+​
+𝚺
+𝐢
+−
+1
+​
+(
+𝐡𝐜
+−
+μ
+𝐢
+)
+,
+\displaystyle\mathbf{E(\mathbf{h})}=\sum_{i=1}^{k}(\mathbf{h}\mathbf{c}-\mathbf{\mu_{i}})^{\text{T}}\mathbf{\Sigma_{i}}^{-1}(\mathbf{h}\mathbf{c}-\mathbf{\mu_{i}}),
+(1)
+where
+μ
+𝐢
+\mathbf{\mu_{i}}
+and
+𝚺
+𝐢
+\mathbf{\Sigma_{i}}
+are the mean and covariance of the
+𝐆
+i
+\mathbf{G}_{i}
+in the map
+𝐌
+\mathbf{M}
+. The objective is to minimize the association error to determine the optimal HTM for each frame:
+𝐡
+∗
+=
+arg
+⁡
+min
+𝐡
+⁡
+𝐄
+​
+(
+𝐡
+)
+.
+\displaystyle\mathbf{h^{*}}=\arg\min_{\mathbf{h}}\mathbf{E}(\mathbf{h}).
+(2)
+After obtaining the optimal HTM
+𝐡
+∗
+\mathbf{h^{*}}
+for one frame, using
+𝐌
+\mathbf{M}
+as the coordinate system, the robust localization (vehicle pose) can be estimated by the homogeneous transformation. Finally, for that frame, let us re-define the estimated vehicle pose as
+𝐩
+=
+[
+x
+,
+y
+,
+z
+,
+r
+​
+o
+​
+l
+​
+l
+,
+y
+​
+a
+​
+w
+,
+p
+​
+i
+​
+t
+​
+c
+​
+h
+]
+\mathbf{p}=[x,y,z,roll,yaw,pitch]
+after the optimal homogeneous transformation.
+III-C
+2
+Day and Night Trajectory Tracking
+To ensure the precisely aligned location and spatial contents of captured images during day and night, it is important to maintain the consistent moving trajectory (a time sequence of pose and velocity) of the automated vehicle during day and night. Because human driver cannot guarantee a perfectly uniform trajectory across multiple trips, substantial discrepancies in yaw and position are inevitable. Therefore, the automatic Trajectory Tracking method, widely used in robot control, is used to keep consistent trajectory of the automated vehicle during day and night.
+First, we define a driving scenario in the closed driving test field and manually drive the automated vehicle for that driving scenario, where the vehicle’s pose and velocity are recorded, leading to a desired driving trajectory
+𝐓
+\mathbf{T}
+. To facilitate the later processing and avoid motion blur, the desired driving trajectory
+𝐓
+\mathbf{T}
+has a rough velocity of 9 miles/hour in the manual human driving. Then, we make the automated vehicle autonomously drive and follow
+𝐓
+\mathbf{T}
+during daytime, resulting in an automatic daytime trajectory
+𝐓
+𝐝
+\mathbf{T^{d}}
+. Furthermore, we let the automated vehicle autonomously drive and follow
+𝐓
+\mathbf{T}
+during nighttime, generating an automatic nighttime trajectory
+𝐓
+𝐧
+\mathbf{T^{n}}
+.
+Our Trajectory Tracking during day and night is realized by the Pure Pursuit algorithm
+[
+18
+]
+. The Pure Pursuit algorithm
+𝚽
+\mathbf{\Phi}
+provides the motion planning for the next time steps, by computing the minimum Euclidean distance based on the vehicle’s current pose, velocity, and the desired trajectory
+𝐓
+\mathbf{T}
+, which can be represented as:
+[
+𝐩
+t
++
+Δ
+​
+t
+,
+𝐯
+t
++
+Δ
+​
+t
+]
+=
+𝚽
+​
+(
+𝐩
+t
+,
+𝐯
+t
+,
+𝐓
+)
+,
+[\mathbf{p}_{t+\Delta t},\mathbf{v}_{t+\Delta t}]=\mathbf{\Phi}(\mathbf{p}_{t},\mathbf{v}_{t},\mathbf{T}),
+(3)
+where
+𝚽
+\mathbf{\Phi}
+takes the current pose
+𝐩
+t
+\mathbf{p}_{t}
+, current velocity
+𝐯
+t
+\mathbf{v}_{t}
+at the time step
+t
+t
+and the desired trajectory
+𝐓
+\mathbf{T}
+as the input and outputs the pose and velocity
+[
+𝐩
+t
++
+Δ
+​
+t
+,
+𝐯
+t
++
+Δ
+​
+t
+]
+[\mathbf{p}_{t+\Delta t},\mathbf{v}_{t+\Delta t}]
+for motion planning in the future
+Δ
+​
+t
+\Delta t
+time steps. These motion planning outputs are then fed to the PID (Proportional Integral Derivative) Control module to obtain the vehicle acceleration and steering angle for the automatic vehicle control. With this day and night Trajectory Tracking method, we could keep the daytime trajectory
+𝐓
+𝐝
+\mathbf{T^{d}}
+and nighttime trajectory
+𝐓
+𝐧
+\mathbf{T^{n}}
+consistent for the automated vehicle.
+III-C
+3
+Day and Night Pose Matching
+After day and night trajectory tracking, we get 23 day and night trajectory pairs and we denote each day and night trajectory pair as
+[
+𝐓
+𝐝
+,
+𝐓
+𝐧
+]
+[\mathbf{T^{d}},\mathbf{T^{n}}]
+. There are three challenges to find precisely aligned day and night image pairs. The trajectories
+𝐓
+𝐝
+\mathbf{T^{d}}
+and
+𝐓
+𝐧
+\mathbf{T^{n}}
+are highly consistent, but they might still have small control inconsistency due to the slight differences of vehicle weight and roadway surface in day and night. In our data collection, the collection time of different sensors is synchronized with same starting time, but they have different frequencies. The LiDAR based pose collection rate is high for robust localization (fps: 20), and the camera image collection rate during daytime is low for clear image details (fps: 10), while the camera image collection rate during nighttime is lower for more camera exposure time (fps: 6). Directly matching images in day and night is challenging because of significantly different image and lighting features in day and night.
+To solve the matching challenges, we design a Day and Night Pose Matching method to find the precisely aligned day and night image pairs. Given a query camera image in daytime (camera image frame index:
+q
+q
+), we can easily find its corresponding pose index in daytime by the nearest neighbor search in the time domain, denoted as a mapping function
+ψ
+​
+(
+⋅
+)
+\psi(\cdot)
+, leading to the corresponding daytime pose
+𝐩
+ψ
+​
+(
+q
+)
+d
+\mathbf{p}^{d}_{\psi(q)}
+. Then we search for the minimum Euclidean distance over all the nighttime poses
+{
+𝐩
+ψ
+​
+(
+f
+)
+n
+}
+\{\mathbf{p}^{n}_{\psi(f)}\}
+by solving the following optimization problem:
+Minimize
+𝑓
+\displaystyle\underset{f}{\text{Minimize }}
+‖
+𝐩
+ψ
+​
+(
+q
+)
+d
+−
+𝐩
+ψ
+​
+(
+f
+)
+n
+‖
+2
+,
+\displaystyle\|\mathbf{p}^{d}_{\psi(q)}-\mathbf{p}^{n}_{\psi(f)}\|_{2},
+(4)
+s.t.
+‖
+𝐩
+ψ
+​
+(
+q
+)
+d
+−
+𝐩
+ψ
+​
+(
+f
+)
+n
+‖
+2
+≤
+δ
+\displaystyle\|\mathbf{p}^{d}_{\psi(q)}-\mathbf{p}^{n}_{\psi(f)}\|_{2}\leq\delta
+1
+≤
+f
+≤
+F
+\displaystyle 1\leq f\leq F
+where
+f
+f
+is the camera image frame index and
+F
+F
+is the total image frame number in the nighttime trajectory
+𝐓
+𝐧
+\mathbf{T^{n}}
+, and
+δ
+\delta
+represents the maximum acceptable pose matching error, which is set to 5cm in this paper. In this way, after this pose matching based optimization, the day and night image pairs can be precisely aligned automatically.
+(a)
+Diverse Types of Road Scenes
+(b)
+Various Nighttime Lighting Conditions
+Figure 5
+:
+Dark driving scenarios of our DarkDriving dataset.
+One sample day-night image pair is shown for each dark driving scenario, followed by its percentage distribution in our dataset.
+III-C
+4
+Simple Refinement for Precise Alignment
+Our data collection took 8 days in the large real-world driving test field, and the automatic Day and Night Trajectory Tracking generated 23 pairs of
+day-night image sequences, which was a total of over 60K images. To increase the data diversity, among them, 12 paired sequences have different desired driving trajectories
+𝐓
+\mathbf{T}
+. For the remaining paired sequences with shared
+𝐓
+\mathbf{T}
+, we set different locations and lighting conditions of background vehicles. The Day and Night Pose Matching automatically output 13,811 day-night image pairs with aligned location and spatial contents.
+However, during our data collection, sometimes uncontrollable traffic participants might occasionally appeared in the camera. For example, uncontrollable staffs and third-party testing vehicles of the large driving test field might be occasionally captured by the camera in the daytime driving, while they were not recorded in the nighttime driving. In addition, the accumulated errors in the engineering implementation might accidentally result in the decimeter-level day and night alignment error. To further ensure the accuracy of the day and night correspondence, 4 human drivers were recruited, and each spent 5 hours to review the collected data to remove the day and night image pairs with different dynamic objects and the decimeter-level alignment errors. After this simple human refinement, we finally obtained 9,538 day and night image pairs with highly precise alignment of location and spatial contents, whose correspondence error is just in centimeter-level. The temporal consistency is significantly broken for the collected time-series image sequence after the Day and Night Pose Matching and the Simple Refinement, so we deal with each day-night image pair independently.
+III-D
+Dark Driving Scenario Setting and Analysis
+To represent real nighttime driving scenarios, we collected data on 6 typical road scenarios in the large real-world driving test field: Multi-lane Road, Single-lane Road, Curved Road, Open Road, T-intersection, Intersection. By setting streetlights and beam conditions of background vehicles (static in the defined locations during day and night), we set 12 lighting conditions in nighttime driving: No Streetlight, Vehicle Low Beam, Bilateral Streetlight & Vehicle Low Beam, Unilateral Streetlight & Vehicle Low Beam, Bilateral Streetlight, Vehicle High Beam, Bilateral Streetlight & Vehicle High Beam, Unilateral Streetlight & Vehicle High Beam, Unilateral Streetlight, Vehicle Backlight, Bilateral Streetlight & Vehicle Backlight, Unilateral Streetlight & Vehicle Backlight.
+We think setting diverse road scenarios and different lighting conditions of streetlights and background vehicles is necessary to describe the various traffic scenes in the real-world nighttime driving, so we define the above multiple dark driving scenarios in this research. The Fig.
+5
+shows one sample day-night image pair and the percentage distribution of each dark driving scenario in our DarkDriving.
+III-E
+Data Processing and Annotation
+Our dataset contains 9,538 pairs of precisely aligned day-night RGB images, where the image resolution is 2,448×2,048. Then, we randomly split each day-night sequence pair, which generates a training set of 5,906 image pairs and a testing set of 3,632 image pairs to train and test deep learning models for autonomous driving perception in the dark environment. The precisely aligned image pair data in our DarkDriving is excellent to train the deep learning models, especially for supervised learning.
+For the task of Low-light Enhancement for 2D detection, we manually annotated the object 2D bounding boxes in each image of our DarkDriving dataset, leading to 13,184 annotated 2D bounding boxes. Because the data was collected in a closed driving test field without many traffic participants, we only labeled the major object class (Car) in the annotation.
+IV
+Experiments
+In our experiments, four autonomous driving related perception tasks are investigated.
+TABLE III
+:
+Quantitative comparison of image quality for SOTA low-light enhancement methods on the testing set of DarkDriving
+. The best and second best results are highlighted in
+bold
+and
+underline
+, respectively.
+Full-reference Metrics
+Non-reference Metrics
+Methods
+PSNR↑
+SSIM↑
+LPIPS↓
+MUSIQ↑
+NIQE↓
+HyperIQA↑
+CNNIQA↑
+Night Image
+6.58
+0.38
+0.59
+47.79
+6.58
+0.34
+0.54
+LLFormer
+22.95
+0.79
+0.41
+26.81
+6.28
+0.25
+0.27
+SNR-SKF
+20.29
+0.74
+0.39
+35.80
+5.86
+0.32
+0.40
+Retinexformer
+23.66
+0.80
+0.34
+33.18
+6.06
+0.31
+0.34
+ControlNet
+13.17
+0.58
+0.50
+65.16
+5.32
+0.66
+0.67
+SNR-Aware
+28.55
+0.81
+0.15
+57.80
+4.44
+0.51
+0.51
+(a) Night
+(b) LLFormer
+(c) SNR
+-
+SKF
+(d) Retinexformer
+(e) ControlNet
+(f) SNR
+-
+Aware
+(g) Day
+Figure 6
+:
+Visual comparison of nighttime image enhancement methods on the testing set of DarkDriving.
+The input is the nighttime image (a) and the outputs (b–f) are to approximate the corresponding daytime image (g).
+IV-A
+Low-light Enhancement
+Experiment Setup.
+For the low-light enhancement task, we evaluate five state-of-the-art methods on our DarkDriving dataset, including SNR-Aware
+[
+32
+]
+, SNR-SKF
+[
+31
+]
+, LLFormer
+[
+28
+]
+, Retinexformer
+[
+7
+]
+, and ControlNet
+[
+34
+]
+. For each enhancement method, we use publicly available code and train each supervised learning-based method until convergence. Specifically, for ControlNet, we finetune the pre-trained Stable Diffusion v1-5 model
+[
+21
+]
+. Before being fed into the network, all images are resized to 512×512 to maintain a consistent input format. We use three full-reference image quality metrics: PSNR, SSIM
+[
+29
+]
+, and LPIPS
+[
+35
+]
+(Alex version), and four non-reference image quality assessment metrics: MUSIQ
+[
+11
+]
+, NIQE
+[
+19
+]
+, HyperIQA
+[
+24
+]
+, and CNNIQA
+[
+10
+]
+to evaluate quantitative results.
+Experimental Results and Findings.
+As shown in Table
+III
+and Fig.
+6
+, SNR-Aware achieved high scores in both full-reference and no-reference metrics. ControlNet performs very well in non-reference metrics but sometimes shows some hallucination tradeoffs in full-reference metrics. Retinexformer also performs well. These results highlight two key findings: 1) Low-light enhancement methods could
+significantly improve
+the image quality of the original night image to approximate the corresponding daytime image (ground truth), leading to the promoted camera images for driving in the dark environment. 2) SNR-Aware shows the best balanced image quality after the low-light enhancement, whose strong SSIM and LPIPS results highlight its ability to enhance the dark images while maintaining structural integrity and perceptual quality.
+IV-B
+Generalized Low-light Enhancement
+Experimental Setup.
+To verify the generalization capability of our DarkDriving dataset, we test the trained enhancement models on a different night driving dataset nuScenes
+[
+5
+]
+. First, we pre-train the SNR-Aware model (best performance in the previous enhancement experiment) with LOL-v2
+[
+30
+]
+and DarkDriving datasets, respectively. To bridge the domain gap between datasets, following
+[
+14
+]
+, we generate synthetic corresponding nighttime counterpart images of nuScenes daytime training set via digital image processing, then fine-tune the pre-trained SNR-Aware models with the synthetic night-day image pairs of nuScenes. Finally, we test the fine-tuned models pre-trained with these two datasets on the nighttime validation set of nuScenes.
+Experimental Results and Findings.
+Table
+IV
+shows that the model pre-trained on our DarkDriving dataset produces better image quality compared to the model pre-trained on the LOL-v2 dataset, which is consistent in the visualized results of Fig.
+7
+. These results confirm that our DarkDriving has better generalization than other datasets for low-light enhancement in the real-world dark driving environment.
+TABLE IV
+:
+Cross-dataset Enhancement.
+Pre-trained on LOL-v2 or DarkDriving using SNR-Aware
+[
+32
+]
+, Tested on the nighttime validation set of nuScenes.
+Non-reference Metrics
+Pre-trained Dataset
+MUSIQ↑
+NIQE↓
+HyperIQA↑
+CNNIQA↑
+LOL-v2-real
+28.23
+4.63
+0.30
+0.51
+LOL-v2-synthetic
+28.45
+4.44
+0.27
+0.54
+DarkDriving
+35.83
+4.41
+0.31
+0.53
+Night
+LOL-v2 Pre-trained
+DarkDriving Pre-trained
+Figure 7
+:
+Visual Cross-dataset Enhancement on nuScenes
+.
+IV-C
+Low-light Enhancement for 2D Detection
+Experimental Setup.
+We adopt YOLOv11
+[
+12
+]
+as the 2D detection backbone and consider two configurations: (1) a model pretrained on the COCO dataset
+[
+17
+]
+without further adaptation, and (2) a variant finetuned on our DarkDriving daytime training set. Low-light enhancement methods are categorized into two groups: unsupervised and supervised. The raw nighttime image (“Night”) is used as the baseline. Evaluation is conducted on the dominant Car class following the YOLOv11 protocol, with AP
+50
+and AP
+50-90
+reported as the detection performance metrics.
+TABLE V
+:
+2D Detection on Darkdriving nighttime test set
+.
+∗
+:
+unsupervised
+enhancement approaches. Other enhancement methods:
+supervised
+and trained on the DarkDriving training set.
+Method
+YOLOv11-pretrained
+YOLOv11-finetune
+AP
+50
+↑
+AP
+50-90
+↑
+AP
+50
+↑
+AP
+50-90
+↑
+Night
+0.316
+0.178
+0.166
+0.083
+CLIP-LIT
+∗
+[
+16
+]
+0.309
+0.174
+0.183
+0.093
+EnlightenGAN
+∗
+[
+9
+]
+0.291
+0.165
+0.093
+0.048
+LLFormer
+[
+28
+]
+0.161
+0.090
+0.167
+0.071
+Retinexformer
+[
+7
+]
+0.173
+0.090
+0.215
+0.105
+LightTheNight
+[
+14
+]
+0.227
+0.093
+0.141
+0.053
+SNR-Aware
+[
+32
+]
+0.363
+0.187
+0.550
+0.265
+Experimental Results and Findings.
+Table
+V
+shows that with the COCO-pretrained detector, only SNR-Aware improves nighttime detection, consistent with Table
+III
+where it achieves the best image quality. DarkDriving daytime data-finetuned detector does not perform well on the DarkDriving nighttime data (0.166 AP
+50
+), while DarkDriving-trained SNR-Aware enhancement restores performance to 0.550 AP
+50
+. Figure
+8
+further confirms that missing detection in dark can be found after enhancement. These results demonstrate that paired enhancement on DarkDriving is effective in bridging the day–night gap for robust 2D detection.
+(a) Night
+(b) LightTheNight
+(c) SNR-Aware
+(d) Day
+Figure 8
+:
+2D detection errors on nighttime images can be reduced after low-light enhancement. (a) and (d) are night-day paired data of DarkDriving dataset.
+IV-D
+Low-light Enhancement for 3D Detection
+Experimental Setup.
+We train the supervised SNR-Aware model on the paired DarkDriving dataset and then evaluate it on the nuScenes 3D detection benchmark. Our experimental setup and comparison methods follow the protocol in LightTheNight
+[
+14
+]
+. During testing, we applied low-light enhancement exclusively to the front camera images of the nuScenes nighttime validation set, while keeping the other five camera views unchanged. The evaluation metrics are Average Precision (AP), Average Translation Error (ATE), and Average Orientation Error (AOE).
+TABLE VI
+:
+3D Detection on nuScenes nighttime validation set
+.
+BEVDepth (RGB-Only)
+[
+15
+]
+and CRN (RGB+Radar)
+[
+13
+]
+are trained on nuScenes daytime training set.
+∗
+:
+unsupervised
+enhancement approaches. LightTheNight: trained on nuScenes. SNR-Aware: pre-trained on DarkDriving training set (same as that in Table
+IV
+).
+BEVDepth (RGB)
+CRN (RGB+Radar)
+Method
+AP↑
+ATE↓
+AOE↓
+AP↑
+ATE↓
+AOE↓
+Night
+0.134
+0.787
+0.957
+0.435
+0.474
+0.597
+CLIP-LIT
+∗
+[
+16
+]
+0.131
+0.791
+0.972
+0.430
+0.475
+0.607
+EnlightenGAN
+∗
+[
+9
+]
+0.138
+0.786
+0.948
+0.436
+0.473
+0.585
+LightTheNight
+[
+14
+]
+0.176
+0.774
+1.108
+0.485
+0.478
+0.464
+SNR-Aware
+[
+32
+]
+0.148
+0.786
+0.911
+0.481
+0.468
+0.575
+Experimental Results and Findings.
+As shown in Table
+VI
+, compared to directly using nighttime images, the low-light enhancement model SNR-Aware simply pre-trained with our DarkDriving dataset could improve 3D detection on nuScenes and get comparable performance with the state-of-the-art method LightTheNight
+[
+14
+]
+intensively trained on nuScenes, which indicates that our DarkDriving can be generalized to promote detection in other low-light driving environment, such as nuScenes.
+V
+Conclusion
+This paper introduces the first real-world benchmark dataset, DarkDriving, to advance research on low-light enhancement for autonomous driving in nighttime. By designing a new Trajectory Tracking based Pose Matching (TTPM) method for the large closed driving test field, the day-night image pairs with precise location and spatial-content alignments (error: centimeters) are collected automatically. Using DarkDriving, we study four perception tasks: low-light enhancement, generalized low-light enhancement, and low-light enhancement for 2D and 3D detection. Our DarkDriving work established a comprehensive benchmark of evaluating low-light enhancement for autonomous driving, and it can be generalized to benefit low-light enhancement and enhance detection on other datasets, such as nuScenes.
+References
+[1]
+M. Afifi, K. G. Derpanis, B. Ommer, and M. S. Brown
+(2021)
+Learning multi-scale photo exposure correction
+.
+In
+IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 9157–9167
+.
+Cited by:
+§
+II-A
+.
+[2]
+I. Ashraf, S. Hur, M. Shafiq, and Y. Park
+(2019)
+Catastrophic factors involved in road accidents: underlying causes and descriptive analysis
+.
+PLoS one
+14
+(
+10
+),
+pp. e0223473
+.
+Cited by:
+§I
+.
+[3]
+P. Biber and W. Straßer
+(2003)
+The normal distributions transform: a new approach to laser scan matching
+.
+In
+IEEE/RSJ International Conference on Intelligent Robots and Systems
+,
+Vol.
+3
+,
+pp. 2743–2748
+.
+Cited by:
+§
+III-C
+1
+.
+[4]
+V. Bychkovsky, S. Paris, E. Chan, and F. Durand
+(2011)
+Learning photographic global tonal adjustment with a database of input/output image pairs
+.
+In
+IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 97–104
+.
+Cited by:
+§
+II-A
+.
+[5]
+H. Caesar, V. Bankiti, A. H. Lang, S. Vora, V. E. Liong, Q. Xu, A. Krishnan, Y. Pan, G. Baldan, and O. Beijbom
+(2020)
+Nuscenes: a multimodal dataset for autonomous driving
+.
+In
+IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 11621–11631
+.
+Cited by:
+TABLE I
+,
+§
+II-B
+,
+§
+IV-B
+.
+[6]
+J. Cai, S. Gu, and L. Zhang
+(2018)
+Learning a deep single image contrast enhancer from multi-exposure images
+.
+IEEE Transactions on Image Processing
+27
+(
+4
+),
+pp. 2049–2062
+.
+Cited by:
+TABLE I
+,
+§
+II-A
+.
+[7]
+Y. Cai, H. Bian, J. Lin, H. Wang, R. Timofte, and Y. Zhang
+(2023)
+Retinexformer: one-stage retinex-based transformer for low-light image enhancement
+.
+In
+IEEE/CVF International Conference on Computer Vision
+,
+pp. 12504–12513
+.
+Cited by:
+§
+IV-A
+,
+TABLE V
+.
+[8]
+C. Chen, Q. Chen, J. Xu, and V. Koltun
+(2018)
+Learning to see in the dark
+.
+In
+IEEE Conference on Computer Vision and Pattern Recognition
+,
+pp. 3291–3300
+.
+Cited by:
+TABLE I
+,
+§
+II-A
+.
+[9]
+Y. Jiang, X. Gong, D. Liu, Y. Cheng, C. Fang, X. Shen, J. Yang, P. Zhou, and Z. Wang
+(2021)
+Enlightengan: deep light enhancement without paired supervision
+.
+IEEE Transactions on Image Processing
+30
+,
+pp. 2340–2349
+.
+Cited by:
+TABLE V
+,
+TABLE VI
+.
+[10]
+L. Kang, P. Ye, Y. Li, and D. Doermann
+(2014)
+Convolutional neural networks for no-reference image quality assessment
+.
+In
+IEEE Conference on Computer Vision and Pattern Recognition
+,
+pp. 1733–1740
+.
+Cited by:
+§
+IV-A
+.
+[11]
+J. Ke, Q. Wang, Y. Wang, P. Milanfar, and F. Yang
+(2021)
+Musiq: multi-scale image quality transformer
+.
+In
+IEEE/CVF International Conference on Computer Vision
+,
+pp. 5148–5157
+.
+Cited by:
+§
+IV-A
+.
+[12]
+R. Khanam and M. Hussain
+(2024)
+Yolov11: an overview of the key architectural enhancements
+.
+arXiv preprint arXiv:2410.17725
+.
+Cited by:
+§
+IV-C
+.
+[13]
+Y. Kim, J. Shin, S. Kim, I. Lee, J. W. Choi, and D. Kum
+(2023)
+Crn: camera radar net for accurate, robust, efficient 3d perception
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+,
+pp. 17615–17626
+.
+Cited by:
+TABLE VI
+,
+TABLE VI
+.
+[14]
+J. Li, B. Li, Z. Tu, X. Liu, Q. Guo, F. Juefei-Xu, R. Xu, and H. Yu
+(2024)
+Light the night: a multi-condition diffusion framework for unpaired low-light enhancement in autonomous driving
+.
+In
+IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 15205–15215
+.
+Cited by:
+§I
+,
+§
+IV-B
+,
+§
+IV-D
+,
+§
+IV-D
+,
+TABLE V
+,
+TABLE VI
+.
+[15]
+Y. Li, Z. Ge, G. Yu, J. Yang, Z. Wang, Y. Shi, J. Sun, and Z. Li
+(2023)
+Bevdepth: acquisition of reliable depth for multi-view 3d object detection
+.
+In
+AAAI conference on Artificial Intelligence
+,
+Vol.
+37
+,
+pp. 1477–1485
+.
+Cited by:
+TABLE VI
+,
+TABLE VI
+.
+[16]
+Z. Liang, C. Li, S. Zhou, R. Feng, and C. C. Loy
+(2023)
+Iterative prompt learning for unsupervised backlit image enhancement
+.
+In
+Proceedings of the IEEE/CVF International Conference on Computer Vision
+,
+pp. 8094–8103
+.
+Cited by:
+TABLE V
+,
+TABLE VI
+.
+[17]
+T. Lin, M. Maire, S. Belongie, J. Hays, P. Perona, D. Ramanan, P. Dollár, and C. L. Zitnick
+(2014)
+Microsoft coco: common objects in context
+.
+In
+European Conference on Computer Vision
+,
+pp. 740–755
+.
+Cited by:
+§
+IV-C
+.
+[18]
+S. Macenski, S. Singh, F. Martín, and J. Ginés
+(2023)
+Regulated pure pursuit for robot path tracking
+.
+Autonomous Robots
+47
+(
+6
+),
+pp. 685–694
+.
+Cited by:
+§
+III-C
+2
+.
+[19]
+A. Mittal, R. Soundararajan, and A. C. Bovik
+(2012)
+Making a “completely blind” image quality analyzer
+.
+IEEE Signal Processing Letters
+20
+(
+3
+),
+pp. 209–212
+.
+Cited by:
+§
+IV-A
+.
+[20]
+National Transportation Safety Board
+(2019)
+Inadequate safety culture contributed to uber automated test vehicle crash
+.
+Note:
+\url
+https://www.ntsb.gov/news/press-releases/Pages/NR20191119c.aspx
+Cited by:
+§I
+.
+[21]
+R. Rombach, A. Blattmann, D. Lorenz, P. Esser, and B. Ommer
+(2022-06)
+High-resolution image synthesis with latent diffusion models
+.
+In
+IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 10684–10695
+.
+Cited by:
+§
+IV-A
+.
+[22]
+C. Sakaridis, D. Dai, and L. Van Gool
+(2020)
+Map-guided curriculum domain adaptation and uncertainty-aware evaluation for semantic nighttime image segmentation
+.
+IEEE Transactions on Pattern Analysis and Machine Intelligence
+44
+(
+6
+),
+pp. 3139–3153
+.
+Cited by:
+TABLE I
+,
+§I
+,
+§
+II-B
+.
+[23]
+T. Shan, B. Englot, D. Meyers, W. Wang, C. Ratti, and D. Rus
+(2020)
+Lio-sam: tightly-coupled lidar inertial odometry via smoothing and mapping
+.
+In
+IEEE International Conference on Intelligent Robots and Systems
+,
+pp. 5135–5142
+.
+Cited by:
+§
+III-B
+.
+[24]
+S. Su, Q. Yan, Y. Zhu, C. Zhang, X. Ge, J. Sun, and Y. Zhang
+(2020)
+Blindly assess image quality in the wild guided by a self-adaptive hyper network
+.
+In
+IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 3667–3676
+.
+Cited by:
+§
+IV-A
+.
+[25]
+T. Sun, M. Segu, J. Postels, Y. Wang, L. Van Gool, B. Schiele, F. Tombari, and F. Yu
+(2022)
+SHIFT: a synthetic driving dataset for continuous multi-task domain adaptation
+.
+In
+IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 21371–21382
+.
+Cited by:
+TABLE I
+,
+§
+II-B
+.
+[26]
+X. Tan, K. Xu, Y. Cao, Y. Zhang, L. Ma, and R. W. Lau
+(2021)
+Night-time scene parsing with a large real dataset
+.
+IEEE Transactions on Image Processing
+30
+,
+pp. 9085–9098
+.
+Cited by:
+TABLE I
+.
+[27]
+R. Wang, Q. Zhang, C. Fu, X. Shen, W. Zheng, and J. Jia
+(2019)
+Underexposed photo enhancement using deep illumination estimation
+.
+In
+IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 6849–6857
+.
+Cited by:
+§
+II-A
+.
+[28]
+T. Wang, K. Zhang, T. Shen, W. Luo, B. Stenger, and T. Lu
+(2023)
+Ultra-high-definition low-light image enhancement: a benchmark and transformer-based method
+.
+In
+AAAI Conference on Artificial Intelligence
+,
+Vol.
+37
+,
+pp. 2654–2662
+.
+Cited by:
+§
+IV-A
+,
+TABLE V
+.
+[29]
+Z. Wang, A. C. Bovik, H. R. Sheikh, and E. P. Simoncelli
+(2004)
+Image quality assessment: from error visibility to structural similarity
+.
+IEEE Transactions on Image Processing
+13
+(
+4
+),
+pp. 600–612
+.
+Cited by:
+§
+IV-A
+.
+[30]
+C. Wei, W. Wang, W. Yang, and J. Liu
+(2018)
+Deep retinex decomposition for low-light enhancement
+.
+arXiv:1808.04560
+.
+Cited by:
+TABLE I
+,
+§I
+,
+§
+II-A
+,
+§
+IV-B
+.
+[31]
+Y. Wu, C. Pan, G. Wang, Y. Yang, J. Wei, C. Li, and H. T. Shen
+(2023)
+Learning semantic-aware knowledge guidance for low-light image enhancement
+.
+In
+IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 1662–1671
+.
+Cited by:
+§
+IV-A
+.
+[32]
+X. Xu, R. Wang, C. Fu, and J. Jia
+(2022)
+SNR-aware low-light image enhancement
+.
+In
+IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 17714–17724
+.
+Cited by:
+§
+IV-A
+,
+TABLE IV
+,
+TABLE IV
+,
+TABLE V
+,
+TABLE VI
+.
+[33]
+F. Yu, H. Chen, X. Wang, W. Xian, Y. Chen, F. Liu, V. Madhavan, and T. Darrell
+(2020)
+Bdd100k: a diverse driving dataset for heterogeneous multitask learning
+.
+In
+IEEE/CVF Conference on Computer Vision and Pattern Recognition
+,
+pp. 2636–2645
+.
+Cited by:
+TABLE I
+,
+§
+II-B
+.
+[34]
+L. Zhang, A. Rao, and M. Agrawala
+(2023)
+Adding conditional control to text-to-image diffusion models
+.
+In
+IEEE/CVF International Conference on Computer Vision
+,
+pp. 3836–3847
+.
+Cited by:
+§
+IV-A
+.
+[35]
+R. Zhang, P. Isola, A. A. Efros, E. Shechtman, and O. Wang
+(2018)
+The unreasonable effectiveness of deep features as a perceptual metric
+.
+In
+IEEE Conference on Computer Vision and Pattern Recognition
+,
+pp. 586–595
+.
+Cited by:
+§
+IV-A
+.
